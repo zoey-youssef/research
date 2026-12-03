@@ -11,7 +11,7 @@ pdf_sha256: 6059b6f89fea9959bd3dab553fbb97756a3dfb1b15e3cbab2fbf3ab6664333bd
 tags: [llm-agents, self-reflection, episodic-memory, in-context-learning, no-weight-updates, alfworld, hotpotqa, code-generation, verbal-feedback]
 area: llm-agents
 area2:
-status: read
+status: verified
 read: 2026-11-28
 ---
 
@@ -112,5 +112,5 @@ Task setups (Sec. 4, pp. 5-8):
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (approved): tests C1
+- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/results.md): C1 supports
 <!-- kb:end experiments -->

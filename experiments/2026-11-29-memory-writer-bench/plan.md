@@ -3,7 +3,7 @@ id: 2026-11-29-memory-writer-bench
 title: Memory-writer benchmark (D6) - can a local LLM write a per-cluster affordance table from attempt summaries (local arm; Claude escalation on hold)
 claims: [shinn2023reflexion#C1, tan2025cradle#C4]
 assumptions: [shinn2023reflexion#A1, shinn2023reflexion#A2, shinn2023reflexion#A3, shinn2023reflexion#A4, shinn2023reflexion#A5, shinn2023reflexion#A8, zhao2024expel#A1, zhao2024expel#A3, zhao2024expel#A4, zhao2024expel#A5, zhao2024expel#A7, tan2025cradle#A1, tan2025cradle#A2, tan2025cradle#A3, tan2025cradle#A4, tan2025cradle#A6]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 2705
 budget_downloads_mb: 30520
