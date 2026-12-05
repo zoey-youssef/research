@@ -448,6 +448,7 @@ first, then terms of art.
 - KV: Key-Value: the stored attention keys and values cached for earlier tokens
 - LAM: Latent Action Model: infers a hidden action from two consecutive frames, with no action
   labels
+- LAMB: a large-batch optimiser that rescales Adam's update layer by layer
 - LAPA: Latent Action Pretraining from Videos: pretrains robot policies on videos using inferred
   latent actions
 - LAPO: Latent Action Policies: learns latent actions and policies from video without action labels
@@ -550,6 +551,7 @@ first, then terms of art.
 - NLL: Negative Log-Likelihood: a loss that is low when the model gives the true data high
   probability
 - NLP: Natural Language Processing: computer handling of human language
+- NQ: Natural Questions: an open-domain question-answering dataset of real search queries
 - NM: Number of runs times tasks (N x M): the total run count behind the interquartile mean
 - NM [notes: gupta2022metamorph]: No Morphology: an ablation removing the morphology inputs
 - NMT: An ablation with no morphology inputs and only a binary robot-id context
