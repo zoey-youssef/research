@@ -639,6 +639,8 @@ first, then terms of art.
   cached states for long-term memory
 - RCDM: a framework training a generative diffusion decoder to reconstruct an image from its
   representation, to visualise what the representation keeps
+- REALM: Retrieval-Augmented Language Model pre-training: a masked language model trained jointly
+  with a retriever over a text corpus
 - REINFORCE: a policy-gradient algorithm used to train an RL policy
 - REM: Random Ensemble Mixture: an offline-RL method that trains on a random convex mixture of
   Q-value heads
