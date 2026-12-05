@@ -62,6 +62,7 @@ first, then terms of art.
 - APG: AudioPointGoal: a navigation task where the agent hears a sound and is also given its goal
   location
 - API: Application Programming Interface
+- API [notes: farahmand2010propagation]: approximate policy iteration: alternate approximate policy evaluation with greedy policy improvement
 - APT: Active Pre-Training: unsupervised pre-training that trains exploration agents with an
   intrinsic reward
 - AR: Autoregressive: generating output one piece at a time, each conditioned on those before it
@@ -83,6 +84,7 @@ first, then terms of art.
 - AVA: bounding-box annotations of 80 atomic visual actions in 430 fifteen-minute movie clips
 - AVAE: Associative VAE: a variational autoencoder per modality with a term pulling their latent
   codes together
+- AVI: approximate value iteration: value iteration where each Bellman update is only approximated
 - AVW: Audio-Visual World: the dataset of audio-visual navigation clips (AVW-4k, 30 hours) used to
   train the world model
 - AVWM: Audio-Visual World Model: a model that predicts future video and audio given actions
