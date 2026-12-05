@@ -10,6 +10,8 @@ first, then terms of art.
 <!-- Abbreviations. -->
 - CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
+- DPR: Dense Passage Retrieval: a retriever that finds passages by comparing learned vectors of
+  the query and of each passage
 - MCP [notes: hu2026memory, wang2025gametars]: Model Context Protocol: an open standard through which agents discover and call external tools and data
 - RAG: retrieval-augmented generation: fetching relevant text and giving it to a language model as context for its answer
 - SNPE: Snapdragon Neural Processing Engine: Qualcomm's software kit for running neural networks on its phone chips
