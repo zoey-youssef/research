@@ -34,6 +34,8 @@ first, then terms of art.
   from the agent-centric paper
 - ACT: Action Chunking Transformer: an imitation-learning policy that predicts short chunks of
   future actions
+- ACT [notes: graves2017adaptive, banino2021pondernet, bansal2022overthinking]: Adaptive Computation
+  Time: an RNN learns how many internal steps to run per input
 - AD: Algorithm Distillation: trains a transformer on learning histories of an RL algorithm so it
   improves in context
 - AdaIN: Adaptive Instance Normalization: gives each feature channel a new mean and standard
@@ -216,6 +218,7 @@ first, then terms of art.
 - DDQN: Double Q-learning based DQN (DDQN, van Hasselt et al.): DQN with reduced over-estimation of
   action values
 - DEPS: Describe, Explain, Plan and Select: an LLM planning method for Minecraft agents
+- DEQ: deep equilibrium model: a network whose output is the fixed point of one layer
 - DFS: depth-first search order: tokens follow a depth-first traversal of the kinematic tree
 - DGN: Dynamic Graph Network: one policy network shared across limbs that passes messages between
   them
@@ -250,6 +253,8 @@ first, then terms of art.
 - DRR: Direct-to-Reverberant Ratio: the energy of direct sound relative to its echoes
 - DSPN: Deep Set Prediction Networks: a model that predicts an unordered set of objects
 - DT: Decision Transformer: a transformer that predicts actions conditioned on a desired return
+- DT [notes: bansal2022overthinking]: Deep Thinking: a weight-tied recurrent network run for more
+  iterations at test time
 - DTG: Distance to goal: how far the agent ends from its target
 - DTW: Dynamic Time Warping: aligns two sequences that unfold at different speeds
 - DUT: DUT-OMRON: a salient object detection benchmark dataset
@@ -778,6 +783,8 @@ first, then terms of art.
   videos of the same action
 - TCN: Time-Contrastive Network: a self-supervised video embedding that uses closeness in time as
   its training signal
+- TCN [notes: bai2019equilibrium]: temporal convolutional network: causal convolutions over a
+  sequence
 - TD: Temporal Difference: learning value estimates by bootstrapping from the next step's estimate
 - TDW: ThreeDWorld: a platform using physics simulation in Unity3D, including impact sounds between
   objects
