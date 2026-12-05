@@ -104,7 +104,7 @@ followed by a linear classifier, was run on shallow convnets with a 10k-sample s
 - For probes on game encoders (our use, not the paper's): fix probe family, input dimension,
   regularisation and example count across the encoders compared, split train/validation by episode
   (or game) rather than by frame, and report a random-encoder baseline and a control task
-  (hewitt2019control, not on main yet) (source: assumption).
+  ([[hewitt2019control]]) (source: assumption).
 
 ## Limitations / open questions
 
@@ -127,8 +127,7 @@ followed by a linear classifier, was run on shallow convnets with a 10k-sample s
 - uses [[he2016deep]]: ResNet-50 is one of the probed models.
 - related [[kumar2022finetuning]]: linear probing as a transfer method rather than a diagnostic.
 - related [[kipf2022conditional]]: probes slots with an MLP for properties not in the training signal.
-- related: Hewitt and Liang 2019 (hewitt2019control, not on main yet) adds control tasks to check
-  what the probe learns by itself.
+- related [[hewitt2019control]]: adds control tasks to check what the probe learns by itself.
 
 ## Experiments
 
