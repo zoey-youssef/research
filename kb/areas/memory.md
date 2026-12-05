@@ -46,6 +46,7 @@ Primer: none yet.
 
 - [grigsby2024amago](../papers/grigsby2024amago.md) (2024, read): AMAGO: Scalable In-Context Reinforcement Learning for Adaptive Agents. One long-sequence Transformer over whole rollouts with a shared off-policy actor-critic loss (multi-gamma, filtered BC); it adapts from its own history, weights frozen. Strong on POPGym, T-Maze to 10,000 steps, Meta-World ML-1; with hindsight relabeling follows Crafter instructions (62%).
 - [lanham2023faithfulness](../papers/lanham2023faithfulness.md) (2023, read): Measuring Faithfulness in Chain-of-Thought Reasoning. Perturbs a model's chain of thought and watches the answer: how much a 175B RLHF model depends on it varies a lot by task; filler "..." tokens give no gain and paraphrasing loses little; larger models mostly depend on it less.
+- [schwarzschild2021algorithm](../papers/schwarzschild2021algorithm.md) (2021, read): Can You Learn an Algorithm? Generalizing from Easy to Hard Problems with Recurrent Networks. Weight-tied residual networks trained on easy problems solve harder ones better when run for more iterations at test time, beating feed-forward nets of matched depth on prefix sums, mazes and chess puzzles. The gain is large for sums and mazes, under half a point for chess.
 
 ## Experiments
 
