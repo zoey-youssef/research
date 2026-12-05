@@ -686,6 +686,7 @@ first, then terms of art.
 - SC2LE: StarCraft II Learning Environment: a reinforcement-learning environment with mini-games for
   StarCraft II
 - SCALOR: an unsupervised video model that tracks many objects
+- SD [notes: pan2026mhwa, skarlinski2024synthesis]: standard deviation: how widely values spread around their mean
 - SDR: Signal-to-Distortion Ratio: an audio quality score comparing a reconstruction to the original
 - SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2,
   hu2018squeeze, zhang2018shufflenet, vasu2023mobileone, wang2020eca]:
