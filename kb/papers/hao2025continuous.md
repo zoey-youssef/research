@@ -113,6 +113,7 @@ whether a model can reason in its own latent space.
 
 - uses [[goyal2024pause]]: pause tokens are a baseline and a variant (Sec. 5.2, p. 9, p. 10).
 - related [[pfau2024dot]]: filler tokens, cited as not extending expressivity the way CoT does (Sec. 2, p. 3).
+- related [[geiping2025recurrent]]: latent-space pretraining, which the authors say beating CoT likely requires (App. C.2, p. 18).
 - related [[bulatov2022recurrent]]: also carries continuous state forward, across segments instead of as reasoning steps (Sec. 2, p. 3).
 
 ## Experiments
