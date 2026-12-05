@@ -794,6 +794,7 @@ first, then terms of art.
   timesteps
 - TF [notes: giannou2023looped]: transformer network
 - TF [notes: huang2025self]: Teacher Forcing: training each prediction on ground-truth previous items instead of the model's own
+- TF [notes: munos2008finite]: -
 - TFC: a variable-frame-rate acoustic tokenizer that assigns downsampling rates to segments by
   entropy under a shared quantizer
 - TPIL: Third-Person Imitation Learning: learning from demonstrations seen from a different
