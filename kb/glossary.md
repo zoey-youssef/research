@@ -10,6 +10,7 @@ first, then terms of art.
 <!-- Abbreviations. -->
 - CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
+- ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
 - DPR: Dense Passage Retrieval: a retriever that finds passages by comparing learned vectors of
   the query and of each passage
 - MCP [notes: hu2026memory, wang2025gametars]: Model Context Protocol: an open standard through which agents discover and call external tools and data
