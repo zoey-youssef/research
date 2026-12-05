@@ -8,6 +8,7 @@ first, then terms of art.
 ## Terms
 
 <!-- Abbreviations. -->
+- TFLOPS: Tera Floating-point Operations Per Second: trillions of floating-point operations per second
 
 - DSP: Digital Signal Processor: a processor for signal arithmetic, found in phone chips alongside the CPU and GPU
 - ILSVRC: ImageNet Large Scale Visual Recognition Challenge: the yearly competition and its 1000-class
