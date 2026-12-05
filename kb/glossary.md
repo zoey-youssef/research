@@ -639,6 +639,7 @@ first, then terms of art.
 - RITM: Reviving iterative training with mask guidance: an interactive click-based segmentation
   model
 - RL: Reinforcement Learning: learning to act by trial and error from rewards
+- RLHF: Reinforcement Learning from Human Feedback: fine-tuning a language model with RL on a reward learned from people's preferences
 - RLV: Reinforcement Learning from Videos: a baseline that learns rewards from videos
 - RMS: Root Mean Square: the square root of the average of squared values
 - RMSE: error metric reported for depth estimation, lower is better
