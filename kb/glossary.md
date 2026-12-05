@@ -8,6 +8,7 @@ first, then terms of art.
 ## Terms
 
 <!-- Abbreviations. -->
+- CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
 - MCP [notes: hu2026memory, wang2025gametars]: Model Context Protocol: an open standard through which agents discover and call external tools and data
 - RAG: retrieval-augmented generation: fetching relevant text and giving it to a language model as context for its answer
