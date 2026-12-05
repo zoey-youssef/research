@@ -7,6 +7,7 @@ Primer: none yet.
 
 ## Papers
 
+- [hu2026memory](../papers/hu2026memory.md) (2026, read): Memory in the Age of AI Agents: A Survey. Survey of LLM-agent memory by form (token-level, parametric, latent), function (factual, experiential, working) and dynamics (formation, evolution, retrieval), with benchmark and framework tables. It reports no comparative results or error rates.
 - [lanham2023faithfulness](../papers/lanham2023faithfulness.md) (2023, read): Measuring Faithfulness in Chain-of-Thought Reasoning. Perturbs a model's chain of thought and watches the answer: how much a 175B RLHF model depends on it varies a lot by task; filler "..." tokens give no gain and paraphrasing loses little; larger models mostly depend on it less.
 - [sen2026grep](../papers/sen2026grep.md) (2026, read): Is Grep All You Need? How Agent Harnesses Reshape Agentic Search. Grep vs vector search inside agent loops on 116 LongMemEval questions, over four harnesses and five LLMs. With inline results grep beat vector in all 10 harness-model pairs; with file-based results the order often flipped, and the harness mattered about as much as the retriever.
 - [shinn2023reflexion](../papers/shinn2023reflexion.md) (2023, read): Reflexion: Language Agents with Verbal Reinforcement Learning. After a failed trial an LLM writes a verbal reflection from the trajectory and reward; the last 1-3 reflections sit in a text memory prepended to the next trial, with no weight updates. It beats ReAct/CoT baselines on ALFWorld (130/134 in 12 trials), HotpotQA and HumanEval (91%), not WebShop.
