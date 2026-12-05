@@ -8,6 +8,7 @@ first, then terms of art.
 ## Terms
 
 <!-- Abbreviations. -->
+- DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
 - SNPE: Snapdragon Neural Processing Engine: Qualcomm's software kit for running neural networks on its phone chips
 - TFLOPS: Tera Floating-point Operations Per Second: trillions of floating-point operations per second
 
