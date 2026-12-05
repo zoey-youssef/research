@@ -637,6 +637,7 @@ first, then terms of art.
   used as an RL state)
 - RATE: Recurrent Action Transformer with Memory: a transformer agent adding memory tokens and
   cached states for long-term memory
+- RBF: Radial Basis Function: a similarity kernel that decays with the squared distance between two points
 - RCDM: a framework training a generative diffusion decoder to reconstruct an image from its
   representation, to visualise what the representation keeps
 - REALM: Retrieval-Augmented Language Model pre-training: a masked language model trained jointly
