@@ -8,6 +8,7 @@ first, then terms of art.
 ## Terms
 
 <!-- Abbreviations. -->
+- SNPE: Snapdragon Neural Processing Engine: Qualcomm's software kit for running neural networks on its phone chips
 - TFLOPS: Tera Floating-point Operations Per Second: trillions of floating-point operations per second
 
 - DSP: Digital Signal Processor: a processor for signal arithmetic, found in phone chips alongside the CPU and GPU
