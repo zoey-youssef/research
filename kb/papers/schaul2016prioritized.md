@@ -139,7 +139,7 @@ rank-based), so its mean for that column is 386.7% against 454% here.
 - uses [[nair2015massively]]: the human-starts protocol; Gorila scores are tabled.
 - extends [[mnih2015human]]: replaces DQN's uniform replay sampling.
 - related [[wang2016dueling]]: cited as concurrent work; reuses the rank-based scores.
-- related bellemare2016increasing: cited among Atari methods; not on main yet.
+- related [[bellemare2016increasing]]: cited among Atari methods.
 
 ## Experiments
 
