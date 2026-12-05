@@ -1035,6 +1035,7 @@ first, then terms of art.
 - SNE: fragment of t-SNE (t-distributed Stochastic Neighbor Embedding), a 2D visualisation method
   for high-dimensional data
 - SST: fragment of SST-2, which has its own entry
+- STS: part of STS-B, a sentence-similarity task name
 - TAB: keyboard key name quoted from in-game instructions
 - TV: several senses across notes (total variation, television, TV-L1 optical flow), each clear in context
 - VALL: part of VALL-E, which has its own entry
