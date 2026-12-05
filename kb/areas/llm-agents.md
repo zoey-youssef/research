@@ -7,6 +7,7 @@ Primer: none yet.
 
 ## Papers
 
+- [chhikara2025mem0](../papers/chhikara2025mem0.md) (2025, read): Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory. An LLM extracts facts from each message pair and chooses ADD, UPDATE, DELETE or NOOP against similar memories; a graph variant marks relations invalid instead. On LoCoMo it scores below full context (J 66.9 / 68.4 vs 72.9), with Mem0 at about a tenth of its p95 latency.
 - [hu2026memory](../papers/hu2026memory.md) (2026, read): Memory in the Age of AI Agents: A Survey. Survey of LLM-agent memory by form (token-level, parametric, latent), function (factual, experiential, working) and dynamics (formation, evolution, retrieval), with benchmark and framework tables. It reports no comparative results or error rates.
 - [lanham2023faithfulness](../papers/lanham2023faithfulness.md) (2023, read): Measuring Faithfulness in Chain-of-Thought Reasoning. Perturbs a model's chain of thought and watches the answer: how much a 175B RLHF model depends on it varies a lot by task; filler "..." tokens give no gain and paraphrasing loses little; larger models mostly depend on it less.
 - [rasmussen2025zep](../papers/rasmussen2025zep.md) (2025, read): Zep: A Temporal Knowledge Graph Architecture for Agent Memory. A memory service whose LLM-built knowledge graph (Graphiti) keeps raw episodes, entities and dated facts, and closes a contradicted fact's validity instead of deleting it. On LongMemEval_s it beats full context (71.2% vs 60.2%, gpt-4o) with 1.6k context tokens; on DMR the gain is tiny.
