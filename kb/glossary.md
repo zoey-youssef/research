@@ -765,6 +765,7 @@ first, then terms of art.
 - STEVE: an object-centric video model that decomposes scenes into slots
 - STFT: Short-Time Fourier Transform: converts audio into a spectrogram of frequencies over time
 - STOI: Short-Time Objective Intelligibility: an automatic score of how understandable speech is
+- STORM [notes: shao2024wikipedia]: Synthesis of Topic Outlines through Retrieval and Multi-perspective Question Asking: a system that researches a topic and writes a cited article
 - STORM: a transformer-based world-model agent for Atari
 - STOVE: a state-space model for videos combining an image model with a graph-neural-network
   dynamics model of object interactions
