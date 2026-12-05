@@ -108,7 +108,7 @@ domain (unlike domain adaptation, which has unlabeled test data) (Sec. 2, pp. 2-
 - related [[ganin2016domain]]: DANN is one of the benchmarked algorithms and does not beat ERM on average here
 - related [[kirk2023survey]]: the leave-one-domain-out protocols parallel its zero-shot train/test context splits
 - uses [[arjovsky2020invariant]]: benchmarks IRMv1 and Colored MNIST
-- Zhao et al. 2019 (zhao2019invariant, same batch): cited as a criticism of invariant features
+- related [[zhao2019invariant]]: cited as a criticism of invariant features
 
 ## Experiments
 

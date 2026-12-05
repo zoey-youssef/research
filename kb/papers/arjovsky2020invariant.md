@@ -111,8 +111,8 @@ feature distributions across domains, and invariant causal prediction (ICP) (Sec
 
 - contradicts [[ganin2016domain]]: argues that matching feature marginals across domains, DANN's objective, can enforce the wrong invariance and fails under label shift
 - related [[kirk2023survey]]: environments-as-contexts is the supervised counterpart of zero-shot generalisation across training contexts
-- Gulrajani & Lopez-Paz 2021 (gulrajani2021search, same batch): benchmarks IRM against ERM under explicit model selection
-- Zhao et al. 2019 (zhao2019invariant, same batch): lower bound for invariant representations under label shift
+- related [[gulrajani2021search]]: benchmarks IRM against ERM under explicit model selection
+- related [[zhao2019invariant]]: lower bound for invariant representations under label shift
 
 ## Experiments
 

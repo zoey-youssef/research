@@ -94,7 +94,7 @@ the best joint error. Are the first two terms enough? (Sec. 1, p. 2, Thm. 2.1, p
 
 - contradicts [[ganin2016domain]]: low source error and domain-indistinguishable features can coexist with high target error
 - related [[arjovsky2020invariant]]: independently argues marginal feature matching fails under label shift
-- Mansour et al. 2009 (mansour2009domain, same batch): discrepancy-distance bounds cited as the general-loss counterpart
+- related [[mansour2009domain]]: discrepancy-distance bounds cited as the general-loss counterpart
 - related [[kirk2023survey]]: shift between train and test contexts is the RL form of this problem
 
 ## Experiments
