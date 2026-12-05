@@ -803,6 +803,7 @@ first, then terms of art.
 - TF [notes: giannou2023looped]: transformer network
 - TF [notes: huang2025self]: Teacher Forcing: training each prediction on ground-truth previous items instead of the model's own
 - TF [notes: munos2008finite]: -
+- TF [notes: yao2022webshop]: -
 - TFC: a variable-frame-rate acoustic tokenizer that assigns downsampling rates to segments by
   entropy under a shared quantizer
 - TPIL: Third-Person Imitation Learning: learning from demonstrations seen from a different
@@ -1012,6 +1013,7 @@ first, then terms of art.
 - GO: Fragment of CS:GO (Counter-Strike: Global Offensive), a video game
 - GTX: part of NVIDIA GPU product names
 - HERO: the Atari game H.E.R.O., not an abbreviation
+- HTML: The web page format, in ordinary use
 - HUB: An ordinary word: a place in the game Satisfactory that the agent is told to go to
 - IDF: Fragment of TF-IDF (term frequency-inverse document frequency), a keyword-weighting scheme
 - IQ: Fragment of a method name (IQ-Learn), an imitation-learning baseline
