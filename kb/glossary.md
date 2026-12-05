@@ -13,6 +13,7 @@ first, then terms of art.
 - TFLOPS: Tera Floating-point Operations Per Second: trillions of floating-point operations per second
 
 - DSP: Digital Signal Processor: a processor for signal arithmetic, found in phone chips alongside the CPU and GPU
+- GSM8K: Grade School Math 8K: a benchmark of grade-school math word problems
 - ILSVRC: ImageNet Large Scale Visual Recognition Challenge: the yearly competition and its 1000-class
   subset of ImageNet
 - M-A2A: Morphology-Ant2Ant: a cross-morphology task where the agent is a 4-legged Ant and the
@@ -781,6 +782,7 @@ first, then terms of art.
   objects
 - TEE: Temporally Equalized Exploration: an exploration scheme that equalises exploration across
   timesteps
+- TF [notes: giannou2023looped]: transformer network
 - TF [notes: huang2025self]: Teacher Forcing: training each prediction on ground-truth previous items instead of the model's own
 - TFC: a variable-frame-rate acoustic tokenizer that assigns downsampling rates to segments by
   entropy under a shared quantizer
@@ -813,6 +815,7 @@ first, then terms of art.
 - URDF: Universal Robot Description Format: an XML file format describing a robot's links and joints
 - URL: Uniform Resource Locator: a web address
 - US: United States
+- UT [notes: dehghani2019universal, giannou2023looped]: Universal Transformer: one transformer block applied repeatedly over depth
 - UTMOS: UTokyo-SaruLab System for VoiceMOS 2022: a model that predicts speech quality scores
 - VAE: Variational Autoencoder: a network that compresses data to a probabilistic latent code and
   reconstructs it
