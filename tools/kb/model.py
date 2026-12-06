@@ -68,6 +68,9 @@ RELATIONS = ("extends", "uses", "contradicts", "related")
 
 TOPIC_KEYS = ("id", "title", "tags", "updated")
 PRIMER_KEYS = ("id", "title", "updated")
+QUESTION_KEYS = ("id", "title", "areas", "queries", "updated")
+# A question page's sections, in order (docs/knowledge-base.md, "Questions").
+QUESTION_SECTIONS = ("Question", "Short answer", "Evidence", "Conflicts", "Gaps", "What it means for us")
 
 PLAN_KEYS = (
     "id", "title", "claims", "assumptions", "status", "gpu", "budget_wall_min",
@@ -77,6 +80,9 @@ PLAN_KEYS = (
 # experiment imports (docs/experiments.md, "plan.md").
 PLAN_OPTIONAL_KEY = "uses_lib"
 PLAN_SECTIONS = ("Hypothesis", "Success criteria", "Method", "Budget")
+# An optional plan section, right after `## Hypothesis` when present: what the plan takes as
+# given (docs/experiments.md, "Premises").
+PLAN_OPTIONAL_SECTION = "Premises"
 PLAN_STATUSES = ("proposed", "approved", "done", "abandoned")
 
 NONE = "- none"
@@ -412,17 +418,22 @@ class Topic(Document):
         return value if isinstance(value, str) else self.file_id
 
 
-class Primer(Document):
-    """An area primer, kb/primers/<area>.md. `basis` maps each note or experiment id in its
-    written-against block to (line, {key: value}); it is None when the file has no block."""
+class Stamped(Document):
+    """A hand-written page that ends with a written-against block (a primer or a question
+    page). `basis` maps each note or experiment id in the block to (line, {key: value}); it is
+    None when the file has no block. `basis_queries` maps each query of the block's query
+    lines to (line, [note ids]); only page types with QUERY_LINES have them."""
 
     BEGIN = "<!-- kb:written-against"
     END = "-->"
+    QUERY_LINES = False
     _ENTRY_RE = re.compile(r"^([a-z0-9_][a-z0-9_-]*)((?: [A-Za-z0-9_]+=[^ =]+)*)$")
+    _QUERY_RE = re.compile(r'^query "([^"]*)":((?: [a-z0-9_]+)*)$')
 
     def __init__(self, path, text, file_id):
         self.file_id = file_id
         self.basis = None
+        self.basis_queries = {}
         self.basis_lines = None  # (begin, end) line numbers, 1-based, of the block's markers
         super().__init__(path, text)
         self._parse_basis()
@@ -463,6 +474,13 @@ class Primer(Document):
             n, text = i + 1, self.lines[i].strip()
             if not text:
                 continue
+            q = self._QUERY_RE.match(text) if self.QUERY_LINES else None
+            if q:
+                if q.group(1) in self.basis_queries:
+                    self.error(n, "written-against lists the query %r twice" % q.group(1))
+                    continue
+                self.basis_queries[q.group(1)] = (n, q.group(2).split())
+                continue
             m = self._ENTRY_RE.match(text)
             if not m:
                 self.error(n, "written-against line must read `<id> <key>=<value> ...`; "
@@ -473,6 +491,21 @@ class Primer(Document):
                 continue
             parts = dict(kv.split("=", 1) for kv in m.group(2).split())
             self.basis[m.group(1)] = (n, parts)
+
+
+class Primer(Stamped):
+    """An area primer, kb/primers/<area>.md."""
+
+
+class Question(Stamped):
+    """A question page, kb/questions/<slug>.md. Its block also holds one line per stored
+    query: `query "<text>": <note id> <note id> ...`."""
+
+    QUERY_LINES = True
+
+    def list_value(self, key):
+        value = self.fm.get(key)
+        return value if isinstance(value, list) else []
 
 
 class Plan(Document):
