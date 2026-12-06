@@ -4,10 +4,13 @@ links, the experiments it names and what its stored queries returned), its check
 `kb.py check`, and `kb.py stamp`."""
 
 import re
+import subprocess
+import time
 
 from . import corpus, rank, stamp as stamp_mod
 from .model import AREA_SLUGS, QUESTION_KEYS, TOPIC_ID_RE, valid_date
 from .related import CLAIM_QUERY_RE
+from .repo import rev_parse
 
 # A stored query's line records the notes of its top QUERY_TOP claims (the default size of a
 # `kb.py claims` table).
@@ -17,8 +20,8 @@ QUERY_TOP = 20
 QUERY_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9 _.'/+-]*[A-Za-z0-9])?$")
 JOINED = "was linked or named"
 LEFT = "is no longer linked or named"
-NOT_BUILT = ("not built yet: section order, compatibility blocks, length, table width and the "
-             "new-evidence warning are not checked (TODO(K4))")
+NOT_BUILT = ("not built yet: section order, compatibility blocks, length and table width are "
+             "not checked (TODO(K4))")
 
 
 def query_problem(query):
@@ -54,16 +57,115 @@ def query_lines(repo, page):
             for q in page.list_value("queries")]
 
 
+def _git(repo, *args):
+    """git's stdout in the repo's root, or None when it fails."""
+    proc = subprocess.run(("git",) + args, cwd=repo.root, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, encoding="utf-8")
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def _note_add_times(repo):
+    """{note id: commit time of the first commit adding kb/papers/<id>.md}, following first
+    parents so that a note merged from a side branch counts from its merge. Renames count as
+    adds (--no-renames), so a note moved with `git mv` counts from its move whatever the
+    user's diff.renames. One git call per run, cached on the repo."""
+    cached = getattr(repo, "_question_add_times", None)
+    if cached is not None:
+        return cached
+    out = _git(repo, "log", "--first-parent", "-m", "--no-renames", "--diff-filter=A",
+               "--format=%x00%ct", "--name-only", "--", "kb/papers") or ""
+    times = {}
+    for entry in out.split("\0")[1:]:
+        lines = entry.strip().split("\n")
+        for path in lines[1:]:
+            m = re.match(r"^kb/papers/([^/]+)\.md$", path.strip())
+            if m:
+                times[m.group(1)] = int(lines[0])  # newest first: the last seen is the first add
+    repo._question_add_times = times
+    return times
+
+
+def _block(text):
+    """The written-against block's lines in `text`, or None."""
+    lines = [t.strip() for t in text.split("\n")]
+    if "<!-- kb:written-against" not in lines:
+        return None
+    begin = lines.index("<!-- kb:written-against")
+    end = lines.index("-->", begin) if "-->" in lines[begin:] else len(lines)
+    return lines[begin:end + 1]
+
+
+def _stamp_time(repo, page):
+    """The author time of the last non-merge commit that changed the page's block; the current
+    time when the page is not committed or its block differs from HEAD's. Author time, and
+    every parent's history rather than first parents, so that a rebased stamp commit and a
+    pull request's merge ref both keep the time the block was written."""
+    path = page.path.replace("\\", "/")
+    now = int(time.time()) + 1
+    head = _git(repo, "show", "HEAD:" + path)
+    if head is None or _block(head) != _block("\n".join(page.lines)):
+        return now
+    log = _git(repo, "log", "--no-merges", "--format=%H %at", "--", path) or ""
+    for line in log.split("\n"):
+        if not line.strip():
+            continue
+        sha, at = line.split()
+        here = _git(repo, "show", "%s:%s" % (sha, path))
+        before = _git(repo, "show", "%s^:%s" % (sha, path))
+        if here is None or before is None or _block(here) != _block(before):
+            return int(at)
+    return now
+
+
+def _new_since_stamp(repo, page):
+    """A function telling whether a note id was added after the page was last stamped: its
+    first adding commit is newer than the last commit that changed the page's block, or it
+    isn't committed. An amended stamp commit keeps its old author date, so it can warn too
+    much, never too little. Outside a git repository every note counts as new (no history to
+    tell an old note entering a query's top from a new one)."""
+    if rev_parse(repo.root, "HEAD") is None:
+        return lambda note_id: True
+    added = _note_add_times(repo)
+    stamped = _stamp_time(repo, page)
+    return lambda note_id: note_id not in added or added[note_id] > stamped
+
+
+def query_pending(repo, page):
+    """[(line, message)]: how the page's stored queries moved since it was stamped. A
+    frontmatter query without a block line is `query "<q>" added` (at the block's first
+    line), a block line whose query left the frontmatter is `removed` (at that line). For
+    every other query, each note in its top QUERY_TOP claims now that is not on its line, not
+    linked from the page and added after the page was stamped (_new_since_stamp) is `new
+    related note <id> for "<q>"`, at its line. A change of ranking alone never warns: an old
+    note entering the top, a note leaving it, a new order. A query that isn't a valid stored
+    query is left to the frontmatter check."""
+    if page.basis is None:
+        return []
+    queries = [q for q in page.list_value("queries") if query_problem(q) is None]
+    linked = set(stamp_mod.linked_notes(repo, page))
+    out = []
+    records = is_new = None
+    for q in queries:
+        if q not in page.basis_queries:
+            out.append((page.basis_lines[0], 'query "%s" added' % q))
+            continue
+        line, seen = page.basis_queries[q]
+        if records is None:
+            records, is_new = corpus.records(repo), _new_since_stamp(repo, page)
+        for note_id in query_notes(q, records):
+            if note_id not in seen and note_id not in linked and is_new(note_id):
+                out.append((line, 'new related note %s for "%s"' % (note_id, q)))
+    for q, (line, _) in sorted(page.basis_queries.items(), key=lambda kv: kv[1][0]):
+        if q not in queries:
+            out.append((line, 'query "%s" removed' % q))
+    return out
+
+
 def pending(repo, page):
-    """[(line, message)]: what changed in the linked notes and named experiments since the
-    page was stamped (stamp.pending)."""
-    # TODO(K4): also the stored queries. A frontmatter query without a block line, or a block
-    # line whose query left the frontmatter, is `query "<q>" added` / `removed`. For each
-    # query, query_notes() now minus its line's ids minus the notes the page links is new
-    # evidence: one warning per note, `new related note <id> for "<query>"`, at the query's
-    # block line. A note that left a query's top QUERY_TOP never warns. Stamping clears both.
+    """[(line, message)]: what changed since the page was stamped: the linked notes and named
+    experiments (stamp.pending), then the stored queries (query_pending)."""
     notes, exps = covered(repo, page)
-    return stamp_mod.pending(repo, page, notes, exps, JOINED, LEFT)
+    return stamp_mod.pending(repo, page, notes, exps, JOINED, LEFT) + query_pending(repo, page)
 
 
 def id_problem(repo, slug):
@@ -109,15 +211,11 @@ def _check_frontmatter(checker, page):
 
 def check(checker, page):
     """The question-page rules of `kb.py check`: errors for its name, frontmatter, links and
-    block; warnings when a note it links or an experiment it names changed."""
+    block; warnings when it is stale: a note it links or an experiment it names changed, or a
+    stored query moved (pending)."""
     # TODO(K4): the sections of model.QUESTION_SECTIONS, all present and in order; each
-    # `### Compatibility:` block (compat.check_compatibility takes the page as it takes a
-    # topic); a warning above MAX_QUESTION_LINES = 200 lines of prose; a warning on a table
-    # wider than five columns (the pages are read on a phone; `kb.py claims` prints five, a
-    # compatibility table two or four); every `## Gaps` item starting with `paper:`,
-    # `experiment:` or `assume:`; a warning on text after the block;
-    # the staleness wording per page type; and the query warnings described in pending().
-    # Then NOT_BUILT and its seam test go.
+    # `### Compatibility:` block; the length; the width of tables; the `## Gaps` prefixes; text
+    # after the block. Then NOT_BUILT and its seam test go.
     p, fm = page.path, page.fm
     if fm.end:
         page.check_keys(QUESTION_KEYS)

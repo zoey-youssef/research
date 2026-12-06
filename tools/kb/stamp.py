@@ -165,6 +165,3 @@ def write(repo, page, block):
     with open(repo.abspath(page.path), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
-# TODO(K4): the page-type parameter beyond what primers and question pages need today (what a
-# page covers, the two phrases of `pending`, the extra block lines): a per-type staleness
-# wording, and the new-evidence comparison of a question page's query lines.
