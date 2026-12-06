@@ -2,6 +2,8 @@
 and skills (docs/kb-contracts.md), by running `kb.py` on a repo built from the real templates
 and example note, or by reading the real docs."""
 
+import contextlib
+import io
 import os
 import re
 import tempfile
@@ -101,6 +103,54 @@ class QuestionPageSeams(RepoTest):
             self.assertIn("| `## %s` |" % s, docs)
 
 
+class QuestionPageIndexBrowseSeams(RepoTest):
+    """question page -> `index` (INDEX.md and the area pages) and -> `browse`."""
+
+    def page(self):
+        """A stamped page with a pasted `claims` table, a `###` group and strong text."""
+        code, table, _ = self.cli("claims", "grid", "run", "time", "linear")
+        self.assertEqual(code, 0)
+        evidence = "### Run time\n\n**Linear** in the cells.\n\n" + table.strip()
+        self.write(PAGE, fixtures.question(evidence=evidence).replace(
+            "areas: [graphics]", "areas: [graphics, representation-learning]"))
+        self.assertEqual(self.cli("stamp", QID)[0], 0)
+
+    def test_index_lists_the_page_under_each_of_its_areas_and_check_sees_it_current(self):
+        self.page()
+        self.assertEqual(self.cli("index", "--check")[0], 1)  # the new page isn't listed yet
+        self.assertEqual(self.cli("index")[0], 0)
+        self.assertEqual(self.cli("index", "--check")[0], 0)
+        self.assertClean()
+        link = "[How fast is grid sampling?](questions/%s.md)" % QID
+        self.assertIn(link, self.read("kb/INDEX.md"))
+        for area in ("graphics", "representation-learning"):
+            self.assertIn("- [How fast is grid sampling?](../questions/%s.md)" % QID,
+                          self.read("kb/areas/%s.md" % area), area)
+        self.edit(PAGE, "title: How fast is grid sampling?", "title: How fast is a grid?")
+        self.assertEqual(self.cli("index", "--check")[0], 1)  # a retitled page makes them stale
+        self.assertEqual(self.cli("index")[0], 0)
+        self.assertIn("[How fast is a grid?](questions/%s.md)" % QID, self.read("kb/INDEX.md"))
+
+    def test_browse_shows_the_page_under_each_of_its_areas_without_its_block(self):
+        from kb import browse
+        self.page()
+        # A page shows under the areas that have a group, i.e. hold a note.
+        self.edit("kb/papers/sample2001hashing.md", "area: graphics", "area: representation-learning")
+        self.assertEqual(self.cli("index")[0], 0)
+        out = self.path("kb.html")
+        self.assertEqual(self.cli("browse", "--out", out)[0], 0)
+        with open(out, encoding="utf-8") as f:
+            html = f.read()
+        for area in ("graphics", "representation-learning"):
+            self.assertEqual(html.count('id="%s"' % browse.question_anchor(area, QID)), 1, area)
+        self.assertEqual(html.count("<h4>Run time</h4>"), 2)
+        self.assertEqual(html.count("<strong>Linear</strong>"), 2)
+        # The pasted claims table, as a table under its heading, with its claim links.
+        self.assertEqual(html.count('aria-label="Table: Run time"'), 2)
+        self.assertEqual(html.count('<td><a href="#c-sample2001hashing-C1">'), 2)
+        self.assertFalse("kb:written-against" in html or "grid run time linear" in html)
+
+
 class PremisesSeam(RepoTest):
     """Premises grammar -> template -> `new experiment` -> the lint (-> `check`: test_premises.py)."""
 
@@ -169,6 +219,17 @@ class MethodSeam(RepoTest):
         self.assertClean()
 
 
+def kb_commands(text):
+    """(command, rest) for each `kb.py <command> <rest>` code span of a markdown text, also
+    when the span wraps across lines."""
+    found = []
+    for span in re.findall(r"`([^`]*)`", text):
+        m = re.search(r"\bkb\.py ([a-z]+)(.*)", span, re.S)
+        if m:
+            found.append(m.groups())
+    return found
+
+
 class SkillSeam(RepoTest):
     """skills -> commands and docs: what a SKILL.md names exists."""
 
@@ -185,6 +246,35 @@ class SkillSeam(RepoTest):
             with self.assertRaises(SystemExit) as stop, mock.patch("sys.stdout"):
                 cli.main([command, "--help"], root=self.root)
             self.assertEqual(stop.exception.code, 0, command)
+
+    def test_every_flag_and_subcommand_a_skill_names_exists(self):
+        """`kb.py <command> [<word>] ... --flag` in a skill: the word (new's page type) and
+        each flag are in that command's --help."""
+        uses = 0
+        for parts in self.FILES[:2]:
+            for command, rest in kb_commands(real(*parts)):
+                buf = io.StringIO()
+                with self.assertRaises(SystemExit), contextlib.redirect_stdout(buf):
+                    cli.main([command, "--help"], root=self.root)
+                for flag in re.findall(r"(--[a-z-]+)", rest):
+                    uses += 1
+                    self.assertRegex(buf.getvalue(), r"\[%s\b(?!-)" % re.escape(flag),
+                                     "%s: kb.py %s %s" % (parts[1], command, flag))
+                if command == "new":
+                    kind = rest.split()[0]
+                    self.assertRegex(buf.getvalue(), r"[{,]%s[,}]" % re.escape(kind),
+                                     "%s: kb.py new %s" % (parts[1], kind))
+        self.assertGreater(uses, 0)
+
+    def test_a_command_wrapped_across_lines_keeps_its_flags(self):
+        self.assertEqual(kb_commands("run `python3 kb.py related foo\n   --area x` and `kb.py check`"),
+                         [("related", " foo\n   --area x"), ("check", "")])
+
+    def test_every_repo_path_a_skill_names_exists(self):
+        for parts in self.FILES[:2]:
+            for path in re.findall(r"\b((?:kb|docs|templates|tools)/[A-Za-z0-9_./-]*)", real(*parts)):
+                self.assertTrue(os.path.exists(os.path.join(REAL_ROOT, path.rstrip("."))),
+                                "%s names %s" % (parts[1], path))
 
     def test_every_doc_and_heading_named_exists(self):
         pointers = 0
