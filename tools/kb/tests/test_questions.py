@@ -97,6 +97,110 @@ class QuestionTest(RepoTest):
         self.assertIn("## What it means for us", out)
 
 
+COMPAT = """### Compatibility: grids and hashing
+
+Assume:
+- S1: two dimensions
+
+| Claim | Assumptions |
+|---|---|
+| [[example2000jittered#C1]] | [[example2000jittered#A1]] |
+
+Union: S1, [[example2000jittered#A1]]
+
+Gaps: none"""
+
+
+class QuestionValidationTest(RepoTest):
+    """Each rule of docs/knowledge-base.md, "Questions", that `kb.py check` enforces: one
+    rejection (an error) or warning per rule, on a page that is clean before the edit."""
+
+    def setUp(self):
+        super().setUp()
+        self.write(PAGE, fixtures.question())
+        self.assertEqual(self.cli("stamp", QID)[0], 0)
+        self.assertClean()
+        self.assertEqual(self.warnings(), [])
+
+    def warnings(self):
+        return [w for w in self.messages(level="warning") if w.startswith(PAGE)]
+
+    def assertWarning(self, fragment):
+        hits = [w for w in self.warnings() if fragment in w]
+        self.assertTrue(hits, "no warning containing %r; got:\n%s" % (fragment, "\n".join(self.warnings())))
+
+    def test_a_missing_section(self):
+        self.edit(PAGE, "## Conflicts\n\n- none\n\n", "")
+        self.assertError("missing section(s) `## Conflicts`", path=PAGE)
+
+    def test_sections_out_of_order(self):
+        self.edit(PAGE, "## Conflicts\n\n- none\n\n", "")
+        self.edit(PAGE, "## Question\n", "## Conflicts\n\n- none\n\n## Question\n")
+        self.assertError("sections out of order: Conflicts, Question, Short answer", path=PAGE)
+
+    def test_a_section_twice(self):
+        self.edit(PAGE, "## Gaps\n", "## Conflicts\n\n- none\n\n## Gaps\n")
+        self.assertError("section `## Conflicts` appears twice", path=PAGE)
+
+    def test_an_unknown_section(self):
+        self.edit(PAGE, "## Gaps\n", "## Notes\n\nMore.\n\n## Gaps\n")
+        self.assertError("unknown section `## Notes`", path=PAGE)
+
+    def test_an_empty_section(self):
+        self.edit(PAGE, "## Conflicts\n\n- none\n", "## Conflicts\n\n<!-- nothing -->\n")
+        self.assertError("section `## Conflicts` is empty; write `- none`", path=PAGE)
+
+    def test_a_gap_without_its_kind(self):
+        self.edit(PAGE, "- paper: a result", "- a result")
+        self.assertError(":29: a gap is one `- ` item starting with paper:, experiment: or assume:", path=PAGE)
+        self.edit(PAGE, "- a result", "- paper:a result")  # the kind is a word followed by a space
+        self.assertError("a gap is one `- ` item", path=PAGE)
+        self.edit(PAGE, "- paper:a result for more than two dimensions.",
+                  "- experiment: run it in 3D,\n  and in 4D\n  - assume: a sub-item belongs to its gap\n")
+        self.assertClean()
+        self.edit(PAGE, "- experiment: run it in 3D,", "Some prose.\n- experiment: run it in 3D,")
+        self.assertError("a gap is one `- ` item", path=PAGE)
+
+    def test_gaps_none_stands_alone(self):
+        self.edit(PAGE, "- paper: a result for more than two dimensions.", "- none")
+        self.assertClean()
+        self.edit(PAGE, "## Gaps\n\n- none", "## Gaps\n\n- none\n- paper: a result for more than two dimensions.")
+        self.assertError(":29: `- none` under `## Gaps` stands alone", path=PAGE)
+
+    def test_a_compatibility_block_is_checked_as_in_a_topic(self):
+        self.edit(PAGE, "## Conflicts\n", COMPAT + "\n\n## Conflicts\n")
+        self.assertClean()
+        self.edit(PAGE, "| [[example2000jittered#C1]] | [[example2000jittered#A1]] |",
+                  "| [[example2000jittered#C1]] | none |")
+        self.assertError("compatibility: example2000jittered#C1's assumptions are example2000jittered#A1 "
+                         "in its note, not none", path=PAGE)
+        self.edit(PAGE, "Union: S1, [[example2000jittered#A1]]\n", "")
+        self.assertError("compatibility: needs one `Union:` line", path=PAGE)
+
+    def test_a_long_page_warns(self):
+        # The fixture has 25 lines of prose with one gap; each extra gap adds one.
+        gap = "- paper: a result for more than two dimensions."
+        self.edit(PAGE, gap, "\n".join("- paper: gap %d." % i for i in range(175)))
+        self.assertClean()
+        self.assertEqual(self.warnings(), [])  # 200 lines: within the limit
+        self.edit(PAGE, "- paper: gap 0.", "- paper: gap 0.\n- paper: one more.")
+        self.assertClean()
+        self.assertWarning("question page has 201 lines of prose; keep it within 200")
+
+    def test_a_wide_table_warns(self):
+        five = "| a | b | c | d | e |\n|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 |"
+        self.edit(PAGE, "Use a grid.", "Use a grid.\n\n" + five)
+        self.assertEqual(self.warnings(), [])
+        self.edit(PAGE, five, "| a | b | c | d | e | f |\n|---|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6 |")
+        self.assertClean()
+        self.assertWarning(":35: warning: a table of 6 columns; keep tables within 5")
+
+    def test_text_after_the_block_warns(self):
+        self.write(PAGE, self.read(PAGE) + "\nLate text.\n")
+        self.assertClean()
+        self.assertWarning("text after the written-against block is ignored")
+
+
 class QuestionStalenessTest(RepoTest):
     """The staleness warnings and `kb.py stamp` clearing them. The new-evidence tests run
     against a fixed ranker (ORDER below), so they hold whatever rank.rank does."""

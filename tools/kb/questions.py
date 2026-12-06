@@ -7,8 +7,8 @@ import re
 import subprocess
 import time
 
-from . import corpus, rank, stamp as stamp_mod
-from .model import AREA_SLUGS, QUESTION_KEYS, TOPIC_ID_RE, valid_date
+from . import compat, corpus, rank, stamp as stamp_mod
+from .model import AREA_SLUGS, QUESTION_KEYS, QUESTION_SECTIONS, TOPIC_ID_RE, join_items, valid_date
 from .related import CLAIM_QUERY_RE
 from .repo import rev_parse
 
@@ -20,8 +20,11 @@ QUERY_TOP = 20
 QUERY_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9 _.'/+-]*[A-Za-z0-9])?$")
 JOINED = "was linked or named"
 LEFT = "is no longer linked or named"
-NOT_BUILT = ("not built yet: section order, compatibility blocks, length and table width are "
-             "not checked (TODO(K4))")
+# A page's prose (between its frontmatter and its block) over this many lines gets a warning.
+MAX_QUESTION_LINES = 200
+# A table wider than this gets a warning: the pages are read on a phone. `kb.py claims` prints
+# five columns, a compatibility table two or four.
+MAX_TABLE_COLUMNS = 5
 
 
 def query_problem(query):
@@ -209,13 +212,77 @@ def _check_frontmatter(checker, page):
         checker.error(p, line("updated"), "updated is not a YYYY-MM-DD date")
 
 
+def _check_sections(checker, page):
+    """Errors: the sections of QUESTION_SECTIONS, each once, in order, none empty, and no
+    other `## ` section; the `## Gaps` items (_check_gaps)."""
+    p = page.path
+    end = page.basis_lines[0] if page.basis_lines else len(page.lines) + 1
+    seen = []
+    for s in page.sections:
+        if s.name not in QUESTION_SECTIONS:
+            checker.error(p, s.line, "unknown section `## %s`; a question page has %s, in that order (KB Questions)"
+                          % (s.name, ", ".join(QUESTION_SECTIONS)))
+        elif s.name in seen:
+            checker.error(p, s.line, "section `## %s` appears twice (KB Questions)" % s.name)
+        else:
+            seen.append(s.name)
+    missing = [name for name in QUESTION_SECTIONS if name not in seen]
+    if missing:
+        checker.error(p, 0, "missing section(s) %s (KB Questions)" % ", ".join("`## %s`" % m for m in missing))
+    order = [name for name in QUESTION_SECTIONS if name in seen]
+    if seen != order:
+        checker.error(p, 0, "sections out of order: %s; the order is %s (KB Questions)"
+                      % (", ".join(seen), ", ".join(order)))
+    for s in page.sections:
+        if s.name not in QUESTION_SECTIONS:
+            continue
+        content = [(n, t) for n, t in s.content() if n < end]
+        if not content:
+            checker.error(p, s.line, "section `## %s` is empty%s (KB Questions)"
+                          % (s.name, "; write `- none`" if s.name == "Conflicts" else ""))
+        if s.name == "Gaps":
+            _check_gaps(checker, page, content)
+
+
+def _check_gaps(checker, page, content):
+    """Errors: `## Gaps` is `- none` alone, or `- ` items each starting with a kind of
+    compat.CLOSING_KINDS (paper:, experiment:, assume:), as in a topic's gaps."""
+    items = join_items(content)
+    if len(items) == 1 and items[0][1].strip() == "- none":
+        return
+    for n, text in items:
+        if text[:1] in (" ", "\t"):
+            continue  # a sub-item belongs to the gap above it
+        if text.strip() == "- none":
+            checker.error(page.path, n, "`- none` under `## Gaps` stands alone (KB Questions)")
+        elif not any(text.startswith("- " + k + " ") for k in compat.CLOSING_KINDS):
+            checker.error(page.path, n, "a gap is one `- ` item starting with paper:, experiment: or "
+                          "assume:, or the section is `- none` (KB Questions)")
+
+
+def _check_prose(checker, page):
+    """Warnings: the length, tables wider than MAX_TABLE_COLUMNS, text after the block."""
+    p = page.path
+    if page.prose_lines() > MAX_QUESTION_LINES:
+        checker.warn(p, 0, "question page has %d lines of prose; keep it within %d (KB Questions)"
+                     % (page.prose_lines(), MAX_QUESTION_LINES))
+    for header, line, _ in compat._tables(stamp_mod.prose(page)):
+        if len(header) > MAX_TABLE_COLUMNS:
+            checker.warn(p, line, "a table of %d columns; keep tables within %d, the pages are read "
+                         "on a phone (KB Questions)" % (len(header), MAX_TABLE_COLUMNS))
+    if page.basis_lines is not None:
+        for i in range(page.basis_lines[1], len(page.lines)):
+            if page.lines[i].strip():
+                checker.warn(p, i + 1, "text after the written-against block is ignored; "
+                             "the block ends the file (KB Questions)")
+                break
+
+
 def check(checker, page):
-    """The question-page rules of `kb.py check`: errors for its name, frontmatter, links and
-    block; warnings when it is stale: a note it links or an experiment it names changed, or a
-    stored query moved (pending)."""
-    # TODO(K4): the sections of model.QUESTION_SECTIONS, all present and in order; each
-    # `### Compatibility:` block; the length; the width of tables; the `## Gaps` prefixes; text
-    # after the block. Then NOT_BUILT and its seam test go.
+    """The question-page rules of `kb.py check`: errors for its name, frontmatter, sections,
+    compatibility blocks, links and block; warnings for its length, wide tables and text
+    after the block, and when it is stale: a note it links or an experiment it names changed,
+    or a stored query moved (pending)."""
     p, fm = page.path, page.fm
     if fm.end:
         page.check_keys(QUESTION_KEYS)
@@ -229,7 +296,9 @@ def check(checker, page):
     if page.title is None:
         checker.error(p, fm.end + 1 if fm.end else 1, "missing `# <title>` heading")
     checker._check_links(page)
-    checker.warn(p, 0, NOT_BUILT)
+    _check_sections(checker, page)
+    compat.check_compatibility(checker, page)
+    _check_prose(checker, page)
     if page.basis is None:
         if page.basis_lines is None:
             checker.error(p, 0, "no written-against block; run kb.py stamp %s (KB Questions)" % page.file_id)

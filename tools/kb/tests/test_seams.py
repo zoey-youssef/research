@@ -11,7 +11,7 @@ import re
 import tempfile
 from unittest import mock
 
-from kb import cli, method, model, premises, questions
+from kb import cli, method, model, premises
 from kb.tests import fixtures
 from kb.tests.helpers import REAL_ROOT, RepoTest
 
@@ -280,11 +280,3 @@ class NotBuiltSeam(RepoTest):
         self.assertIsNone(premises.PREMISES_FROM)
         with mock.patch.object(premises, "PREMISES_FROM", "2026-01-01"):
             self.assertNotBuilt(self.cli("check", "--base", "none"), "the Premises check of proposed plans", "K3")
-
-    def test_check_says_what_it_does_not_check_on_a_question_page(self):
-        self.write(PAGE, fixtures.question())
-        self.cli("stamp", QID)
-        self.assertIn("%s: warning: %s" % (PAGE, questions.NOT_BUILT), self.messages(level="warning"))
-        # Unchecked today: a page without its sections still has no error.
-        self.edit(PAGE, "## Conflicts\n\n- none\n\n", "")
-        self.assertClean()
