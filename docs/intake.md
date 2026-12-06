@@ -25,6 +25,25 @@ or baseline it relies on) under "Papers to pull", which follow the rule above. I
 `kb/INDEX.md`: a paper already in the KB is re-read only when asked, and a re-read keeps its
 claim ids (`docs/knowledge-base.md`).
 
+## Reader tasks
+
+A reader task reads the papers its brief names into notes, on its own branch (`CLAUDE.md`,
+"Branches"):
+- **The brief** names what to focus on as claims or a topic in words, never as assumption ids:
+  a note's assumption ids are assigned by its reader and don't exist before the note does. A
+  note id in a brief is a suggestion ("Paper ids").
+- **At setup**, list the notes on `main` with
+  `git fetch origin && git ls-tree --name-only origin/main kb/papers/`: it shows taken ids and
+  the notes a link may name ("Links and Related"). A brief's list of existing notes goes stale
+  as sibling branches merge.
+- **Before reporting**, `git fetch origin`, list the docs that changed on `main` since the
+  branch forked (`git diff --stat HEAD...origin/main -- docs/`) and reread them, since a docs
+  merge can overtake a brief. Then rebase onto `origin/main` (conflicts in generated files are
+  resolved by regenerating, `CLAUDE.md`), bring the note in line with the docs, and rerun
+  `kb.py index` and `kb.py check`.
+
+The section names in quotes are in `docs/knowledge-base.md` unless a file is named.
+
 ## Storing PDFs
 
 PDFs are **never committed**: their licenses vary and they are large. They live git-ignored in
@@ -109,8 +128,8 @@ the lookup again (`docs/kb-review.md`, "Note checklist"). A venue found after th
 
 - **Read tool first.** Read the PDF with the `pages` parameter, at most 20 pages per call, so
   figures, tables and equations are seen as printed. Read renders PDFs with poppler
-  (`pdftoppm`), which is installed (2026-11-21). Read needs poppler: if `pdftoppm` is missing,
-  run `brew install poppler`.
+  (`pdftoppm`), which is installed on the Mac with Homebrew (checked 2026-12-06; older notes
+  saying it isn't are out of date). If `pdftoppm` is missing, run `brew install poppler`.
 - **Page counts.** Trust the renderer's count (Read's, or `pdfinfo`'s): `file` reports wrong
   counts (it said 8 pages for a 34-page PDF), and `mdls`'s `kMDItemNumberOfPages` can be `(null)`.
   Front matter (title page, roman-numbered pages) shifts the printed page numbers from the PDF's:

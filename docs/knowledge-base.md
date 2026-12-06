@@ -43,7 +43,7 @@ present and in this order. `templates/paper-note.md` is the starting point, and
 
 | Section | Contents |
 |---|---|
-| `## TL;DR` | At most 3 non-empty source lines (wrap at about 100 columns): what the paper does and its main result. It feeds `INDEX.md`. |
+| `## TL;DR` | At most 3 non-empty source lines (wrap at about 100 columns): what the paper does and its main result. It feeds the note's area pages ("Area pages"). |
 | `## Problem` | What problem it solves, and what was lacking before. |
 | `## Method` | How it works, with references (`Eq. 5, Sec. 4, p. 4`), under the five headings of "Method outline" below. |
 | `## Assumptions` | The conditions the claims rest on, stated or inferred, one per line, with stable ids (below). |
@@ -415,7 +415,8 @@ on (`[[id#C2]]`), and the notes stay the source of truth.
   whitespace-normalised text of its TL;DR, Related and Limitations sections, its generated
   `Experiments` block and each claim and assumption (a withdrawn one's value starts with `x`). An
   experiment's are its plan's status and the hashes of `plan.md` and `results.json` (`-` when
-  missing). `kb.py stamp <area>` writes it, replacing the old block; never edit it by hand.
+  missing). `kb.py stamp <area>` writes it, replacing the old block; never edit it by hand
+  (one exception, below).
 - **Not covered:** a note's Problem, Method and Implementation notes sections and its other
   frontmatter, and an experiment's other files, don't move the fingerprint, so a corrected
   Method doesn't warn: when a note's Method changes materially, reread the primer's sentences
@@ -431,6 +432,13 @@ on (`[[id#C2]]`), and the notes stay the source of truth.
   once, including ones another branch made: it prints each as `cleared: <id>: <what changed>`
   before the path, so read the list, check each item you didn't cause, and put the list in the
   commit message.
+- **A change that moves no sentence** (a cosmetic `results.json` or `plan.md` edit: a typo,
+  formatting, a field the primer doesn't use) still warns. If `kb.py check` showed no warning
+  for that experiment's line of the block before the edit, whoever made it updates only that
+  line: run `kb.py stamp <area>`, then restore every other line it changed (`git diff` shows
+  them), so the other pending changes stay pending for whoever rereads the primer. If the line
+  already warned, the stamped line would also accept that earlier change: follow the
+  staleness path above (reread, then stamp). This is the one hand edit of the block.
 - **Conflicts:** a rebase conflict in the block is not like one in generated files: taking a
   side and stamping would silently accept the other side's changes. Take the older side (the
   one with more pending changes), then `kb.py check` lists what both sides changed; reread
