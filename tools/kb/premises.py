@@ -12,7 +12,7 @@ from .model import valid_date
 # Proposed experiment plans whose id date is on or after this must hold the section and pass
 # the lint (docs/kb-contracts.md, contract 8). None: the rule is not in force yet. A rule is in
 # force from the day its check exists.
-PREMISES_FROM = None
+PREMISES_FROM = "2026-12-06"
 SECTION = "## Premises"
 _ITEM_RE = re.compile(r"^- P([0-9]+): (\S.*)$")
 CLAIM_LINK_RE = re.compile(r"\[\[([a-z0-9_]+)#C([0-9]+)\]\]")
