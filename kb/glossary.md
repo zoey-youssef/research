@@ -28,6 +28,8 @@ first, then terms of art.
   variance of the update
 - A2OC: Asynchronous Advantage Option-Critic with deliberation cost: an option-critic agent that
   learns reusable sub-behaviours (options) and penalises switching
+- A3C: Asynchronous Advantage Actor-Critic: an actor-critic method where many parallel workers
+  update shared parameters from their own on-policy experience
 - AAMAS: International Conference on Autonomous Agents and Multiagent Systems: a conference venue
 - ABX: ABX error rate: measures how often a representation fails to tell apart phonetically similar
   sounds, e.g. bit vs bet
