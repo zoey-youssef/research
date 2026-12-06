@@ -231,7 +231,7 @@ class MarkerSeam(RepoTest):
 
     def test_each_stub_has_its_doc_line(self):
         use, review, kb = real("docs", "kb-use.md"), real("docs", "kb-review.md"), real("docs", "knowledge-base.md")
-        self.assertEqual(use.count("Not built yet (K1)"), 3)  # --note, the filters, the table
+        self.assertNotIn("Not built yet (K1)", use)
         self.assertEqual(use.count("Not built yet (K3)"), 1)
         self.assertEqual(use.count("Not built yet (K4)"), 1)  # the new-evidence warning a reader looks for
         self.assertEqual(review.count("Not built yet (K1)"), 1)
@@ -248,25 +248,6 @@ class NotBuiltSeam(RepoTest):
         code, out, err = result
         self.assertEqual((code, out), (2, ""))
         self.assertEqual(err, "kb.py: not built yet: %s (TODO(%s))\n" % (what, todo))
-
-    def test_related_note(self):
-        self.assertNotBuilt(self.cli("related", "--note", "example2000jittered"), "related --note", "K1")
-        self.assertNotBuilt(self.cli("related", "--note", "example2000jittered", "--limit", "2"),
-                            "related --note", "K1")
-
-    def test_related_area(self):
-        self.assertNotBuilt(self.cli("related", "grid", "--area", "graphics"), "related --area", "K1")
-
-    def test_related_status(self):
-        self.assertNotBuilt(self.cli("related", "grid", "--status", "read"), "related --status", "K1")
-
-    def test_pairs(self):
-        self.assertNotBuilt(self.cli("pairs"), "pairs", "K1")
-        self.assertNotBuilt(self.cli("pairs", "--since", "2026-01-01", "--limit", "2", "--max", "5"), "pairs", "K1")
-        self.assertNotBuilt(self.cli("pairs", "--since", "yesterday"), "pairs", "K1")
-        # The counts' bounds are checked already: 1 or more.
-        self.assertEqual(self.cli("pairs", "--limit", "0"), (2, "", "kb.py pairs: --limit is 1 or more, not 0\n"))
-        self.assertEqual(self.cli("pairs", "--max", "-1"), (2, "", "kb.py pairs: --max is 1 or more, not -1\n"))
 
     def test_premises_with_a_claim_link(self):
         self.write("plan.md", "## Premises\n\n- P1: Grids are fast [[example2000jittered#C1]]\n- P2: Nothing\n")

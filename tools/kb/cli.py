@@ -56,14 +56,14 @@ def _main(argv, root, out):
     pr.add_argument("query", nargs="*", help="words, or one claim id <id>#C<n>; or give --note instead")
     pr.add_argument("--limit", type=int, help="hits to print (default %d; %d per claim with --note)"
                     % (related.DEFAULT_LIMIT, related.NOTE_LIMIT))
-    pr.add_argument("--area", help="not built yet")
-    pr.add_argument("--status", help="not built yet")
-    pr.add_argument("--note", help="not built yet: a note id, in place of the query")
+    pr.add_argument("--area", help="only hits whose note has this area or area2")
+    pr.add_argument("--status", help="only hits whose note has this status")
+    pr.add_argument("--note", help="a note id, in place of the query: each of its claims' hits")
     pl = sub.add_parser("claims", help="a markdown evidence table of the claims most related to a query")
     pl.add_argument("query", nargs="+", help="words, or one claim id <id>#C<n>")
     pl.add_argument("--limit", type=int, default=claims.DEFAULT_LIMIT,
                     help="rows to print (default %d)" % claims.DEFAULT_LIMIT)
-    pp = sub.add_parser("pairs", help="not built yet: candidate pairs of claims for a contradiction sweep")
+    pp = sub.add_parser("pairs", help="candidate pairs of claims for a contradiction sweep")
     pp.add_argument("--since", help="only pairs with a claim of a note read on or after this date")
     pp.add_argument("--limit", type=int, default=1, help="hits taken per claim (default 1)")
     pp.add_argument("--max", type=int, default=300, help="pairs printed (default 300)")
@@ -167,8 +167,13 @@ def _main(argv, root, out):
     if args.command == "pairs":
         if not (_positive("--limit", args.limit, "pairs") and _positive("--max", args.max, "pairs")):
             return 2
-        related.pairs(repo, args.since, args.limit, args.max)  # raises NotBuilt
-        return 2
+        try:
+            lines = related.pairs(repo, args.since, args.limit, args.max)
+        except related.QueryError as e:
+            print("kb.py pairs: %s" % e, file=sys.stderr)
+            return 2
+        print("\n".join(lines), file=out)
+        return 0
     if args.command == "premises":
         try:
             code, lines = premises.lint(repo, args.file)

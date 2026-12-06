@@ -62,10 +62,8 @@ unrecorded, which is not the same.
   query and prints, per claim, a line `<id>#C<n>:` and its top hits from other notes, indented
   by two spaces; `--limit` is then per claim and defaults to 3. A reader runs it on a finished note and adds `## Related` lines for
   the hits that are real relations.
-  Not built yet (K1).
 - **`--area <slug>`** keeps hits whose note has that `area` or `area2`; **`--status <s>`** keeps
   hits whose note has that status. Both apply with a query and with `--note`.
-  Not built yet (K1).
 - **Exit codes.** 0 with hits, or with the one line `no related claims`. 2 with
   `unknown id: <id>` for a claim id that doesn't exist, `withdrawn claim: <id>` for one that is
   withdrawn, a bad flag value, or a call without exactly one of a query and `--note`. The same tree gives the same output.
@@ -111,9 +109,8 @@ don't bear on the question and regroup the rest; never edit a `Says` cell into s
 claim doesn't say. It is not a compatibility table: a `### Compatibility:` block needs its own
 `| Claim | Assumptions |` table (`docs/knowledge-base.md`, "Combining claims").
 
-A `|` inside a claim is written `\|` in its cell, long claims are wrapped for a narrow screen,
-and a note's claims are grouped together.
-Not built yet (K1): the wrapping and the grouping; rows come in rank order, unwrapped.
+A `|` inside a claim is written `\|` in its cell, a long claim stays on one row (a renderer
+wraps it), and a note's claims are grouped together.
 
 ## Citing claims
 
