@@ -25,10 +25,10 @@ it lists papers, not what they found. The sections below say how to use each ste
 - run `python3 kb.py check` and look for warnings at the page: `stale: ...` means a note it
   rests on changed since it was written, and `new related note ...` means a paper read since
   then may bear on it. Trust the notes' claims over the page's sentences, and say in your
-  report that the page needs a refresh.
-  Not built yet (K4): only `stale: ...` is printed today. A page that shows no warning may
-  still miss a paper read since its `updated` date, so rerun its `queries` with
-  `kb.py related` before relying on it;
+  report that the page needs a refresh. No warning means no linked note changed and no
+  note added since the stamp entered a stored query's top 20; a paper the queries don't
+  reach can still be missing, so for a decision that rests on the page, also run
+  `kb.py related` with your own wording;
 - cite the claims, not the page ("Citing claims").
 
 When none covers it, use `kb.py related`, and consider whether the answer you assemble should

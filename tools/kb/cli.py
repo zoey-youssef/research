@@ -7,7 +7,6 @@ import sys
 from . import browse, check, claims, index, new, premises, primers, questions, related, search, show
 from .model import AREA_SLUGS
 from .repo import Repo
-from .stub import NotBuilt
 
 DEFAULT_BASE = "origin/main"
 
@@ -20,14 +19,7 @@ def repo_root():
 def main(argv=None, root=None, out=None):
     out = out or sys.stdout
     root = root or repo_root()
-    try:
-        return _main(argv, root, out)
-    except NotBuilt as e:
-        # Wired but not implemented: never a partial result, never exit 0.
-        for line in getattr(e, "lines", ()):
-            print(line, file=out)
-        print("kb.py: %s" % e, file=sys.stderr)
-        return 2
+    return _main(argv, root, out)
 
 
 def _positive(flag, value, command):

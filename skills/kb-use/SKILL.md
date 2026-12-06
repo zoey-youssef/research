@@ -35,8 +35,3 @@ not from memory.
 ## Reviewing a plan
 
 docs/kb-review.md, "Plan checklist".
-
-## If a command says `not built yet`
-
-It exits 2 on purpose: the behaviour is specified in the docs but not implemented. Use the
-step before it in docs/kb-use.md, "Search order", and say so in your report.

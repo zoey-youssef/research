@@ -470,7 +470,8 @@ stays a topic.
   `updated` (`YYYY-MM-DD`, the last hand edit). Then a `# <title>` heading. A query is plain
   words: letters, digits, spaces and `_ . ' / + -`, starting and ending with a letter or
   digit, without `--`; a claim id is not a stored query.
-- **Sections,** all present, in this order (`templates/question.md`):
+- **Sections,** exactly these six `##` sections, each once, in this order, and no other `##`
+  section; none is empty (`templates/question.md`):
 
   | Section | Contents |
   |---|---|
@@ -478,7 +479,7 @@ stays a topic.
   | `## Short answer` | A few lines, each resting on linked claims. |
   | `## Evidence` | The claims, grouped by what they support. Tables are allowed. |
   | `## Conflicts` | Claims that disagree, and whether a difference of setting explains it; `- none` when there are none. |
-  | `## Gaps` | What the KB doesn't answer, one per line, each starting with `paper:`, `experiment:` or `assume:` as in a topic's gaps ("Combining claims"). |
+  | `## Gaps` | What the KB doesn't answer, one per line, each starting with `paper:`, `experiment:` or `assume:` as in a topic's gaps ("Combining claims"); `- none` when nothing is missing. |
   | `## What it means for us` | Two or three sentences on what the evidence above implies for our work. Public, like the rest of the repository: no private paths, plan text, budgets or names. |
 
 - **Evidence tables** start from `kb.py claims <query>` (`docs/kb-use.md`, "kb.py claims"),
@@ -505,24 +506,26 @@ stays a topic.
 - **Staleness:** as for a primer, `kb.py check` warns (it doesn't fail) when a note the page
   links or an experiment it names changed since the stamp, with the same phrases. It also
   warns about **new evidence**: `new related note <id> for "<query>"` when a stored query now
-  returns, in its top 20 claims, a note that isn't on that query's line and that the page
-  doesn't link, and `query "<q>" added` or `removed` when the frontmatter's queries and the
-  block's lines differ. A change of ranking alone never warns, only a note that wasn't there.
+  returns, in its top 20 claims, a note that isn't on that query's line, that the page
+  doesn't link and whose file was added after the page was last stamped; and `query "<q>"
+  added` or `removed` when the frontmatter's queries and the block's lines differ. Added is
+  the commit time of the first commit adding `kb/papers/<id>.md` on first-parent history (a
+  rename counts as an add; an uncommitted note is new); stamped is the author time of the
+  last non-merge commit that changed the written-against block (an uncommitted or changed
+  block counts as now). So a change of ranking alone never warns, a rebased stamp keeps its
+  time, a note read before the stamp but merged after it warns, and an amended stamp can warn
+  too much, never too little. Outside a git repository every such note counts as new.
   On a warning, reread the page against the changed or new items, fix what they make wrong
   (and `updated`), then run `kb.py stamp <id>`, which records every pending change and new
   note as seen and prints each as `cleared: ...`. A rebase conflict in the block is resolved
   as for a primer ("Primers", "Conflicts").
 
-Not built yet (K4). Today `kb.py check` checks a page's file name, frontmatter, links and
-block, and warns when a linked note or a named experiment changed; the section order, the
-compatibility blocks, the length, the width of tables, the `Gaps` prefixes and the
-new-evidence and query warnings are not checked, and it prints one `not built yet` warning per page to say so. `kb.py stamp`
-writes the whole block, query lines included.
-
-`kb.py search` and `kb.py show` include question pages (search hits, backlinks, and `kb.py
-show <id>` for a page's outline). `kb.py browse` shows each page under its areas, tables
-included. Not built yet (K6): the site doesn't show question pages. `INDEX.md` and the area
-pages list each page under its areas.
+`kb.py search` and `kb.py show` include question pages (search hits, backlinks, and
+`kb.py show <id>` for a page's outline). `kb.py browse` shows each page, collapsed, under each
+of its areas after the primer (a page none of whose areas holds a note goes in an "Other
+questions" group), with the primer's markdown plus `###` headings, `**strong**` text and
+tables (scrolling sideways within a phone's width); the written-against block and HTML
+comments are left out. `INDEX.md` and the area pages list each page under its areas.
 
 ## Topics
 
@@ -738,8 +741,8 @@ finds, and how to cite it, is `docs/kb-use.md`):
    reports it stale, trust the notes' claims over its sentences.
 2. `kb.py related <words>` (or `kb.py related <id>#C<n>` from a claim you already have) ranks
    the claims of every note against the query, whatever their area (`docs/kb-use.md`,
-   "kb.py related"). Not built yet (K1): the ranking is plain word overlap today, so try
-   several wordings.
+   "kb.py related"). The ranking is keyword (BM25) and weighs claims and assumptions above
+   tags and the TL;DR, so a paraphrase can miss: try several wordings, in a claim's words.
 3. If you know the area: read `kb/primers/<area>.md` if it exists (when `kb.py check` reports
    it stale, trust the notes' claims over its sentences), then `kb/areas/<area>.md`. Otherwise
    read `INDEX.md` to find the area, and then its primer and page.

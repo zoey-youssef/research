@@ -209,31 +209,17 @@ class SkillSeam(RepoTest):
             self.assertIn("research repo root", text)
 
 
-class MarkerSeam(RepoTest):
-    """What isn't built says so in the docs, with a task id that exists."""
+class NoStubSeam(RepoTest):
+    """Everything specified is built: no unbuilt-behaviour marker text is left in the tools,
+    docs, skills or templates, and no stub module."""
 
-    IDS = {"K1", "K3", "K4", "K6", "W1"}
-
-    def test_markers_carry_known_ids(self):
-        found = set()
+    def test_no_not_built_yet_text_is_left(self):
+        left = []
         for top in ("tools", "docs", "skills", "templates"):
             for d, _, files in os.walk(os.path.join(REAL_ROOT, top)):
                 for name in files:
-                    if not name.endswith((".py", ".md")) or name == "test_seams.py":
-                        continue
-                    text = real(d, name)
-                    found.update(re.findall(r"TODO\(([^)]*)\)", text))
-                    found.update(re.findall(r"Not built yet \(([^)]*)\)", text))
-        found -= {"<id>", "%s"}  # the format itself, in stub.py and the docs
-        self.assertEqual(found - self.IDS, set())
-
-    def test_each_stub_has_its_doc_line(self):
-        use, review, kb = real("docs", "kb-use.md"), real("docs", "kb-review.md"), real("docs", "knowledge-base.md")
-        self.assertNotIn("Not built yet (K1)", use)
-        self.assertNotIn("Not built yet (K3)", use)
-        self.assertEqual(use.count("Not built yet (K4)"), 1)  # the new-evidence warning a reader looks for
-        self.assertEqual(review.count("Not built yet (K1)"), 1)
-        self.assertEqual(review.count("Not built yet (K3)"), 1)  # the lint the plan checklist runs
-        for task in ("K1", "K4", "K6"):
-            self.assertIn("Not built yet (%s)" % task, kb)
-        self.assertIn("Not built yet (K3)", real("docs", "experiments.md"))
+                    if name.endswith((".py", ".md")):
+                        if re.search(r"(?i)not\s+built\s+yet", real(d, name)):
+                            left.append(os.path.join(d, name))
+        self.assertEqual(left, [])
+        self.assertFalse(os.path.exists(os.path.join(REAL_ROOT, "tools", "kb", "stub.py")))

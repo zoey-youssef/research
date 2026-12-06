@@ -61,11 +61,6 @@ For a plan with a `## Premises` section (`docs/kb-use.md`, "Premises"): an exper
 any plan that draws on the research.
 
 1. Run `python3 kb.py premises <file>`. It must exit 0; read its warnings.
-   Not built yet (K3): a plan with a claim link exits 2 with `not built yet` after printing
-   its format problems, and prints no claims. Until then, accept exit 2 when no problem is
-   printed, and for steps 3 to 5 look up each linked claim by hand: `python3 kb.py show <id>`
-   for the claim line and the note's status, and the note's `## Assumptions` for the
-   conditions.
 2. **Completeness.** Read the plan's hypothesis and method and list what they rely on. Every
    item is a premise, or is tested by the plan (an experiment plan's `claims`). A result used
    in the text but missing from the section is a finding.
@@ -89,8 +84,8 @@ any plan that draws on the research.
 
 For `kb/questions/<slug>.md` (`docs/knowledge-base.md`, "Questions").
 
-1. `python3 kb.py check` shows no error or warning at the page (other than a `not built yet`
-   line), and the page was stamped after its last edit.
+1. `python3 kb.py check` shows no error or warning at the page, and the page was stamped
+   after its last edit.
 2. **Every statement about a result links its claim**, and says no more than the claim: open
    the claim line for each link in `## Short answer` and for a sample of `## Evidence`.
 3. **The evidence is the evidence.** Rerun each query of the frontmatter with
@@ -103,11 +98,23 @@ For `kb/questions/<slug>.md` (`docs/knowledge-base.md`, "Questions").
 5. **Combined statements carry a compatibility block**, and its gaps are honest: `unverified`
    is the default between two papers' assumptions, not "plainly compatible".
 6. **Gaps** start with `paper:`, `experiment:` or `assume:` and are things the KB really
-   lacks (search before accepting one).
+   lacks (search before accepting one); `- none` only when nothing is.
 7. **"What it means for us"** follows from the claims above it, in two or three sentences, and
    holds nothing private: no paths, plan text, budgets or names.
 8. **It reads on a phone**: no table wider than five columns, no line that needs sideways
-   scrolling to make sense.
+   scrolling to make sense. Look at it in `python3 kb.py browse --out /tmp/kb.html`, which
+   renders `##` and `###` headings, paragraphs, `- ` lists, `` `code` ``, `[[...]]` links,
+   `**strong**` text and tables, and shows any other markdown as typed. For a screenshot at a
+   phone's width, use headless Firefox (on the Mac it isn't on `PATH`:
+   `/Applications/Firefox.app/Contents/MacOS/firefox`), run outside an agent's command
+   sandbox (inside it, it hangs; macOS has no `timeout` to stop it). It captures only the top
+   of the window and doesn't scroll to a `#q-<area>-<slug>` anchor, so screenshot a scratch
+   copy of `kb.html` that shows only that page: one that opens the page's `<details>` and
+   removes every other element of `<main>`. Then:
+   ```
+   firefox --headless --no-remote --profile "$(mktemp -d)" --window-size=390,6000 \
+     --screenshot /tmp/page.png file:///tmp/kb-page.html
+   ```
 
 ## Contradiction sweep
 
@@ -137,9 +144,6 @@ prints candidate pairs. It judges nothing.
 - Exit 0, also for `pairs: 0 of 0`; exit 2 when `--since` isn't a date or `--limit` or `--max`
   is below 1. The same tree gives the
   same output, so a sweep records the commit it ran on.
-
-Not built yet (K1): the command exits 2 with `not built yet` whatever it is given (a `--limit`
-or `--max` below 1 is already refused as such).
 
 **Labels.** Each pair gets one:
 
