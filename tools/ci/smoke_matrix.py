@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Chooses the experiments whose `./run.sh --smoke` CI runs (docs/experiments.md, "CI smoke").
 
-An experiment is chosen when its plan.md sets `ci_smoke: true`, it has a run.sh (a proposal is
-plan.md only), and the diff from the base touches its code: `src/`, `run.sh` or
+An experiment is chosen when its plan.md sets `ci_smoke: true`, it has a run.sh (every experiment
+`kb.py new experiment` scaffolds does, proposals included), and the diff from the base touches its code: `src/`, `run.sh` or
 `requirements.txt`, or a package under `lib/` that its plan declares in `uses_lib`. Docs-only
 changes (plan.md, results.*, figures/, notes, docs/) choose
 nothing. A change to this tool, its tests, the frontmatter parser it uses or the workflow

@@ -8,6 +8,7 @@ gpu: <yes | no>
 budget_wall_min: <minutes, all runs>
 budget_downloads_mb: <MB>
 ci_smoke: <true | false>
+uses_lib: [gthrun]
 approved:
 ---
 

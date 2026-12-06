@@ -13,6 +13,10 @@ Python 3.12), so the repo's stdlib-only, Python 3.9 rule for `tools/` doesn't ap
 
 ## Use
 
+`python3 kb.py new experiment <slug>` scaffolds a new experiment that already uses this package
+(docs/experiments.md, "Starting an experiment"): `run.sh`, and a `src/main.py` that starts with
+the bootstrap below and runs through `gthrun.entry`.
+
 An experiment's entry script (`src/main.py`) starts with this bootstrap, before importing torch,
 `gthrun.<module>` or its own modules. It puts its own `src/` and the repo's `lib/` on
 `sys.path`, so a run works the same under `python -I` (which ignores `PYTHONPATH` and, since
@@ -103,7 +107,8 @@ that touches `lib/gthrun`.
 
 The tests port X4b's generic checks: `check_shard_io` → `test_shards`, `check_memguard` →
 `test_memguard`, `check_stagep` → `test_measure` and `test_profiler`, `check_bootstrap` →
-`test_stats`, and the resume parts of `check_ladder` → `test_resume`. `test_entry` covers `entry`. Tests marked `cuda` (the
+`test_stats`, and the resume parts of `check_ladder` → `test_resume`. `test_entry` covers `entry`, and
+the scaffold itself is tested end to end by `tools/kb`'s tests (`test_scaffold`). Tests marked `cuda` (the
 bit-exact replay on CUDA, the profiler's idle share, the CUDA RNG round trip, `freeing`
 returning cached blocks) skip without CUDA; `check.sh --cuda` (Windows only) makes them fail
 instead of skipping. Run it on TheaterPC only under the GPU slot (docs/experiments.md, "Budgets

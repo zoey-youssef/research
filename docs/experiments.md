@@ -6,14 +6,15 @@ record a verdict for every claim it tests.
 
 ## Lifecycle
 
-1. **Propose:** write `plan.md` only (no code, no runs, no downloads), with `status: proposed`
-   and `approved:` empty.
+1. **Propose:** `python3 kb.py new experiment <slug>` scaffolds the directory ("Starting an
+   experiment" below); fill in `plan.md` only, with `status: proposed` and `approved:` empty, and
+   commit it with the scaffold untouched (no experiment code, no runs, no downloads).
 2. **Approve:** the user approves the plan, or asks for changes. The first commit after that
    fills `approved:`, sets `status: approved`, and makes only the changes the user asked for.
    From then on the hypothesis, claims, assumptions, criteria, tolerances and metrics don't
    change.
-3. **Run:** implement in `src/`, with the correctness checks that apply (below), commit, then
-   run from the clean tree.
+3. **Run:** implement in the scaffold's `src/`, with the correctness checks that apply (below),
+   commit, then run from the clean tree.
 4. **Record:** write `results.json` and `results.md` from the run's output, set
    `status: done`, set `status: verified` on the `read` paper notes that gain a
    qualifying latest verdict from a non-exploratory run (the rule is in `docs/knowledge-base.md`,
@@ -22,6 +23,34 @@ record a verdict for every claim it tests.
 
 A plan that won't be run is set to `status: abandoned`, with the reason under `## Method`, and
 stays in the repo.
+
+## Starting an experiment
+
+`python3 kb.py new experiment <slug>` writes `experiments/<today>-<slug>/` from `templates/`:
+`plan.md` (with `uses_lib: [gthrun]`), and a runnable scaffold on `lib/gthrun`
+(`templates/experiment/`):
+
+- `run.sh`: the modes every experiment has (`./run.sh`, `--smoke`, `--resume`, and
+  `--exploratory` for a full run on a dirty tree), the venv in `runs/<id>/.venv` (Python 3.12
+  through a pinned uv, or `PYTHON_BASE` when set; rebuilt when `requirements.txt` or the way it
+  is built changes; uv isn't needed when `PYTHON_BASE` is set and `requirements.txt` is empty),
+  the log in `runs/<id>/logs/`, and Python run as `-I -B -u -X utf8` ("Reproducibility").
+- `src/main.py`: the bootstrap from lib/gthrun/README.md, then `gthrun.entry`: argument parsing,
+  the checks in `src/checks/`, seeding, the invocations ledger, provenance and the `inputs`
+  fingerprint, the environment record, and `results.json` and `results.md` through
+  `write_results`. The experiment goes in `measure` and `verdicts` (and modules of its own in
+  `src/`). Until `SCAFFOLD = False`, the full run refuses and only the smoke runs, writing
+  inconclusive verdicts under `runs/<id>/smoke/`. A full run with no checks in `src/checks/`
+  also refuses until `NO_CHECKS_WHY` says why none applies. `Run.write` validates the
+  verdicts against the plan's claims before a smoke rewrites them, so the smoke catches a bad
+  verdict.
+- `requirements.txt`: empty, since `gthrun.entry` needs only the standard library; copy the
+  pins of the `gthrun` modules the experiment imports from `lib/gthrun/requirements.txt`.
+
+A smoke, and a run with `--exploratory`, is exploratory: every verdict is recorded as
+`inconclusive`, with the criterion's verdict kept in the evidence ("results.json"). A full run on
+a dirty tree without `--exploratory` refuses to start. `tools/kb`'s tests scaffold an experiment,
+check it as a proposal, run its smoke and check the results.
 
 ## Layout
 
@@ -49,12 +78,13 @@ No notebooks: they diff, review and run in CI badly. Plain Python modules in `sr
 
 The run machinery experiments share lives in `lib/gthrun` (lib/gthrun/README.md): shard
 reading, RAM and VRAM caps with the measured worker charge, loaders that resume bit-exactly,
-measuring and choosing settings, profiling, and `write_results`, which writes `results.json` and
-`results.md` as this page describes. Import it rather than copying an earlier experiment's
-`src/`: the entry script starts with the bootstrap in lib/gthrun/README.md ("Use"), which puts
-`src/` and `lib/` on `sys.path` (not through `PYTHONPATH`, so a run works under `python -I`) and
-sets `CUBLAS_WORKSPACE_CONFIG` before torch is imported, since a deterministic CUDA run needs it
-before CUDA starts. The plan declares the packages it imports from `lib/` in `uses_lib`.
+measuring and choosing settings, profiling, the entry-script frame (`gthrun.entry`), and
+`write_results`, which writes `results.json` and `results.md` as this page describes. Import it
+rather than copying an earlier experiment's `src/` (the scaffold already does): the entry script
+starts with the bootstrap in lib/gthrun/README.md ("Use"), which puts `src/` and `lib/` on
+`sys.path` (not through `PYTHONPATH`, so a run works under `python -I`) and sets
+`CUBLAS_WORKSPACE_CONFIG` before torch is imported, since a deterministic CUDA run needs it before
+CUDA starts. The plan declares the packages it imports from `lib/` in `uses_lib`.
 
 ## plan.md
 
@@ -331,11 +361,12 @@ from the plan), and `## Notes`
 - **Long jobs** run with `python -u`: Python block-buffers a redirected stdout, so without it
   the log is written in large blocks and looks empty or stale for a long time.
 - Every source of randomness is seeded from `seeds`, and the seeds are recorded.
-- The full run is from a clean, committed tree; `record_env` (in `tools/lab`, not written yet)
-  captures the commits, the dirty flags, the `inputs` fingerprint and the environment. A tree
-  is `dirty` when `git status --porcelain` lists anything outside the experiment's own outputs
-  (`results.json`, `results.md`, `figures/`, `eval/`), so a rerun over committed results is
-  still clean.
+- The full run is from a clean, committed tree; `gthrun.results` (through the scaffold's
+  `gthrun.entry`) records the commits, the dirty flags, the `inputs` fingerprint and the
+  environment (`record_env` in `tools/lab`, not written yet, is to do the same for experiments
+  without `lib/gthrun`). A tree is `dirty` when `git status --porcelain` lists anything
+  outside the experiment's own outputs (`results.json`, `results.md`, `figures/`, `eval/`), so
+  a rerun over committed results is still clean.
 - **Branch rewrites.** The working branch is rebased onto `main` and fixups are folded in before
   merge, so the recorded `research` sha may be unreachable afterwards. What binds the results to
   the code is `inputs`: a rewrite that leaves `src/`, `run.sh`, `requirements.txt` and the
@@ -385,10 +416,11 @@ from the plan), and `## Notes`
 ## CI smoke
 
 `.github/workflows/experiments-smoke.yml` runs `./run.sh --smoke` for each experiment whose
-`plan.md` sets `ci_smoke: true`, that has a `run.sh` (a proposal, `plan.md` only, is skipped),
-and whose code the push or pull request changes: anything under `src/`, `run.sh` or
-`requirements.txt`, or under a `lib/` package its plan declares in `uses_lib`. Changes to anything else (notes, `plan.md`, `results.*`, `figures/`,
-`docs/`) run no smoke, so setting `ci_smoke: true` in `plan.md` alone doesn't smoke the
+`plan.md` sets `ci_smoke: true`, that has a `run.sh` (a proposal is smoked too: its untouched
+scaffold's smoke passes), and whose code the push or pull request changes: anything under
+`src/`, `run.sh` or `requirements.txt`, or under a `lib/` package its plan declares in
+`uses_lib`. Changes to anything else (notes, `plan.md`, `results.*`, `figures/`, `docs/`)
+run no smoke, so setting `ci_smoke: true` in `plan.md` alone doesn't smoke the
 experiment until its code next changes (or the workflow does). The diff is from the same base as
 the kb workflow: a pull request's target, where `main` was before a push to it, or the merge base
 with `main` for a push to any other branch, so every push to a working branch smokes everything
@@ -406,7 +438,8 @@ the job log: its `run.sh` refuses any other tree, and the pin is part of its rec
   Python pins it in `run.sh` itself (`2026-11-28-object-encoder` has uv install 3.12).
 - **Venv cache.** Each experiment's `runs/<id>/.venv` (with uv and its Pythons) is cached,
   keyed on `requirements.txt` and `run.sh`, so a cached run times the smoke itself. Known
-  limit: the `run.sh` files' own venv stamps hash only `requirements.txt`, so locally a `run.sh`
+  limit: the `run.sh` files written before the scaffold (whose stamp also hashes how the venv
+  is built) have venv stamps that hash only `requirements.txt`, so locally a `run.sh`
   change to how the venv is built (another Python, uv version or install flag) reuses the old
   venv; delete `runs/<id>/.venv` after such a change, or recreate it in place with
   `uv venv --clear <path>`. CI is unaffected, since the cache key

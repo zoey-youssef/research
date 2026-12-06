@@ -557,8 +557,9 @@ where `GIT_DIR` and friends may be set. Commands:
   printing `wrote <path>` (or `removed <path>`) per change; `--check` writes nothing, prints
   `stale: <path>` per out-of-date file and exits 1 when any is stale;
 - `kb.py new paper <id>`, `kb.py new experiment <slug>`, `kb.py new primer <area>`: scaffold from
-  `templates/` with the id filled in (an experiment's is today's date plus the slug; a primer is
-  stamped at once), refusing a bad id or an existing file;
+  `templates/` with the id filled in (an experiment's is today's date plus the slug, and it gets
+  the runnable scaffold in `templates/experiment/` next to its plan: docs/experiments.md,
+  "Starting an experiment"; a primer is stamped at once), refusing a bad id or an existing file;
 - `kb.py stamp <area>`: rewrites the written-against block of `kb/primers/<area>.md` from the
   notes and experiments it covers as they are now, printing `cleared: <id>: <what changed>` per
   pending change it accepts, then the path ("Primers");

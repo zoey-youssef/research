@@ -1,7 +1,8 @@
-"""`kb.py new`: scaffolds a paper note, an experiment plan or an area primer from templates/."""
+"""`kb.py new`: scaffolds a paper note, an experiment (plan and runnable scaffold) or an area primer from templates/."""
 
 import datetime
 import os
+import shutil
 
 from .model import AREAS, AREA_SLUGS, EXPERIMENT_ID_RE, PAPER_ID_RE
 from .repo import EXPERIMENTS_DIR, PAPERS_DIR, PRIMERS_DIR, TEMPLATES_DIR, read_text
@@ -41,16 +42,30 @@ def new_paper(root, paper_id):
 
 
 def new_experiment(root, slug, today=None):
-    """Writes experiments/<today>-<slug>/plan.md; returns its path relative to the root."""
+    """Writes experiments/<today>-<slug>/: plan.md from templates/experiment-plan.md, and the
+    scaffold in templates/experiment/ (run.sh, src/main.py on lib/gthrun, requirements.txt;
+    docs/experiments.md, "Starting an experiment"). Returns plan.md's path relative to the root."""
     today = today or datetime.date.today().isoformat()
     exp_id = "%s-%s" % (today, slug)
     if not EXPERIMENT_ID_RE.match(exp_id):
         raise NewError("%r is not a slug (lowercase kebab-case)" % slug)
-    rel = os.path.join(EXPERIMENTS_DIR, exp_id, "plan.md")
-    if os.path.exists(os.path.join(root, EXPERIMENTS_DIR, exp_id)):
-        raise NewError("%s already exists" % os.path.join(EXPERIMENTS_DIR, exp_id))
+    exp_dir = os.path.join(EXPERIMENTS_DIR, exp_id)
+    if os.path.exists(os.path.join(root, exp_dir)):
+        raise NewError("%s already exists" % exp_dir)
     text = _fill_id(read_text(os.path.join(root, TEMPLATES_DIR, "experiment-plan.md")), exp_id)
+    scaffold = os.path.join(root, TEMPLATES_DIR, "experiment")
+    if not os.path.isfile(os.path.join(scaffold, "run.sh")):
+        raise NewError("%s has no run.sh" % os.path.join(TEMPLATES_DIR, "experiment"))
+    rel = os.path.join(exp_dir, "plan.md")
     _write_new(os.path.join(root, rel), text)
+    for top, dirs, files in os.walk(scaffold):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+        for name in sorted(files):
+            src = os.path.join(top, name)
+            dst = os.path.join(root, exp_dir, os.path.relpath(src, scaffold))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+            shutil.copymode(src, dst)  # run.sh stays executable
     return rel
 
 
