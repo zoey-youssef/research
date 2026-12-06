@@ -15,7 +15,8 @@ Python 3.12), so the repo's stdlib-only, Python 3.9 rule for `tools/` doesn't ap
 
 `python3 kb.py new experiment <slug>` scaffolds a new experiment that already uses this package
 (docs/experiments.md, "Starting an experiment"): `run.sh`, and a `src/main.py` that starts with
-the bootstrap below and runs through `gthrun.entry`.
+the bootstrap below and runs through `gthrun.entry`. Finished experiments keep their own copies
+of this code and are never migrated to it (docs/experiments.md, "Lifecycle").
 
 An experiment's entry script (`src/main.py`) starts with this bootstrap, before importing torch,
 `gthrun.<module>` or its own modules. It puts its own `src/` and the repo's `lib/` on

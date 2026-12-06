@@ -24,6 +24,13 @@ record a verdict for every claim it tests.
 A plan that won't be run is set to `status: abandoned`, with the reason under `## Method`, and
 stays in the repo.
 
+**Finished experiments are frozen archives.** A `done` experiment keeps its own `src/`,
+`run.sh` and `requirements.txt` as they ran, including code that later moved into `lib/` or that
+another experiment copies: it is not migrated to `lib/`, refactored or deduplicated. Each result
+pins the source it ran from (`inputs`, and `inputs.lib` for the `lib/` packages it declared), so
+changing an archived experiment's code would only make its record fail `kb.py check`. New work
+goes into a new experiment, which starts from the shared library.
+
 ## Starting an experiment
 
 `python3 kb.py new experiment <slug>` writes `experiments/<today>-<slug>/` from `templates/`:
