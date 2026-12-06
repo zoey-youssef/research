@@ -7,9 +7,53 @@ start of a review, not the review: it checks form, and these lists are about sub
 
 ## Note checklist
 
-TODO(W1): the checklist for a paper note (references open on the cited page, claims say what
-the page says, assumptions stated or marked as inferences, the Method outline filled from the
-paper, the venue and id).
+For `kb/papers/<id>.md`, against the paper. Read the PDF yourself (Read with `pages`, at most
+20 per call), or, for a PDF Read can't take, the page text and renders the reader left in
+`<main>/papers/<id>/pages/` (`docs/intake.md`, "Reading"). Don't render pages yourself: a
+reader who left none for such a PDF is a finding. A claim the paper doesn't make, or makes
+more weakly, is a high finding; a claim missing a condition it needs (item 6) is a medium one.
+
+1. **Each claim says what its page says.** Open every reference (pages are PDF pages counted
+   from 1, not the printed numbers: "Claims") and check the claim's numbers, conditions and
+   caveats against it. Recount every count and table the note quotes row by row against the
+   table on the page (its image, not `pdftotext`), never from the paper's own prose summary
+   of it: dense tables have been miscounted by readers and reviewers alike.
+2. **The claim lines follow "Claims"**: the reference grammar, ids never renumbered or reused
+   against `main`, withdrawn claims marked as it says. `kb.py check` catches the grammar; you
+   catch a reference that parses but points to a page that doesn't hold the claim.
+3. **The important claims are there**: at least every result the abstract and the conclusion
+   state, each as a claim with an id.
+4. **No inference inside a claim.** A claim holds what the paper asserts. The reader's own
+   reasoning (a reconciliation of two numbers, a value worked out, a "presumably") goes in
+   `## Implementation notes` as `source: assumption` or in `## Assumptions` marked
+   `(reader's inference)`, even when it is labelled inside the claim.
+5. **Implementation notes** give a source for every value the paper doesn't state
+   ("Implementation notes"), and a guess is marked as one.
+6. **Assumptions** follow "Assumptions": every condition another setting could break is
+   listed (a method's core premise too, even when the paper phrases it as motivation), each
+   with a reference or marked `(reader's inference)`. Every live claim's list names each
+   condition it needs: a claim that needs a condition the list leaves out is a medium finding,
+   whether the condition is missing from the section or only from that claim's list.
+7. **The Method outline** ("Method outline") is filled from the paper: the sizes, objective,
+   data volume and compute under their headings match the pages they come from, `- not stated`
+   is used only where the paper is silent (search it before accepting one), and each entry of
+   `### Design choices` names its ablation or claim id.
+8. **Frontmatter matches the paper**: `title` as printed on the PDF, `authors` in order,
+   `year`, `venue` and the id by "Paper ids", `url`, `arxiv`, `doi`. Run
+   `shasum -a 256 <main>/papers/<id>/paper.pdf` and compare it with `pdf_sha256`. The venue
+   carries its source in the reader's report (`docs/intake.md`, "Venue lookup"): check it,
+   and when the report says the lookup was inconclusive, run the lookup again yourself.
+9. **The TL;DR** keeps to "Note format" and says nothing the claims don't.
+10. **Related.** The reader ran `kb.py related --note <id>`
+    (`docs/kb-use.md`, "kb.py related") and added a `## Related` line for each hit that is a
+    real relation, or said in its report why none was added. Each link resolves and its
+    relation is right ("Links and Related").
+11. **Status and sections**: `status` is `read`, or `verified` where "Frontmatter" ("Statuses") says so; every
+    section is filled in, with `- none` where there is nothing to say.
+12. `kb.py check` and `kb.py index --check` exit 0, and the note is under the length "Note
+    format" gives.
+
+The section names in quotes are in `docs/knowledge-base.md`.
 
 ## Plan checklist
 
