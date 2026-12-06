@@ -1,6 +1,7 @@
 # Checks the knowledge base: the kb tool's unit tests, `kb.py check` and `kb.py index --check`
 # (docs/knowledge-base.md, "Tools"). The launcher job runs tools/pc/launcher.ps1's lifecycle
-# tests under Windows PowerShell 5.1 (docs/pc-launcher.md).
+# tests under Windows PowerShell 5.1 (docs/pc-launcher.md). The kb job also fails when a tracked
+# file holds a private home path.
 name: kb
 
 on:
@@ -22,6 +23,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.9"
+      - name: No private home paths
+        run: |
+          # Fails on /Users/<name>/ or /home/<name>/ in a tracked text file: write a
+          # repo-relative path, ~/... or <home>/... instead. A deliberate fixture gets its own
+          # exact "file:match" line in `allow` (quoted in two halves so this file doesn't match).
+          allow='tools/kb/tests/test_evalblock.py:/Users/''x/'
+          status=0
+          found="$(git grep -I -n -o -E '/(Users|home)/[A-Za-z0-9._-]+/')" || status=$?
+          # git grep exits 1 when nothing matches; anything higher is a failure of the search.
+          [ "$status" -le 1 ] || exit "$status"
+          bad="$(printf '%s\n' "$found" | while IFS= read -r hit; do
+            key="$(printf '%s\n' "$hit" | sed -E 's/:[0-9]+:/:/')"
+            [ -z "$hit" ] || printf '%s\n' "$allow" | grep -qxF -- "$key" || printf '%s\n' "$hit"
+          done)"
+          if [ -n "$bad" ]; then
+            printf 'private home paths in tracked files:\n%s\n' "$bad"
+            exit 1
+          fi
       - name: Unit tests
         run: python -m unittest discover -s tools/kb/tests -t tools
       - name: TheaterPC launcher helper tests
