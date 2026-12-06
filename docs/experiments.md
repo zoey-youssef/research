@@ -376,6 +376,8 @@ from the plan), and `## Notes`
   `2026-11-25-adaworld-shmup-latents/plan.md`, "Tier 2".
 - Figures are made by the run from its own data, as PNGs of at most 500 KB under `figures/`.
   Larger outputs stay in `runs/`.
+- Figures that show game frames (ROM output, or reconstructions of it) go to the git-ignored
+  `figures/local/`, never `figures/`: the repo is public. Plots of numbers about them are fine.
 - Experiments that need domain code (ZGAL in zgal, vulkan_splatting) get it on a working
   branch in that repo, through that repo's normal review and merge. The experiment runs against
   the merged commit and records its sha in `commits`.

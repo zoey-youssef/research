@@ -286,6 +286,8 @@ rule's outcome to be the same.
 - A contact sheet per game (16 of its frames, small PNG) is committed with the results, so
   the reviewer can see that the frames show play rather than a title or black screens. A game
   with more than 10% of its frames flat (zero variance) is flagged.
+  (2026-12-05, after the run: the contact sheets show game frames, so they are no longer
+  committed, the repo being public; `run.sh` regenerates them locally, git-ignored.)
 - **Noise and the load check.** Before anything else, 64 frames of uniform noise
   (`default_rng(1)`, `recon_ratio_noise`, must be > 0.5) and the first 64 harness-path
   Seaquest frames (`recon_ratio_seaquest_gate`, must be < 0.1), as `gate.py` does. These

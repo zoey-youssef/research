@@ -116,8 +116,10 @@ Load and tokenizer checks:
 
 ## Figures
 
-- ![Assault: 8 frames (ALE grayscale, as fed to the model), tokenizer reconstruction, and an RGB-to-gray alternative](figures/diag_assault.png) Rows: original, reconstruction, alternative grayscale. Frames at steps 20, 60, 100, 150, 200, 300, 400, 500 of seeded random legal play. The reconstruction does not reproduce the frame (it draws different score digits and moves objects).
-- ![Seaquest: same layout](figures/diag_seaquest.png) Reconstructions are near-exact.
+The two figures show game frames (ROM output), so they aren't committed (the repo is public); `run.sh --diagnose` regenerates them locally as `figures/diag_<game>.png`, which is git-ignored.
+
+- `figures/diag_assault.png`: Assault, 8 frames (ALE grayscale, as fed to the model), tokenizer reconstruction, and an RGB-to-gray alternative. Rows: original, reconstruction, alternative grayscale. Frames at steps 20, 60, 100, 150, 200, 300, 400, 500 of seeded random legal play. The reconstruction does not reproduce the frame (it draws different score digits and moves objects).
+- `figures/diag_seaquest.png`: Seaquest, same layout. Reconstructions are near-exact.
 
 ## Reproduce
 

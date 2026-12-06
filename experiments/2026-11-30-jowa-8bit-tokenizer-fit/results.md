@@ -256,7 +256,11 @@ than 256 for thunder_force_iii); the CIs are over those `n` frames.
 - `figures/recon-<game>.png`: 8 originals and their reconstructions for each game.
 - `figures/scatter-assault-seaquest.png`: Assault's and Seaquest's per-frame ratios.
 
-![Seaquest frames](figures/frames-seaquest.png) ![Assault reconstructions](figures/recon-assault.png)
+The `frames-*` and `recon-*` figures show game frames (ROM output), so they aren't committed (the
+repo is public); `run.sh` regenerates them locally, and they are git-ignored. Only the scatter plot
+is committed.
+
+![Assault's and Seaquest's per-frame ratios](figures/scatter-assault-seaquest.png)
 
 ## Reproduce
 

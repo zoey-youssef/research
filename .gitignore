@@ -5,3 +5,9 @@
 .venv*/
 .kb-cache/
 __pycache__/
+# Game frames (ROM output) and images derived from them are never committed: the repo is public.
+# New experiments write such figures to figures/local/; the other patterns cover older scripts.
+experiments/*/figures/local/
+experiments/2026-11-24-jowa-mac-smoke/figures/diag_*.png
+experiments/2026-11-30-jowa-8bit-tokenizer-fit/figures/frames-*.png
+experiments/2026-11-30-jowa-8bit-tokenizer-fit/figures/recon-*.png
