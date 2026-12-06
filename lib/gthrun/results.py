@@ -21,6 +21,8 @@ import subprocess
 import sys
 import time
 
+from .jsonio import save_json
+
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 INPUT_PATHS = ("src", "run.sh", "requirements.txt")
 # The experiment's own outputs: a tree with changes only here is clean (docs/experiments.md).
@@ -350,8 +352,6 @@ def write_results(out_dir, *, experiment, title, exp_dir, tests, verdicts, metri
     if eval_block is not None:
         res["eval"] = eval_block
     res.update(extra or {})
-    from .resume import save_json
-
     os.makedirs(out_dir, exist_ok=True)
     save_json(os.path.join(out_dir, "results.json"), res)
 

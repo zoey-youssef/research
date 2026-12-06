@@ -53,6 +53,8 @@ harness reader (`gtharness.shards`) comes from the harness at the commit in `che
 | `rowstore` | `RowStore`: measured rows keyed by kind, name, parameters and code inputs; reuses only successes |
 | `profiler` | `profile` one setting with `torch.profiler`; the GPU idle share from the trace |
 | `stats` | the stratified bootstrap, pooled ratios, the fixed-effect slope and their intervals (resample count and seed required; X4b's are `BOOT_N`, `BOOT_SEED`) |
+| `entry` | the frame of a scaffolded `src/main.py`: `parser` (`--smoke`, `--resume`, `--exploratory`), `seed_all`, the plan's claims and title, `Run` (where a smoke and a full run write, the invocations ledger, verdicts validated against the plan's claims, then for an exploratory run recorded as inconclusive, `write` through `write_results` with the environment and Reproduce block filled in), `run_checks` for `src/checks/check_*.py`; imports neither torch nor numpy |
+| `jsonio` | atomic `save_json` and `load_json` without torch (`resume` re-exports them) |
 | `results` | provenance (commits, dirtiness, input tree hashes, `inputs.lib`), `Invocations` (provenance and wall clock per invocation, `fresh` required), the Reproduce block with the plan's tolerances, `write_results` |
 
 ## What changed from X4b
@@ -101,7 +103,7 @@ that touches `lib/gthrun`.
 
 The tests port X4b's generic checks: `check_shard_io` → `test_shards`, `check_memguard` →
 `test_memguard`, `check_stagep` → `test_measure` and `test_profiler`, `check_bootstrap` →
-`test_stats`, and the resume parts of `check_ladder` → `test_resume`. Tests marked `cuda` (the
+`test_stats`, and the resume parts of `check_ladder` → `test_resume`. `test_entry` covers `entry`. Tests marked `cuda` (the
 bit-exact replay on CUDA, the profiler's idle share, the CUDA RNG round trip, `freeing`
 returning cached blocks) skip without CUDA; `check.sh --cuda` (Windows only) makes them fail
 instead of skipping. Run it on TheaterPC only under the GPU slot (docs/experiments.md, "Budgets

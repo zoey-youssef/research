@@ -12,13 +12,16 @@ runs were not bit-exact). Exploratory runs may pick fast kernels; the choice is 
 
 from __future__ import annotations
 
-import json
 import os
 import random
 import time
 
 import numpy as np
 import torch
+
+# save_json and load_json live in jsonio, which doesn't import torch (gthrun.results needs them in
+# a venv without it); they stay importable from here.
+from .jsonio import load_json, save_json  # noqa: F401
 
 # cuBLAS's deterministic workspace (CUDA docs, "Results reproducibility"); ":4096:8" is the
 # larger of the two documented settings.
@@ -34,25 +37,6 @@ class Clock:
 
     def used(self):
         return self.base + time.time() - self.t0
-
-
-def save_json(path, obj):
-    """Writes obj as JSON atomically (a temporary file, then os.replace)."""
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(obj, f, indent=1, default=float)
-        f.write("\n")
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
-    return path
-
-
-def load_json(path, default=None):
-    if not os.path.exists(path):
-        return default
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
 
 
 def save_ckpt(path, obj):
