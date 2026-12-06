@@ -1,4 +1,4 @@
-"""corpus.py, rank.py and `kb.py related`. The stubbed flags are asserted in test_seams.py."""
+"""corpus.py, rank.py, `kb.py related` and `kb.py pairs`."""
 
 from unittest import mock
 
@@ -224,3 +224,122 @@ class RelatedTest(RepoTest):
         self.skim("kb/papers/sample2001hashing.md")
         out = self.cli("related", "accepted points apart")[1]
         self.assertIn("sample2001hashing#C2 (skimmed) [not read yet]: Every pair", out)
+
+    def test_withdrawn_and_unknown_are_distinct(self):
+        self.assertEqual(self.cli("related", "example2000jittered#C3")[2],
+                         "kb.py related: withdrawn claim: example2000jittered#C3\n")
+        self.assertEqual(self.cli("related", "example2000jittered#C5")[2],
+                         "kb.py related: unknown id: example2000jittered#C5\n")
+
+
+class RelatedNoteTest(RepoTest):
+    def test_each_live_claim_with_its_hits_from_other_notes(self):
+        code, out, _ = self.cli("related", "--note", "example2000jittered")
+        self.assertEqual(code, 0)
+        lines = out.rstrip("\n").split("\n")
+        heads = [l for l in lines if not l.startswith("  ")]
+        self.assertEqual(heads, ["example2000jittered#C1:", "example2000jittered#C2:", "example2000jittered#C4:"])
+        self.assertEqual(len(lines), 3 + 3 * 3)  # NOTE_LIMIT hits per claim
+        self.assertEqual(lines[1:3], ["  sample1999grid#C1 (read) [A1]: " + C1,
+                                      "  sample2001hashing#C1 (read) [A1]: " + C1])
+        self.assertNotIn("  example2000jittered#", out)
+        self.assertEqual(self.cli("related", "--note", "example2000jittered")[1], out)  # same tree, same output
+
+    def test_limit_is_per_claim(self):
+        out = self.cli("related", "--note", "sample1999grid", "--limit", "1")[1]
+        self.assertEqual(out.split("\n"), ["sample1999grid#C1:", "  example2000jittered#C1 (read) [A1]: " + C1,
+                                           "sample1999grid#C2:", "  example2000jittered#C2 (read) []: Every pair "
+                                           "of accepted points is at least r apart",
+                                           "sample1999grid#C4:", out.split("\n")[5], ""])
+        self.assertTrue(out.split("\n")[5].startswith("  example2000jittered#C4 "))
+
+    def test_unknown_note(self):
+        self.assertEqual(self.cli("related", "--note", "nobody2000x"), (2, "", "kb.py related: unknown id: nobody2000x\n"))
+        self.assertEqual(self.cli("related", "--note", "_example")[0], 2)  # the example is not a note
+
+
+class RelatedFilterTest(RepoTest):
+    def setUp(self):
+        super().setUp()
+        self.edit("kb/papers/sample2001hashing.md", "area: graphics\narea2:", "area: rl-algorithms\narea2: graphics")
+        self.edit("kb/papers/sample1999grid.md", "area: graphics\n", "area: rl-algorithms\n")
+        self.skim("kb/papers/sample1999grid.md")
+
+    def ids(self, *argv):
+        code, out, err = self.cli(*argv)
+        self.assertEqual((code, err), (0, ""))
+        return [l.strip().split(" ")[0] for l in out.strip().split("\n")]
+
+    def test_area_matches_area_or_area2(self):
+        self.assertEqual(self.ids("related", "accepted points apart", "--area", "graphics", "--limit", "2"),
+                         ["example2000jittered#C2", "sample2001hashing#C2"])
+        self.assertEqual(self.ids("related", "accepted points apart", "--area", "rl-algorithms", "--limit", "2"),
+                         ["sample1999grid#C2", "sample2001hashing#C2"])
+        self.assertEqual(self.ids("related", "accepted points apart", "--area", "object-centric"), ["no"])
+
+    def test_status_and_both_with_note(self):
+        self.assertEqual(self.ids("related", "accepted points apart", "--status", "skimmed", "--limit", "5"),
+                         ["sample1999grid#C2", "sample1999grid#C4", "sample1999grid#C1"])
+        self.assertEqual(self.ids("related", "--note", "example2000jittered", "--status", "read",
+                                  "--area", "rl-algorithms", "--limit", "1"),
+                         ["example2000jittered#C1:", "sample2001hashing#C1", "example2000jittered#C2:",
+                          "sample2001hashing#C2", "example2000jittered#C4:", "sample2001hashing#C4"])
+
+    def test_bad_values_exit_2(self):
+        self.assertEqual(self.cli("related", "grid", "--area", "graphic")[:2], (2, ""))
+        self.assertIn("--area 'graphic' is not an area slug", self.cli("related", "grid", "--area", "graphic")[2])
+        self.assertEqual(self.cli("related", "--note", "sample1999grid", "--status", "done")[2],
+                         "kb.py related: --status 'done' is not one of skimmed, read, verified\n")
+
+
+class PairsTest(RepoTest):
+    CONTRADICTS = "- contradicts [[sample1999grid]]: C4 reports 0.6, against 0.9 (Table 1, p. 4)\n"
+
+    def pairs(self, *argv):
+        code, out, err = self.cli("pairs", *argv)
+        self.assertEqual((code, err), (0, ""))
+        blocks = out.split("\n\n")
+        return [tuple(l.split(" ")[0] for l in b.split("\n")) for b in blocks[:-1]], blocks[-1]
+
+    def test_copies_give_each_pair_once(self):
+        found, last = self.pairs()
+        # Each claim's top hit in another note is its own copy; ties go to the lower id.
+        self.assertEqual(sorted(found), sorted([
+            ("example2000jittered#C1", "sample1999grid#C1"), ("example2000jittered#C1", "sample2001hashing#C1"),
+            ("example2000jittered#C2", "sample1999grid#C2"), ("example2000jittered#C2", "sample2001hashing#C2"),
+            ("example2000jittered#C4", "sample1999grid#C4"), ("example2000jittered#C4", "sample2001hashing#C4")]))
+        self.assertEqual(len(set(found)), len(found))
+        self.assertEqual(last, "pairs: 6 of 6\n")
+        out = self.cli("pairs")[1]
+        self.assertTrue(out.startswith("example2000jittered#C"))
+        self.assertIn(" (read) [", out.split("\n")[1])  # related's line format
+        self.assertEqual(self.cli("pairs")[1], out)  # same tree, same bytes
+
+    def test_a_recorded_contradiction_leaves_its_notes_pairs_out(self):
+        self.edit("kb/papers/example2000jittered.md", "## Related\n\n", "## Related\n\n" + self.CONTRADICTS)
+        found, last = self.pairs("--limit", "2")
+        self.assertTrue(found)
+        for a, b in found:
+            self.assertNotEqual({a.split("#")[0], b.split("#")[0]}, {"example2000jittered", "sample1999grid"})
+        self.assertTrue([p for p in found if p[0].startswith("sample1999grid#")])  # with the third note: kept
+
+    def test_since_keeps_pairs_with_a_newer_side(self):
+        self.edit("kb/papers/sample2001hashing.md", "read: 2026-10-25", "read: 2026-11-30")
+        found, last = self.pairs("--since", "2026-11-01", "--limit", "2")
+        self.assertTrue(found)
+        for a, b in found:
+            self.assertIn("sample2001hashing", a.split("#")[0] + " " + b.split("#")[0])
+        self.assertEqual(self.pairs("--since", "2026-12-01"), ([], "pairs: 0 of 0\n"))
+
+    def test_max_cuts_and_the_last_line_counts_both(self):
+        found, last = self.pairs("--max", "2")
+        self.assertEqual(len(found), 2)
+        self.assertEqual(last, "pairs: 2 of 6\n")
+        self.assertEqual(found, self.pairs()[0][:2])
+
+    def test_bad_values_exit_2(self):
+        self.assertEqual(self.cli("pairs", "--since", "yesterday"),
+                         (2, "", "kb.py pairs: --since 'yesterday' is not a YYYY-MM-DD date\n"))
+        self.assertEqual(self.cli("pairs", "--since", "2026-02-30")[0], 2)
+        self.assertEqual(self.cli("pairs", "--limit", "0"), (2, "", "kb.py pairs: --limit is 1 or more, not 0\n"))
+        self.assertEqual(self.cli("pairs", "--max", "-1"), (2, "", "kb.py pairs: --max is 1 or more, not -1\n"))
