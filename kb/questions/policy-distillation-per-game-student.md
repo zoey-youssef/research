@@ -119,8 +119,8 @@ czarnecki2019distilling status=read tldr=309907cf related=3ae00285 limitations=8
 guo2014deep status=read tldr=92353d30 related=adaf1615 limitations=a9a63cbb experiments=d789759b C1=8648892d C2=5b4d893c C3=d4131ea7 C4=560d1fb9 C5=6e172c4a C6=afe31033 C7=ed5833a6 C8=5ea5e9a4 C9=0d436446 C10=2fe98422 C11=b474fcbb A1=af1538c6 A2=000ef60a A3=47dd5166 A4=37d5bef3 A5=7e6fccef A6=2ddfd82f A7=4ebacd85
 lee2022multigame status=read tldr=92d613cf related=7a4df4ee limitations=c277abe3 experiments=d789759b C1=54a7bd99 C2=0fc62ac9 C3=77578f28 C4=0cd0ad6c C5=788cafb1 C6=653b49f7 C7=7c07371b C8=98d8d602 C9=3698ca2e C10=5ca83973 C11=7a768872 C12=2ae72c16 C13=c222cf00 C14=c92973c8 C15=0c208fe2 C16=4fd9a608 C17=92d80798 C18=d11e7482 C19=067d7661 C20=05172b75 C21=1f182577 C22=e8f61fc0 C23=d444066e A1=3ec6033d A2=dcecab2d A3=aaaa1f51 A4=62243a99 A5=d068cf12 A6=dde96dc3 A7=3d69eae2 A8=f69a2baa A9=97559a2b A10=f2075d48 A11=c6e3fa9b A12=10339e86 A13=591accdf A14=91db8b8d A15=b5a27f16 A16=679399fb A17=8cd585ca
 rusu2016policy status=read tldr=efc677d3 related=c633c2db limitations=d201294a experiments=d789759b C1=dec9367f C2=e192e146 C3=7df7378e C4=34a2a319 C5=9fa157dc C6=00276092 C7=c8912062 C8=0f01bdfd C9=bc2b417e C10=415cea27 C11=edff7224 A1=ad348f81 A2=7171d9da A3=4ea7a13f A4=26bbdc11 A5=0718709e A6=c97b2287
-query "distilled student matches teacher score smaller network": jiao2020tinybert rusu2016policy
-query "student network selects action seconds planner teacher real-time": almeida2026jev guo2014deep rusu2016policy zhao2026causal
-query "policy distillation student teacher": czarnecki2019distilling guo2014deep
-query "generalist agent multi-game atari human-normalized": gallouedec2024jack lee2022multigame
+query "distilled student matches teacher score smaller network": czarnecki2019distilling jiao2020tinybert rusu2016policy schmitt2018kickstarting sun2020mobilebert turc2019well wang2020minilm zagoruyko2017paying zhang2026balanced
+query "student network selects action seconds planner teacher real-time": czarnecki2019distilling guo2014deep rusu2016policy schmitt2018kickstarting turc2019well zagoruyko2017paying zhao2026causal
+query "policy distillation student teacher": czarnecki2019distilling hinton2014distilling jiao2020tinybert rusu2016policy schmitt2018kickstarting turc2019well wang2020minilm
+query "generalist agent multi-game atari human-normalized": badia2020agent57 delfosse2024ocatari espeholt2018impala gallouedec2024jack hafner2022director hessel2019popart lee2022multigame reed2022generalist schrittwieser2020mastering ye2021mastering
 -->
