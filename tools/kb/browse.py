@@ -10,12 +10,24 @@ on the tree (no dates, no git state), so the same tree gives the same bytes.
 import html
 import re
 
-from . import glossary
+from . import compat, glossary
 from .index import UNKNOWN_AREA, has_results, plan_claims, tldr_text, verdict_of
 from .model import AREAS, AREA_SLUGS, LINK_TARGET_RE, NONE, NOT_READ, STATUSES, join_items
 
 # Inline markup the page renders: `code` and [[links]]; everything else is escaped text.
 _INLINE_RE = re.compile(r"`([^`]*)`|\[\[([^\[\]]*)\]\]")
+# A question page also renders **strong** text. Code spans are matched whole, outside and inside
+# the strong text, so that a `**` inside one stays code.
+_STRONG_RE = re.compile(r"`[^`]*`|\*\*(?=\S)((?:`[^`]*`|[^`])+?)(?<=\S)\*\*")
+_TABLE_RULE_RE = re.compile(r"^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$")
+# A table column whose longest cell (as markdown) is longer than this many characters gets the
+# wider class, so that on a narrow screen its text wraps in a readable width and the table
+# scrolls sideways.
+WIDE_CELL = 40
+
+
+# The last group, of the question pages whose areas have no papers; not an area slug.
+OTHER_QUESTIONS = "other-questions"
 
 
 def esc(text):
@@ -45,6 +57,23 @@ def item_anchor(paper_id, label):
 
 def experiment_anchor(exp_id):
     return "e-" + exp_id
+
+
+def question_anchor(area, question_id):
+    """A question page shows once under each of its areas, so its anchor names the area."""
+    return "q-%s-%s" % (area, question_id)
+
+
+def table_cells(row):
+    """A table row's cells, split as compat.split_row does (on an unescaped `|`, code spans
+    included; the outer pipes may be left out), then with `\\|` turned into `|` in every cell,
+    code spans included, as GFM does: a `kb.py claims` table escapes every `|` of a claim."""
+    s = row.strip()
+    if not s.startswith("|"):
+        s = "|" + s
+    if not s.endswith("|") or s.endswith("\\|"):
+        s += "|"
+    return [c.replace("\\|", "|") for c in compat.split_row(s)]
 
 
 class Page:
@@ -119,24 +148,31 @@ class Page:
 
     # Primers ---------------------------------------------------------------------------
 
-    def primer_blocks(self, primer):
-        """[(kind, text)] of a primer's prose: kind is "h" for a `##` heading, "li" for a list
-        item (indented lines continue it), "p" for a paragraph. The title heading, HTML comments
-        and the written-against block are left out."""
-        end = (primer.basis_lines[0] - 1) if primer.basis_lines else len(primer.lines)
+    def prose_blocks(self, page, tables=False):
+        """[(kind, text)] of a primer's or question page's prose: kind is "h" for a `##`
+        heading (and, without `tables`, any deeper one), "sub" for a `###` or deeper heading,
+        "li" for a list item (indented lines continue it), "p" for a paragraph, and with
+        `tables` "tr" for a table row (a line starting with `|`). The title heading, HTML
+        comments and the written-against block are left out."""
+        end = (page.basis_lines[0] - 1) if page.basis_lines else len(page.lines)
         blocks, comment = [], False
-        for raw in primer.lines[primer.fm.end:end]:
+        for raw in page.lines[page.fm.end:end]:
             text = raw.strip()
             if comment or text.startswith("<!--"):
                 comment = "-->" not in text
                 continue
             if not text or text.startswith("# "):
                 blocks.append(None)
+            elif tables and text.startswith("###"):
+                blocks.append(("sub", text.lstrip("#").strip()))
             elif text.startswith("#"):
                 blocks.append(("h", text.lstrip("#").strip()))
+            elif tables and text.startswith("|"):
+                blocks.append(("tr", text))
             elif text.startswith("- "):
                 blocks.append(("li", text[2:]))
-            elif blocks and blocks[-1] is not None and (raw[:1] == " " or blocks[-1][0] == "p"):
+            elif blocks and blocks[-1] is not None and blocks[-1][0] != "tr" and (
+                    raw[:1] == " " or blocks[-1][0] == "p"):
                 blocks[-1] = (blocks[-1][0], blocks[-1][1] + " " + text)
             else:
                 blocks.append(("p", text))
@@ -152,7 +188,7 @@ class Page:
                 out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % i for i in items))
                 del items[:]
 
-        for kind, text in self.primer_blocks(primer):
+        for kind, text in self.prose_blocks(primer):
             if kind == "li":
                 items.append(self.inline(text, matcher, seen))
                 continue
@@ -164,6 +200,90 @@ class Page:
         return ('<details class="primer" id="primer-%s"><summary><span class="title">%s</span>'
                 '<span class="sub">The area in plain language; read it first.</span></summary>'
                 '<div class="body">%s</div></details>' % (esc(primer.id), esc(title), "".join(out)))
+
+    # Question pages --------------------------------------------------------------------
+
+    def strong(self, text, matcher, seen):
+        """inline(), with `**text**` rendered as <strong> (question pages only)."""
+        out, pos = [], 0
+        for m in _STRONG_RE.finditer(text):
+            if m.group(1) is None:
+                continue
+            out.append(self.inline(text[pos:m.start()], matcher, seen))
+            out.append("<strong>%s</strong>" % self.inline(m.group(1), matcher, seen))
+            pos = m.end()
+        out.append(self.inline(text[pos:], matcher, seen))
+        return "".join(out)
+
+    def table_html(self, rows, label, matcher, seen):
+        """A markdown table: its first row is the header when a rule row (`|---|`) follows it.
+        The table sits in a focusable region that scrolls sideways on a narrow screen."""
+        rows = [table_cells(r) for r in rows]
+        head = []
+        if len(rows) > 1 and _TABLE_RULE_RE.match("|".join(rows[1])):
+            head, rows = rows[0], rows[2:]
+        width = max([len(head)] + [len(r) for r in rows])
+        wide = [max([len(r[i]) for r in [head] + rows if i < len(r)] + [0]) > WIDE_CELL for i in range(width)]
+
+        def cells(row, tag):
+            return "".join("<%s%s>%s</%s>" % (tag, ' class="w"' if wide[i] else "",
+                                              self.strong(c, matcher, seen), tag)
+                           for i, c in enumerate(row))
+
+        out = ['<div class="table" role="region" tabindex="0" aria-label="%s"><table>' % esc(label)]
+        if head:
+            out.append("<thead><tr>%s</tr></thead>" % cells(head, "th"))
+        out.append("<tbody>%s</tbody></table></div>" % "".join("<tr>%s</tr>" % cells(r, "td") for r in rows))
+        return "".join(out)
+
+    def question_html(self, question, area):
+        """A question page as a collapsed block under one of its areas: its `##` headings as
+        h3, `###` as h4, lists, paragraphs and tables."""
+        matcher, seen = self.matcher(), set()
+        out, items, rows = [], [], []
+        heading = [question.title or question.id]
+
+        def flush():
+            if items:
+                out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % i for i in items))
+                del items[:]
+            if rows:
+                out.append(self.table_html(rows, "Table: " + heading[0], matcher, seen))
+                del rows[:]
+
+        for kind, text in self.prose_blocks(question, tables=True):
+            if kind == "tr":
+                if items:
+                    flush()
+                rows.append(text)
+                continue
+            if kind == "li":
+                if rows:
+                    flush()
+                items.append(self.strong(text, matcher, seen))
+                continue
+            flush()
+            if kind in ("h", "sub"):
+                heading[0] = text
+            tag = {"h": "h3", "sub": "h4"}.get(kind, "p")
+            out.append("<%s>%s</%s>" % (tag, self.strong(text, matcher, seen), tag))
+        flush()
+        title = _str(question.fm.get("title")) or question.title or question.id
+        return ('<details class="question" id="%s"><summary><span class="title">%s</span>'
+                '<span class="sub">A research question, answered from the claims.</span></summary>'
+                '<div class="body">%s</div></details>' % (
+                    esc(question_anchor(area, question.id)), esc(title), "".join(out)))
+
+    def other_questions(self, shown):
+        """The question pages none of whose areas has a group (`shown`: the slugs that do), by
+        id: browse shows them in a last group rather than leaving them out."""
+        return [self.repo.questions[k] for k in sorted(self.repo.questions)
+                if not set(self.repo.questions[k].list_value("areas")) & shown]
+
+    def questions_of(self, area):
+        """The question pages listing `area` among their areas, by id."""
+        return [self.repo.questions[k] for k in sorted(self.repo.questions)
+                if area in self.repo.questions[k].list_value("areas")]
 
     # Papers ----------------------------------------------------------------------------
 
@@ -313,11 +433,18 @@ class Page:
         statuses += [(s, s or "(none)", status_counts[s]) for s in sorted(status_counts) if s not in STATUSES]
 
         groups = []
-        for slug, name, notes in self.groups():
+        area_groups = self.groups()
+        for slug, name, notes in area_groups:
             primer = self.repo.primers.get(slug) if slug else None
-            groups.append('<section class="group" data-group="%s"><h2>%s <span class="count" data-total="%d">%d</span></h2>%s%s</section>' % (
+            questions = self.questions_of(slug) if slug else []
+            groups.append('<section class="group" data-group="%s"><h2>%s <span class="count" data-total="%d">%d</span></h2>%s%s%s</section>' % (
                 esc(slug), esc(name), len(notes), len(notes), self.primer_html(primer) if primer else "",
+                "".join(self.question_html(q, slug) for q in questions),
                 "".join(self.paper_html(n) for n in notes)))
+        others = self.other_questions({slug for slug, _, _ in area_groups if slug})
+        if others:
+            groups.append('<section class="group" data-group="%s"><h2>Other questions</h2>%s</section>' % (
+                OTHER_QUESTIONS, "".join(self.question_html(q, OTHER_QUESTIONS) for q in others)))
         exps = [self.experiment_html(e) for e in sorted(self.repo.experiments)]
         return TEMPLATE % {
             "css": CSS,
@@ -391,6 +518,15 @@ details.paper[hidden]{display:none}
 details.primer{border:1px solid var(--line);border-left:3px solid var(--link);border-radius:8px;margin:6px 0}
 details.primer h3{font-size:1em;margin:.8em 0 .2em}
 details.primer ul{margin:.2em 0;padding-left:1.1em}
+details.question{border:1px solid var(--line);border-left:3px solid var(--mid);border-radius:8px;margin:6px 0}
+details.question h3{font-size:1em;margin:.8em 0 .2em}
+details.question h4{text-transform:none;letter-spacing:0;color:inherit;font-size:.95em}
+details.question ul{margin:.2em 0;padding-left:1.1em}
+.table{overflow-x:auto;margin:.4em 0;-webkit-overflow-scrolling:touch}
+.table table{border-collapse:collapse;font-size:.9em;overflow-wrap:normal}
+.table th,.table td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;min-width:7em}
+.table th.w,.table td.w{min-width:16em}
+.table th{background:var(--card)}
 summary{cursor:pointer;padding:8px 10px}
 summary .title{display:block;font-weight:600}
 summary .sub{display:block;font-size:.85em}
@@ -442,6 +578,7 @@ function apply(){
   });
   groups.forEach(function(g){
     var c=g.querySelector('.count'),k=g.querySelectorAll('details.paper:not([hidden])').length;
+    if(!c){g.hidden=!!filtered;return;}  // Other questions: no papers, shown unless filtering
     g.hidden=k===0;c.textContent=filtered?k+' / '+c.dataset.total:c.dataset.total;
   });
   shown.textContent=filtered?n+' of '+papers.length+' papers match':'';
@@ -451,9 +588,8 @@ function reset(){q.value='';area.value='';tag.value='';status.value='';area2.che
 function dec(h){try{return decodeURIComponent(h);}catch(e){return h;}}
 function reveal(id){
   var el=id&&document.getElementById(id);if(!el)return;
-  var p=el.closest('details.paper');
-  if(p&&p.hidden)reset();
-  if(p)p.open=true;
+  if(el.closest('[hidden]'))reset();
+  for(var d=el.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;
   el.scrollIntoView({block:'start'});
 }
 [q,area,area2,tag,status].forEach(function(e){e.addEventListener('input',apply);e.addEventListener('change',apply);});
@@ -472,7 +608,7 @@ function showGloss(t){
   gloss.style.top=(r.bottom+window.scrollY+4)+'px';
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hideGloss();});
-Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
+Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer,details.question'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
 document.addEventListener('click',function(e){
   var g=e.target.closest('abbr[title]');
   if(g){e.preventDefault();showGloss(g);return;}
