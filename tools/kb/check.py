@@ -1,21 +1,23 @@
-"""`kb.py check`: validates notes, topics, primers, experiments and the generated content.
+"""`kb.py check`: validates notes, topics, primers, question pages, experiments and the
+generated content.
 
 Each rule cites the doc section it implements: docs/knowledge-base.md (KB) or
 docs/experiments.md (EXP).
 """
 
-import datetime
 import os
 import re
 
 from . import index
 from .model import (
-    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_OPTIONAL_KEY, PLAN_SECTIONS,
+    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_OPTIONAL_KEY,
+    PLAN_OPTIONAL_SECTION, PLAN_SECTIONS,
     PLAN_STATUSES, SKIMMABLE, STATUSES, TOPIC_ID_RE, TOPIC_KEYS, Issue, Note,
-    join_items, related_line_issue, split_full_id, top_level_items,
+    join_items, related_line_issue, split_full_id, top_level_items, valid_date,
 )
 from .repo import PAPERS_DIR, GitError, files_at, merge_base, rev_parse
 from . import evalblock, glossary as glossary_mod, primers as primers_mod, results as results_mod
+from . import method as method_mod, premises as premises_mod, questions as questions_mod
 
 MAX_NOTE_LINES = 250
 MAX_TLDR_LINES = 3
@@ -31,16 +33,6 @@ URL_RE = re.compile(r"^https?://\S+$")
 ASSUME_RE = re.compile(r"^- (S[0-9]+): \S")
 APPROVED_RE = re.compile(r"^(\S+) ([0-9]{4}-[0-9]{2}-[0-9]{2})$")
 NUMBER_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
-
-
-def valid_date(text):
-    if not isinstance(text, str) or not re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", text):
-        return False
-    try:
-        datetime.date.fromisoformat(text)
-    except ValueError:
-        return False
-    return True
 
 
 
@@ -135,11 +127,14 @@ class Checker:
             self.check_topic(topic)
         for primer in self.repo.primers.values():
             primers_mod.check(self, primer)
+        for page in self.repo.questions.values():
+            questions_mod.check(self, page)
         for name in self.repo.experiment_dirs_bad:
             self.error("experiments/" + name, 0,
                        "not an experiment id <YYYY-MM-DD>-<slug> (EXP Layout)")
         for exp in self.repo.experiments.values():
             self.check_experiment(exp)
+        premises_mod.check_plans(self)
         self.check_glossary()
         self.check_stability()
         self.check_generated()
@@ -158,6 +153,7 @@ class Checker:
             self.warn(p, 0, "note has %d lines; keep notes under about %d (KB Note format)"
                       % (len(note.lines), MAX_NOTE_LINES))
         self._check_note_sections(note)
+        method_mod.check(self, note)
         self._check_ids(note, note.assumptions, note.assumption_order, "A")
         self._check_ids(note, note.claims, note.claim_order, "C")
         self._check_claim_lists(note)
@@ -270,7 +266,19 @@ class Checker:
                     self.error(p, sec.line, "## %s says `- not read yet` but the status is %s, not skimmed"
                                % (sec.name, note.status))
                 continue
-            if NONE in texts and len(texts) != 1:
+            if sec.name == "Method":
+                # Under the Method outline `- none` answers one `###` heading, not the section.
+                chunks = [[]]
+                for n, t in zip((n for n, _ in content), texts):
+                    if t.startswith("### "):
+                        chunks.append([])
+                    else:
+                        chunks[-1].append((n, t))
+                for chunk in chunks:
+                    nones = [n for n, t in chunk if t == NONE]
+                    if nones and len(chunk) != 1:
+                        self.error(p, nones[0], "## Method mixes `- none` with content")
+            elif NONE in texts and len(texts) != 1:
                 self.error(p, content[texts.index(NONE)][0], "## %s mixes `- none` with content" % sec.name)
             if sec.name == "TL;DR":
                 if texts == [NONE]:
@@ -437,7 +445,10 @@ class Checker:
         if plan.fm.end and PLAN_OPTIONAL_KEY in plan.fm.values:
             keys = PLAN_KEYS[:-1] + (PLAN_OPTIONAL_KEY,) + PLAN_KEYS[-1:]
         plan.check_keys(keys)
-        plan.check_sections(PLAN_SECTIONS)
+        sections = PLAN_SECTIONS
+        if plan.section(PLAN_OPTIONAL_SECTION) is not None:
+            sections = PLAN_SECTIONS[:1] + (PLAN_OPTIONAL_SECTION,) + PLAN_SECTIONS[1:]
+        plan.check_sections(sections)
         self.issues.extend(plan.issues[before:])
         fm = plan.fm
         if not fm.end:

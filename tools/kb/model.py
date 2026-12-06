@@ -4,6 +4,7 @@ Parsing records format errors it can see within one file; cross-file rules (link
 ids stable against main, the `verified` rule) are in check.py.
 """
 
+import datetime
 import re
 
 from . import frontmatter, refs
@@ -105,6 +106,17 @@ _LIST_TAIL_RE = re.compile(r" \[([^\[\]]*)\]$")
 _LIST_BODY_RE = re.compile(r"^A[0-9]+(?:, A[0-9]+)*$")
 _RELATED_RE = re.compile(r"^- ([a-z]+) \[\[([^\[\]]+)\]\]: \S")
 _INLINE_CODE_RE = re.compile(r"`[^`]*`")
+
+
+def valid_date(text):
+    """Whether `text` is a real `YYYY-MM-DD` date."""
+    if not isinstance(text, str) or not re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", text):
+        return False
+    try:
+        datetime.date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 class Issue:

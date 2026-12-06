@@ -1,7 +1,7 @@
 # Knowledge base
 
 The knowledge base (KB) is markdown under `kb/`: one note per paper, optional topic syntheses,
-hand-written area primers, and a generated index. The markdown is the source of truth; everything generated from it can be
+hand-written area primers and question pages, and a generated index. The markdown is the source of truth; everything generated from it can be
 rebuilt with `kb.py index`.
 
 ```
@@ -11,6 +11,7 @@ kb/papers/<id>.md      one note per paper
 kb/papers/_*.md        format examples (not papers; see "Examples" below)
 kb/topics/<topic>.md   optional hand-written syntheses across papers
 kb/primers/<area>.md   optional hand-written plain-language introduction to one area
+kb/questions/<slug>.md optional hand-written answer to one research question, built from claim ids
 kb/glossary.md         terms and abbreviations, shown on hover or tap by `kb.py browse`
 ```
 
@@ -44,7 +45,7 @@ present and in this order. `templates/paper-note.md` is the starting point, and
 |---|---|
 | `## TL;DR` | At most 3 non-empty source lines (wrap at about 100 columns): what the paper does and its main result. It feeds `INDEX.md`. |
 | `## Problem` | What problem it solves, and what was lacking before. |
-| `## Method` | How it works, with references (`Eq. 5, Sec. 4, p. 4`). |
+| `## Method` | How it works, with references (`Eq. 5, Sec. 4, p. 4`), under the five headings of "Method outline" below. |
 | `## Assumptions` | The conditions the claims rest on, stated or inferred, one per line, with stable ids (below). |
 | `## Claims` | The paper's testable claims, one per line, with stable ids and the assumptions each uses (below). |
 | `## Implementation notes` | What an implementation needs that the paper doesn't state, each with its source. |
@@ -152,6 +153,31 @@ and reassigns the notes it affects in the same commit.
 | `audio-representation` | Audio representation and generation | Audio and speech self-supervision, codecs and tokenizers, audio language models and generation. |
 | `audio-visual-agents` | Audio-visual agents | Agents and environments that use sound alongside vision: audio-visual navigation, game sound. |
 | `graphics` | Graphics and neural rendering | Rendering, sampling, avatars and Gaussian splatting. |
+
+### Method outline
+
+`## Method` holds five `###` headings, in this order, so that two papers' methods can be
+compared heading by heading:
+
+| Heading | Contents |
+|---|---|
+| `### Setup` | Inputs, outputs and data. |
+| `### Architecture and sizes` | The model or algorithm, and its sizes (layers, widths, parameter counts, resolutions). |
+| `### Objective` | What is optimised: the losses and their weights. |
+| `### Training and compute` | Data volume, steps, batch size, hardware and wall-clock time. |
+| `### Design choices` | Each choice the paper argues for, tied to its ablation or to a claim id (`C3`). |
+
+- **Filled.** Each heading is present with at least one line under it that isn't blank and
+  isn't a template placeholder (`<...>`). A heading with nothing to report holds `- none`
+  (a sampling algorithm has no training), or `- not stated` when the paper omits something it
+  should have said. `- none` stands alone under its heading.
+- **Other headings.** Further `###` headings may sit among the five (the section numbering of
+  a source without pages, "Claims"); the five keep their order and appear once each.
+- **Which notes.** Notes whose `read` date is on or after 2026-12-06 (`METHOD_OUTLINE_FROM` in
+  `tools/kb/method.py`); `kb.py check` rejects such a note without the outline. A `read` value
+  that isn't a date (the template's placeholder) counts as after it, so a fresh note fails
+  until it is filled. Older notes are not backfilled: a note gains the outline when it is
+  re-read, since the re-read moves its `read` date. `skimmed` notes are exempt.
 
 ### Assumptions
 
@@ -405,6 +431,80 @@ on a bad file name or frontmatter, broken links and a missing or malformed
 block. `kb.py search` and `kb.py show`'s backlinks include primers (a primer's id in search
 output is its area slug).
 
+## Questions
+
+`kb/questions/<slug>.md` answers one research question from the claims in the notes: what the
+evidence says, where the papers conflict, what is missing, and what it means for our work. It
+is the first thing to read before planning on that question (`docs/kb-use.md`, "Question
+pages first"). Like a primer it adds no knowledge of its own: every statement about a result
+links the claim it rests on, and the notes stay the source of truth. A primer introduces one
+area in plain prose; a question page cuts across areas and may hold tables. The existing topic
+stays a topic.
+
+- **Id:** the file name, lowercase kebab-case
+  (`policy-distillation-per-game-student`). Never an area slug, so `kb.py stamp <x>` names one
+  page, and never a note's or a topic's id, so `kb.py show <x>` does.
+- **Frontmatter:** `id`, `title` (the question, in one line), `areas` (an inline list of one
+  or more slugs from "Research areas": the areas whose readers should find the page),
+  `queries` (an inline list of at least one text query: the `kb.py claims` or `kb.py related`
+  queries the page was built from, kept so that the page can warn about new evidence, below),
+  `updated` (`YYYY-MM-DD`, the last hand edit). Then a `# <title>` heading. A query is plain
+  words: letters, digits, spaces and `_ . ' / + -`, starting and ending with a letter or
+  digit, without `--`; a claim id is not a stored query.
+- **Sections,** all present, in this order (`templates/question.md`):
+
+  | Section | Contents |
+  |---|---|
+  | `## Question` | The question, and the setting it is asked for. |
+  | `## Short answer` | A few lines, each resting on linked claims. |
+  | `## Evidence` | The claims, grouped by what they support. Tables are allowed. |
+  | `## Conflicts` | Claims that disagree, and whether a difference of setting explains it; `- none` when there are none. |
+  | `## Gaps` | What the KB doesn't answer, one per line, each starting with `paper:`, `experiment:` or `assume:` as in a topic's gaps ("Combining claims"). |
+  | `## What it means for us` | Two or three sentences on what the evidence above implies for our work. Public, like the rest of the repository: no private paths, plan text, budgets or names. |
+
+- **Evidence tables** start from `kb.py claims <query>` (`docs/kb-use.md`, "kb.py claims"),
+  whose table `| Claim | Says | Assumptions | Status | Verdict |` can be pasted as it is. Five
+  columns is the limit for any table of a page: the pages are read on a phone, and
+  `kb.py check` warns on a wider one. It is not a compatibility table.
+- **Combining claims:** a statement that combines claims from more than one paper carries a
+  `### Compatibility: <short name>` block, exactly as in a topic ("Combining claims"), with
+  its own `| Claim | Assumptions |` table.
+- **Length:** at most 200 lines between the frontmatter and the written-against block;
+  `kb.py check` warns above that.
+- **Written-against block:** the file ends with the generated comment of "Primers", written by
+  `kb.py stamp <id>`. It covers the notes the page links (not whole areas) and the experiments
+  its prose names in `` `code` ``, with the same values, and then one line per query of the
+  frontmatter, in its order, listing the notes that held the query's top 20 claims when the
+  page was stamped, sorted by id:
+  ```
+  <!-- kb:written-against
+  example2000jittered status=read tldr=1a2b3c4d related=... limitations=... experiments=... C1=... A1=...
+  query "grid run time linear": example2000jittered sample1999grid sample2001hashing
+  -->
+  ```
+  A new page has no block (`kb.py new question` doesn't stamp it): stamp it once it is written.
+- **Staleness:** as for a primer, `kb.py check` warns (it doesn't fail) when a note the page
+  links or an experiment it names changed since the stamp, with the same phrases. It also
+  warns about **new evidence**: `new related note <id> for "<query>"` when a stored query now
+  returns, in its top 20 claims, a note that isn't on that query's line and that the page
+  doesn't link, and `query "<q>" added` or `removed` when the frontmatter's queries and the
+  block's lines differ. A change of ranking alone never warns, only a note that wasn't there.
+  On a warning, reread the page against the changed or new items, fix what they make wrong
+  (and `updated`), then run `kb.py stamp <id>`, which records every pending change and new
+  note as seen and prints each as `cleared: ...`. A rebase conflict in the block is resolved
+  as for a primer ("Primers", "Conflicts").
+
+Not built yet (K4). Today `kb.py check` checks a page's file name, frontmatter, links and
+block, and warns when a linked note or a named experiment changed; the section order, the
+compatibility blocks, the length, the width of tables, the `Gaps` prefixes and the
+new-evidence and query warnings are not checked, and it prints one `not built yet` warning per page to say so. `kb.py stamp`
+writes the whole block, query lines included.
+
+`kb.py search` and `kb.py show` include question pages (search hits, backlinks, and `kb.py
+show <id>` for a page's outline). `kb.py browse` shows each page under its areas, tables
+included. Not built yet (K6): the site doesn't show question pages. `INDEX.md` and the area
+pages list each page under its areas. Not built yet (K5): until then, list `kb/questions/`.
+
 ## Topics
 
 `kb/topics/<topic>.md` is an optional synthesis across papers (`<topic>` lowercase kebab-case).
@@ -535,7 +635,7 @@ known-good note and edit it into one bad fixture per rejection. Their git calls 
 and the tools') run with every `GIT_*` variable removed (`git_free_env` in
 `tools/kb/tests/helpers.py`), so they stay in their temp repos under `git rebase --exec` or a hook,
 where `GIT_DIR` and friends may be set. Commands:
-- `kb.py check [--base <ref>]`: validates the frontmatter (including the areas), ids, links, claim references and their stability
+- `kb.py check [--base <ref>]`: validates the frontmatter (including the areas), the Method outline, ids, links, claim references and their stability
   (against the base), the assumptions (unique ids in order, stable against the base
   like claim ids; every claim that isn't withdrawn has a list, unless the section holds
   `- not read yet`; lists name only defined ids, and none withdrawn unless the claim is; a note
@@ -547,7 +647,7 @@ where `GIT_DIR` and friends may be set. Commands:
   "Combining claims"; whether a pair left out is plainly compatible is the reviewer's call),
   implementation notes' sources, note length, the
   glossary (its format; acronyms frequent in the notes but missing from it are warnings,
-  "Glossary"), the `verified` rule, experiment plans and results (including their input fingerprints and `eval`
+  "Glossary"), primers and question pages ("Primers", "Questions"), the `verified` rule, experiment plans and results (including their input fingerprints and `eval`
   blocks, `docs/experiments.md`), and that generated content is current. It prints
   `path:line: message` per problem and a count, and exits 1 on any error (warnings, such as a
   long note, don't fail). The base defaults to `origin/main`; ids are compared at the merge
@@ -556,18 +656,26 @@ where `GIT_DIR` and friends may be set. Commands:
 - `kb.py index [--check]`: regenerates `INDEX.md`, the area pages and the `Experiments` blocks,
   printing `wrote <path>` (or `removed <path>`) per change; `--check` writes nothing, prints
   `stale: <path>` per out-of-date file and exits 1 when any is stale;
-- `kb.py new paper <id>`, `kb.py new experiment <slug>`, `kb.py new primer <area>`: scaffold from
+- `kb.py new paper <id>`, `kb.py new experiment <slug>`, `kb.py new primer <area>`,
+  `kb.py new question <slug>`: scaffold from
   `templates/` with the id filled in (an experiment's is today's date plus the slug, and it gets
   the runnable scaffold in `templates/experiment/` next to its plan: docs/experiments.md,
-  "Starting an experiment"; a primer is stamped at once), refusing a bad id or an existing file;
-- `kb.py stamp <area>`: rewrites the written-against block of `kb/primers/<area>.md` from the
-  notes and experiments it covers as they are now, printing `cleared: <id>: <what changed>` per
-  pending change it accepts, then the path ("Primers");
+  "Starting an experiment"; a primer is stamped at once, a question page when it is written),
+  refusing a bad id or an existing file;
+- `kb.py stamp <area | question id>`: rewrites the written-against block of
+  `kb/primers/<area>.md` or `kb/questions/<id>.md` from what it covers as it is now, printing
+  `cleared: <id>: <what changed>` per pending change it accepts, then the path ("Primers",
+  "Questions");
 - `kb.py search <query> [--tag t] [--status s] [--limit n]`: prints `id §section L<line>: snippet`
-  for lines of notes, topics and primers that hold every term (case-insensitive); the section is the
+  for lines of notes, topics, primers and question pages that hold every term (case-insensitive); the section is the
   nearest `##` or `###` heading, `frontmatter` or `title`; `--limit` defaults to 20, 0 for all;
 - `kb.py show <id>`: frontmatter, heading outline with line numbers, claims and backlinks (from
-  notes, topics, primers and experiment plans), without the body.
+  notes, topics, primers, question pages and experiment plans), without the body; `<id>` is a
+  note, a topic or a question page;
+- `kb.py related`, `kb.py claims`, `kb.py premises`: ranked claims for a query, the evidence
+  table a question page starts from, and the lint of a plan's `## Premises`; their reference
+  is `docs/kb-use.md`. `kb.py pairs`, the candidate pairs of a contradiction sweep, is in
+  `docs/kb-review.md`, "Contradiction sweep";
 - `kb.py browse --out <file>`: writes the KB as one self-contained HTML page for reading on a
   phone (inline CSS and script, nothing loaded from the network; the only URLs are the notes'
   `url` links): papers grouped by `area` with counts, each area's primer (if any) first as a
@@ -593,9 +701,17 @@ with `origin/main`.
 
 ## Searching the KB
 
-To find something without loading notes whole, in this order:
-1. If you know the area: read `kb/primers/<area>.md` if it exists (when `kb.py check` reports
+To find something without loading notes whole, in this order (how to use what each step
+finds, and how to cite it, is `docs/kb-use.md`):
+1. If a question page answers your question, read it first: `ls kb/questions/`, or
+   `kb.py search <terms>`, whose hits include the pages ("Questions"). When `kb.py check`
+   reports it stale, trust the notes' claims over its sentences.
+2. `kb.py related <words>` (or `kb.py related <id>#C<n>` from a claim you already have) ranks
+   the claims of every note against the query, whatever their area (`docs/kb-use.md`,
+   "kb.py related"). Not built yet (K1): the ranking is plain word overlap today, so try
+   several wordings.
+3. If you know the area: read `kb/primers/<area>.md` if it exists (when `kb.py check` reports
    it stale, trust the notes' claims over its sentences), then `kb/areas/<area>.md`. Otherwise
    read `INDEX.md` to find the area, and then its primer and page.
-2. `kb.py search <terms>`, then `kb.py show <id>` for a note's outline, claims and backlinks.
-3. Read only the line ranges you need (Grep works as a fallback).
+4. `kb.py search <terms>`, then `kb.py show <id>` for a note's outline, claims and backlinks.
+5. Read only the line ranges you need (Grep works as a fallback).

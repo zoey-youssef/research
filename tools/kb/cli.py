@@ -4,8 +4,10 @@ import argparse
 import os
 import sys
 
-from . import browse, check, index, new, primers, search, show
+from . import browse, check, claims, index, new, premises, primers, questions, related, search, show
+from .model import AREA_SLUGS
 from .repo import Repo
+from .stub import NotBuilt
 
 DEFAULT_BASE = "origin/main"
 
@@ -18,6 +20,25 @@ def repo_root():
 def main(argv=None, root=None, out=None):
     out = out or sys.stdout
     root = root or repo_root()
+    try:
+        return _main(argv, root, out)
+    except NotBuilt as e:
+        # Wired but not implemented: never a partial result, never exit 0.
+        for line in getattr(e, "lines", ()):
+            print(line, file=out)
+        print("kb.py: %s" % e, file=sys.stderr)
+        return 2
+
+
+def _positive(flag, value, command):
+    """Whether a count flag is 1 or more; prints the error otherwise."""
+    if value >= 1:
+        return True
+    print("kb.py %s: %s is 1 or more, not %d" % (command, flag, value), file=sys.stderr)
+    return False
+
+
+def _main(argv, root, out):
     p = argparse.ArgumentParser(prog="kb.py", description="Check, index and search the knowledge base.")
     sub = p.add_subparsers(dest="command")
     sub.required = True
@@ -26,11 +47,28 @@ def main(argv=None, root=None, out=None):
                     help="the ref ids must stay stable against (default %s; `none` skips)" % DEFAULT_BASE)
     pi = sub.add_parser("index", help="regenerate INDEX.md, the area pages and the notes' Experiments blocks")
     pi.add_argument("--check", action="store_true", help="exit 1 when they are stale; write nothing")
-    pn = sub.add_parser("new", help="scaffold a note, plan or primer from templates/")
-    pn.add_argument("kind", choices=("paper", "experiment", "primer"))
-    pn.add_argument("name", help="the paper id, the experiment slug or the area slug")
-    pt = sub.add_parser("stamp", help="record an area's notes as they are now in its primer")
-    pt.add_argument("area")
+    pn = sub.add_parser("new", help="scaffold a note, plan, primer or question page from templates/")
+    pn.add_argument("kind", choices=("paper", "experiment", "primer", "question"))
+    pn.add_argument("name", help="the paper id, the experiment slug, the area slug or the question page id")
+    pt = sub.add_parser("stamp", help="record what a primer or question page is written against, as it is now")
+    pt.add_argument("target", help="an area slug (its primer) or a question page id")
+    pr = sub.add_parser("related", help="the claims most related to a text query or to a claim")
+    pr.add_argument("query", nargs="*", help="words, or one claim id <id>#C<n>; or give --note instead")
+    pr.add_argument("--limit", type=int, help="hits to print (default %d; %d per claim with --note)"
+                    % (related.DEFAULT_LIMIT, related.NOTE_LIMIT))
+    pr.add_argument("--area", help="not built yet")
+    pr.add_argument("--status", help="not built yet")
+    pr.add_argument("--note", help="not built yet: a note id, in place of the query")
+    pl = sub.add_parser("claims", help="a markdown evidence table of the claims most related to a query")
+    pl.add_argument("query", nargs="+", help="words, or one claim id <id>#C<n>")
+    pl.add_argument("--limit", type=int, default=claims.DEFAULT_LIMIT,
+                    help="rows to print (default %d)" % claims.DEFAULT_LIMIT)
+    pp = sub.add_parser("pairs", help="not built yet: candidate pairs of claims for a contradiction sweep")
+    pp.add_argument("--since", help="only pairs with a claim of a note read on or after this date")
+    pp.add_argument("--limit", type=int, default=1, help="hits taken per claim (default 1)")
+    pp.add_argument("--max", type=int, default=300, help="pairs printed (default 300)")
+    pm = sub.add_parser("premises", help="lint the `## Premises` section of a markdown file")
+    pm.add_argument("file", help="any markdown file, in or outside the repo")
     ps = sub.add_parser("search", help="lines containing every term")
     ps.add_argument("query", nargs="+")
     ps.add_argument("--tag")
@@ -49,6 +87,8 @@ def main(argv=None, root=None, out=None):
                 path = new.new_paper(root, args.name)
             elif args.kind == "experiment":
                 path = new.new_experiment(root, args.name)
+            elif args.kind == "question":
+                path = new.new_question(root, args.name)  # stamped once written, not here
             else:
                 path = new.new_primer(root, args.name)
                 primers.stamp(Repo(root), args.name)  # nothing to clear in a new primer
@@ -61,7 +101,14 @@ def main(argv=None, root=None, out=None):
     repo = Repo(root)
     if args.command == "stamp":
         try:
-            path, cleared = primers.stamp(repo, args.area)
+            # An area slug is never a question page's id, so the target names one page.
+            if args.target in AREA_SLUGS or args.target not in repo.questions:
+                if args.target not in AREA_SLUGS:
+                    raise ValueError("%r is neither an area slug nor a question page (kb/questions/%s.md)"
+                                     % (args.target, args.target))
+                path, cleared = primers.stamp(repo, args.target)
+            else:
+                path, cleared = questions.stamp(repo, args.target)
         except ValueError as e:
             print("kb.py stamp: %s" % e, file=sys.stderr)
             return 1
@@ -97,10 +144,43 @@ def main(argv=None, root=None, out=None):
         for h in hits:
             print(search.format_hit(h), file=out)
         return 0
+    if args.command in ("related", "claims"):
+        query = " ".join(args.query)
+        try:
+            if args.command == "related":
+                if bool(args.query) == (args.note is not None):
+                    print("kb.py related: give a query or --note <id>%s"
+                          % (", not both" if args.query else ""), file=sys.stderr)
+                    return 2
+                if args.limit is not None and not _positive("--limit", args.limit, "related"):
+                    return 2
+                lines = related.related(repo, query or None, args.limit, args.area, args.status, args.note)
+            else:
+                if not _positive("--limit", args.limit, "claims"):
+                    return 2
+                lines = claims.table(repo, query, args.limit)
+        except related.QueryError as e:
+            print("kb.py %s: %s" % (args.command, e), file=sys.stderr)
+            return 2
+        print("\n".join(lines), file=out)
+        return 0
+    if args.command == "pairs":
+        if not (_positive("--limit", args.limit, "pairs") and _positive("--max", args.max, "pairs")):
+            return 2
+        related.pairs(repo, args.since, args.limit, args.max)  # raises NotBuilt
+        return 2
+    if args.command == "premises":
+        try:
+            code, lines = premises.lint(repo, args.file)
+        except (OSError, UnicodeDecodeError) as e:
+            print("kb.py premises: %s: %s" % (args.file, e), file=sys.stderr)
+            return 2
+        print("\n".join(lines), file=out)
+        return code
     if args.command == "show":
         lines = show.show(repo, args.id)
         if lines is None:
-            print("kb.py show: no note or topic %s" % args.id, file=sys.stderr)
+            print("kb.py show: no note, topic or question page %s" % args.id, file=sys.stderr)
             return 1
         print("\n".join(lines), file=out)
         return 0

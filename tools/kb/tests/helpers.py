@@ -1,6 +1,8 @@
 """A throwaway repository for the tests: templates and the example note from the real repo,
 plus notes derived from the example."""
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -78,6 +80,27 @@ class RepoTest(unittest.TestCase):
         text = self.read(rel)
         self.assertIn(old, text, "fixture edit: %r not in %s" % (old, rel))
         self.write(rel, text.replace(old, new, 1))
+
+    def cli(self, *argv):
+        """Runs `kb.py <argv>` on the fixture repo: (exit code, stdout, stderr)."""
+        from kb import cli
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = cli.main(list(argv), root=self.root, out=out)
+        return code, out.getvalue(), err.getvalue()
+
+    def skim(self, rel):
+        """Turns the note at `rel` into a skimmed one whose assumptions are not read yet (its
+        claims then carry no assumption lists)."""
+        import re
+        text = self.read(rel).replace("status: read\n", "status: skimmed\n")
+        head, rest = text.split("## Assumptions\n", 1)
+        claims = rest[rest.index("## Claims\n"):]
+        claims_head, claims_tail = claims.split("## Implementation notes\n", 1)
+        claims_head = re.sub(r" \[[A0-9, ]*\] \(", " (", claims_head)
+        self.write(rel, head + "## Assumptions\n\n- not read yet\n\n" + claims_head
+                   + "## Implementation notes\n" + claims_tail)
+        self.index()  # the index lists the status
 
     def index(self):
         from kb import index

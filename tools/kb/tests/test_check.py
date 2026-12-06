@@ -136,7 +136,7 @@ class SectionRejectionTest(RepoTest):
     def test_trailing_whitespace(self):
         self.edit(NOTE, "[A1] (Sec. 3, p. 3).\n", "[A1] (Sec. 3, p. 3). \n")
         self.assertEqual(self.messages(level="error"),
-                         ["kb/papers/example2000jittered.md:49: C1 ends with trailing whitespace"])
+                         ["kb/papers/example2000jittered.md:68: C1 ends with trailing whitespace"])
 
     def test_claims_never_none(self):
         text = self.read(NOTE)

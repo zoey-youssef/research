@@ -47,9 +47,9 @@ class CommandTest(RepoTest):
         self.assertEqual(code, 0)
         self.assertIn("id: sample1999grid\n", out)
         self.assertIn("  L22 ## TL;DR\n", out)
-        self.assertIn("  L49 - C1: Run time is linear", out)
-        self.assertIn("kb/papers/example2000jittered.md:68 [[sample1999grid]]", out)
-        self.assertIn("kb/papers/example2000jittered.md:64 [[sample1999grid#C2]]", out)
+        self.assertIn("  L68 - C1: Run time is linear", out)
+        self.assertIn("kb/papers/example2000jittered.md:87 [[sample1999grid]]", out)
+        self.assertIn("kb/papers/example2000jittered.md:83 [[sample1999grid#C2]]", out)
         self.assertNotIn("Places one random point", out)  # no body
         code, out = self.run_cli("show", "example2000jittered")
         self.assertIn("experiments/%s/plan.md:4 example2000jittered#C1" % fixtures.EXP, out)

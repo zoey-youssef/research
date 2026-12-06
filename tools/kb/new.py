@@ -1,11 +1,12 @@
-"""`kb.py new`: scaffolds a paper note, an experiment (plan and runnable scaffold) or an area primer from templates/."""
+"""`kb.py new`: scaffolds a paper note, an experiment (plan and runnable scaffold), an area
+primer or a question page from templates/."""
 
 import datetime
 import os
 import shutil
 
-from .model import AREAS, AREA_SLUGS, EXPERIMENT_ID_RE, PAPER_ID_RE
-from .repo import EXPERIMENTS_DIR, PAPERS_DIR, PRIMERS_DIR, TEMPLATES_DIR, read_text
+from .model import AREAS, AREA_SLUGS, EXPERIMENT_ID_RE, PAPER_ID_RE, TOPIC_ID_RE
+from .repo import EXPERIMENTS_DIR, PAPERS_DIR, PRIMERS_DIR, QUESTIONS_DIR, TEMPLATES_DIR, TOPICS_DIR, read_text
 
 
 class NewError(Exception):
@@ -78,5 +79,22 @@ def new_primer(root, slug, today=None):
     text = _fill_id(read_text(os.path.join(root, TEMPLATES_DIR, "primer.md")), slug)
     name = dict(AREAS)[slug]
     text = text.replace("<area name>", name).replace("<YYYY-MM-DD>", today or datetime.date.today().isoformat())
+    _write_new(os.path.join(root, rel), text)
+    return rel
+
+
+def new_question(root, slug, today=None):
+    """Writes kb/questions/<slug>.md (without its written-against block: `kb.py stamp <slug>`
+    adds it once the page is written); returns its path relative to the root."""
+    if not TOPIC_ID_RE.match(slug):
+        raise NewError("%r is not a question page id (lowercase kebab-case)" % slug)
+    if slug in AREA_SLUGS:
+        raise NewError("%r is an area slug; a question page needs another id" % slug)
+    for rel_dir in (PAPERS_DIR, TOPICS_DIR):
+        if os.path.exists(os.path.join(root, rel_dir, slug + ".md")):
+            raise NewError("%r is already the id of %s" % (slug, os.path.join(rel_dir, slug + ".md")))
+    rel = os.path.join(QUESTIONS_DIR, slug + ".md")
+    text = _fill_id(read_text(os.path.join(root, TEMPLATES_DIR, "question.md")), slug)
+    text = text.replace("<YYYY-MM-DD>", today or datetime.date.today().isoformat())
     _write_new(os.path.join(root, rel), text)
     return rel

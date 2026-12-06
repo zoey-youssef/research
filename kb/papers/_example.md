@@ -33,10 +33,29 @@ linearly with the number of points.
 
 ## Method
 
+### Setup
+
+- Input: a domain and a minimum distance r. Output: a set of points, no two closer than r. No
+  training data (Sec. 2, p. 2).
+
+### Architecture and sizes
+
 - A grid with cell size r covers the domain; each cell gets one uniform candidate (Sec. 2, p. 2).
 - Cells are visited in scan order; a candidate closer than r to an accepted point in the 3×3
   neighbourhood is rejected (Alg. 1, p. 2).
+
+### Objective
+
 - The acceptance test is the squared distance against r² (Eq. 2, Sec. 2, p. 2).
+
+### Training and compute
+
+- none
+
+### Design choices
+
+- One candidate per cell instead of several: it is what makes the run time linear (C1), and
+  it costs points (C4) (Sec. 3, p. 3).
 
 ## Assumptions
 

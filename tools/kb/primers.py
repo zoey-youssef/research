@@ -75,7 +75,7 @@ def check(checker, primer):
                           % (fm.get("id"), slug))
         if not fm.get("title"):
             checker.error(p, fm.lines.get("title", 1), "title is empty")
-        from .check import valid_date
+        from .model import valid_date
         if not valid_date(fm.get("updated")):
             checker.error(p, fm.lines.get("updated", 1), "updated is not a YYYY-MM-DD date")
     if primer.title is None:

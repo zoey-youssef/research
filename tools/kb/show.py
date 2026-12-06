@@ -1,15 +1,16 @@
-"""`kb.py show`: a note's or topic's frontmatter, outline, claims and backlinks, without the
-body."""
+"""`kb.py show`: a note's, topic's or question page's frontmatter, outline, claims and
+backlinks, without the body."""
 
 from .model import join_items
 
 
 def backlinks(repo, target_id):
-    """[(path, line, text)] of links to `target_id` (any of its items) from notes, topics and
-    primers, and plans whose claims or assumptions name it."""
+    """[(path, line, text)] of links to `target_id` (any of its items) from notes, topics,
+    primers and question pages, and plans whose claims or assumptions name it."""
     out = []
     docs = ([repo.notes[k] for k in sorted(repo.notes)] + [repo.topics[k] for k in sorted(repo.topics)]
-            + [repo.primers[k] for k in sorted(repo.primers)])
+            + [repo.primers[k] for k in sorted(repo.primers)]
+            + [repo.questions[k] for k in sorted(repo.questions)])
     for doc in docs:
         if getattr(doc, "is_example", False) or doc.id == target_id:
             continue
@@ -28,9 +29,9 @@ def backlinks(repo, target_id):
 
 
 def show(repo, doc_id):
-    """The lines to print, or None when there is no note or topic `doc_id`."""
+    """The lines to print, or None when there is no note, topic or question page `doc_id`."""
     doc_id = doc_id.split("#")[0]
-    doc = repo.note(doc_id) or repo.topics.get(doc_id)
+    doc = repo.note(doc_id) or repo.topics.get(doc_id) or repo.questions.get(doc_id)
     if doc is None:
         return None
     lines = [doc.path, ""]

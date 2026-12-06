@@ -1,0 +1,126 @@
+# Reviewing knowledge-base work
+
+What a reviewer checks, by kind of work, and how a contradiction sweep is run. The formats are
+in [knowledge-base.md](knowledge-base.md), the use of the KB in [kb-use.md](kb-use.md), and
+experiment reviews in [experiments.md](experiments.md). `python3 kb.py check` passing is the
+start of a review, not the review: it checks form, and these lists are about substance.
+
+## Note checklist
+
+TODO(W1): the checklist for a paper note (references open on the cited page, claims say what
+the page says, assumptions stated or marked as inferences, the Method outline filled from the
+paper, the venue and id).
+
+## Plan checklist
+
+For a plan with a `## Premises` section (`docs/kb-use.md`, "Premises"): an experiment plan, or
+any plan that draws on the research.
+
+1. Run `python3 kb.py premises <file>`. It must exit 0; read its warnings.
+   Not built yet (K3): a plan with a claim link exits 2 with `not built yet` after printing
+   its format problems, and prints no claims. Until then, accept exit 2 when no problem is
+   printed, and for steps 3 to 5 look up each linked claim by hand: `python3 kb.py show <id>`
+   for the claim line and the note's status, and the note's `## Assumptions` for the
+   conditions.
+2. **Completeness.** Read the plan's hypothesis and method and list what they rely on. Every
+   item is a premise, or is tested by the plan (an experiment plan's `claims`). A result used
+   in the text but missing from the section is a finding.
+3. **Each claim link says what the premise says.** Open the claim's line in its note. The
+   premise may not be broader than the claim (other games, larger scale, a stronger verb), and
+   the claim's numbers are quoted as the note has them.
+4. **Each cited claim holds in the plan's setting.** For every assumption the lint prints under
+   the claim: does the plan's setting meet it? One it breaks or can't show makes the premise a
+   hypothesis: the plan says so, and either tests it or names the risk.
+5. **Status and verdict.** A claim of a `skimmed` note is not enough for a premise that money
+   or GPU time rests on: ask for a full reading first. A claim whose latest verdict is
+   `contradicts` needs a sentence on why this case differs.
+6. **Each `prior:` is a prior.** A fact about our setup, common knowledge, or a stated choice.
+   If a paper could settle it, run `python3 kb.py related "<the premise>"`: a hit that settles
+   it replaces the prior with a link; none is worth a line in the plan's open questions.
+7. **Nothing contradicts a premise.** `python3 kb.py related` on each premise that carries the
+   plan's weight, and a look at the `contradicts` lines under `## Related` of the notes it
+   cites.
+
+## Question-page checklist
+
+For `kb/questions/<slug>.md` (`docs/knowledge-base.md`, "Questions").
+
+1. `python3 kb.py check` shows no error or warning at the page (other than a `not built yet`
+   line), and the page was stamped after its last edit.
+2. **Every statement about a result links its claim**, and says no more than the claim: open
+   the claim line for each link in `## Short answer` and for a sample of `## Evidence`.
+3. **The evidence is the evidence.** Rerun each query of the frontmatter with
+   `python3 kb.py claims "<query>"`. A row the page left out is either off the question or
+   missing: ask about the ones that look on it, above all those that cut against the short
+   answer.
+4. **Conflicts are real and complete.** Each one names both claims and says whether a
+   difference of setting explains it. The notes' `contradicts` lines among the linked notes
+   all appear.
+5. **Combined statements carry a compatibility block**, and its gaps are honest: `unverified`
+   is the default between two papers' assumptions, not "plainly compatible".
+6. **Gaps** start with `paper:`, `experiment:` or `assume:` and are things the KB really
+   lacks (search before accepting one).
+7. **"What it means for us"** follows from the claims above it, in two or three sentences, and
+   holds nothing private: no paths, plan text, budgets or names.
+8. **It reads on a phone**: no table wider than five columns, no line that needs sideways
+   scrolling to make sense.
+
+## Contradiction sweep
+
+A sweep looks for pairs of claims from different papers that contradict each other and that
+no note records yet. A tool proposes candidate pairs; a labeller judges each one against the
+papers.
+
+```
+kb.py pairs [--since <YYYY-MM-DD>] [--limit n] [--max m]
+```
+
+prints candidate pairs. It judges nothing.
+
+- For each live claim of each note whose `read` date is on or after `--since` (every note
+  without the flag; a note whose `read` isn't a date is never on that side), it takes the
+  claim's top `--limit` hits (default 1) among the claims of other notes, ranked as
+  `kb.py related` ranks a claim id (`docs/kb-use.md`, "kb.py related").
+- A pair is unordered and identified by its two full claim ids, sorted. It is printed once
+  however often it is found, with its higher score.
+- Left out: two claims of one note, and a pair whose notes are already joined by a
+  `contradicts` line under either note's `## Related` (it is recorded, so it isn't asked
+  again).
+- Pairs are sorted by score, highest first, ties by the two ids, and cut to `--max` (default
+  300). `--limit` and `--max` are 1 or more.
+- Output: per pair, two lines in `kb.py related`'s line format and a blank line; then a last
+  line `pairs: <shown> of <found>`, which says what the cut hid.
+- Exit 0, also for `pairs: 0 of 0`; exit 2 when `--since` isn't a date or `--limit` or `--max`
+  is below 1. The same tree gives the
+  same output, so a sweep records the commit it ran on.
+
+Not built yet (K1): the command exits 2 with `not built yet` whatever it is given (a `--limit`
+or `--max` below 1 is already refused as such).
+
+**Labels.** Each pair gets one:
+
+| Label | Meaning | What it needs |
+|---|---|---|
+| `contradicts` | Both claims can't be true in one setting: the same quantity, comparable conditions, results that disagree beyond what either paper reports as noise. | Both cited pages opened and read (the references' PDF pages), and a sentence naming the quantity and the two results. |
+| `agrees` | They assert the same thing, or one restates the other's result. | The two claim lines. |
+| `different setting` | They look opposed, but an assumption, benchmark, scale or metric differs and explains it. | The differing condition named, from the notes' assumptions or the pages. |
+| `unrelated` | They share words, not a subject. | The two claim lines. |
+
+A suspected contradiction whose pages can't be opened (no PDF at hand) is listed as
+`unchecked`, with what was suspected; it is never labelled `contradicts`. A difference of
+setting is the usual explanation: before `contradicts`, check each claim's assumptions against
+the other's.
+
+**Where a finding goes.** A `contradicts` label becomes one line under `## Related` of the
+later paper's note (by `year`, then by id), in the notes' format (`docs/knowledge-base.md`,
+"Links and Related"), naming both claim ids in its text:
+
+```
+- contradicts [[sample1999grid]]: C4 reports 0.6 of dart throwing's point count, against sample1999grid#C4's 0.9, both on the unit square (Table 1, p. 4)
+```
+
+One direction is enough: backlinks show the other, and `kb.py pairs` then leaves the pair of
+notes out. The line is reviewed like any note change, against both pages. Question pages
+that link either note warn through their stamp, and their writers move the conflict into
+`## Conflicts`. The other labels change nothing in the KB; the sweep's own record (the commit,
+the command, every pair with its label, and the counts) is kept by whoever ran it.

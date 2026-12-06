@@ -27,7 +27,25 @@ read: <YYYY-MM-DD>
 
 ## Method
 
-<How it works, with references, e.g. (Eq. 5, Sec. 4, p. 4).>
+### Setup
+
+<Inputs, outputs and data, with references, e.g. (Sec. 4, p. 4).>
+
+### Architecture and sizes
+
+<The model or algorithm and its sizes (layers, widths, parameter counts, resolutions).>
+
+### Objective
+
+<What is optimised: the losses and their weights, e.g. (Eq. 5, p. 4).>
+
+### Training and compute
+
+<Data volume, steps, batch size, hardware and wall-clock time.>
+
+### Design choices
+
+<Each choice the paper argues for, tied to its ablation or claim id (C3).>
 
 ## Assumptions
 

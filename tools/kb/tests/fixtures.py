@@ -1,4 +1,4 @@
-"""Small experiment and topic fixtures (the notes come from helpers.RepoTest)."""
+"""Small experiment, topic and question-page fixtures (the notes come from helpers.RepoTest)."""
 
 import json
 
@@ -86,3 +86,45 @@ Union: [[example2000jittered#A1]], [[sample1999grid#A2]], [[sample1999grid#A3]],
 |---|---|---|---|
 | [[example2000jittered#A1]] / [[sample1999grid#A2]] | unverified | dimension vs unit square | assume: S1 |
 """
+
+
+QUESTION_ID = "grid-sampling-speed"
+QUESTION_PATH = "kb/questions/%s.md" % QUESTION_ID
+QUESTION = """---
+id: grid-sampling-speed
+title: How fast is grid sampling?
+areas: [graphics]
+queries: [grid run time linear]
+updated: 2026-01-06
+---
+
+# How fast is grid sampling?
+
+## Question
+
+How does a grid sampler's run time grow with the number of cells?
+
+## Short answer
+
+Linearly ([[example2000jittered#C1]]).
+
+## Evidence
+
+%(evidence)s
+
+## Conflicts
+
+- none
+
+## Gaps
+
+- paper: a result for more than two dimensions.
+
+## What it means for us
+
+Use a grid.
+"""
+
+
+def question(evidence="- none"):
+    return QUESTION % {"evidence": evidence}

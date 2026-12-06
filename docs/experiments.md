@@ -118,9 +118,24 @@ order:
 | Section | Contents |
 |---|---|
 | `## Hypothesis` | What we expect and why, in a few lines, citing the claims. |
+| `## Premises` | Optional for now ("Premises" below): what the plan takes as given, one premise per line. |
 | `## Success criteria` | Fixed before the run. One criterion line per claim in `claims`, then one tolerance line per metric the criteria name (formats below). |
 | `## Method` | Inputs, parameters, seeds, repetitions, what is measured and how; how the setup meets the listed assumptions; the correctness checks (below); domain-repo code needed, if any; anything vendored, with its URL, commit and license. |
 | `## Budget` | How the budget numbers were estimated. |
+
+### Premises
+
+`claims` says what the experiment tests; `## Premises`, right after `## Hypothesis`, says what
+it takes as given: the results of other papers and the beliefs of ours that the design rests
+on, which the experiment does not test. One premise per line, each resting on a claim link or
+on a stated prior; the grammar and the lint `kb.py premises <file>` are in `docs/kb-use.md`,
+"Premises", and what a plan's reviewer checks in `docs/kb-review.md`, "Plan checklist".
+`kb.py check` requires the section, and resolves its links, in plans that are `proposed` and
+whose id date is on or after the cut-over date (`PREMISES_FROM` in `tools/kb/premises.py`);
+`approved`, `done` and `abandoned` plans, and older ones, are history and exempt.
+
+Not built yet (K3). The cut-over date is not set: `kb.py check` accepts a plan with or without
+the section and does not read it. `templates/experiment-plan.md` already holds it.
 
 A criterion maps every outcome to a verdict:
 ```

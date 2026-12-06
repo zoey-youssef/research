@@ -40,7 +40,7 @@ def latest_verdicts(repo):
 
 
 def check_results(ck, exp):
-    from .check import valid_date
+    from .model import valid_date
     path = exp.results_path
     r = exp.results
     if exp.results_error is not None:

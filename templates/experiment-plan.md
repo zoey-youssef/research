@@ -18,6 +18,14 @@ approved:
 
 <What we expect and why, in a few lines, citing the claims.>
 
+## Premises
+
+<!-- What the plan takes as given, one per line. Each premise links the claim it rests on, as a
+claim link, or says why we hold it without one, as a prior in parentheses. Format:
+docs/experiments.md, "Premises". -->
+
+- P1: <a statement the plan takes as given, with its claim link or its prior>
+
 ## Success criteria
 
 - <paper id>#C<n>: supports if <metric> <comparison>; contradicts if <metric> <comparison>; otherwise inconclusive.

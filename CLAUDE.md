@@ -6,8 +6,15 @@ A knowledge base of research-paper notes (`kb/`), experiments that test their cl
 Read the docs for the area you touch:
 
 - [docs/knowledge-base.md](docs/knowledge-base.md): before writing or changing a note, searching
-  the KB, or changing `tools/kb`. Note format, ids, claims, links, generated blocks, `INDEX.md`,
-  area pages, primers, and the search order (an area's primer and page before its notes).
+  the KB, or changing `tools/kb`. Note format, ids, the Method outline, claims, links, generated
+  blocks, `INDEX.md`, area pages, primers, question pages, and the search order.
+- [docs/kb-use.md](docs/kb-use.md): before answering a research question from the KB, planning
+  on it, or writing a question page. `kb.py related` and `kb.py claims`, citing claims, checking
+  a claim's status and assumptions against our setting, and a plan's `## Premises`.
+- [docs/kb-review.md](docs/kb-review.md): before reviewing a note, a plan's premises or a
+  question page, or running a contradiction sweep (`kb.py pairs`).
+- [docs/kb-contracts.md](docs/kb-contracts.md): before changing a KB command, the question-page
+  format or the index. The interfaces between them, each with its decision.
 - [docs/intake.md](docs/intake.md): before fetching or reading a paper. Who picks papers, where
   PDFs live, reading big PDFs, licensing.
 - [docs/recent-work-scan.md](docs/recent-work-scan.md): before checking for new papers the KB
@@ -28,8 +35,13 @@ Read the docs for the area you touch:
   (shards, memory caps, resumable loaders, measuring settings, profiling, the results writer)
   or changing `lib/gthrun`, its pinned venv or `check.sh`.
 
-Templates for new notes, plans and results are in `templates/`; `kb/papers/_example.md` is a
-filled-in note.
+Templates for new notes, plans, question pages and results are in `templates/`;
+`kb/papers/_example.md` is a filled-in note.
+
+Each rule has one home: formats in `docs/knowledge-base.md`, use in `docs/kb-use.md`, review in
+`docs/kb-review.md`, intake in `docs/intake.md`, plans in `docs/experiments.md`. The skills in
+`skills/` (`kb-use`, `kb-write`) hold routing only: when to load, the steps by command name,
+and pointers to those docs.
 
 Rules that apply everywhere:
 

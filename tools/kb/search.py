@@ -1,4 +1,5 @@
-"""`kb.py search`: lines of notes, topics and primers that contain every query term."""
+"""`kb.py search`: lines of notes, topics, primers and question pages that contain every query
+term."""
 
 DEFAULT_LIMIT = 20
 SNIPPET = 160
@@ -31,7 +32,8 @@ def search(repo, query, tag=None, status=None, limit=DEFAULT_LIMIT):
     if not terms:
         return []
     docs = (repo.papers() + [repo.topics[k] for k in sorted(repo.topics)]
-            + [repo.primers[k] for k in sorted(repo.primers)])
+            + [repo.primers[k] for k in sorted(repo.primers)]
+            + [repo.questions[k] for k in sorted(repo.questions)])
     out = []
     for doc in docs:
         if not _matches_filters(doc, tag, status):
