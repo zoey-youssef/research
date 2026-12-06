@@ -67,6 +67,44 @@ long as nothing identifying is added), no identity, and 3 s between calls to arX
 - **OpenReview** answers curl with 403 (a browser challenge). Take the paper from arXiv or the
   authors' page instead; if only OpenReview has it, that's a choice for the user.
 
+## Venue lookup
+
+The id's year and the note's `venue` depend on where the paper was published
+(`docs/knowledge-base.md`, "Paper ids"), and arXiv often doesn't say: of two published papers
+(COLM 2024, NeurIPS 2025) that readers wrote as `arXiv preprint`, neither had a journal
+reference or a venue comment on arXiv, nor a venue line on the PDF read. So before choosing the
+id, the reader tries these sources in this order, each with
+`curl -L -A research-kb-reader/0.1` and 3 s between calls, and stops at the first that answers:
+
+1. **arXiv's metadata**: `<arxiv:journal_ref>` and `<arxiv:comment>` in the export API's entry
+   ("Fetching").
+2. **The PDF**: the first page's header and footer and the running heads ("Published as a
+   conference paper at …", a proceedings footer), on the version read and, when arXiv has a
+   later one, on that.
+3. **Crossref**, which indexes proceedings with DOIs (NeurIPS, PMLR, ACL, IEEE, ACM, journals):
+   `https://api.crossref.org/works?query.bibliographic=<title words joined by +>&rows=5&select=title,container-title,type,published`.
+   It answers only when an item's `title` is the paper's title, word for word; a near title is
+   another paper. `container-title` names the proceedings (`Advances in Neural Information
+   Processing Systems 38` is NeurIPS 2025) and `published` gives the year.
+4. **The venue's own accepted-papers or proceedings page**, for a venue that the authors' page,
+   the arXiv comment or the paper's template suggests: grep it for the title. These answered
+   curl in 2026-12: `https://neurips.cc/virtual/<year>/papers.html`,
+   `https://colmweb.org/<year>/AcceptedPapers.html`, `https://proceedings.mlr.press/` (ICML,
+   CoRL, AISTATS), `https://openaccess.thecvf.com/` (CVPR, ICCV, WACV),
+   `https://aclanthology.org/`.
+
+A source answers when it names the venue where this paper (the title matching) was accepted
+or published, and its year; "submitted to" or "under review at" is not an answer. Write down
+only what a source said. Not sources for an agent: **DBLP** and **OpenReview**
+answer curl with a bot challenge or a 403 (a person can use them in a browser), and Semantic
+Scholar's API rate-limits without a key and gave `arXiv.org` as the venue of the COLM paper.
+
+The reader's report names the source of each venue (`venue: NeurIPS 2025 (Crossref)`). When
+no source answers, the note says `arXiv preprint`, takes its year from the version read, and
+the report says the lookup was **inconclusive**, listing the sources tried; the reviewer runs
+the lookup again (`docs/kb-review.md`, "Note checklist"). A venue found after the note is on
+`main` changes `venue`, never the id.
+
 ## Reading
 
 - **Read tool first.** Read the PDF with the `pages` parameter, at most 20 pages per call, so

@@ -26,8 +26,8 @@ kb/glossary.md         terms and abbreviations, shown on hover or tap by `kb.py 
   publication (a conference, journal or workshop), its year, even when the arXiv version was
   read; otherwise (`arXiv preprint`, a blog post) the year of the version read, for arXiv the
   date of that version in the abstract page's submission history, not the first version's. So
-  look up the venue before choosing the id; a paper published after the note was written keeps
-  its id;
+  look up the venue before choosing the id, in the order `docs/intake.md` "Venue lookup" gives;
+  a paper published after the note was written keeps its id;
 - `keyword`: the most distinctive word of the title, not necessarily the first
   (`kerbl2023gaussian`, `bridson2007poisson`).
 
