@@ -169,7 +169,7 @@ The paper's design:
 - related [[samsami2024mastering]]: state-space world model aimed at memory tasks.
 - uses [[hochreiter1997long]]: the LSTM it cites for its recurrent layer; that original cell has no
   forget gate, unlike the form written under Method (the paper doesn't say which it runs).
-- related: R2D2, Kapturowski et al. 2019 (not in the KB yet), on recurrent state in replay.
+- related [[kapturowski2019recurrent]]: R2D2, which adds stored state and burn-in to recurrent replay.
 
 ## Experiments
 
