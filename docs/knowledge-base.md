@@ -631,6 +631,17 @@ as `PPO` or `D4RL`, with an optional plural `s`; roman numerals and `TL;DR` exce
 at least 3 notes whose glossary entries don't cover it and that `## Not terms` doesn't list:
 add an entry when a note or the paper gives the meaning, or list it.
 
+**Branches that add terms.** `.gitattributes` merges `kb/glossary.md` with git's `union`
+driver, so a rebase, cherry-pick or merge of branches that edit it never stops on a conflict:
+where both sides changed the same place, it keeps both sides' lines. `kb.py check` catches
+only a name that ends up on two lines: a term both sides added, or an entry both sides edited
+on its first line. It reports `name '<term>' is also on line <n>`; keep `main`'s line and
+delete yours (merge your meaning into it if it adds something). Two cases pass the check
+silently: both sides editing an entry's wrapped lines (both continuation lines are kept under
+one name), and an entry one side deleted while the other edited it (the edited line is kept).
+So after every replay, `git diff origin/main -- kb/glossary.md` is the check: read it and
+leave each entry as one line set with one meaning.
+
 ## Examples
 
 Files in `kb/papers/` whose names start with `_` are format examples, not papers.

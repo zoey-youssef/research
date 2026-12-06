@@ -1,0 +1,3 @@
+# Sibling branches that add glossary terms replay without conflicts; kb.py check names
+# a term both added (docs/knowledge-base.md, "Glossary").
+kb/glossary.md merge=union
