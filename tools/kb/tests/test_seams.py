@@ -1,17 +1,13 @@
 """Seam tests: each joins the real sides of an interface between the KB tools, templates, docs
 and skills (docs/kb-contracts.md), by running `kb.py` on a repo built from the real templates
-and example note, or by reading the real docs.
-
-The last class asserts, for each flag or check that is wired but not built, that it stops
-with exit 2 and `not built yet` (contract 11). Whoever builds one deletes its assertion with
-the stub and replaces it with a test of the behaviour."""
+and example note, or by reading the real docs."""
 
 import os
 import re
 import tempfile
 from unittest import mock
 
-from kb import cli, method, model, premises
+from kb import cli, method, model
 from kb.tests import fixtures
 from kb.tests.helpers import REAL_ROOT, RepoTest
 
@@ -106,7 +102,7 @@ class QuestionPageSeams(RepoTest):
 
 
 class PremisesSeam(RepoTest):
-    """Premises grammar -> template -> `new experiment` -> the lint (-> `check`, once built)."""
+    """Premises grammar -> template -> `new experiment` -> the lint (-> `check`: test_premises.py)."""
 
     def test_a_scaffolded_plan_fails_the_lint_until_its_premises_are_labelled(self):
         from kb import new
@@ -234,35 +230,10 @@ class MarkerSeam(RepoTest):
     def test_each_stub_has_its_doc_line(self):
         use, review, kb = real("docs", "kb-use.md"), real("docs", "kb-review.md"), real("docs", "knowledge-base.md")
         self.assertNotIn("Not built yet (K1)", use)
-        self.assertEqual(use.count("Not built yet (K3)"), 1)
+        self.assertNotIn("Not built yet (K3)", use)
         self.assertEqual(use.count("Not built yet (K4)"), 1)  # the new-evidence warning a reader looks for
         self.assertEqual(review.count("Not built yet (K1)"), 1)
         self.assertEqual(review.count("Not built yet (K3)"), 1)  # the lint the plan checklist runs
         for task in ("K1", "K4", "K6"):
             self.assertIn("Not built yet (%s)" % task, kb)
         self.assertIn("Not built yet (K3)", real("docs", "experiments.md"))
-
-
-class NotBuiltSeam(RepoTest):
-    """scaffold stubs -> callers: each exits 2 with `not built yet`, and prints no result."""
-
-    def assertNotBuilt(self, result, what, todo):
-        code, out, err = result
-        self.assertEqual((code, out), (2, ""))
-        self.assertEqual(err, "kb.py: not built yet: %s (TODO(%s))\n" % (what, todo))
-
-    def test_premises_with_a_claim_link(self):
-        self.write("plan.md", "## Premises\n\n- P1: Grids are fast [[example2000jittered#C1]]\n- P2: Nothing\n")
-        code, out, err = self.cli("premises", self.path("plan.md"))
-        self.assertEqual(code, 2)  # never 0, never 1: an unresolved link must not pass
-        self.assertIn("plan.md:4: P2 rests on nothing", out)
-        self.assertNotIn("premise(s)", out)  # no summary line: the lint didn't finish
-        self.assertEqual(err, "kb.py: not built yet: premises link resolution (TODO(K3))\n")
-        # Even a link to a claim that doesn't exist: nothing is resolved yet.
-        self.write("plan.md", "## Premises\n\n- P1: Grids are fast [[nobody2000x#C1]]\n")
-        self.assertEqual(self.cli("premises", self.path("plan.md"))[0], 2)
-
-    def test_the_plan_check_is_not_in_force_and_cannot_be_switched_on_unbuilt(self):
-        self.assertIsNone(premises.PREMISES_FROM)
-        with mock.patch.object(premises, "PREMISES_FROM", "2026-01-01"):
-            self.assertNotBuilt(self.cli("check", "--base", "none"), "the Premises check of proposed plans", "K3")

@@ -190,10 +190,6 @@ against our setting. A premise resting on a prior prints `  prior: <why>`. Probl
 - Exit 0, with warnings: a cited claim belongs to a `skimmed` note; a cited claim's latest
   verdict is `contradicts`.
 
-Not built yet (K3): claim links are not resolved. A file whose premises all rest on priors is
-linted in full; a file with any claim link gets its format problems printed and then exits 2
-with `not built yet`, never 0, since an unresolved link must not pass.
-
 ## Writing a question page
 
 1. `python3 kb.py new question <slug>` writes `kb/questions/<slug>.md` from the template.
