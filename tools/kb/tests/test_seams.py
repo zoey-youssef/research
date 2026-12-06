@@ -37,8 +37,11 @@ class RelatedSeam(RepoTest):
         code, out, _ = self.cli("related", "run time linear in grid cells")
         self.assertEqual(code, 0)
         lines = out.strip().split("\n")
-        self.assertEqual(lines[0], "example2000jittered#C1 (read, supports) [A1]: Run time is linear in the "
-                                   "number of grid cells, for a fixed dimension")
+        self.assertEqual(lines[:2], [
+            "example2000jittered#C1 (read, supports) [A1]: Run time is linear in the number of grid "
+            "cells, for a fixed dimension",
+            "sample1999grid#C1 (read) [A1]: Run time is linear in the number of grid cells, for a "
+            "fixed dimension"])
         self.assertIn("sample2001hashing#C1 (skimmed) [not read yet]: Run time is linear in the number of "
                       "grid cells, for a fixed dimension", lines)
         code, out, _ = self.cli("related", "sample1999grid#C1", "--limit", "2")
@@ -228,7 +231,7 @@ class MarkerSeam(RepoTest):
 
     def test_each_stub_has_its_doc_line(self):
         use, review, kb = real("docs", "kb-use.md"), real("docs", "kb-review.md"), real("docs", "knowledge-base.md")
-        self.assertEqual(use.count("Not built yet (K1)"), 4)  # --note, the filters, the score, the table
+        self.assertEqual(use.count("Not built yet (K1)"), 3)  # --note, the filters, the table
         self.assertEqual(use.count("Not built yet (K3)"), 1)
         self.assertEqual(use.count("Not built yet (K4)"), 1)  # the new-evidence warning a reader looks for
         self.assertEqual(review.count("Not built yet (K1)"), 1)

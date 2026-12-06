@@ -80,8 +80,12 @@ confusion" doesn't find "style invariance". Try two or three wordings, and the w
 would use. A claim sharing no word with the query is not a hit; ties are broken by claim id.
 
 The score is BM25 with the claim and its assumptions weighted above the note's tags and TL;DR.
-Not built yet (K1): today the score is the number of distinct query words a claim's ranked
-text holds, so the claims of one note often tie and come out together.
+A query that holds one of a note's tags whole (`dqn`, or `experience replay` for
+`experience-replay`) lifts each of that note's claims once, but not past a claim that says the
+tag's words: a rare tag doesn't bury the claims that say it. Note-level words (tags, TL;DR)
+count less than a claim's own words, so a paper whose claims don't say the query's words can
+rank low: try the words a claim would use, or `--note <id>` once you know the paper. The
+weights and the queries they were tuned on are in `tools/kb/ranking-tuning.md`.
 
 ## kb.py claims
 

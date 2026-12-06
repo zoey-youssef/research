@@ -1,8 +1,10 @@
 """corpus.py, rank.py and `kb.py related`. The stubbed flags are asserted in test_seams.py."""
 
+from unittest import mock
+
 from kb import corpus, rank
 from kb.repo import Repo
-from kb.tests.helpers import RepoTest
+from kb.tests.helpers import RepoTest, derived_note
 
 C1 = "Run time is linear in the number of grid cells, for a fixed dimension"
 
@@ -38,16 +40,145 @@ class CorpusTest(RepoTest):
 
 
 class RankTest(RepoTest):
-    def test_overlap_order_ties_and_limit(self):
+    def test_order_ties_and_limit(self):
         records = corpus.records(Repo(self.root))
         ranked = rank.rank(corpus.tokens("accepted points apart"), records)
         # C2 holds all three words; the notes are copies, so ties go by claim id.
         self.assertEqual([r.id for _, r in ranked[:3]],
                          ["example2000jittered#C2", "sample1999grid#C2", "sample2001hashing#C2"])
-        self.assertEqual(ranked[0][0], 3)
+        self.assertEqual(ranked[0][0], ranked[2][0])
+        self.assertGreater(ranked[2][0], ranked[3][0])
         self.assertEqual(len(rank.rank(corpus.tokens("accepted points apart"), records, 2)), 2)
         self.assertEqual(rank.rank(corpus.tokens("zebra"), records), [])
         self.assertEqual(rank.rank([], records), [])
+        self.assertEqual(rank.rank(corpus.tokens("grid"), []), [])
+
+    def test_bm25_ranks_a_rare_word_above_two_common_ones_where_overlap_does_not(self):
+        """Six notes: five C2s hold `accepted` and `apart`; one claim alone holds `zebra`.
+        Term overlap puts the six C2s first (two words against one); BM25 weighs the rare word
+        above the two common ones."""
+        for paper_id, year in (("other2002a", 2002), ("other2003b", 2003), ("other2004c", 2004)):
+            self.write("kb/papers/%s.md" % paper_id, derived_note(paper_id, year))
+        self.edit("kb/papers/other2004c.md", "Every pair of accepted points is at least r apart",
+                  "Zebra stripes stay sharp")
+        self.index()
+        records = corpus.records(Repo(self.root))
+        self.assertEqual(len({r.note_id for r in records}), 6)
+        query = corpus.tokens("zebra accepted apart")
+        overlap = sorted(records, key=lambda r: (-len(set(query).intersection(r.tokens)), r.note_id, r.num))
+        self.assertEqual(overlap[0].id, "example2000jittered#C2")
+        self.assertEqual([r.id for r in overlap].index("other2004c#C2"), 5)
+        ranked = [r.id for _, r in rank.rank(query, records)]
+        self.assertEqual(ranked[0], "other2004c#C2")
+        self.assertEqual(len(ranked), 6)  # the five C2s and the zebra: no shared word, no hit
+
+    def test_claim_text_outranks_shared_assumptions(self):
+        """Two notes with the same assumption list, whose A1 says the query's words twice. The
+        claim saying them in its own text (and citing nothing) ranks above every claim that only
+        cites A1, so a note's shared assumptions don't make its claims win as a block. With the
+        assumptions in the claim's field (weighted like it), the citing claims came first."""
+        a1 = "The dimension is fixed, so a cell's neighbourhood has a constant number of cells"
+        slots = "Each slot binds one object, and every object keeps its slot"
+        for paper_id, year in (("other2002a", 2002), ("other2003b", 2003)):
+            self.write("kb/papers/%s.md" % paper_id, derived_note(paper_id, year))
+            self.edit("kb/papers/%s.md" % paper_id, a1, slots)
+        self.edit("kb/papers/other2002a.md", "Every pair of accepted points is at least r apart []",
+                  "Training keeps one slot for each object in the scene, across all frames []")
+        self.edit("kb/papers/other2003b.md", "at least r apart []", "at least r apart [A1]")
+        self.edit("kb/papers/other2003b.md", "over 10 runs [A2, A3]", "over 10 runs [A1, A2, A3]")
+        self.index()
+        records = corpus.records(Repo(self.root))
+        ranked = [r.id for _, r in rank.rank(corpus.tokens("object slots"), records)]
+        self.assertEqual(ranked[0], "other2002a#C2")
+        self.assertEqual(sorted(ranked[1:]),
+                         ["other2002a#C1", "other2003b#C1", "other2003b#C2", "other2003b#C4"])
+
+    def test_a_whole_tag_in_the_query_lifts_each_claim_of_the_note_once(self):
+        """other2002a alone has `poisson-disk`; every note has `blue-noise`. The query holding
+        `poisson disk` whole adds the same amount to each of other2002a's claims, and holding a
+        second, commoner tag too (`blue noise`) adds nothing more: the best tag counts, once.
+        `poisson` alone isn't the tag, so it adds nothing."""
+        self.write("kb/papers/other2002a.md", derived_note("other2002a", 2002))
+        self.edit("kb/papers/other2002a.md", "tags: [sampling, blue-noise, example]",
+                  "tags: [sampling, blue-noise, poisson-disk]")
+        self.index()
+        records = corpus.records(Repo(self.root))
+
+        def tag_part(query):
+            scores = []
+            for w in (0.0, 1.0):
+                with mock.patch.object(rank, "W_TAG", w):
+                    scores.append({r.id: s for s, r in rank.rank(corpus.tokens(query), records)})
+            return {i: round(scores[1][i] - scores[0][i], 9) for i in scores[1]}
+
+        one = tag_part("poisson disk")
+        two = tag_part("poisson disk blue noise")
+        own = {i for i in one if i.startswith("other2002a#")}
+        self.assertEqual(own, {"other2002a#C1", "other2002a#C2", "other2002a#C4"})
+        self.assertEqual(len({one[i] for i in own}), 1)
+        self.assertGreater(one["other2002a#C1"], 0)
+        self.assertEqual({i: two[i] for i in own}, {i: one[i] for i in own})
+        self.assertEqual(set(one.values()) - {one["other2002a#C1"]}, set())  # only its claims hit
+        self.assertEqual(set(tag_part("poisson").values()), {0.0})
+        ranked = [r.id for _, r in rank.rank(corpus.tokens("poisson disk"), records)]
+        self.assertEqual(sorted(ranked[:3]), sorted(own))
+
+    def test_a_claim_saying_a_word_outranks_claims_that_only_carry_it_as_a_tag(self):
+        """other2002a alone has the tag `zebra`; one long claim of other2003b says "zebra"
+        once. That claim ranks above every other2002a claim: the tag's gain is capped below the
+        weakest score a claim's own text gives the word. (Uncapped, the rare tag's idf put the
+        three tagged claims first.)"""
+        for paper_id, year in (("other2002a", 2002), ("other2003b", 2003)):
+            self.write("kb/papers/%s.md" % paper_id, derived_note(paper_id, year))
+        self.edit("kb/papers/other2002a.md", "tags: [sampling, blue-noise, example]",
+                  "tags: [sampling, blue-noise, zebra]")
+        self.edit("kb/papers/other2003b.md", "Every pair of accepted points is at least r apart []",
+                  "Every pair of accepted points is at least r apart, measured on a torus with "
+                  "wrap-around distances, for each of the ten point sets, the sparse and the dense "
+                  "ones alike, with the zebra pattern as the one structured input and the "
+                  "uniform, jittered and stratified inputs as the unstructured ones []")
+        self.index()
+        records = corpus.records(Repo(self.root))
+        ranked = [r.id for _, r in rank.rank(corpus.tokens("zebra"), records)]
+        self.assertEqual(ranked[0], "other2003b#C2")
+        self.assertEqual(sorted(ranked[1:]), ["other2002a#C1", "other2002a#C2", "other2002a#C4"])
+
+    def test_a_tag_doesnt_add_to_assumptions_that_already_say_its_word(self):
+        """other2002a alone has the tag `zebra`, and its A1 (cited by C1 only) says "zebra"
+        twice. The tag lifts the score a claim gets from the word through its assumptions, tags
+        and TL;DR up to the tag's gain; it doesn't add to it. So other2003b's claim saying the
+        word still ranks first, C1 keeps its own score (its A1 gives more than the gain), and
+        C2 and C4 rise to the gain. (With the gain added on top, C1 came first.)"""
+        a1 = "The dimension is fixed, so a cell's neighbourhood has a constant number of cells"
+        for paper_id, year in (("other2002a", 2002), ("other2003b", 2003)):
+            self.write("kb/papers/%s.md" % paper_id, derived_note(paper_id, year))
+        self.edit("kb/papers/other2002a.md", "tags: [sampling, blue-noise, example]",
+                  "tags: [sampling, blue-noise, zebra]")
+        self.edit("kb/papers/other2002a.md", a1, "The zebra dimension is fixed, so a zebra "
+                  "cell's neighbourhood has a constant number of cells")
+        self.edit("kb/papers/other2003b.md", "Every pair of accepted points is at least r apart []",
+                  "Every pair of accepted points is at least r apart, measured on a torus with "
+                  "wrap-around distances, with the zebra pattern as the one structured input []")
+        self.index()
+        records = corpus.records(Repo(self.root))
+
+        def scores(w_tag):
+            with mock.patch.object(rank, "W_TAG", w_tag):
+                return {r.id: s for s, r in rank.rank(corpus.tokens("zebra"), records)}
+
+        without, with_tag = scores(0.0), scores(1.0)
+        self.assertEqual(max(with_tag, key=lambda i: (with_tag[i], i)), "other2003b#C2")
+        self.assertEqual(with_tag["other2002a#C1"], without["other2002a#C1"])
+        self.assertGreater(with_tag["other2002a#C2"], without["other2002a#C2"])
+        self.assertAlmostEqual(with_tag["other2002a#C2"], with_tag["other2002a#C4"])
+        self.assertLess(with_tag["other2002a#C2"], without["other2002a#C1"])
+
+    def test_the_claim_outweighs_the_tldr(self):
+        """`linear` is in C1 and in every claim's TL;DR (via the note): C1 ranks first."""
+        records = corpus.records(Repo(self.root))
+        ranked = rank.rank(corpus.tokens("linear"), records)
+        self.assertEqual(len(ranked), 9)
+        self.assertEqual([r.num for _, r in ranked[:3]], [1, 1, 1])
 
 
 class RelatedTest(RepoTest):
