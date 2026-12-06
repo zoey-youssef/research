@@ -18,6 +18,7 @@ class QuestionTest(RepoTest):
     def stamped(self):
         self.write(PAGE, fixtures.question())
         self.assertEqual(self.cli("stamp", QID), (0, PAGE + "\n", ""))
+        self.index()  # the page is listed on INDEX.md and its areas' pages
 
     def test_stamp_writes_linked_notes_and_query_lines(self):
         self.stamped()
@@ -119,6 +120,7 @@ class QuestionValidationTest(RepoTest):
         super().setUp()
         self.write(PAGE, fixtures.question())
         self.assertEqual(self.cli("stamp", QID)[0], 0)
+        self.index()  # the page is listed on INDEX.md and its areas' pages
         self.assertClean()
         self.assertEqual(self.warnings(), [])
 

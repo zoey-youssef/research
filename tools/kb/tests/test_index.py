@@ -19,18 +19,29 @@ class IndexTest(RepoTest):
     def test_index_layout(self):
         text = self.read("kb/INDEX.md")
         lines = text.split("\n")
-        self.assertEqual(lines[0], index.HEADER)
-        self.assertEqual(lines[1], "# Knowledge base index")
-        self.assertIn("| id | year | title | tags | status | TL;DR |", text)
+        self.assertEqual(lines[:4], [index.HEADER, "# Knowledge base index", "", "## Papers"])
         self.assertIn("| experiment | status | claims | verdicts |", text)
-        rows = [l for l in lines if l.startswith("| ") and "papers" not in l]
-        ids = [r.split(" | ")[0][2:] for r in rows if r.split(" | ")[0][2:].startswith(("example", "sample"))]
-        self.assertEqual(ids, ["example2000jittered", "sample1999grid", "sample2001hashing"])
-        self.assertNotIn("| example2000jittered | 2000 | Jittered Grids: Fast Sampling with a Minimum Distance | "
-                         "sampling, blue-noise, example | read | Places one random point per cell of a grid "
-                         "whose cell size is the minimum distance, and rejects\n", text)
-        self.assertIn("| example2000jittered | 2000 | Jittered Grids: Fast Sampling with a Minimum Distance | "
-                      "sampling, blue-noise, example | read | Places one random point", text)
+        # One short line per note: no table, tags, status or TL;DR (those are on the area pages).
+        self.assertNotIn("| id |", text)
+        self.assertNotIn("blue-noise", text)
+        self.assertNotIn("Places one random point", text)
+        self.assertIn("### Graphics and neural rendering (`graphics`)\n\n"
+                      "Scope: Rendering, sampling, avatars and Gaussian splatting.\n\n"
+                      "Notes: 3 (0 skimmed, 3 read, 0 verified)\n\n"
+                      "Area page: [areas/graphics.md](areas/graphics.md)\n\n"
+                      "- example2000jittered (2000): Jittered Grids: Fast Sampling with a Minimum Distance\n"
+                      "- sample1999grid (1999): ", text)
+        self.assertIn("### Exploration and curricula (`exploration`)\n\nScope: ", text)
+        exploration = text.split("(`exploration`)\n", 1)[1].split("\n### ", 1)[0]
+        self.assertIn("\nNotes: 0 (0 skimmed, 0 read, 0 verified)\n", exploration)
+        self.assertNotIn("Questions:", exploration)
+        self.assertTrue(exploration.endswith("\n- none\n"), exploration)
+
+    def test_status_counts(self):
+        self.skim("kb/papers/sample1999grid.md")
+        self.edit("kb/papers/sample2001hashing.md", "status: read", "status: verified")
+        self.index()
+        self.assertIn("\nNotes: 3 (1 skimmed, 1 read, 1 verified)\n", self.read("kb/INDEX.md"))
 
     def test_papers_grouped_by_area(self):
         self.edit("kb/papers/sample1999grid.md", "area: graphics\narea2:\n", "area: memory\narea2: graphics\n")
@@ -42,8 +53,7 @@ class IndexTest(RepoTest):
         groups = {}
         for block in papers.split("\n### ")[1:]:
             head, body = block.split("\n", 1)
-            groups[head] = [l.split(" | ")[0][2:] for l in body.split("\n") if l.startswith("| ")
-                            and not l.startswith("| id ")]
+            groups[head] = [l[2:].split(" ")[0] for l in body.split("\n") if l.startswith("- ") and l != "- none"]
             if not groups[head]:
                 self.assertEqual(body.strip().split("\n")[-1], "- none", head)
         # area2 doesn't list a note twice.
@@ -51,24 +61,46 @@ class IndexTest(RepoTest):
                          ["example2000jittered", "sample2001hashing"])
         self.assertEqual(groups["Memory and sequence models (`memory`)"], ["sample1999grid"])
         self.assertEqual(sum(len(v) for v in groups.values()), 3)
-        self.assertIn("### Memory and sequence models (`memory`)\n\nArea page: [areas/memory.md](areas/memory.md)\n\n"
-                      "| id | year | title | tags | status | TL;DR |\n"
-                      "|---|---|---|---|---|---|\n| sample1999grid | 1999 |", text)
+        self.assertIn("Notes: 1 (0 skimmed, 1 read, 0 verified)\n\nArea page: [areas/memory.md](areas/memory.md)\n\n"
+                      "- sample1999grid (1999): ", text)
         self.assertNotIn(index.UNKNOWN_AREA, text)
 
     def test_unknown_area_still_indexed(self):
         self.edit("kb/papers/sample1999grid.md", "area: graphics\n", "area: rendering\n")
         self.index()
         text = self.read("kb/INDEX.md")
-        self.assertIn("\n### %s\n\n| id | year | title | tags | status | TL;DR |\n|---|---|---|---|---|---|\n"
-                      "| sample1999grid | 1999 |" % index.UNKNOWN_AREA, text)
+        self.assertIn("\n### %s\n\n- sample1999grid (1999): " % index.UNKNOWN_AREA, text)
         self.assertLess(text.index("`graphics`"), text.index(index.UNKNOWN_AREA))
         self.assertLess(text.index(index.UNKNOWN_AREA), text.index("## Experiments"))
 
-    def test_pipe_escaped(self):
-        self.edit(NOTE, "Places one random point", "Places one | random point")
+    def test_question_pages_in_both_levels(self):
+        page = fixtures.question().replace("areas: [graphics]", "areas: [memory, graphics]")
+        self.write(fixtures.QUESTION_PATH, page)
+        other = page.replace("id: %s" % fixtures.QUESTION_ID, "id: a-first-question").replace(
+            "title: How fast is grid sampling?", "title: Which grid first?").replace(
+            "areas: [memory, graphics]", "areas: [graphics]")
+        self.write("kb/questions/a-first-question.md", other)
         self.index()
-        self.assertIn("Places one \\| random point", self.read("kb/INDEX.md"))
+        text = self.read("kb/INDEX.md")
+        # Sorted by id, after the area page line and before the notes.
+        self.assertIn("Area page: [areas/graphics.md](areas/graphics.md)\n\n"
+                      "Questions: [Which grid first?](questions/a-first-question.md), "
+                      "[How fast is grid sampling?](questions/grid-sampling-speed.md)\n\n"
+                      "- example2000jittered (2000): ", text)
+        self.assertIn("Area page: [areas/memory.md](areas/memory.md)\n\n"
+                      "Questions: [How fast is grid sampling?](questions/grid-sampling-speed.md)\n\n- none\n", text)
+        self.assertEqual(text.count("Questions: "), 2)
+        self.assertIn("Primer: none yet.\n\n## Questions\n\n"
+                      "- [Which grid first?](../questions/a-first-question.md)\n"
+                      "- [How fast is grid sampling?](../questions/grid-sampling-speed.md)\n\n## Papers\n",
+                      self.read("kb/areas/graphics.md"))
+        self.assertIn("## Questions\n\n- [How fast is grid sampling?](../questions/grid-sampling-speed.md)\n\n",
+                      self.read("kb/areas/memory.md"))
+        self.assertIn("## Questions\n\n- none\n\n## Papers\n", self.read("kb/areas/exploration.md"))
+        # Changing a page's title or areas makes both levels stale.
+        self.edit(fixtures.QUESTION_PATH, "title: How fast is grid sampling?", "title: How fast?")
+        self.assertEqual([p for p, _ in index.stale(Repo(self.root))],
+                         ["kb/INDEX.md", "kb/areas/memory.md", "kb/areas/graphics.md"])  # AREAS order
 
     def test_experiment_rows_and_blocks(self):
         self.write("experiments/%s/plan.md" % fixtures.EXP, fixtures.plan())
@@ -93,6 +125,11 @@ class IndexTest(RepoTest):
         self.assertIn("| 2026-02-01-grid-later | proposed | example2000jittered#C1, example2000jittered#C4, "
                       "sample1999grid#C2 |  |", idx)
 
+    def test_pipe_escaped(self):
+        self.write("experiments/%s/plan.md" % fixtures.EXP, fixtures.plan(status="done | later"))
+        self.index()
+        self.assertIn("| %s | done \\| later | example2000jittered#C1 |" % fixtures.EXP, self.read("kb/INDEX.md"))
+
     def test_area_pages(self):
         self.edit("kb/papers/sample1999grid.md", "area: graphics\narea2:\n", "area: memory\narea2: graphics\n")
         self.write("experiments/%s/plan.md" % fixtures.EXP, fixtures.plan()
@@ -103,19 +140,20 @@ class IndexTest(RepoTest):
         for slug, _ in AREAS:
             self.assertTrue(os.path.isfile(self.path("kb/areas/%s.md" % slug)), slug)
         graphics = self.read("kb/areas/graphics.md").split("\n")
-        self.assertEqual(graphics[:8], [
+        self.assertEqual(graphics[:12], [
             index.HEADER, "# Graphics and neural rendering (`graphics`)", "",
             "Scope: Rendering, sampling, avatars and Gaussian splatting.", "", "Primer: none yet.", "",
-            "## Papers"])
+            "## Questions", "", "- none", "", "## Papers"])
         text = "\n".join(graphics)
         papers = text.split("## Papers\n\n", 1)[1].split("\n\n", 1)[0].split("\n")
         self.assertEqual([l.split("]")[0][3:] for l in papers], ["example2000jittered", "sample2001hashing"])
         self.assertTrue(papers[0].startswith(
-            "- [example2000jittered](../papers/example2000jittered.md) (2000, read): Jittered Grids: Fast "
+            "- [example2000jittered](../papers/example2000jittered.md) (2000, read; sampling, blue-noise, "
+            "example): Jittered Grids: Fast "
             "Sampling with a Minimum Distance. Places one random point per cell"), papers[0])
         self.assertNotIn("\n", papers[0])
         # area2 lists the note under its own heading, and the experiment only with this area's claims.
-        self.assertIn("## Also in this area (`area2`)\n\n- [sample1999grid](../papers/sample1999grid.md) (1999, read):",
+        self.assertIn("## Also in this area (`area2`)\n\n- [sample1999grid](../papers/sample1999grid.md) (1999, read; ",
                       text)
         self.assertIn("## Experiments\n\n- [2026-01-02-grid-timing](../../experiments/2026-01-02-grid-timing/plan.md) "
                       "(done): tests example2000jittered#C1, sample1999grid#C2\n", text)

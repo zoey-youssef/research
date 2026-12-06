@@ -4,7 +4,8 @@
 import os
 
 from .model import (
-    AREA_SCOPES, AREAS, AREA_SLUGS, BEGIN_EXPERIMENTS, END_EXPERIMENTS, full_id_key, split_full_id,
+    AREA_SCOPES, AREAS, AREA_SLUGS, BEGIN_EXPERIMENTS, END_EXPERIMENTS, STATUSES, full_id_key,
+    split_full_id,
 )
 from .repo import AREAS_DIR, INDEX_PATH
 
@@ -31,17 +32,6 @@ def _fm_str(note, key):
     if isinstance(value, list):
         return ", ".join(value)
     return value
-
-
-# The Papers table's columns: (heading, cell function). Add a column here (and to the docs).
-PAPER_COLUMNS = (
-    ("id", lambda n: n.id),
-    ("year", lambda n: _fm_str(n, "year")),
-    ("title", lambda n: _fm_str(n, "title")),
-    ("tags", lambda n: _fm_str(n, "tags")),
-    ("status", lambda n: _fm_str(n, "status")),
-    ("TL;DR", tldr_text),
-)
 
 
 def _table(columns, rows):
@@ -115,20 +105,46 @@ def area_page_path(slug):
 
 
 def render_index(repo):
+    """kb/INDEX.md: per area its scope, counts, links and one short line per note; the detail
+    is on the area pages."""
     lines = [HEADER, "# Knowledge base index", "", "## Papers"]
     slugs = [slug for slug, _ in AREAS]
     for i, (heading, notes) in enumerate(paper_groups(repo)):
         lines.extend(["", "### " + heading, ""])
         if i < len(slugs):
-            lines.extend(area_links(repo, slugs[i]) + [""])
-        if notes:
-            lines.extend(_table([c[0] for c in PAPER_COLUMNS],
-                                [[fn(n) for _, fn in PAPER_COLUMNS] for n in notes]))
-        else:
-            lines.append("- none")
+            slug = slugs[i]
+            lines.extend(["Scope: " + AREA_SCOPES[slug], "", status_counts(notes), ""])
+            lines.extend(area_links(repo, slug) + [""])
+            questions = area_questions(repo, slug)
+            if questions:
+                lines.extend(["Questions: " + ", ".join(
+                    "[%s](questions/%s.md)" % (page_title(q), q.id) for q in questions), ""])
+        lines.extend([index_note_line(n) for n in notes] or ["- none"])
     lines.extend(["", "## Experiments", ""])
     lines.extend(_table(["experiment", "status", "claims", "verdicts"], experiment_rows(repo)))
     return "\n".join(lines) + "\n"
+
+
+def status_counts(notes):
+    """`Notes: <n> (<k> skimmed, <k> read, <k> verified)`."""
+    counts = [sum(1 for n in notes if n.fm.get("status") == s) for s in STATUSES]
+    return "Notes: %d (%s)" % (len(notes), ", ".join("%d %s" % (k, s) for k, s in zip(counts, STATUSES)))
+
+
+def page_title(page):
+    """A note's or question page's frontmatter title, else its `# ` heading, else its id."""
+    return _fm_str(page, "title") or page.title or page.id
+
+
+def index_note_line(note):
+    """One line per note in INDEX.md: `- <id> (<year>): <title>`."""
+    return "- %s (%s): %s" % (note.id, _fm_str(note, "year"), page_title(note))
+
+
+def area_questions(repo, slug):
+    """The question pages whose `areas` name `slug`, sorted by id."""
+    return [repo.questions[qid] for qid in sorted(repo.questions)
+            if slug in repo.questions[qid].list_value("areas")]
 
 
 def area_links(repo, slug):
@@ -140,13 +156,14 @@ def area_links(repo, slug):
 
 
 def area_note_line(note):
-    """One line per note on an area page: id (linked), year, status, title and TL;DR."""
-    title = _fm_str(note, "title") or note.title or note.id
+    """One line per note on an area page: id (linked), year, status, tags, title and TL;DR."""
+    title = page_title(note)
     if not title.endswith((".", "?", "!")):
         title += "."
     tldr = tldr_text(note)
-    return "- [%s](../papers/%s.md) (%s, %s): %s%s" % (
-        note.id, note.id, _fm_str(note, "year"), _fm_str(note, "status"), title,
+    tags = _fm_str(note, "tags")
+    return "- [%s](../papers/%s.md) (%s, %s%s): %s%s" % (
+        note.id, note.id, _fm_str(note, "year"), _fm_str(note, "status"), "; " + tags if tags else "", title,
         " " + tldr if tldr else "")
 
 
@@ -176,7 +193,8 @@ def area_experiment_lines(repo, ids):
 
 
 def render_area(repo, slug):
-    """kb/areas/<slug>.md: the area's notes, one line each, and the experiments testing them."""
+    """kb/areas/<slug>.md: the area's question pages, its notes, one line each, and the
+    experiments testing them."""
     name = dict(AREAS)[slug]
     primary, secondary = area_notes(repo, slug)
     lines = [HEADER, "# %s (`%s`)" % (name, slug), "", "Scope: " + AREA_SCOPES[slug], ""]
@@ -185,6 +203,10 @@ def render_area(repo, slug):
                       "read it first." % (slug, slug), ""])
     else:
         lines.extend(["Primer: none yet.", ""])
+    lines.extend(["## Questions", ""])
+    lines.extend(["- [%s](../questions/%s.md)" % (page_title(q), q.id)
+                  for q in area_questions(repo, slug)] or ["- none"])
+    lines.append("")
     lines.extend(["## Papers", ""])
     lines.extend([area_note_line(n) for n in primary] or ["- none"])
     lines.extend(["", "## Also in this area (`area2`)", ""])

@@ -59,6 +59,7 @@ class QuestionPageSeams(RepoTest):
         self.assertEqual(len(table.strip().split("\n")), 2 + 9)
         self.write(PAGE, fixtures.question(evidence=table.strip()))
         self.assertEqual(self.cli("stamp", QID)[0], 0)
+        self.index()  # the page is listed on INDEX.md and its areas' pages
         self.assertClean()
         # Every row's claim and assumption links were read as links of the page.
         self.assertIn("%s:" % PAGE, self.cli("show", "sample2001hashing")[1])
@@ -73,6 +74,7 @@ class QuestionPageSeams(RepoTest):
         self.assertEqual(len(compat.split_row(row)), 5)
         self.write(PAGE, fixtures.question(evidence=table.strip()))
         self.assertEqual(self.cli("stamp", QID)[0], 0)
+        self.index()  # the page is listed on INDEX.md and its areas' pages
         self.assertClean()
 
     def test_a_changed_linked_claim_warns_at_the_page_and_stamp_clears_it(self):
@@ -214,7 +216,7 @@ class SkillSeam(RepoTest):
 class MarkerSeam(RepoTest):
     """What isn't built says so in the docs, with a task id that exists."""
 
-    IDS = {"K1", "K3", "K4", "K5", "K6", "W1"}
+    IDS = {"K1", "K3", "K4", "K6", "W1"}
 
     def test_markers_carry_known_ids(self):
         found = set()
@@ -236,7 +238,7 @@ class MarkerSeam(RepoTest):
         self.assertEqual(use.count("Not built yet (K4)"), 1)  # the new-evidence warning a reader looks for
         self.assertEqual(review.count("Not built yet (K1)"), 1)
         self.assertEqual(review.count("Not built yet (K3)"), 1)  # the lint the plan checklist runs
-        for task in ("K1", "K4", "K5", "K6"):
+        for task in ("K1", "K4", "K6"):
             self.assertIn("Not built yet (%s)" % task, kb)
         self.assertIn("Not built yet (K3)", real("docs", "experiments.md"))
 
