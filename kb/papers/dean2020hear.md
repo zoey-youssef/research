@@ -51,9 +51,10 @@ Prediction-based curiosity needs a forward model, which is hard to learn and get
 - C3: On Gravitar, a hard-exploration game, SHE explores well while the baselines' extrinsic reward barely grows; other hard-exploration games were not solved by any method [A1, A2, A3, A4] (Sec. 4.3, p. 7, Fig. 5, p. 7).
 - C4: In Habitat (Replica Apartment 0, 211 locations, 3 seeds), SHE has coverage similar to RND and reaches full coverage about 3x faster than future prediction, and visits rare states about 8x more than the next-best baseline [A1, A3] (Sec. 4.4, pp. 7-8, Fig. 6, p. 8).
 - C5: Adding audio to the baselines does not help: audio-visual prediction performs like the visual one, and audio-visual RND on Gravitar likewise, so the gain comes from association and not from extra input [A1, A2, A3, A4] (Sec. 4.5, p. 8, App. D, p. 14, Fig. 9, Fig. 10).
-- C6: With Gaussian noise added to audio and visual feature vectors, future-prediction curiosity degrades in Asterix and SpaceInvaders while SHE stays similar (3 environments only) [A1, A2, A3, A4] (Sec. 4.5, p. 8, Fig. 7, p. 9).
+- C6 [withdrawn: overstated; in Asterix SHE also drops with noise (Fig. 7), see C9]: With Gaussian noise added to audio and visual feature vectors, future-prediction curiosity degrades in Asterix and SpaceInvaders while SHE stays similar (3 environments only) [A1, A2, A3, A4] (Sec. 4.5, p. 8, Fig. 7, p. 9).
 - C7: Summing SHE and future-prediction losses beats future prediction alone in 10 of 12 games, e.g. final reward 593 against 108 (SHE) and 359 (future prediction) in Alien [A1, A2, A3, A4] (Sec. 4.5, p. 8, App. C, pp. 13-14, Fig. 8).
 - C8: With sticky actions (repeat probability 0.25) SHE shows trends like the deterministic runs [A1, A2, A3, A4] (App. E, p. 15, Fig. 11).
+- C9: With Gaussian noise added to audio and visual feature vectors, SHE keeps similar performance in MsPacman and SpaceInvaders but drops in Asterix (about 1400 with noise against about 2300 without), while future-prediction curiosity degrades in Asterix and SpaceInvaders (3 environments only) [A1, A2, A3, A4] (Sec. 4.5, p. 8, Fig. 7, p. 9).
 
 ## Implementation notes
 
