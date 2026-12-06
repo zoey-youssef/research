@@ -172,6 +172,9 @@ equally is not the best use of capacity (Sec. 1, p. 2, Sec. 3.2, p. 3, p. 4).
 - related [[he2016deep]]: ResNets test progressive learning.
 - related [[ma2018shufflenet]]: also finds FLOPs and speed diverge, on other hardware (reader's
   link; this paper does not cite it).
+- contradicts [[tan2019efficientnet]]: [[tan2021efficientnetv2#C6]] (Table 7, p. 7) gives the EfficientNet-B6/B7
+  top-1 it attributes to the 2019 paper as 84.3/84.7, against 84.0/84.3 in [[tan2019efficientnet#C10]]
+  (Table 2, p. 6), same model, dataset and single-crop protocol; Fig. 1 plots an "EffNet-B7(repro)" point.
 
 ## Experiments
 
