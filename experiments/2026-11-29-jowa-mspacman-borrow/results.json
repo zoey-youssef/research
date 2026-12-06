@@ -183,7 +183,7 @@
   "python": "3.12.16",
   "os": "macOS 26.6.2 arm64",
   "packages": [
-   "-e file:///Users/zyoussef/code/.supervisor/worktrees/research/exp-jowa-mspacman-borrow/runs/gthbaselines/harness",
+   "-e file://<worktree>/runs/gthbaselines/harness",
    "antlr4-python3-runtime==4.9.3",
    "beautifulsoup4==4.15.0",
    "certifi==2026.10.23",

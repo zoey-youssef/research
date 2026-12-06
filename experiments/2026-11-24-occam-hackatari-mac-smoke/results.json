@@ -820,9 +820,9 @@
     "max_steps_per_episode": 10000,
     "episodes_per_cell": 10,
     "videos": [
-      "/Users/zyoussef/.cache/occam-hackatari/videos/Pong_pixel_orig_vs_lazy_enemy.mp4",
-      "/Users/zyoussef/.cache/occam-hackatari/videos/Freeway_pixel_orig_vs_stop_all_cars.mp4",
-      "/Users/zyoussef/.cache/occam-hackatari/videos/Breakout_pixel_orig_vs_red.mp4"
+      "~/.cache/occam-hackatari/videos/Pong_pixel_orig_vs_lazy_enemy.mp4",
+      "~/.cache/occam-hackatari/videos/Freeway_pixel_orig_vs_stop_all_cars.mp4",
+      "~/.cache/occam-hackatari/videos/Breakout_pixel_orig_vs_red.mp4"
     ],
     "episodes_file": "runs/2026-11-24-occam-hackatari-mac-smoke/episodes.jsonl"
   }

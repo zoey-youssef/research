@@ -149,7 +149,7 @@ yang2021grouping status=read tldr=cd178a1c related=ddafcc75 limitations=d64e02e7
 yoon2023investigation status=read tldr=23605f9e related=c1022cdc limitations=04072adf experiments=d789759b C1=164523f0 C2=da37366a C3=19b1119a C4=41ec572e C5=5e57dd81 C6=8f4376d1 C7=d9191c73 C8=16076fa3 C9=e61c21d9 C10=dea62406 C11=4c7861d2 C12=97e113ce C13=f54de850 C14=54e2b6f3 A1=58452aa3 A2=952ed6e2 A3=9a256ece A4=aabbcac1 A5=88764092
 zadaianchuk2023videosaur status=read tldr=aabeb20a related=a65baf92 limitations=e12d7ef3 experiments=d789759b C1=e73e52e3 C2=745b438c C3=e8ae5988 C4=a43bc2bd C5=8895125c C6=72e9b0ac C7=b0b5ce4c C8=92f59092 C9=ed8e144c C10=f68fa543 C11=f8d6ba88 C12=81283162 C13=2660ee3e C14=ed0991aa C15=8df0f90d C16=48ef2da3 C17=f0ac1b31 C18=8f99a8b0 C19=2ac4d7dd C20=a012664c C21=ca04e08c A1=8aa215b9 A2=2ea0821f A3=13eab37a A4=27039758 A5=a65a59dd A6=9bf3b6fd
 zambaldi2018relational status=read tldr=34ce2fab related=3ba00594 limitations=cdc9e1d2 experiments=d789759b C1=65769616 C2=ba3b29d8 C3=5f2a3425 C4=0934d2e2 C5=e4b0b847 C6=e5c775e2 C7=4670ed42 C8=35a07625 C9=515eecc1 C10=02a44d9b C11=bf22ca30 A1=86142552 A2=0414f704 A3=8f46252b A4=718f727f A5=bc2c9887 A6=a6bfcda5
-2026-11-24-occam-hackatari-mac-smoke status=done plan=550e7e2a results=38df3b07
+2026-11-24-occam-hackatari-mac-smoke status=done plan=550e7e2a results=31c4e1c3
 2026-11-27-sprite-grouping status=done plan=f6ee255b results=931a70b6
 2026-11-28-object-encoder status=done plan=b57b377a results=a923e940
 -->

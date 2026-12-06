@@ -1748,7 +1748,7 @@
   "python": "3.12.16",
   "os": "macOS 26.6.2 arm64",
   "packages": [
-   "-e file:///Users/zyoussef/code/.supervisor/worktrees/research/exp-jowa-8bit-tokenizer-fit/runs/gthbaselines/harness",
+   "-e file://<worktree>/runs/gthbaselines/harness",
    "ale-py==0.12.1",
    "antlr4-python3-runtime==4.9.3",
    "beautifulsoup4==4.15.0",
