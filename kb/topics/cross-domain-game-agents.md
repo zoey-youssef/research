@@ -865,8 +865,8 @@ None fetched. Entries are in `~/code/.supervisor/plans/res/optional-papers.md` u
   listed here, are now in the KB.
 - **OneLA** (arXiv 2610.20160): latent actions across games, robots and driving with no
   alignment loss; the single-world-model row of (b).
-- **Genie** (arXiv 2402.15391) and **LAPA** (arXiv 2410.11758): latent actions from unlabelled
-  video at scale, extending AdaWorld's evidence.
+- **LAPA** (arXiv 2410.11758): latent actions from unlabelled video at scale, extending
+  AdaWorld's evidence; Genie, once listed here, is now in the KB ([[bruce2024genie]]).
 - **GATN** (arXiv 2507.03026): a domain-agnostic representation and policy adapter evaluated on
   Atari and MuJoCo; a candidate cross-domain RL baseline.
 - **SIMA 2** (arXiv 2512.04797) and **VideoGameBench** (arXiv 2505.18134): zero-shot play beyond

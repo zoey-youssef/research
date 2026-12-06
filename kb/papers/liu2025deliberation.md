@@ -118,8 +118,8 @@ curriculum are used.
 - related [[chevalier2023adapting]]: vectors produced by a model and attended to by a decoder
 - related [[zhang2024beacon]]: a trained plug-in that adds cache entries to a frozen LLM
 - related [[cheng2024compressed]]: also latent thought, but autoregressive and trained to imitate CoT
-- related: Zelikman et al. 2024 (Quiet-STaR) and Hao et al. 2024 (Coconut) (sibling batches, not on
-  main yet)
+- related [[hao2025continuous]]: Coconut, continuous thought states
+- related [[zelikman2024quiet]]: Quiet-STaR, a short sampled text thought after every token, learned by REINFORCE
 
 ## Experiments
 

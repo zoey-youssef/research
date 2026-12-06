@@ -120,7 +120,7 @@ variance (Sec. 1, pp. 1-2).
 
 - extends [[graves2017adaptive]]: new halting distribution, loss and test-time sampling for ACT.
 - uses [[vaswani2017attention]]: the attention in the bAbI and PAI step function (Table 3, p. 12).
-- The Universal Transformer (Dehghani et al. 2018), its bAbI and PAI baseline, is not on main yet.
+- related [[dehghani2019universal]]: the Universal Transformer, its bAbI and PAI baseline.
 
 ## Experiments
 

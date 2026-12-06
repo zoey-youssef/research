@@ -99,6 +99,7 @@ first, then terms of art.
 - AWR: Advantage-Weighted Regression: an off-policy method that imitates past actions, weighting
   each by its advantage (how much better than expected it turned out)
 - BAIR: BAIR robot pushing dataset: a video dataset of a robot arm pushing objects
+- BART: Bidirectional and Auto-Regressive Transformers: a pre-trained encoder-decoder that learns to rebuild corrupted text, then is fine-tuned for generation tasks
 - BBF: Bigger, Better, Faster: an Atari agent for human-level efficiency that uses periodic network
   resets and hyperparameter scheduling
 - BC: Behavioural Cloning: learning a policy by supervised imitation of demonstrated actions
@@ -391,7 +392,7 @@ first, then terms of art.
 - HTS-AT: Hierarchical Token-Semantic Audio Transformer: a transformer for sound classification and
   detection
 - HUD: Heads-Up Display: the on-screen overlay of score, health and similar status
-- IB [notes: sun2020mobilebert]: -
+- IB [notes: sun2020mobilebert]: Inverted Bottleneck: as in IB-BERT, the teacher BERT-large built with inverted bottlenecks so its features are as wide as the student's
 - IB-BERT | IB-BERT-large [notes: sun2020mobilebert]: Inverted-Bottleneck BERT: the specially built
   teacher of MobileBERT
 - IB-Score: ImageBind score: audio-visual alignment score computed with ImageBind
@@ -531,6 +532,8 @@ first, then terms of art.
 - MRPC: Microsoft Research Paraphrase Corpus: say whether two sentences mean the same
 - MRV: Memory Retention Valve: a cross-attention gate that decides what a recurrent memory keeps
 - MS: Multi-Scale: as in the MS-STFT discriminator, which checks audio at several resolutions
+- MSC: Multi-Session Chat: a dataset of crowdworker chats between the same two personas, resumed over several sessions
+- MSC [notes: jia2023improving]: -
 - MSD: Multi-Scale Discriminator: an audio-codec discriminator working on the waveform at several
   scales
 - MSE: Mean Squared Error: the average of squared differences between predictions and targets
@@ -550,6 +553,7 @@ first, then terms of art.
   learned EM
 - NFE: Number of Function Evaluations: how many times the network is run to produce one sample
 - NGU: Never Give Up: an exploration agent that Agent57 builds on
+- NL [notes: antos2008learning]: -
 - NLC: Non-Local Consensus: an unsupervised video-segmentation method used as a baseline
 - NLL: Negative Log-Likelihood: a loss that is low when the model gives the true data high
   probability
@@ -578,6 +582,7 @@ first, then terms of art.
 - OPT: Open pre-trained transformer language models
 - ORCA: Object-Relative Coordinates fixed to Anchor: object positions and velocities encoded in a
   frame relative to an anchor object
+- ORQA: an earlier open-domain question-answering system with a learned retriever, which needed costly extra pre-training; the baseline REALM and DPR compare against
 - OT: Optimal Transport: the Sinkhorn algorithm comes from it; a way of measuring the cost of
   reshaping one distribution into another
 - PA: GAMA variant that fits the policy on new expert demos by behavioural cloning

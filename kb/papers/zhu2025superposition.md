@@ -113,8 +113,7 @@ with no sampling) beat discrete CoT on some tasks, but why was not understood (S
   imitate CoT states; this paper feeds the final output
 - related [[liu2025deliberation]]: latent thoughts produced in parallel, with no chain
 - related [[vaswani2017attention]]: the architecture and sinusoidal positions the construction uses
-- related: Hao et al. 2024, Coconut, whose method and ProsQA task this analyses (sibling batch, not
-  on main yet)
+- related [[hao2025continuous]]: Coconut, whose method and ProsQA task this analyses
 
 ## Experiments
 

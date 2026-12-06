@@ -151,6 +151,8 @@ on the unlabelled transfer data (Sec. 1, pp. 1–2, p. 4).
   (Table 3, p. 4).
 - related [[romero2015fitnets]]: cited among intermediate-activation transfer methods; related
   approaches the authors tried added little (Sec. 7, p. 10).
+- related [[han2016compression]]: compresses a trained network by pruning, weight sharing and
+  coding rather than by training a smaller student.
 - uses [[hinton2014distilling]]: the distillation method used
   (Sec. 5.1, p. 5).
 

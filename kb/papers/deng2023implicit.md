@@ -126,8 +126,7 @@ on GSM8K (App. A.2, p. 14).
 - related [[chevalier2023adapting]]: also replaces text with learned continuous vectors, to compress
   context rather than reasoning
 - related [[mu2023learning]]: distils the effect of a text prompt into a few activations
-- related: Deng et al. 2024, From Explicit CoT to Implicit CoT (deng2024implicit, a follow-up by the
-  first author in a sibling batch, not on main yet)
+- related [[deng2024implicit]]: a follow-up by the first author, From Explicit CoT to Implicit CoT
 
 ## Experiments
 

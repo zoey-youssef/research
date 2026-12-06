@@ -119,10 +119,13 @@ borrows the low-noise (margin) condition of classification to explain this (p. 2
   c_g = 1. A sup Q-error just above d/2 can pick the wrong action in state 1 only, with loss there
   d (1 + gamma d/(1-gamma)). That exceeds the C5 bound of about d^2/(1-gamma). Theorem 1
   (rho-weighted) is not affected by this example.
-- Reader's concern about the printed proof of C7 and C8, not checked by anyone else (pp. 7-8):
-  it bounds Q* - Q_K from above only, then uses the bound for |Q* - Q_K|; and it uses
-  rho* (P^pi*)^m = rho*, although the norm averages over both actions and the first transition after
-  a non-optimal action need not preserve rho*. No counterexample to Theorem 2 was built.
+- Reader's concern about the printed proof of C7 and C8 (pp. 7-8), confirmed in part by the
+  review of [[farahmand2010propagation]]: the proof bounds Q* - Q_K from above only, then uses the
+  bound for |Q* - Q_K|. That review hand-checked a counterexample to the same pi*-chain step in the
+  2010 proof Theorem 2 builds on (V_2(x) > V*(x) although pi* from x never meets the error), so
+  the step fails as printed. Also, the proof uses rho* (P^pi*)^m = rho*, although the norm averages
+  over both actions and the first transition after a non-optimal action need not preserve rho*.
+  No counterexample to Theorem 2 itself was built.
 - Internal inconsistency: Sec. 4 introduces the AVI loss as ||Q^pihat - Q*||_{1,rho}, but Theorem 2
   bounds Loss, defined with V (p. 4, p. 7).
 - Link to action-gap operators (Bellemare et al. 2016, [[bellemare2016increasing]]):
@@ -136,6 +139,9 @@ borrows the low-noise (margin) condition of classification to explain this (p. 2
 
 ## Related
 
+- related [[farahmand2010propagation]]: Theorem 2 is "based on Theorem 3" of that paper (this
+  paper's p. 7), which is Theorem 4 in the proceedings version; the reuse of its proof step is the
+  concern under Limitations.
 - related [[bellemare2016increasing]]: cites this paper (its pp. 1, 4) to motivate gap-increasing
   operators.
 - related [[wang2016dueling]]: its claim C10 measures a small average action gap relative to state values in

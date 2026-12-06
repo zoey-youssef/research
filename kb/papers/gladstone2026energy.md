@@ -151,10 +151,9 @@ asks whether per-prediction "thinking" can come from unsupervised pretraining al
 
 - related [[vaswani2017attention]]: the architecture adapted into an energy function.
 - related [[alonso2024diffusion]]: iterative denoising per prediction, the diffusion alternative.
-- related: Geiping et al. 2025, recurrent depth (geiping2025recurrent, not on main yet): iterates a
-  hidden state without an explicit energy.
-- related: Dehghani et al. 2019, Universal Transformers (dehghani2019universal, not on main yet):
-  adaptive per-position computation.
+- related [[geiping2025recurrent]]: recurrent depth, which iterates a hidden state without an
+  explicit energy.
+- related [[dehghani2019universal]]: Universal Transformers, adaptive per-position computation.
 
 ## Experiments
 

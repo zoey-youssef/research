@@ -149,8 +149,6 @@ instructions written by people (Sec. 1-2, pp. 1-3, Table 1).
 
 - related [[shridhar2021alfworld]]: pairs these tasks
   with TextWorld games and reuses the goal-condition metric
-- related Côté et al. 2018 (TextWorld, cote2018textworld, not on main yet): the text engine
-  ALFWorld combines with these tasks
 
 ## Experiments
 

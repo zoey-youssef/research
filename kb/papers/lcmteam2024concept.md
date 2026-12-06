@@ -142,8 +142,7 @@ reason or plan over (Sec. 1, pp. 1-2).
   learned with the predictor.
 - uses [[zeghidour2022soundstream]]: residual vector quantisation for Quant-LCM.
 - related [[hafner2022director]]: a higher level that sets targets for a lower one, as plan concepts do.
-- related: Hao et al. 2025, Coconut (hao2025continuous, not on main yet): latent vectors as hidden
-  reasoning steps, not as outputs.
+- related [[hao2025continuous]]: Coconut, latent vectors as hidden reasoning steps, not as outputs.
 
 ## Experiments
 

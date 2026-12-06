@@ -128,8 +128,8 @@ distilling a teacher's hidden states (ICoT-KD), which was more complex and weake
 
 ## Related
 
-- Sibling batch, not on main yet: Coconut (Hao et al. 2024), which replaces removed steps with
-  continuous thought states in a similar staged curriculum
+- related [[hao2025continuous]]: Coconut, which replaces removed steps with continuous thought
+  states in a similar staged curriculum
 - Sibling batch, not on main yet: filler tokens (Pfau et al. 2024), cited here as an alternative to
   CoT tokens, and pause tokens (Goyal et al. 2023)
 

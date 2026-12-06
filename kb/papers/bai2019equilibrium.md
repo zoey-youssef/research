@@ -125,7 +125,7 @@ Sec. 3, pp. 1-3).
 
 - uses [[vaswani2017attention]]: self-attention in the DEQ-Transformer cell.
 - related [[chang2022object]]: implicit differentiation of a fixed point applied to slot attention.
-- Universal Transformer (Dehghani et al. 2018), one of the two cell families, is not on main yet.
+- related [[dehghani2019universal]]: the Universal Transformer, one of the two cell families.
 
 ## Experiments
 

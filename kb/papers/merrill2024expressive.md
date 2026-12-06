@@ -108,8 +108,8 @@ scratchpad removes these limits was not characterised (Sec. 1, p. 1).
 ## Related
 
 - uses [[vaswani2017attention]]: the decoder architecture formalised.
-- related: Giannou et al. 2023, looped transformers (giannou2023looped, not on main yet): computation
-  by iterating layers instead of emitting tokens.
+- related [[giannou2023looped]]: looped transformers, computation by iterating layers instead of
+  emitting tokens.
 - related [[zhu2026superposition]]: continuous rather than sampled thought,
   analysed through training dynamics.
 - related: Pfau et al. 2024 (pfau2024dot, not on main yet): computation carried by filler tokens.

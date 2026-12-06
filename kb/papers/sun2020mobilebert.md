@@ -153,6 +153,8 @@ citing Turc et al.).
   also uses a teacher in fine-tuning (Sec. 2, p. 2, Table 4, p. 7).
 - related [[sanh2019distilbert]]: depth-halving pre-training distillation, compared as a baseline
   (Sec. 2, p. 2, Table 4, p. 7).
+- related [[sandler2018mobilenetv2]]: a different model with an inverted bottleneck (thin ends, wide
+  middle) built for phones; both report latency on a Pixel phone.
 - related [[romero2015fitnets]]: intermediate-feature transfer, cited as related work (App. A, p. 11).
 - related [[zagoruyko2017paying]]: attention transfer for conv nets, cited as related work
   (App. A, p. 11).

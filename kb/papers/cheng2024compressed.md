@@ -122,8 +122,8 @@ Baselines: r = 0 (answer only), r = 1 (explicit CoT), and PAUSE (k learned pause
 - related [[chevalier2023adapting]]: compresses known context into vectors; CCoT generates vectors
   for reasoning not yet written
 - related [[yu2024distilling]]: output-only distillation, which got nothing on GSM8K
-- related: Hao et al. 2024 (Coconut), continuous thoughts trained by a staged curriculum; Goyal et
-  al. 2024 (pause tokens) (sibling batch, not on main yet)
+- related [[hao2025continuous]]: Coconut, continuous thoughts trained by a staged curriculum
+- related [[goyal2024pause]]: pause tokens, learned filler tokens that give extra parallel computation before the answer
 
 ## Experiments
 

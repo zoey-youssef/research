@@ -149,8 +149,7 @@ search traces at once, but did not show that gradient training finds such a solu
 ## Related
 
 - uses [[vaswani2017attention]]: the transformer decoder studied.
-- related: Hao et al. 2025, Coconut (hao2025continuous, not on main yet): the continuous-thought method
-  and curriculum analysed here.
+- related [[hao2025continuous]]: Coconut, the continuous-thought method and curriculum analysed here.
 
 ## Experiments
 
