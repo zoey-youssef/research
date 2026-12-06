@@ -352,6 +352,49 @@ The PC's server setup (plan, "Where it runs") and the GPU slot are needed; the m
 Tolerances (plan.md): `learning_gain_l: 0.05`; `learning_gain_l_lo: 0.06`; `learning_gain_l_hi: 0.06`; `reflection_gain_l: 0.05`; `reflection_gain_l_lo: 0.06`; `reflection_gain_l_hi: 0.06`; `transfer_gain_l: 0.04`; `transfer_gain_l_lo: 0.05`; `transfer_gain_l_hi: 0.05`; `vlm_loc_recall: 0.08`; `f1_at8_l: 0.05`; `f1_at8_c: 0`; `f1_at8_e: 0`; `deadly_recall_l: 0.06`; `false_harmless_l: 0.05`; `x18_exact_l: 0.04`; `x18_no_collateral_l: 0.03`; `schema_valid_l: 0.02`.
 A rerun reproduces when every criterion's verdict and the rule's L outcome are unchanged and each toleranced metric is within its tolerance.
 
+### Reproduction runs
+
+The run above (run 1, 2026-12-02 to 03) was reproduced twice at the same `inputs` (src a348bc7, run.sh 76d5c17, requirements.txt ef114c8), each from an empty `runs/` with the command above: run 2 (2026-12-03, 1,063 min) and run 3 (2026-12-04 to 05, resumed three times from its own stored calls after two Mac-to-PC connection drops and a disk guard stop). By the rule above, **neither rerun reproduces run 1**. `results.json` keeps run 1 as recorded, by the user's decision (w9-record a, 2026-12-06), and the plan's tolerances and verdicts are unchanged.
+
+- **Both claim verdicts and the D6 rule outcome reproduce in all three runs**: shinn2023reflexion#C1 and tan2025cradle#C4 are supported, and the rule fails on tier S and on R0 (name withheld, descriptive), with the same conditions failing (F1 and deadly recall) in every run.
+- **Four toleranced metrics vary beyond plan.md's tolerances**: `transfer_gain_l` and its CI bounds `transfer_gain_l_lo` and `transfer_gain_l_hi` (C8, descriptive only under D6-R1), and `deadly_recall_l` (a rule metric; it fails its condition in every run). Only the L, Lh, Lx, Lv and X18 metrics differ between the runs; every C, E and O arm metric, the seeds and the `inputs` are byte-identical, so the rollouts and tiers match and the variance is in the local model's generations. Lv's outputs differ in both reruns (340 predicted objects in run 2 against 342 in run 1), though `vlm_loc_recall` moved only in run 3, within its tolerance. The cause is not established: plan.md fixes each request's sampling seed, so identical requests should give identical text. One candidate, not tested, is llama-server's batched decoding across parallel slots not being bit-deterministic.
+- **Every transfer CI contains 0**, so the descriptive reading of C8 (no evidence of transfer) is the same in all three runs.
+
+Values from the three runs' `results.json` (runs 2 and 3 kept outside the repository), against plan.md's tolerances; the diff column is the larger of the two reruns' differences from run 1:
+
+| metric | run 1 (recorded) | run 2 | run 3 | max abs. diff from run 1 | tolerance | within in runs 2 / 3 |
+|---|---|---|---|---|---|---|
+| `learning_gain_l` | 0.2432 | 0.2106 | 0.1937 | 0.0495 | 0.05 | yes / yes |
+| `learning_gain_l_lo` | 0.1998 | 0.1686 | 0.1444 | 0.0554 | 0.06 | yes / yes |
+| `learning_gain_l_hi` | 0.2850 | 0.2552 | 0.2438 | 0.0412 | 0.06 | yes / yes |
+| `reflection_gain_l` | 0.0517 | 0.0508 | 0.0562 | 0.0045 | 0.05 | yes / yes |
+| `reflection_gain_l_lo` | -0.0105 | 0.0015 | 0.0195 | 0.0300 | 0.06 | yes / yes |
+| `reflection_gain_l_hi` | 0.1052 | 0.1000 | 0.0921 | 0.0131 | 0.06 | yes / yes |
+| **transfer_gain_l** | -0.0261 | 0.0099 | 0.0257 | 0.0518 | 0.04 | yes / **no** |
+| **transfer_gain_l_lo** | -0.0827 | -0.0250 | -0.0326 | 0.0577 | 0.05 | **no** / **no** |
+| **transfer_gain_l_hi** | 0.0308 | 0.0444 | 0.0836 | 0.0528 | 0.05 | yes / **no** |
+| `vlm_loc_recall` | 0.1228 | 0.1228 | 0.1307 | 0.0079 | 0.08 | yes / yes |
+| `f1_at8_l` | 0.7829 | 0.7543 | 0.7601 | 0.0287 | 0.05 | yes / yes |
+| `f1_at8_c` | 0.8396 | 0.8396 | 0.8396 | 0.0000 | 0 | yes / yes |
+| `f1_at8_e` | 0.9917 | 0.9917 | 0.9917 | 0.0000 | 0 | yes / yes |
+| **deadly_recall_l** | 0.8338 | 0.8439 | 0.7695 | 0.0644 | 0.06 | yes / **no** |
+| `false_harmless_l` | 0.0663 | 0.0594 | 0.1016 | 0.0353 | 0.05 | yes / yes |
+| `x18_exact_l` | 0.9142 | 0.9043 | 0.9142 | 0.0099 | 0.04 | yes / yes |
+| `x18_no_collateral_l` | 0.9901 | 0.9967 | 1.0000 | 0.0099 | 0.03 | yes / yes |
+| `schema_valid_l` | 1.0000 | 0.9974 | 1.0000 | 0.0026 | 0.02 | yes / yes |
+
+| run | shinn2023reflexion#C1 | tan2025cradle#C4 | D6 rule, S | D6 rule, R0 name withheld (descriptive) |
+|---|---|---|---|---|
+| 1 | supports | supports | fails | fails |
+| 2 | supports | supports | fails | fails |
+| 3 | supports | supports | fails | fails |
+
+Transfer gain (C8, descriptive), value [95% CI], n:
+
+- run 1: -0.0261 [-0.0827, 0.0308], n 12
+- run 2: 0.0099 [-0.0250, 0.0444], n 12
+- run 3: 0.0257 [-0.0326, 0.0836], n 12
+
 ## Notes
 
 ### Caveats
