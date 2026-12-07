@@ -19,6 +19,7 @@ GLOSSARY_PATH = os.path.join("kb", "glossary.md")
 TERMS = "Terms"
 NOT_TERMS = "Not terms"
 OFF = "-"
+LONG_FORM_WORDS = 6
 
 _NAME = r"[^\[\]:`|]+?"
 _ENTRY_RE = re.compile(
@@ -66,6 +67,23 @@ class Entry:
     @property
     def off(self):
         return self.meaning == OFF
+
+    @property
+    def long_form(self):
+        """What an abbreviation stands for, or None: the meaning's part before its first `: `
+        (`Deep Q-Network` of `Deep Q-Network: a neural network ...`), or a meaning with no
+        `: ` that is all a name (`Application Programming Interface`), when it is at most
+        LONG_FORM_WORDS words. A term of art's meaning is a sentence, so it has none, and so
+        has a head that starts with an article (`a large dataset of ...`): a description."""
+        head, sep, _ = self.meaning.partition(": ")
+        if not sep and not any(c.isupper() for c in self.term):
+            return None
+        words = head.split()
+        if not words or len(words) > LONG_FORM_WORDS or self.off:
+            return None
+        if words[0].lower() in ("a", "an", "the"):
+            return None
+        return head
 
 
 class Matcher:

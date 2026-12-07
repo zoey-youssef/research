@@ -6,7 +6,7 @@ import os
 import subprocess
 from unittest import mock
 
-from kb import questions, rank
+from kb import questions, related
 from kb.tests import fixtures, helpers
 from kb.tests.helpers import RepoTest
 
@@ -84,9 +84,10 @@ class QuestionTest(RepoTest):
     def test_query_notes_are_the_top_claims_notes(self):
         from kb import corpus
         from kb.repo import Repo
-        records = corpus.records(Repo(self.root))
-        self.assertEqual(questions.query_notes("zebra", records), [])
-        self.assertEqual(questions.query_notes("accepted points apart", records),
+        repo = Repo(self.root)
+        records = corpus.records(repo)
+        self.assertEqual(questions.query_notes(repo, "zebra", records), [])
+        self.assertEqual(questions.query_notes(repo, "accepted points apart", records),
                          ["example2000jittered", "sample1999grid", "sample2001hashing"])
 
     def test_search_and_show_include_question_pages(self):
@@ -205,19 +206,19 @@ class QuestionValidationTest(RepoTest):
 
 class QuestionStalenessTest(RepoTest):
     """The staleness warnings and `kb.py stamp` clearing them. The new-evidence tests run
-    against a fixed ranker (ORDER below), so they hold whatever rank.rank does."""
+    against a fixed ranker (ORDER below), so they hold whatever related.hits does."""
 
     def setUp(self):
         super().setUp()
         self.order = ["example2000jittered", "sample1999grid", "sample2001hashing"]
 
-        def fixed_rank(query_tokens, records, limit=None):
+        def fixed_hits(repo, query, limit, records=None, keep=None, index=None):
             hits = sorted((r for r in records if r.note_id in self.order),
                           key=lambda r: (self.order.index(r.note_id), r.num))
             hits = [(1, r) for r in hits]
             return hits if limit is None else hits[:limit]
 
-        patcher = mock.patch.object(rank, "rank", fixed_rank)
+        patcher = mock.patch.object(related, "hits", fixed_hits)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.write(PAGE, fixtures.question())

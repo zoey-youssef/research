@@ -4,7 +4,7 @@ sweep")."""
 
 import re
 
-from . import corpus, rank
+from . import corpus, glossary, rank
 from .model import AREA_SLUGS, STATUSES, full_id_key, join_items, valid_date
 
 DEFAULT_LIMIT = 10
@@ -22,14 +22,49 @@ class QueryError(Exception):
     `kb.py <command>: <message>`, exit 2."""
 
 
+def expand(gloss, text):
+    """{word: rank.W_GLOSS} of the words the glossary's global entries add to the text query
+    `text` (none for words the query says). A name the query holds (as the glossary matches
+    names: an all-lower-case name in any case, one with a capital exactly) adds the entry's
+    other names and its long form (`DQN` adds `deep q network`); a long form the query holds
+    as consecutive words, in any case, adds the entry's names (`deep Q-network` adds `dqn`),
+    if it is two words or more: a one-word long form is often a common word (`Baseline`,
+    `In-Distribution`), which would add the name to any query saying it.
+    `gloss` None (no kb/glossary.md) adds nothing."""
+    if gloss is None:
+        return {}
+    said = corpus.tokens(text)
+    entries = gloss.entries_for(None)
+    named = {id(e): e for _, _, e in gloss.matcher(None).spans(text)}
+    for e in entries:
+        words = corpus.tokens(e.long_form or "")
+        if len(words) >= 2 and _holds_run(said, words):
+            named[id(e)] = e
+    added = set()
+    for key in sorted(named):
+        e = named[key]
+        for text_ in list(e.names) + [e.long_form or ""]:
+            added.update(corpus.tokens(text_))
+    return {t: rank.W_GLOSS for t in sorted(added.difference(said))}
+
+
+def _holds_run(said, words):
+    """Whether the token list `said` holds `words` as consecutive tokens."""
+    n = len(words)
+    return any(said[i:i + n] == words for i in range(len(said) - n + 1))
+
+
 def resolve_query(repo, records, query):
-    """(query tokens, the note id to leave out or None). A query of the form `<id>#C<n>` uses
-    that claim's text and assumptions and leaves out its own note; anything else is text.
-    Raises QueryError for a claim id that doesn't exist or is withdrawn (looked up in the note
-    model: withdrawn claims are not corpus records)."""
+    """(query tokens, the note id to leave out or None, the glossary's added words, whether
+    the query is text). A query of the form `<id>#C<n>` uses that claim's text and
+    assumptions, leaves out its own note and adds no words; anything else is text, expanded
+    through the glossary (expand). Only a text query gets the title and TL;DR signal: a claim
+    ranked against claims isn't a description of a paper (as in `pairs` and `--note`). Raises
+    QueryError for a claim id that doesn't exist or is withdrawn (looked up in the note model:
+    withdrawn claims are not corpus records)."""
     m = CLAIM_QUERY_RE.match(query.strip())
     if not m:
-        return corpus.tokens(query), None
+        return corpus.tokens(query), None, expand(glossary.load(repo.root), query), True
     note = repo.note(m.group(1))
     claim = note.claims.get(int(m.group(2))) if note is not None else None
     if claim is None:
@@ -37,7 +72,7 @@ def resolve_query(repo, records, query):
     if claim.withdrawn:
         raise QueryError("withdrawn claim: %s" % query.strip())
     record = next(r for r in records if r.id == query.strip())
-    return corpus.tokens(record.own_text()), note.id
+    return corpus.tokens(record.own_text()), note.id, {}, False
 
 
 def hits(repo, query, limit, records=None, keep=None, index=None):
@@ -45,8 +80,8 @@ def hits(repo, query, limit, records=None, keep=None, index=None):
     those `keep` accepts (all when None)."""
     if index is None:
         index = rank.Index(corpus.records(repo) if records is None else records)
-    query_tokens, leave_out = resolve_query(repo, index.records, query)
-    return index.search(query_tokens, limit, leave_out, keep)
+    query_tokens, leave_out, extra, text = resolve_query(repo, index.records, query)
+    return index.search(query_tokens, limit, leave_out, keep, extra, summary=text)
 
 
 def format_hit(record):
@@ -86,7 +121,7 @@ def related(repo, query=None, limit=None, area=None, status=None, note=None):
     lines = []
     for r in own:
         found = index.search(corpus.tokens(r.own_text()), NOTE_LIMIT if limit is None else limit,
-                             note, keep)
+                             note, keep, summary=False)
         lines.append("%s:" % r.id)
         lines.extend("  " + format_hit(h) for _, h in found)
         if not found:
@@ -124,7 +159,8 @@ def pairs(repo, since=None, limit=PAIRS_LIMIT, max_pairs=PAIRS_MAX):
     for r in index.records:
         if r.note_id not in sides:
             continue
-        for score, h in index.search(corpus.tokens(r.own_text()), limit, r.note_id):
+        # Claims against claims: the summary signal is for queries that describe a paper.
+        for score, h in index.search(corpus.tokens(r.own_text()), limit, r.note_id, summary=False):
             if frozenset((r.note_id, h.note_id)) in recorded:
                 continue
             key = tuple(sorted((r.id, h.id), key=full_id_key))

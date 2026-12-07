@@ -2,7 +2,7 @@
 
 from unittest import mock
 
-from kb import corpus, rank
+from kb import corpus, glossary, rank, related
 from kb.repo import Repo
 from kb.tests.helpers import RepoTest, derived_note
 
@@ -179,6 +179,186 @@ class RankTest(RepoTest):
         ranked = rank.rank(corpus.tokens("linear"), records)
         self.assertEqual(len(ranked), 9)
         self.assertEqual([r.num for _, r in ranked[:3]], [1, 1, 1])
+
+
+class SummaryTest(RepoTest):
+    """The title and TL;DR signal: the query against each note's title and TL;DR, added to
+    the note's best claim alone."""
+
+    TLDR = "Places one random point per cell of a grid"
+
+    def setUp(self):
+        super().setUp()
+        self.write("kb/papers/other2002a.md", derived_note("other2002a", 2002))
+        self.index()
+
+    def ranked(self, query, **kw):
+        index = rank.Index(corpus.records(Repo(self.root)))
+        return [(s, r.id) for s, r in index.search(corpus.tokens(query), **kw)]
+
+    def test_a_title_word_gives_the_note_one_row(self):
+        """`zebra` is only in other2002a's title: its first claim is the one hit (no claim
+        scores, so the first in claim order gets the signal), not all three."""
+        self.edit("kb/papers/other2002a.md", 'title: "Jittered Grids', 'title: "Zebra Grids')
+        self.assertEqual([i for _, i in self.ranked("zebra")], ["other2002a#C1"])
+        self.assertEqual(self.ranked("zebra", summary=False), [])
+
+    def test_the_tldr_lifts_the_notes_best_claim_only(self):
+        """`zebra` in other2002a's TL;DR and in its C4: the signal goes to C4 (its best claim
+        for the query), and the note's other claims keep their scores."""
+        self.edit("kb/papers/other2002a.md", self.TLDR, "Zebra-proof, places one random point per cell of a grid")
+        self.edit("kb/papers/other2002a.md", "over 10 runs [A2, A3]", "over 10 zebra runs [A2, A3]")
+        without = dict((i, s) for s, i in self.ranked("zebra", summary=False))
+        with_it = dict((i, s) for s, i in self.ranked("zebra"))
+        self.assertEqual(set(with_it), {"other2002a#C1", "other2002a#C2", "other2002a#C4"})
+        self.assertGreater(with_it["other2002a#C4"], without["other2002a#C4"])
+        for i in ("other2002a#C1", "other2002a#C2"):  # they hold the word through the TL;DR field
+            self.assertEqual(with_it[i], without[i])
+        with mock.patch.object(rank, "W_TLDR", 0.0):
+            self.assertEqual(dict((i, s) for s, i in self.ranked("zebra")), without)
+
+    def test_the_signal_goes_to_a_claim_that_may_be_a_hit(self):
+        """With C1 filtered out the title's signal goes to C2; with the note left out, to
+        none of its claims."""
+        self.edit("kb/papers/other2002a.md", 'title: "Jittered Grids', 'title: "Zebra Grids')
+        self.assertEqual([i for _, i in self.ranked("zebra", keep=lambda r: r.num != 1)], ["other2002a#C2"])
+        self.assertEqual(self.ranked("zebra", leave_out="other2002a"), [])
+
+    def test_a_claim_that_says_the_word_outranks_a_title_that_does(self):
+        """SUMMARY_CAP: `zebra` is in other2002a's title and in example2000jittered's C4. One
+        summary word is worth at most SUMMARY_CAP of the weakest claim saying it, so the claim
+        that states the topic stays first, however heavy the title."""
+        self.edit("kb/papers/other2002a.md", 'title: "Jittered Grids', 'title: "Zebra Grids')
+        self.edit("kb/papers/example2000jittered.md", "over 10 runs [A2, A3]", "over 10 zebra runs [A2, A3]")
+        with mock.patch.object(rank, "W_TITLE", 10.0):
+            ranked = self.ranked("zebra")
+            self.assertEqual([i for _, i in ranked], ["example2000jittered#C4", "other2002a#C1"])
+            with mock.patch.object(rank, "W_ASSUMPTIONS", 0.0), mock.patch.object(rank, "W_CONTEXT", 0.0):
+                claim_text = self.ranked("zebra", summary=False)[0][0]  # the only claim saying it
+            self.assertAlmostEqual(ranked[1][0], rank.SUMMARY_CAP * claim_text)
+            with mock.patch.object(rank, "SUMMARY_CAP", 1e9):
+                self.assertGreater(self.ranked("zebra")[1][0], ranked[1][0])
+
+    def test_only_a_text_query_gets_the_signal(self):
+        """`kb.py pairs`, `--note` and a claim-id query rank a claim against claims, not a
+        description of a paper: they search with summary=False; a text query with it on."""
+        seen = []
+        search = rank.Index.search
+
+        def spy(index, *args, **kw):
+            seen.append(kw.get("summary", True))
+            return search(index, *args, **kw)
+
+        repo = Repo(self.root)
+        with mock.patch.object(rank.Index, "search", spy):
+            for run in (lambda: related.pairs(repo),
+                        lambda: related.related(repo, note="other2002a"),
+                        lambda: related.related(repo, "other2002a#C2")):
+                del seen[:]
+                run()
+                self.assertTrue(seen)
+                self.assertNotIn(True, seen)
+            del seen[:]
+            related.related(repo, "grid cells")
+            self.assertEqual(seen, [True])
+
+
+GLOSSARY = """# Glossary
+
+## Terms
+
+- DQN | deep-Q: Deep Q-Network: a value network
+- grid cell | cell: a square of the grid
+- ZZ [notes: sample1999grid]: Zebra Zone: a scoped meaning
+- MTBC: Baseline: a one-word long form
+- COIN: a large dataset of instructional videos
+"""
+
+
+class GlossaryExpansionTest(RepoTest):
+    """related.expand: the words the glossary adds to a text query, at W_GLOSS."""
+
+    def setUp(self):
+        super().setUp()
+        self.write(glossary.GLOSSARY_PATH, GLOSSARY)
+
+    def expand(self, text):
+        g = glossary.load(self.root)
+        self.assertEqual(g.issues, [])
+        return related.expand(g, text)
+
+    def test_a_name_adds_the_other_names_and_the_long_form(self):
+        w = rank.W_GLOSS
+        self.assertEqual(self.expand("DQN replay"), {"deep": w, "q": w, "network": w})
+        self.assertEqual(self.expand("cells"), {"grid": w})  # plurals, as the glossary matches
+
+    def test_a_long_form_adds_the_names(self):
+        self.assertEqual(self.expand("a Deep Q-network agent"), {"dqn": rank.W_GLOSS})
+        self.assertEqual(self.expand("network of deep q"), {})  # not consecutive
+        # A one-word long form is often a common word: it doesn't add the name.
+        self.assertEqual(self.expand("a strong baseline"), {})
+        self.assertEqual(self.expand("MTBC"), {"baseline": rank.W_GLOSS})
+        # A meaning that starts with an article is a description, not a long form.
+        self.assertEqual(self.expand("COIN"), {})
+        self.assertEqual(self.expand("a large dataset of instructional videos"), {})
+
+    def test_case_scope_and_no_glossary(self):
+        self.assertEqual(self.expand("dqn"), {})  # a name with a capital matches exactly
+        self.assertEqual(self.expand("ZZ in the Zebra Zone"), {})  # scoped entries are left out
+        self.assertEqual(self.expand("the Zebra Zone"), {})
+        self.assertEqual(related.expand(None, "DQN"), {})
+
+    def test_a_tag_held_through_added_words_lifts_by_their_weight(self):
+        """other2002a alone has the tag `dqn`; the query names it in full, so the tag is held
+        through an added word, and its lift scales with W_GLOSS."""
+        self.write("kb/papers/other2002a.md", derived_note("other2002a", 2002))
+        self.edit("kb/papers/other2002a.md", "tags: [sampling, blue-noise, example]",
+                  "tags: [sampling, blue-noise, dqn]")
+        self.index()
+        records = corpus.records(Repo(self.root))
+        g = glossary.load(self.root)
+
+        def tag_part(w_gloss):
+            scores = []
+            with mock.patch.object(rank, "W_GLOSS", w_gloss):
+                extra = related.expand(g, "Deep Q-Network")
+                for w_tag in (0.0, 1.0):
+                    with mock.patch.object(rank, "W_TAG", w_tag):
+                        index = rank.Index(records)
+                        scores.append({r.id: s for s, r in index.search(
+                            corpus.tokens("Deep Q-Network"), extra=extra, summary=False)})
+            return scores[1]["other2002a#C1"] - scores[0]["other2002a#C1"]
+
+        self.assertGreater(tag_part(1.0), 0.0)
+        self.assertAlmostEqual(tag_part(0.5), tag_part(1.0) / 2)
+
+    def test_an_added_word_scores_its_weight_of_a_said_word(self):
+        """Every score an added word gives (claim fields and the title and TL;DR signal) is
+        its weight times what the word gives when the query says it."""
+        self.write("kb/papers/other2002a.md", derived_note("other2002a", 2002))
+        self.edit("kb/papers/other2002a.md", 'title: "Jittered Grids', 'title: "Zebra Grids')
+        self.edit("kb/papers/example2000jittered.md", "over 10 runs [A2, A3]", "over 10 zebra runs [A2, A3]")
+        self.index()
+        index = rank.Index(corpus.records(Repo(self.root)))
+        said = {r.id: s for s, r in index.search(["zebra"])}
+        added = {r.id: s for s, r in index.search([], extra={"zebra": 0.25})}
+        self.assertEqual(set(said), {"example2000jittered#C4", "other2002a#C1"})
+        self.assertEqual(set(added), set(said))
+        for i, s in said.items():
+            self.assertAlmostEqual(added[i], 0.25 * s)
+
+    def test_related_finds_a_claim_through_the_long_form(self):
+        """Only other2002a's C2 says "DQN"; the query names it in full."""
+        self.write("kb/papers/other2002a.md", derived_note("other2002a", 2002))
+        self.edit("kb/papers/other2002a.md", "Every pair of accepted points is at least r apart",
+                  "A DQN accepts every point")
+        self.index()
+        code, out, _ = self.cli("related", "Deep Q-Network")
+        self.assertEqual(code, 0)
+        self.assertEqual([line.split(" ")[0] for line in out.strip().split("\n")], ["other2002a#C2"])
+        self.assertEqual(self.cli("related", "other2002a#C2")[0], 0)  # a claim query adds nothing
+        self.assertEqual(related.resolve_query(Repo(self.root), corpus.records(Repo(self.root)),
+                                               "other2002a#C2")[2:], ({}, False))
 
 
 class RelatedTest(RepoTest):

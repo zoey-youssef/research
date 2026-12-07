@@ -54,6 +54,26 @@ class GlossaryTest(RepoTest):
         got = self.spans("RT, RTs, rt, ART, RT2, Grid Cells and a grid cell; cells, point sets.")
         self.assertEqual([t for t, _ in got], ["RT", "RTs", "Grid Cells", "grid cell", "cells", "point sets"])
 
+    def test_long_form(self):
+        g = glossary.load(self.root)
+        forms = {e.names[0] + (" " + e.kind if e.kind else ""): e.long_form for e in g.entries}
+        self.assertEqual(forms["RT"], "run time")
+        self.assertEqual(forms["MD"], "minimum distance")
+        self.assertIsNone(forms["grid cell"])  # a term of art's meaning is a sentence
+        self.assertIsNone(forms["cell notes"])  # off
+        self.assertEqual(forms["RT notes"], "rejection threshold")  # a capitalised name, all a name
+
+        def form(meaning):
+            return glossary.Entry(["ABC"], meaning, None, (), 1).long_form
+
+        self.assertEqual(form("Application Programming Interface"), "Application Programming Interface")
+        self.assertIsNone(form("a benchmark of grade-school math word problems for testing models"))
+        self.assertIsNone(form("One Two Three Four Five Six Seven: too long a head"))
+        self.assertIsNone(form("a large dataset of instructional videos"))  # a description
+        # A lower-case term's short meaning with no `: ` is a definition, not a long form.
+        self.assertIsNone(glossary.Entry(["rollout"], "Running the policy forward", None, (), 1).long_form)
+        self.assertIsNone(form("The Benchmark: a head that starts with an article"))
+
     def test_non_ascii_letters(self):
         # A name may start with a non-ASCII letter; such a letter doesn't join a word, so the
         # RT of "ΔRT" is marked (as the alternation-of-all-names matcher did).

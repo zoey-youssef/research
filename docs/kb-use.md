@@ -73,17 +73,35 @@ unrecorded, which is not the same.
 Each live claim is compared through its own text, the text of the assumptions it uses, and
 its note's tags and TL;DR. Withdrawn claims are never hits. Words are lowercase runs of ASCII
 letters and digits (a hyphen splits a word), without a short list of stopwords, and with a
-plural's final `s` dropped; nothing else is stemmed and there are no synonyms, so "domain
-confusion" doesn't find "style invariance". Try two or three wordings, and the words a paper
-would use. A claim sharing no word with the query is not a hit; ties are broken by claim id.
+plural's final `s` dropped; nothing else is stemmed. A claim sharing no word with the query
+is not a hit, unless its note's title or TL;DR does for a text query (below); ties are broken by claim id.
 
 The score is BM25 with the claim and its assumptions weighted above the note's tags and TL;DR.
 A query that holds one of a note's tags whole (`dqn`, or `experience replay` for
 `experience-replay`) lifts each of that note's claims once, but not past a claim that says the
-tag's words: a rare tag doesn't bury the claims that say it. Note-level words (tags, TL;DR)
-count less than a claim's own words, so a paper whose claims don't say the query's words can
-rank low: try the words a claim would use, or `--note <id>` once you know the paper. The
-weights and the queries they were tuned on are in `tools/kb/ranking-tuning.md`.
+tag's words: a rare tag doesn't bury the claims that say it.
+
+A text query that describes a paper finds it through the paper's title and TL;DR: the query
+is also ranked against each note's title and TL;DR, and that score goes to the note's best
+claim alone. So a paraphrase of a paper's method ("learn Atari control straight from raw pixels
+with a value network and replay buffer") finds the paper, as one row, even when its claims use
+other words. A word that claims say counts here for at most a fraction of what a claim saying
+it gets, so a short topic query ("random seeds") still lists the claims that state the topic
+first, not the papers whose title names it. A claim-id query, `--note` and `kb.py pairs` rank a
+claim against claims and leave this out. A text query is also expanded through the glossary
+(`kb/glossary.md`), at a lower weight (W_GLOSS) than the words it says: a name adds its aliases
+and what an abbreviation stands for (`DQN` adds "deep Q-network"), and the words an
+abbreviation stands for, two or more, consecutive and in any case, add the abbreviation
+(`deep Q-network` adds `DQN`; a one-word long form such as "Baseline" adds nothing, and a
+meaning that starts with an article is a description, not a long form). A name with a capital matches only as written,
+as the glossary's own rule says (`dqn` adds nothing; the `dqn` tag still matches). Entries
+scoped to notes or areas are left out. A claim-id query and `--note` aren't expanded.
+
+There are no other synonyms, so "domain confusion" doesn't find "style invariance", and a
+paraphrase whose words are in neither the paper's claims nor its title and TL;DR can still
+miss: try two or three wordings, and the words a paper would use, or `--note <id>` once you
+know the paper. The weights and the queries they were tuned on are in
+`tools/kb/ranking-tuning.md`.
 
 ## kb.py claims
 

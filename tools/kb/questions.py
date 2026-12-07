@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 
-from . import compat, corpus, rank, stamp as stamp_mod
+from . import compat, corpus, related, stamp as stamp_mod
 from .model import AREA_SLUGS, QUESTION_KEYS, QUESTION_SECTIONS, TOPIC_ID_RE, join_items, valid_date
 from .related import CLAIM_QUERY_RE
 from .repo import rev_parse
@@ -46,9 +46,10 @@ def covered(repo, page):
     return [notes[k] for k in sorted(notes)], stamp_mod.named_experiments(repo, page)
 
 
-def query_notes(query, records):
-    """The ids of the notes holding the top QUERY_TOP claims for the text `query`, sorted."""
-    top = rank.rank(corpus.tokens(query), records, QUERY_TOP)
+def query_notes(repo, query, records):
+    """The ids of the notes holding the top QUERY_TOP claims for the text `query` (read as
+    `kb.py claims` reads it), sorted."""
+    top = related.hits(repo, query, QUERY_TOP, records)
     return sorted({r.note_id for _, r in top})
 
 
@@ -56,7 +57,7 @@ def query_lines(repo, page):
     """The block's query lines, one per query of the frontmatter, in its order:
     `query "<text>": <note id> <note id> ...`."""
     records = corpus.records(repo)
-    return ['query "%s":%s' % (q, "".join(" " + i for i in query_notes(q, records)))
+    return ['query "%s":%s' % (q, "".join(" " + i for i in query_notes(repo, q, records)))
             for q in page.list_value("queries")]
 
 
@@ -155,7 +156,7 @@ def query_pending(repo, page):
         line, seen = page.basis_queries[q]
         if records is None:
             records, is_new = corpus.records(repo), _new_since_stamp(repo, page)
-        for note_id in query_notes(q, records):
+        for note_id in query_notes(repo, q, records):
             if note_id not in seen and note_id not in linked and is_new(note_id):
                 out.append((line, 'new related note %s for "%s"' % (note_id, q)))
     for q, (line, _) in sorted(page.basis_queries.items(), key=lambda kv: kv[1][0]):

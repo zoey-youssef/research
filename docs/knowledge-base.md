@@ -593,7 +593,9 @@ statement says so.
 `kb/glossary.md` gives the meaning of the abbreviations and terms of art the notes use, in
 plain language: `kb.py browse` marks them in the page's TL;DRs, claims, assumptions, Related
 lines and experiment titles, and shows the meaning on hover, or on tap on a phone. Paper titles
-aren't marked (a tap there opens the paper). The notes themselves stay unchanged.
+aren't marked (a tap there opens the paper). The notes themselves stay unchanged. `kb.py
+related` and `kb.py claims` expand a text query through the global entries' names and the
+part of a meaning before its first `: ` when it is at most six words (docs/kb-use.md, "What is ranked").
 
 Under `## Terms`, one entry per list item; a long one wraps onto lines indented by two spaces.
 Other sections and prose are ignored, except `## Not terms` (below), and so are fenced code

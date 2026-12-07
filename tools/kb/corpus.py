@@ -35,7 +35,9 @@ class Record:
     list and reference; `ref` the reference group's content. `assumptions` is the list of
     (label, text) pairs (`("A1", "...")`) the claim uses, `[]` when it uses none, and None
     when the note's `## Assumptions` holds `- not read yet`: unrecorded, not none. `verdict`
-    is the claim's latest verdict (`supports`, `contradicts`, `inconclusive`) or None."""
+    is the claim's latest verdict (`supports`, `contradicts`, `inconclusive`) or None.
+    `title` is the note's frontmatter title (its `#` heading when that is missing), shared by
+    the note's claims like `tags` and `tldr`."""
 
     def __init__(self, note, claim, assumptions, tldr, verdict):
         fm = note.fm
@@ -50,6 +52,8 @@ class Record:
         self.area2 = fm.get("area2") if isinstance(fm.get("area2"), str) else ""
         self.tags = list(fm.get("tags")) if isinstance(fm.get("tags"), list) else []
         self.tldr = tldr
+        title = fm.get("title")
+        self.title = title if isinstance(title, str) else (note.title or "")
         self.verdict = verdict
         self._tokens = None
 
