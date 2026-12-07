@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Knowledge-base tool: check, index, new, search, show (docs/knowledge-base.md, "Tools")."""
+"""Knowledge-base tool: check, index, new, stamp, related, claims, pairs, premises, search, show,
+browse. Each is described in docs/knowledge-base.md, "Tools"; `kb.py <command> --help` lists its
+flags."""
 
 import os
 import sys
