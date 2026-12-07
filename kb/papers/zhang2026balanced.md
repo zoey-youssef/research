@@ -10,7 +10,7 @@ doi:
 pdf_sha256: 1017cc0863353b02ecf237d00437e83998ee0bee67d9e22c352df281653a0ee1
 tags: [reinforcement-learning, curriculum-learning, task-sampling, exploration, massively-parallel-simulation, on-policy, robotics, sim-to-real]
 area: exploration
-area2:
+area2: distillation-compression
 status: read
 read: 2026-11-20
 ---

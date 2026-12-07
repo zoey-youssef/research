@@ -345,7 +345,7 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 
 ### Distillation and compression (`distillation-compression`)
 
-Scope: Policy and knowledge distillation into smaller students, model compression (pruning, quantization), efficient architectures and on-device inference.
+Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
 Notes: 47 (0 skimmed, 47 read, 0 verified)
 

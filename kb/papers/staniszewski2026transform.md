@@ -10,7 +10,7 @@ doi:
 pdf_sha256: 770542c24a9aa762ef341b85ca5eb29ed652d33abecd33f9321368a72688975b
 tags: [kv-cache, compression, transform-coding, pca, quantization, entropy-coding, llm, inference, long-context]
 area: memory
-area2:
+area2: distillation-compression
 status: read
 read: 2026-12-03
 ---
