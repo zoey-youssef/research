@@ -9,8 +9,8 @@ arxiv: 1907.01989
 doi:
 pdf_sha256: 26f7c2e7c66f4c82ece76e84e537215ef3bd27c52ed7830b26553eb64ed90e63
 tags: [mobile-gpu, inference-engine, tflite, mobile-latency, thermal-throttling, npu, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

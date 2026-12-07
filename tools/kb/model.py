@@ -54,7 +54,7 @@ AREA_SCOPES = {
     "imitation-from-video": "Learning to act from action-free video: inverse dynamics, latent action models, video rewards.",
     "game-agents": "One agent across many games or tasks, trained at scale from play data.",
     "rl-algorithms": "Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.",
-    "distillation-compression": "Policy and knowledge distillation into smaller students, model compression (pruning, quantization) and efficient architectures.",
+    "distillation-compression": "Policy and knowledge distillation into smaller students, model compression (pruning, quantization), efficient architectures and on-device inference.",
     "llm-agents": "Language-model agents that act through prompts, memory and code, without weight updates.",
     "audio-representation": "Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.",
     "audio-visual-agents": "Agents and environments that use sound alongside vision: audio-visual navigation, game sound.",

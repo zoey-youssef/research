@@ -51,7 +51,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 36 (0 skimmed, 36 read, 0 verified)
+Notes: 32 (0 skimmed, 32 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -68,19 +68,16 @@ Area page: [areas/representation-learning.md](areas/representation-learning.md)
 - hewitt2019control (2019): Designing and Interpreting Probes with Control Tasks
 - hu2018squeeze (2018): Squeeze-and-Excitation Networks
 - huang2017arbitrary (2017): Arbitrary Style Transfer in Real-time with Adaptive Instance Normalization
-- ignatov2019benchmark (2019): AI Benchmark: All About Deep Learning on Smartphones in 2019
 - johnson2016perceptual (2016): Perceptual Losses for Real-Time Style Transfer and Super-Resolution
 - khosla2020supervised (2020): Supervised Contrastive Learning
 - kornblith2019similarity (2019): Similarity of Neural Network Representations Revisited
 - krizhevsky2012imagenet (2012): ImageNet Classification with Deep Convolutional Neural Networks
 - kumar2022finetuning (2022): Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution
-- lee2019gpus (2019): On-Device Neural Net Inference with Mobile GPUs
 - liu2022convnet (2022): A ConvNet for the 2020s
 - liu2025prototypes (2025): Cross-domain Random Pre-training with Prototypes for Reinforcement Learning
 - nair2022r3m (2022): R3M: A Universal Visual Representation for Robot Manipulation
 - oquab2024dinov2 (2024): DINOv2: Learning Robust Visual Features without Supervision
 - parisi2022pvr (2022): The (Un)Surprising Effectiveness of Pre-Trained Vision Models for Control
-- reddi2022mlperf (2022): MLPerf Mobile Inference Benchmark
 - schwarzer2021pretraining (2021): Pretraining Representations for Data-Efficient Reinforcement Learning
 - simonyan2015very (2015): Very Deep Convolutional Networks for Large-Scale Image Recognition
 - srinivas2020curl (2020): CURL: Contrastive Unsupervised Representations for Reinforcement Learning
@@ -88,7 +85,6 @@ Area page: [areas/representation-learning.md](areas/representation-learning.md)
 - vandenoord2017discrete (2017): Neural Discrete Representation Learning
 - wang2020eca (2020): ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks
 - wu2018compressed (2018): Compressed Video Action Recognition
-- wu2019edge (2019): Machine Learning at Facebook: Understanding Inference at the Edge
 - yan2025elastictok (2025): ElasticTok: Adaptive Tokenization for Image and Video
 - yu2024tokenizer (2024): Language Model Beats Diffusion — Tokenizer is Key to Visual Generation
 
@@ -349,9 +345,9 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 
 ### Distillation and compression (`distillation-compression`)
 
-Scope: Policy and knowledge distillation into smaller students, model compression (pruning, quantization) and efficient architectures.
+Scope: Policy and knowledge distillation into smaller students, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 43 (0 skimmed, 43 read, 0 verified)
+Notes: 47 (0 skimmed, 47 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -373,14 +369,17 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 - hinton2014distilling (2014): Distilling the Knowledge in a Neural Network
 - howard2017mobilenets (2017): MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications
 - howard2019mobilenetv3 (2019): Searching for MobileNetV3
+- ignatov2019benchmark (2019): AI Benchmark: All About Deep Learning on Smartphones in 2019
 - jacob2018quantization (2018): Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference
 - jiao2020tinybert (2020): TinyBERT: Distilling BERT for Natural Language Understanding
 - krishnamoorthi2018quantizing (2018): Quantizing deep convolutional networks for efficient inference: A whitepaper
+- lee2019gpus (2019): On-Device Neural Net Inference with Mobile GPUs
 - li2017pruning (2017): Pruning Filters for Efficient ConvNets
 - liu2019rethinking (2019): Rethinking the Value of Network Pruning
 - ma2018shufflenet (2018): ShuffleNet V2: Practical Guidelines for Efficient CNN Architecture Design
 - parisotto2016actor (2016): Actor-Mimic: Deep Multitask and Transfer Reinforcement Learning
 - radosavovic2020designing (2020): Designing Network Design Spaces
+- reddi2022mlperf (2022): MLPerf Mobile Inference Benchmark
 - renda2020rewinding (2020): Comparing Rewinding and Fine-tuning in Neural Network Pruning
 - romero2015fitnets (2015): FitNets: Hints for Thin Deep Nets
 - rusu2016policy (2016): Policy Distillation
@@ -394,6 +393,7 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 - turc2019well (2019): Well-Read Students Learn Better: On the Importance of Pre-training Compact Models
 - vasu2023mobileone (2023): MobileOne: An Improved One millisecond Mobile Backbone
 - wang2020minilm (2020): MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers
+- wu2019edge (2019): Machine Learning at Facebook: Understanding Inference at the Edge
 - wu2019fbnet (2019): FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search
 - yang2018netadapt (2018): NetAdapt: Platform-Aware Neural Network Adaptation for Mobile Applications
 - yu2024distilling (2024): Distilling System 2 into System 1

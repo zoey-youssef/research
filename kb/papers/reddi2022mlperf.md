@@ -9,8 +9,8 @@ arxiv: 2012.02328
 doi:
 pdf_sha256: 078ebeae4f86ee83280edf061704a646ac9c811d94ad82500b635ae2d279b6c1
 tags: [benchmark, on-device, mobile-hardware, neural-processing-unit, digital-signal-processor, mobile-gpu, latency, throughput, quantization, reproducibility]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

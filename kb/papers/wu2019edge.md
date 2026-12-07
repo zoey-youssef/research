@@ -9,8 +9,8 @@ arxiv:
 doi:
 pdf_sha256: bb5bc5dc88dd4419713f315da35aee8b4f9474e07436d9a944a6606be7e9b541
 tags: [on-device, mobile-hardware, latency, performance-variability, quantization, digital-signal-processor, mobile-gpu, thermal-throttling, deployment]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -9,8 +9,8 @@ arxiv: 1910.06663
 doi:
 pdf_sha256: 969c9ffb772df639bae64afce2c66636a0bd17b6512526ed56a9e79c45d5fe3d
 tags: [benchmark, on-device, mobile-hardware, neural-processing-unit, digital-signal-processor, mobile-gpu, latency, quantization, nnapi, tensorflow-lite]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---
