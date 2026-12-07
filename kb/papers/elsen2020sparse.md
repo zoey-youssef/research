@@ -9,8 +9,8 @@ arxiv: 1911.09723
 doi:
 pdf_sha256: 7d4086ef72f86d1b34f4b91f3bbf5ac0ef99299b342fb2d24d65a49fd9bec35b
 tags: [model-compression, pruning, unstructured-pruning, block-sparsity, sparsity, latency, on-device, mobilenet, webassembly]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

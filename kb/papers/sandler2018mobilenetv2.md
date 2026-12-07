@@ -9,8 +9,8 @@ arxiv: 1801.04381
 doi:
 pdf_sha256: 1f4c30fa6b938c0b7a4d82bc274077dbece70e7cd553a69f591eba7482b51736
 tags: [convolutional-network, mobilenet, inverted-residual, depthwise-separable-convolution, efficient-architecture, on-device, latency, object-detection, segmentation]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -9,8 +9,8 @@ arxiv: 1807.11626
 doi:
 pdf_sha256: 2fc643814c9822a63ebf97fb55933a2b4995f627d54870ca880e9e97d47aa2b2
 tags: [convolutional-network, neural-architecture-search, efficient-architecture, on-device, latency, squeeze-and-excitation, image-classification, object-detection]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

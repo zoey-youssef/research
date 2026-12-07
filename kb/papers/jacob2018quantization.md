@@ -9,8 +9,8 @@ arxiv: 1712.05877
 doi:
 pdf_sha256: 049f08b194f03bb401e96c841708da3b71ae0924261224bc34444ebdc41ff675
 tags: [model-compression, quantization, quantization-aware-training, integer-inference, mobilenet, latency, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

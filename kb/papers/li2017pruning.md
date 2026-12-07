@@ -9,8 +9,8 @@ arxiv: 1608.08710
 doi:
 pdf_sha256: 3fe8bb65ce2c33b48516415fdffe9d48f3f7365f2cc575824ba2d2cdcdd8b478
 tags: [model-compression, pruning, structured-pruning, filter-pruning, convolutional-network, resnet, latency]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

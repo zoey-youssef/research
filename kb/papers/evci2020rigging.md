@@ -9,8 +9,8 @@ arxiv: 1911.11134
 doi:
 pdf_sha256: 0c50a2ecaffc8dba1412382966111108dad6e7325b1b41c4c456482be09969a6
 tags: [model-compression, pruning, unstructured-pruning, sparse-training, sparsity, lottery-ticket, mobilenet, recurrent-network]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -10,7 +10,7 @@ doi:
 pdf_sha256: 573f4e0d85eca7203866cf07e6b29e3757b4b9a2480e325b1a1eb4715f494881
 tags: [distillation, policy-distillation, multi-task, kl-regularization, soft-q-learning, a3c, deepmind-lab, transfer]
 area: rl-algorithms
-area2: cross-domain-transfer
+area2: distillation-compression
 status: read
 read: 2026-12-05
 ---

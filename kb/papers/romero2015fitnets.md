@@ -9,8 +9,8 @@ arxiv: 1412.6550
 doi:
 pdf_sha256: 584ff258c88dd5b992b1df7977d856189840cdf89b0ff93331a69054f5f5f9c7
 tags: [distillation, model-compression, hint-training, intermediate-features, convolutional-network, image-classification]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

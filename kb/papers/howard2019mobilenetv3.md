@@ -9,8 +9,8 @@ arxiv: 1905.02244
 doi:
 pdf_sha256: 12bd89cf0d8309bf130b77bda626c495e4bceea0acfcc4f571d0828e6f62c78f
 tags: [convolutional-network, mobilenet, neural-architecture-search, efficient-architecture, on-device, latency, quantization, squeeze-and-excitation, object-detection, segmentation]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

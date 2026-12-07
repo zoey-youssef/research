@@ -9,8 +9,8 @@ arxiv: 2003.02389
 doi:
 pdf_sha256: 8f3be48cb85654d0d747f79add0278a3ead4affe187c76256db07f4e0efd7abf
 tags: [model-compression, pruning, unstructured-pruning, structured-pruning, rewinding, iterative-pruning, sparsity, baselines]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

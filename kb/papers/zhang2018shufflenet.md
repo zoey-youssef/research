@@ -9,8 +9,8 @@ arxiv: 1707.01083
 doi:
 pdf_sha256: c89e3622503aab352f883320e4e27dba2ff586a1dd1d1bf36bf84318d813f95b
 tags: [convolutional-network, group-convolution, channel-shuffle, depthwise-separable-convolution, efficient-architecture, image-classification, object-detection, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

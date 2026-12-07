@@ -9,8 +9,8 @@ arxiv: 1804.03230
 doi:
 pdf_sha256: 16fccb1f706f48f180b09a83ad3d0c9e3107ef0c0d2a9387fb6b3167a81a9521
 tags: [pruning, filter-pruning, latency-lookup-table, on-device, mobilenet, efficient-architecture, image-classification]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -9,8 +9,8 @@ arxiv: 1909.10351
 doi:
 pdf_sha256: 23f43a2b372c9e2a152acad177ef5ae016b898dfd784c0c7d93e046fa1845fd4
 tags: [distillation, model-compression, bert, transformer, attention-transfer, intermediate-features, data-augmentation]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -9,8 +9,8 @@ arxiv:
 doi:
 pdf_sha256: 6297cd013670f55d4f8192d8d4808373b005503f74f9162199c6acf05dc51264
 tags: [distillation, policy-distillation, imitation-learning, atari, mcts, uct, dagger, real-time]
-area: game-agents
-area2: rl-algorithms
+area: distillation-compression
+area2: game-agents
 status: read
 read: 2026-12-05
 ---

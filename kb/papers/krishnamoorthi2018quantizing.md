@@ -9,8 +9,8 @@ arxiv: 1806.08342
 doi:
 pdf_sha256: 9ae4c5fa1c2267465870b6c7d64ec3c03787b0ae4a3bbf90a8ffdc1a63c3038a
 tags: [model-compression, quantization, quantization-aware-training, post-training-quantization, latency, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

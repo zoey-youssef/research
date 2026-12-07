@@ -9,8 +9,8 @@ arxiv: 1506.02626
 doi:
 pdf_sha256: f098da6a7573c9ae620a724d7c14281bb408ad7a18b7c3ac186c5828cba9340f
 tags: [model-compression, pruning, unstructured-pruning, iterative-pruning, sparsity, convolutional-network]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

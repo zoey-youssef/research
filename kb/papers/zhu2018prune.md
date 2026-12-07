@@ -9,8 +9,8 @@ arxiv: 1710.01878
 doi:
 pdf_sha256: a0e6eb4f42fcc86638f127e43827ddfbfb4515028f91db9f4aaa77059a5280c0
 tags: [model-compression, pruning, unstructured-pruning, gradual-pruning, sparsity, mobilenet, recurrent-network]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

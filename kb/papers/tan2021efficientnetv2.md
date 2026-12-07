@@ -9,8 +9,8 @@ arxiv: 2104.00298
 doi:
 pdf_sha256: 6a63e2954f0d80a77a9da50587dfdefdb185c51efc83319a215a9ec588016d57
 tags: [convolutional-network, neural-architecture-search, efficient-architecture, compound-scaling, fused-mbconv, progressive-learning, image-classification, latency]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

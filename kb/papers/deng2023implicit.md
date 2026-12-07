@@ -10,7 +10,7 @@ doi:
 pdf_sha256: 64ade4ae760210f58b26fd95708781222eb33cb082d2e55acb5eeb31dcabde50
 tags: [implicit-cot, latent-reasoning, distillation, hidden-states, chain-of-thought, language-model, arithmetic]
 area: memory
-area2:
+area2: distillation-compression
 status: read
 read: 2026-12-05
 ---

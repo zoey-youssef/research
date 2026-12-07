@@ -9,8 +9,8 @@ arxiv: 1812.03443
 doi:
 pdf_sha256: 82d31dec56927a9a701413221623fae7a5f5f949ae699899df1bb4ab8238b6d1
 tags: [neural-architecture-search, differentiable-search, latency-lookup-table, mobile-latency, efficient-architecture, image-classification, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

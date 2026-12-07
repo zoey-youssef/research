@@ -9,8 +9,8 @@ arxiv: 1612.03928
 doi:
 pdf_sha256: e4f13e6dda75d070d4524e2e8fac3074b3b7af3744ed5d66dbbe39170b067be8
 tags: [distillation, model-compression, attention-transfer, intermediate-features, convolutional-network, image-classification]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

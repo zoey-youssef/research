@@ -9,8 +9,8 @@ arxiv: 1803.03635
 doi:
 pdf_sha256: e5fe9482538b6573b59382f058c6eaefd933a9941cf7c06baf5c7577c62f68ec
 tags: [model-compression, pruning, unstructured-pruning, sparsity, lottery-ticket, initialization]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

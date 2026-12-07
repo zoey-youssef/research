@@ -9,8 +9,8 @@ arxiv: 1510.00149
 doi:
 pdf_sha256: 248044bef68e27e22384583a39d0bee743fd614d00e88a8dda6b331b5fd218d3
 tags: [model-compression, pruning, unstructured-pruning, quantization, weight-sharing, huffman-coding, sparsity, latency, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

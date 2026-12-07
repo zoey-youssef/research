@@ -9,8 +9,8 @@ arxiv: 1812.00332
 doi:
 pdf_sha256: 144563c6ffd5c845d3aeef818c4475ff9bbc0a2c367869dc4669ce6433238a10
 tags: [neural-architecture-search, latency-prediction, on-device, mobilenet, efficient-architecture, image-classification]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

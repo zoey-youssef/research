@@ -10,7 +10,7 @@ doi:
 pdf_sha256: 10fe20f307b8373a83e275547c6b642e85a76fd80c9298c66eb7d78a630720d3
 tags: [video-generation, autoregressive, diffusion, distillation, consistency-distillation, self-forcing, real-time, world-model]
 area: world-models
-area2:
+area2: distillation-compression
 status: read
 read: 2026-12-03
 ---

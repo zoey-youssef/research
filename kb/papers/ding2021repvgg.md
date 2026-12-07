@@ -9,8 +9,8 @@ arxiv: 2101.03697
 doi:
 pdf_sha256: 3a3c24c0d3b7dd27d0b5c7451c4b3e463d32baba6cb7175a32f5d921151c6b04
 tags: [convolutional-network, structural-reparameterization, vgg, efficient-architecture, latency, memory-access-cost, flops, image-classification, segmentation]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

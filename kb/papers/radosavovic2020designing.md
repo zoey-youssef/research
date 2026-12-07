@@ -9,8 +9,8 @@ arxiv: 2003.13678
 doi:
 pdf_sha256: ea2d65be47f5a29aaf0de0893a57aff5cbb0c4c8ada6cda89adc9da4d8f1c4d3
 tags: [regnet, design-space, efficient-architecture, convolutional-networks, activations, flops, latency, imagenet, model-scaling]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

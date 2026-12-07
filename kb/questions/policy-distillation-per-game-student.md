@@ -1,7 +1,7 @@
 ---
 id: policy-distillation-per-game-student
 title: Can a small per-game student keep a stronger teacher's score at real-time speed?
-areas: [game-agents, rl-algorithms]
+areas: [game-agents, rl-algorithms, distillation-compression]
 queries: [distilled student matches teacher score smaller network, student network selects action seconds planner teacher real-time, policy distillation student teacher, generalist agent multi-game atari human-normalized]
 updated: 2026-12-06
 ---

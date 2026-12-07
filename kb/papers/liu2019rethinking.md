@@ -9,8 +9,8 @@ arxiv: 1810.05270
 doi:
 pdf_sha256: aa8ff5e5090599d1fae90b795089ee05301fe8990d7fd50347f3ff620adbb733
 tags: [model-compression, pruning, structured-pruning, unstructured-pruning, lottery-ticket, architecture-search, baselines]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -9,8 +9,8 @@ arxiv: 1503.02531
 doi:
 pdf_sha256: 74e6689115c539db499f9d6153edecb364059926fd45402454f8210442444c5a
 tags: [distillation, model-compression, soft-targets, ensembles, specialists]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

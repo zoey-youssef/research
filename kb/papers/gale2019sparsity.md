@@ -9,8 +9,8 @@ arxiv: 1902.09574
 doi:
 pdf_sha256: 8df010616a9b6648f13fe449d6439f82ed44a314229a7708e8dbd1f48637582e
 tags: [model-compression, pruning, unstructured-pruning, gradual-pruning, sparsity, lottery-ticket, baselines, transformer]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

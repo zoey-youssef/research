@@ -9,8 +9,8 @@ arxiv: 1511.06295
 doi:
 pdf_sha256: 662b57dcdfde39272f3758d2d7e8e0bc4d98a007dbab530abb15df9e803534db
 tags: [distillation, policy-distillation, atari, model-compression, multi-task, dqn]
-area: game-agents
-area2: rl-algorithms
+area: distillation-compression
+area2: game-agents
 status: read
 read: 2026-12-05
 ---

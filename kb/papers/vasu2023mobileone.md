@@ -9,8 +9,8 @@ arxiv: 2206.04040
 doi:
 pdf_sha256: 29c39324d4bfade3c648c217fb99eed5c15240d4e6084ed0731f8404ce7d41bb
 tags: [reparameterization, mobile-latency, npu, flops, efficient-architecture, image-classification, object-detection, semantic-segmentation, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

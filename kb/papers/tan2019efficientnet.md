@@ -9,8 +9,8 @@ arxiv: 1905.11946
 doi:
 pdf_sha256: af6b1bd620f81bfaea81edf8227484588e1fcc2427d6b5020fa17454d7566c70
 tags: [convolutional-network, efficientnet, compound-scaling, inverted-residual, neural-architecture-search, efficient-architecture, image-classification, transfer-learning, latency]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

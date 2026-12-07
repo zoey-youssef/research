@@ -9,8 +9,8 @@ arxiv: 2110.12894
 doi:
 pdf_sha256: 1e2db241c2de5463e7f8b455994ebfb0267db0b9b28542f259d8732d9385eee6
 tags: [efficiency-metrics, flops, parameter-count, latency, throughput, evaluation, vision-transformer, efficient-architecture]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

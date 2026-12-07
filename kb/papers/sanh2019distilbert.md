@@ -9,8 +9,8 @@ arxiv: 1910.01108
 doi:
 pdf_sha256: a70c78e2b4db85bfee7696e19829571a3b05f69c616db5c039f6f4eb33b1a0b6
 tags: [distillation, model-compression, bert, transformer, language-model, pre-training, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

@@ -9,8 +9,8 @@ arxiv: 2103.06877
 doi:
 pdf_sha256: 8843f263bf37b6a70d53ba5b2efe2b612e7090ad01a16c120aabd930f4b83d97
 tags: [model-scaling, activations, flops, latency, efficient-architecture, convolutional-networks, regnet, efficientnet, imagenet]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

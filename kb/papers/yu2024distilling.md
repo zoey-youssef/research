@@ -9,8 +9,8 @@ arxiv: 2407.06023
 doi:
 pdf_sha256: 57ffe53f87a20f24e6b9a69ae2fc9a11abd366f87af67665673333e04504637d
 tags: [distillation, chain-of-thought, self-consistency, system-2, language-model, llm-judge, test-time-compute]
-area: memory
-area2:
+area: distillation-compression
+area2: memory
 status: read
 read: 2026-12-05
 ---

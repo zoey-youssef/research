@@ -9,7 +9,7 @@ arxiv: 1803.03835
 doi:
 pdf_sha256: 4fc28180aa4981843dd9a85b9934839d13ea03f937a91747d725cd85c5b4fb0c
 tags: [distillation, policy-distillation, kickstarting, impala, dmlab-30, multi-task, population-based-training]
-area: rl-algorithms
+area: distillation-compression
 area2: game-agents
 status: read
 read: 2026-12-05

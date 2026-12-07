@@ -9,8 +9,8 @@ arxiv: 1511.06342
 doi:
 pdf_sha256: c87a7e403eae6d35e4283bf0f8f41bda229baaf6fa62d98c96c7ab46befcdb7d
 tags: [distillation, actor-mimic, atari, multi-task, transfer, imitation-learning, dqn]
-area: game-agents
-area2: cross-domain-transfer
+area: distillation-compression
+area2: game-agents
 status: read
 read: 2026-12-05
 ---

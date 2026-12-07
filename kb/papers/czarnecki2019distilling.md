@@ -9,8 +9,8 @@ arxiv: 1902.02186
 doi:
 pdf_sha256: c55eff62973cca7f7675fd2282c238c5ed3596a1e10ffceb2b9ef20dd9097376
 tags: [distillation, policy-distillation, actor-critic, theory, sampling-distribution, grid-world]
-area: rl-algorithms
-area2: game-agents
+area: distillation-compression
+area2: rl-algorithms
 status: read
 read: 2026-12-05
 ---

@@ -51,83 +51,46 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 73 (0 skimmed, 73 read, 0 verified)
+Notes: 36 (0 skimmed, 36 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
 - alain2017probes (2017): Understanding intermediate layers using linear classifier probes
 - assran2023joint (2023): Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture
-- cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
 - castro2020scalable (2020): Scalable methods for computing state similarity in deterministic Markov Decision Processes
 - darcet2024registers (2024): Vision Transformers Need Registers
-- dehghani2022misnomer (2022): The Efficiency Misnomer
-- ding2021repvgg (2021): RepVGG: Making VGG-style ConvNets Great Again
-- dollar2021scaling (2021): Fast and Accurate Model Scaling
 - dwibedi2019cycle (2019): Temporal Cycle-Consistency Learning
-- elsen2020sparse (2020): Fast Sparse ConvNets
 - esser2021taming (2021): Taming Transformers for High-Resolution Image Synthesis
-- evci2020rigging (2020): Rigging the Lottery: Making All Tickets Winners
-- frankle2019lottery (2019): The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks
-- frankle2020connectivity (2020): Linear Mode Connectivity and the Lottery Ticket Hypothesis
-- gale2019sparsity (2019): The State of Sparsity in Deep Neural Networks
 - gatys2016style (2016): Image Style Transfer Using Convolutional Neural Networks
-- han2015connections (2015): Learning both Weights and Connections for Efficient Neural Networks
-- han2016compression (2016): Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding
 - hansen2023pretraining (2023): On Pre-Training for Visuo-Motor Control: Revisiting a Learning-from-Scratch Baseline
 - he2016deep (2016): Deep Residual Learning for Image Recognition
 - he2021masked (2021): Masked Autoencoders Are Scalable Vision Learners
 - hewitt2019control (2019): Designing and Interpreting Probes with Control Tasks
-- hinton2014distilling (2014): Distilling the Knowledge in a Neural Network
-- howard2017mobilenets (2017): MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications
-- howard2019mobilenetv3 (2019): Searching for MobileNetV3
 - hu2018squeeze (2018): Squeeze-and-Excitation Networks
 - huang2017arbitrary (2017): Arbitrary Style Transfer in Real-time with Adaptive Instance Normalization
 - ignatov2019benchmark (2019): AI Benchmark: All About Deep Learning on Smartphones in 2019
-- jacob2018quantization (2018): Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference
-- jiao2020tinybert (2020): TinyBERT: Distilling BERT for Natural Language Understanding
 - johnson2016perceptual (2016): Perceptual Losses for Real-Time Style Transfer and Super-Resolution
 - khosla2020supervised (2020): Supervised Contrastive Learning
 - kornblith2019similarity (2019): Similarity of Neural Network Representations Revisited
-- krishnamoorthi2018quantizing (2018): Quantizing deep convolutional networks for efficient inference: A whitepaper
 - krizhevsky2012imagenet (2012): ImageNet Classification with Deep Convolutional Neural Networks
 - kumar2022finetuning (2022): Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution
 - lee2019gpus (2019): On-Device Neural Net Inference with Mobile GPUs
-- li2017pruning (2017): Pruning Filters for Efficient ConvNets
-- liu2019rethinking (2019): Rethinking the Value of Network Pruning
 - liu2022convnet (2022): A ConvNet for the 2020s
 - liu2025prototypes (2025): Cross-domain Random Pre-training with Prototypes for Reinforcement Learning
-- ma2018shufflenet (2018): ShuffleNet V2: Practical Guidelines for Efficient CNN Architecture Design
 - nair2022r3m (2022): R3M: A Universal Visual Representation for Robot Manipulation
 - oquab2024dinov2 (2024): DINOv2: Learning Robust Visual Features without Supervision
 - parisi2022pvr (2022): The (Un)Surprising Effectiveness of Pre-Trained Vision Models for Control
-- radosavovic2020designing (2020): Designing Network Design Spaces
 - reddi2022mlperf (2022): MLPerf Mobile Inference Benchmark
-- renda2020rewinding (2020): Comparing Rewinding and Fine-tuning in Neural Network Pruning
-- romero2015fitnets (2015): FitNets: Hints for Thin Deep Nets
-- sandler2018mobilenetv2 (2018): MobileNetV2: Inverted Residuals and Linear Bottlenecks
-- sanh2019distilbert (2019): DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter
 - schwarzer2021pretraining (2021): Pretraining Representations for Data-Efficient Reinforcement Learning
 - simonyan2015very (2015): Very Deep Convolutional Networks for Large-Scale Image Recognition
 - srinivas2020curl (2020): CURL: Contrastive Unsupervised Representations for Reinforcement Learning
 - stooke2021decoupling (2021): Decoupling Representation Learning from Reinforcement Learning
-- sun2020mobilebert (2020): MobileBERT: a Compact Task-Agnostic BERT for Resource-Limited Devices
-- tan2019efficientnet (2019): EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks
-- tan2019mnasnet (2019): MnasNet: Platform-Aware Neural Architecture Search for Mobile
-- tan2021efficientnetv2 (2021): EfficientNetV2: Smaller Models and Faster Training
-- turc2019well (2019): Well-Read Students Learn Better: On the Importance of Pre-training Compact Models
 - vandenoord2017discrete (2017): Neural Discrete Representation Learning
-- vasu2023mobileone (2023): MobileOne: An Improved One millisecond Mobile Backbone
 - wang2020eca (2020): ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks
-- wang2020minilm (2020): MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers
 - wu2018compressed (2018): Compressed Video Action Recognition
 - wu2019edge (2019): Machine Learning at Facebook: Understanding Inference at the Edge
-- wu2019fbnet (2019): FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search
 - yan2025elastictok (2025): ElasticTok: Adaptive Tokenization for Image and Video
-- yang2018netadapt (2018): NetAdapt: Platform-Aware Neural Network Adaptation for Mobile Applications
 - yu2024tokenizer (2024): Language Model Beats Diffusion — Tokenizer is Key to Visual Generation
-- zagoruyko2017paying (2017): Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer
-- zhang2018shufflenet (2018): ShuffleNet: An Extremely Efficient Convolutional Neural Network for Mobile Devices
-- zhu2018prune (2018): To prune, or not to prune: exploring the efficacy of pruning for model compression
 
 ### World models (`world-models`)
 
@@ -171,7 +134,7 @@ Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 52 (0 skimmed, 51 read, 1 verified)
+Notes: 51 (0 skimmed, 50 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md)
 
@@ -222,7 +185,6 @@ Area page: [areas/memory.md](areas/memory.md)
 - wu2022memorizing (2022): Memorizing Transformers
 - xu2022goldfish (2022): Beyond Goldfish Memory: Long-Term Open-Domain Conversation
 - yu2024chainofnote (2024): Chain-of-Note: Enhancing Robustness in Retrieval-Augmented Language Models
-- yu2024distilling (2024): Distilling System 2 into System 1
 - zelikman2024quiet (2024): Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking
 - zhang2024beacon (2024): Long Context Compression with Activation Beacon
 - zhu2025superposition (2025): Reasoning by Superposition: A Theoretical Perspective on Chain of Continuous Thought
@@ -337,7 +299,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 6 (0 skimmed, 6 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -345,11 +307,8 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
-- guo2014deep (2014): Deep Learning for Real-Time Atari Game Play Using Offline Monte-Carlo Tree Search Planning
 - magne2026nitrogen (2026): NitroGen: An Open Foundation Model for Generalist Gaming Agents
-- parisotto2016actor (2016): Actor-Mimic: Deep Multitask and Transfer Reinforcement Learning
 - reed2022generalist (2022): A Generalist Agent
-- rusu2016policy (2016): Policy Distillation
 - simateam2024instructable (2024): Scaling Instructable Agents Across Many Simulated Worlds
 - wang2025gametars (2025): Game-TARS: Pretrained Foundation Models for Scalable Generalist Multimodal Game Agents
 
@@ -357,7 +316,7 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 26 (0 skimmed, 26 read, 0 verified)
+Notes: 24 (0 skimmed, 24 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -368,7 +327,6 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 - audibert2007plugin (2007): Fast learning rates for plug-in classifiers
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
-- czarnecki2019distilling (2019): Distilling Policy Distillation
 - espeholt2018impala (2018): IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures
 - eysenbach2022maximum (2022): Maximum Entropy RL (Provably) Solves Some Robust RL Problems
 - farahmand2010propagation (2010): Error Propagation for Approximate Policy and Value Iteration
@@ -383,12 +341,65 @@ Questions: [Can a small per-game student keep a stronger teacher's score at real
 - nair2015massively (2015): Massively Parallel Methods for Deep Reinforcement Learning
 - ross2011reduction (2011): A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
 - schaul2016prioritized (2016): Prioritized Experience Replay
-- schmitt2018kickstarting (2018): Kickstarting Deep Reinforcement Learning
 - schulman2017proximal (2017): Proximal Policy Optimization Algorithms
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
 - vanhasselt2016magnitude (2016): Learning values across many orders of magnitude
 - wang2016dueling (2016): Dueling Network Architectures for Deep Reinforcement Learning
+
+### Distillation and compression (`distillation-compression`)
+
+Scope: Policy and knowledge distillation into smaller students, model compression (pruning, quantization) and efficient architectures.
+
+Notes: 43 (0 skimmed, 43 read, 0 verified)
+
+Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
+
+Questions: [Can a small per-game student keep a stronger teacher's score at real-time speed?](questions/policy-distillation-per-game-student.md)
+
+- cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
+- czarnecki2019distilling (2019): Distilling Policy Distillation
+- dehghani2022misnomer (2022): The Efficiency Misnomer
+- ding2021repvgg (2021): RepVGG: Making VGG-style ConvNets Great Again
+- dollar2021scaling (2021): Fast and Accurate Model Scaling
+- elsen2020sparse (2020): Fast Sparse ConvNets
+- evci2020rigging (2020): Rigging the Lottery: Making All Tickets Winners
+- frankle2019lottery (2019): The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks
+- frankle2020connectivity (2020): Linear Mode Connectivity and the Lottery Ticket Hypothesis
+- gale2019sparsity (2019): The State of Sparsity in Deep Neural Networks
+- guo2014deep (2014): Deep Learning for Real-Time Atari Game Play Using Offline Monte-Carlo Tree Search Planning
+- han2015connections (2015): Learning both Weights and Connections for Efficient Neural Networks
+- han2016compression (2016): Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding
+- hinton2014distilling (2014): Distilling the Knowledge in a Neural Network
+- howard2017mobilenets (2017): MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications
+- howard2019mobilenetv3 (2019): Searching for MobileNetV3
+- jacob2018quantization (2018): Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference
+- jiao2020tinybert (2020): TinyBERT: Distilling BERT for Natural Language Understanding
+- krishnamoorthi2018quantizing (2018): Quantizing deep convolutional networks for efficient inference: A whitepaper
+- li2017pruning (2017): Pruning Filters for Efficient ConvNets
+- liu2019rethinking (2019): Rethinking the Value of Network Pruning
+- ma2018shufflenet (2018): ShuffleNet V2: Practical Guidelines for Efficient CNN Architecture Design
+- parisotto2016actor (2016): Actor-Mimic: Deep Multitask and Transfer Reinforcement Learning
+- radosavovic2020designing (2020): Designing Network Design Spaces
+- renda2020rewinding (2020): Comparing Rewinding and Fine-tuning in Neural Network Pruning
+- romero2015fitnets (2015): FitNets: Hints for Thin Deep Nets
+- rusu2016policy (2016): Policy Distillation
+- sandler2018mobilenetv2 (2018): MobileNetV2: Inverted Residuals and Linear Bottlenecks
+- sanh2019distilbert (2019): DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter
+- schmitt2018kickstarting (2018): Kickstarting Deep Reinforcement Learning
+- sun2020mobilebert (2020): MobileBERT: a Compact Task-Agnostic BERT for Resource-Limited Devices
+- tan2019efficientnet (2019): EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks
+- tan2019mnasnet (2019): MnasNet: Platform-Aware Neural Architecture Search for Mobile
+- tan2021efficientnetv2 (2021): EfficientNetV2: Smaller Models and Faster Training
+- turc2019well (2019): Well-Read Students Learn Better: On the Importance of Pre-training Compact Models
+- vasu2023mobileone (2023): MobileOne: An Improved One millisecond Mobile Backbone
+- wang2020minilm (2020): MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers
+- wu2019fbnet (2019): FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search
+- yang2018netadapt (2018): NetAdapt: Platform-Aware Neural Network Adaptation for Mobile Applications
+- yu2024distilling (2024): Distilling System 2 into System 1
+- zagoruyko2017paying (2017): Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer
+- zhang2018shufflenet (2018): ShuffleNet: An Extremely Efficient Convolutional Neural Network for Mobile Devices
+- zhu2018prune (2018): To prune, or not to prune: exploring the efficacy of pruning for model compression
 
 ### LLM agents (`llm-agents`)
 

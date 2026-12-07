@@ -9,8 +9,8 @@ arxiv: 1704.04861
 doi:
 pdf_sha256: 9fd87b02ecc96c1ecf2b8c2166faf969a2acb187ab3e1e9333b26d226387ff55
 tags: [convolutional-network, mobilenet, depthwise-separable-convolution, efficient-architecture, image-classification, object-detection, distillation, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

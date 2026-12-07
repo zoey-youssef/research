@@ -9,8 +9,8 @@ arxiv: 1807.11164
 doi:
 pdf_sha256: 1708d600d74affb7fe3c10eec52d65e524cc5fec392421d78bdc6293d3137488
 tags: [convolutional-network, efficient-architecture, on-device, latency, memory-access-cost, group-convolution, image-classification, object-detection]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

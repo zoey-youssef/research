@@ -9,8 +9,8 @@ arxiv: 2004.02984
 doi:
 pdf_sha256: 5206d731107af25f18c4442fe0ebd791f339cf9ed0d8b76c4f01d5465d43652b
 tags: [distillation, model-compression, bert, transformer, attention-transfer, intermediate-features, latency, on-device]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---

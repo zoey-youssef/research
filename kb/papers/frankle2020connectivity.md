@@ -9,8 +9,8 @@ arxiv: 1912.05671
 doi:
 pdf_sha256: 571122004882d47a2e01c4955eb66a8b07856dcc636a225a028899ee3ef5fd90
 tags: [model-compression, pruning, unstructured-pruning, lottery-ticket, rewinding, sparsity, mode-connectivity]
-area: representation-learning
-area2:
+area: distillation-compression
+area2: representation-learning
 status: read
 read: 2026-12-05
 ---
