@@ -10,11 +10,37 @@ from .model import AREA_SLUGS, STATUSES, full_id_key, join_items, valid_date
 DEFAULT_LIMIT = 10
 NOTE_LIMIT = 3  # per claim, under --note
 PAIRS_LIMIT = 1  # hits per claim, under pairs
-PAIRS_MAX = 300
+PAIRS_MAX = 100
+PAIRS_CAP = 3  # pairs per paper pair, under pairs
 NO_HITS = "no related claims"
 CLAIM_QUERY_RE = re.compile(r"^([a-z0-9_]+)#C([0-9]+)$")
 # A `## Related` line's relation and target (docs/knowledge-base.md, "Links and Related").
 _RELATED_LINE_RE = re.compile(r"^- ([a-z]+) \[\[([^\[\]#]+)\]\]: ")
+# What makes two claims share a quantity, under pairs (docs/kb-review.md, "Contradiction
+# sweep"). A glossary entry names a benchmark when its description (its meaning after the long
+# form) opens with an article and one of these nouns within its first five words, none of the
+# words before it `of` (so the noun heads the phrase: "the overlay of score" is an overlay), and
+# a metric when it opens so with a metric noun or its long form ends in one. A long form ending
+# in a bare `rate` (`Learning rate`) is a setting; `error rate`, `success rate` and the like are
+# metrics.
+_HEAD = r"^(?:an?|the)\s+(?:(?!of\s)\S+\s+){0,3}?"
+_BENCHMARK_HEAD_RE = re.compile(_HEAD + r"(?:benchmark|dataset|suite|corpus)s?\b", re.I)
+_METRIC_NOUNS = r"(?:score|metric|measure|rate|error|accuracy|distance|precision|mean)s?"
+_METRIC_HEAD_RE = re.compile(_HEAD + r"%s\b" % _METRIC_NOUNS, re.I)
+_METRIC_LONG_RE = re.compile(r"(?:\b(?:score|metric|measure|error|accuracy|distance|precision|mean)s?"
+                             r"|\b(?:error|success|win|hit|match|pass) rates?)$", re.I)
+# Metrics named without a glossary entry. As in the glossary, an all-lower-case word matches in
+# any case and one with a capital exactly.
+METRIC_WORDS = ("accuracy", "AUC", "error rate", "F1", "IoU", "J&F", "mAP", "mIoU", "normalised score",
+                "normalized score", "success rate", "top-1", "top-5")
+_METRIC_WORD_RES = [(w.lower(), re.compile(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(w),
+                                           re.I if w == w.lower() else 0)) for w in METRIC_WORDS]
+# A reported value: a decimal number (`84.3`, `0.603`), not part of a longer number or version,
+# with three significant digits or more (leading zeros don't count, trailing ones do), so that
+# settings such as `0.1`, `1.0` or `0.99` aren't taken for results.
+_VALUE_RE = re.compile(r"(?<![\w.])[0-9]+\.[0-9]+(?!\w|\.[0-9])")
+VALUE_DIGITS = 3
+SHARED_VALUES = 2  # decimal values two claims must both print to share a quantity by value
 
 
 class QueryError(Exception):
@@ -144,10 +170,56 @@ def contradicted(repo):
     return joined
 
 
-def pairs(repo, since=None, limit=PAIRS_LIMIT, max_pairs=PAIRS_MAX):
+class Quantities:
+    """What each claim's text names, for `shares`: its benchmarks and metrics (glossary
+    entries, as they apply to the claim's note, and METRIC_WORDS) and its decimal values.
+    Only the claim's own text counts, not its assumptions: a note's assumptions are shared by
+    its claims and name the note's setting, not the quantity a claim reports."""
+
+    def __init__(self, repo):
+        self.repo = repo
+        self.gloss = glossary.load(repo.root)
+        self.kinds = {}  # id(entry) -> "benchmark", "metric" or None
+        self.seen = {}  # claim id -> (benchmarks, metrics, values)
+
+    def kind(self, entry):
+        if id(entry) not in self.kinds:
+            head = entry.meaning.partition(": ")[2] if entry.long_form else entry.meaning
+            if _BENCHMARK_HEAD_RE.search(head):
+                kind = "benchmark"
+            elif _METRIC_HEAD_RE.search(head) or _METRIC_LONG_RE.search(entry.long_form or ""):
+                kind = "metric"
+            else:
+                kind = None
+            self.kinds[id(entry)] = kind
+        return self.kinds[id(entry)]
+
+    def of(self, record):
+        if record.id not in self.seen:
+            benchmarks, metrics = set(), set()
+            if self.gloss is not None:
+                for _, _, e in self.gloss.matcher(self.repo.note(record.note_id)).spans(record.text):
+                    kind = self.kind(e)
+                    if kind is not None:
+                        (benchmarks if kind == "benchmark" else metrics).add(e.term.lower())
+            metrics.update(w for w, r in _METRIC_WORD_RES if r.search(record.text))
+            values = {v for v in _VALUE_RE.findall(record.text)
+                      if len(v.replace(".", "").lstrip("0")) >= VALUE_DIGITS}
+            self.seen[record.id] = (benchmarks, metrics, values)
+        return self.seen[record.id]
+
+    def shares(self, a, b):
+        """Whether claims `a` and `b` share a quantity: both name the same benchmark and the
+        same metric, or both print SHARED_VALUES or more of the same decimal values (the same
+        table cells, copied or measured again)."""
+        (ba, ma, va), (bb, mb, vb) = self.of(a), self.of(b)
+        return bool(ba & bb and ma & mb) or len(va & vb) >= SHARED_VALUES
+
+
+def pairs(repo, since=None, limit=PAIRS_LIMIT, max_pairs=PAIRS_MAX, cap=PAIRS_CAP):
     """The lines `kb.py pairs` prints (docs/kb-review.md, "Contradiction sweep"): candidate
-    pairs, judged by nothing but the ranking. Raises QueryError (exit 2) when `since` isn't a
-    date."""
+    pairs, judged by nothing but the ranking and the quantity rule (Quantities.shares). Raises
+    QueryError (exit 2) when `since` isn't a date."""
     if since is not None and not valid_date(since):
         raise QueryError("--since %r is not a YYYY-MM-DD date" % since)
     sides = {n.id for n in repo.papers()
@@ -166,9 +238,22 @@ def pairs(repo, since=None, limit=PAIRS_LIMIT, max_pairs=PAIRS_MAX):
             key = tuple(sorted((r.id, h.id), key=full_id_key))
             if score > best.get(key, 0.0):
                 best[key] = score
-    ordered = sorted(best.items(), key=lambda kv: (-kv[1], full_id_key(kv[0][0]), full_id_key(kv[0][1])))
+    quantities = Quantities(repo)
+    shared = {key: quantities.shares(by_id[key[0]], by_id[key[1]]) for key in best}
+    ordered = sorted(best, key=lambda k: (not shared[k], -best[k], full_id_key(k[0]), full_id_key(k[1])))
+    kept, per_paper_pair, over = [], {}, 0
+    for key in ordered:
+        paper_pair = (by_id[key[0]].note_id, by_id[key[1]].note_id)
+        n = per_paper_pair.get(paper_pair, 0)
+        if n >= cap:
+            over += 1
+            continue
+        per_paper_pair[paper_pair] = n + 1
+        kept.append(key)
+    shown = kept[:max_pairs]
     lines = []
-    for (a, b), _ in ordered[:max_pairs]:
+    for a, b in shown:
         lines.extend([format_hit(by_id[a]), format_hit(by_id[b]), ""])
-    lines.append("pairs: %d of %d" % (min(max_pairs, len(ordered)), len(ordered)))
+    lines.append("pairs: %d of %d (%d over the cap of %d per paper pair; %d shown share a quantity)"
+                 % (len(shown), len(ordered), over, cap, sum(shared[k] for k in shown)))
     return lines

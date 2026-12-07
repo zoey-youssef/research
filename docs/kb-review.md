@@ -125,10 +125,10 @@ no note records yet. A tool proposes candidate pairs; a labeller judges each one
 papers.
 
 ```
-kb.py pairs [--since <YYYY-MM-DD>] [--limit n] [--max m]
+kb.py pairs [--since <YYYY-MM-DD>] [--limit n] [--max m] [--cap c]
 ```
 
-prints candidate pairs. It judges nothing.
+prints candidate pairs. It judges nothing. A sweep takes 100 pairs, the `--max` default.
 
 - For each live claim of each note whose `read` date is on or after `--since` (every note
   without the flag; a note whose `read` isn't a date is never on that side), it takes the
@@ -139,13 +139,36 @@ prints candidate pairs. It judges nothing.
 - Left out: two claims of one note, and a pair whose notes are already joined by a
   `contradicts` line under either note's `## Related` (it is recorded, so it isn't asked
   again).
-- Pairs are sorted by score, highest first, ties by the two ids, and cut to `--max` (default
-  300). `--limit` and `--max` are 1 or more.
+- Pairs that share a quantity come first, then the rest; within each, by score, highest
+  first, ties by the two ids. Two claims share a quantity when their claim texts (not their
+  assumptions, which a note's claims share) either
+  - name the same benchmark and the same metric: a benchmark is a glossary entry
+    (`kb/glossary.md`, as it applies to the claim's note) whose description, the meaning
+    after its long form, opens with an article and `benchmark`, `dataset`, `suite` or
+    `corpus` within its first five words, with no `of` before it (`a benchmark suite of
+    Atari 2600 games`; not `the overlay of score`); a metric is an entry whose description
+    opens so with `score`, `metric`, `measure`, `rate`, `error`, `accuracy`, `distance`,
+    `precision` or `mean` (`a score of structural similarity`), or whose long form ends in
+    one of them other than a bare `rate` (`Human-Normalised Score`, `Word Error Rate`; not
+    `Learning rate`), or one of the words in `METRIC_WORDS`
+    (`tools/kb/related.py`: `top-1`, `mAP`, `success rate`, ...), matched like glossary
+    names (an all-lower-case word in any case, one with a capital exactly); or
+  - both print two or more of the same decimal values (`84.3`, `0.603`) with three
+    significant digits or more, so that two-digit settings such as `0.1`, `1.0` or `0.99`
+    don't count: the same table cells, copied or measured again.
+
+  A benchmark the glossary has no entry for doesn't count; giving it an entry does. An entry
+  taken for the wrong kind is fixed by rewording its description.
+- In that order, at most `--cap` pairs (default 3) are kept per pair of notes, so a few paper
+  pairs with many similar claims don't fill the sweep; then the list is cut to `--max`
+  (default 100). `--limit`, `--max` and `--cap` are 1 or more.
 - Output: per pair, two lines in `kb.py related`'s line format and a blank line; then a last
-  line `pairs: <shown> of <found>`, which says what the cut hid.
-- Exit 0, also for `pairs: 0 of 0`; exit 2 when `--since` isn't a date or `--limit` or `--max`
-  is below 1. The same tree gives the
-  same output, so a sweep records the commit it ran on.
+  line `pairs: <shown> of <found> (<n> over the cap of <c> per paper pair; <q> shown share a
+  quantity)`, which says what the cap and the cut hid. `<found>` counts the pairs before the
+  cap.
+- Exit 0, also for `pairs: 0 of 0 (...)`; exit 2 when `--since` isn't a date or `--limit`,
+  `--max` or `--cap` is below 1. The same tree gives the same output, so a sweep records the
+  commit it ran on.
 
 **Labels.** Each pair gets one:
 

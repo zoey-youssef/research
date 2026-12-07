@@ -57,8 +57,12 @@ def _main(argv, root, out):
                     help="rows to print (default %d)" % claims.DEFAULT_LIMIT)
     pp = sub.add_parser("pairs", help="candidate pairs of claims for a contradiction sweep")
     pp.add_argument("--since", help="only pairs with a claim of a note read on or after this date")
-    pp.add_argument("--limit", type=int, default=1, help="hits taken per claim (default 1)")
-    pp.add_argument("--max", type=int, default=300, help="pairs printed (default 300)")
+    pp.add_argument("--limit", type=int, default=related.PAIRS_LIMIT,
+                    help="hits taken per claim (default %d)" % related.PAIRS_LIMIT)
+    pp.add_argument("--max", type=int, default=related.PAIRS_MAX,
+                    help="pairs printed (default %d)" % related.PAIRS_MAX)
+    pp.add_argument("--cap", type=int, default=related.PAIRS_CAP,
+                    help="pairs kept per pair of notes (default %d)" % related.PAIRS_CAP)
     pm = sub.add_parser("premises", help="lint the `## Premises` section of a markdown file")
     pm.add_argument("file", help="any markdown file, in or outside the repo")
     ps = sub.add_parser("search", help="lines containing every term")
@@ -157,10 +161,11 @@ def _main(argv, root, out):
         print("\n".join(lines), file=out)
         return 0
     if args.command == "pairs":
-        if not (_positive("--limit", args.limit, "pairs") and _positive("--max", args.max, "pairs")):
+        if not (_positive("--limit", args.limit, "pairs") and _positive("--max", args.max, "pairs")
+                and _positive("--cap", args.cap, "pairs")):
             return 2
         try:
-            lines = related.pairs(repo, args.since, args.limit, args.max)
+            lines = related.pairs(repo, args.since, args.limit, args.max, args.cap)
         except related.QueryError as e:
             print("kb.py pairs: %s" % e, file=sys.stderr)
             return 2

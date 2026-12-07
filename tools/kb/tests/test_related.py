@@ -489,7 +489,7 @@ class PairsTest(RepoTest):
             ("example2000jittered#C2", "sample1999grid#C2"), ("example2000jittered#C2", "sample2001hashing#C2"),
             ("example2000jittered#C4", "sample1999grid#C4"), ("example2000jittered#C4", "sample2001hashing#C4")]))
         self.assertEqual(len(set(found)), len(found))
-        self.assertEqual(last, "pairs: 6 of 6\n")
+        self.assertEqual(last, "pairs: 6 of 6 (0 over the cap of 3 per paper pair; 0 shown share a quantity)\n")
         out = self.cli("pairs")[1]
         self.assertTrue(out.startswith("example2000jittered#C"))
         self.assertIn(" (read) [", out.split("\n")[1])  # related's line format
@@ -509,12 +509,13 @@ class PairsTest(RepoTest):
         self.assertTrue(found)
         for a, b in found:
             self.assertIn("sample2001hashing", a.split("#")[0] + " " + b.split("#")[0])
-        self.assertEqual(self.pairs("--since", "2026-12-01"), ([], "pairs: 0 of 0\n"))
+        self.assertEqual(self.pairs("--since", "2026-12-01"),
+                         ([], "pairs: 0 of 0 (0 over the cap of 3 per paper pair; 0 shown share a quantity)\n"))
 
     def test_max_cuts_and_the_last_line_counts_both(self):
         found, last = self.pairs("--max", "2")
         self.assertEqual(len(found), 2)
-        self.assertEqual(last, "pairs: 2 of 6\n")
+        self.assertEqual(last, "pairs: 2 of 6 (0 over the cap of 3 per paper pair; 0 shown share a quantity)\n")
         self.assertEqual(found, self.pairs()[0][:2])
 
     def test_bad_values_exit_2(self):
@@ -523,3 +524,107 @@ class PairsTest(RepoTest):
         self.assertEqual(self.cli("pairs", "--since", "2026-02-30")[0], 2)
         self.assertEqual(self.cli("pairs", "--limit", "0"), (2, "", "kb.py pairs: --limit is 1 or more, not 0\n"))
         self.assertEqual(self.cli("pairs", "--max", "-1"), (2, "", "kb.py pairs: --max is 1 or more, not -1\n"))
+        self.assertEqual(self.cli("pairs", "--cap", "0"), (2, "", "kb.py pairs: --cap is 1 or more, not 0\n"))
+
+    def test_defaults(self):
+        self.assertEqual((related.PAIRS_MAX, related.PAIRS_CAP, related.PAIRS_LIMIT), (100, 3, 1))
+
+    def test_cap_keeps_the_first_pairs_of_each_paper_pair(self):
+        everything = self.pairs()[0]
+        found, last = self.pairs("--cap", "1")
+        self.assertEqual(last, "pairs: 2 of 6 (4 over the cap of 1 per paper pair; 0 shown share a quantity)\n")
+        papers = [(a.split("#")[0], b.split("#")[0]) for a, b in found]
+        self.assertEqual(len(set(papers)), 2)  # each claim's top hit is in example2000jittered
+        firsts = []
+        for p in everything:
+            if (p[0].split("#")[0], p[1].split("#")[0]) not in [(a.split("#")[0], b.split("#")[0]) for a, b in firsts]:
+                firsts.append(p)
+        self.assertEqual(found, firsts)  # the cap keeps each paper pair's best, in the same order
+
+    def test_a_pair_sharing_a_quantity_ranks_first(self):
+        """A pair sharing a quantity (Quantities.shares, tested below) comes before pairs that
+        score higher; the others keep their order."""
+        plain, _ = self.pairs()
+        pair = plain[-1]
+        with mock.patch.object(related.Quantities, "shares", lambda self, a, b: (a.id, b.id) == pair):
+            found, last = self.pairs()
+        self.assertEqual(found, [pair] + plain[:-1])
+        self.assertEqual(last, "pairs: 6 of 6 (0 over the cap of 3 per paper pair; 1 shown share a quantity)\n")
+
+    def test_two_shared_values_in_the_claims_make_a_quantity(self):
+        for rel in ("kb/papers/example2000jittered.md", "kb/papers/sample2001hashing.md"):
+            self.edit(rel, "- C1: Run time is linear in the number of grid cells, for a fixed dimension",
+                      "- C1: Run time is linear in the number of grid cells, for a fixed dimension: 84.3 ms over "
+                      "22.1 thousand cells")
+        found, last = self.pairs()
+        self.assertEqual(found[0], ("example2000jittered#C1", "sample2001hashing#C1"))
+        self.assertTrue(last.endswith("; 1 shown share a quantity)\n"))
+
+
+class QuantitiesTest(RepoTest):
+    class Claim:
+        def __init__(self, text, note_id="example2000jittered", num=1):
+            self.id, self.note_id, self.text = "%s#C%d" % (note_id, num), note_id, text
+
+    def test_values_need_three_significant_digits(self):
+        q = related.Quantities(Repo(self.root))
+        claim = self.Claim("Gains 84.3 and 0.603 (72.0.) with lr 0.1, gamma 0.99, scale 1.0, v1.2.3 and 10 runs")
+        self.assertEqual(q.of(claim)[2], {"84.3", "0.603", "72.0"})
+
+    def test_one_shared_value_is_not_a_quantity(self):
+        q = related.Quantities(Repo(self.root))
+        a, b = self.Claim("Reaches 84.3 and 22.1"), self.Claim("Reaches 84.3 and 22.4", "sample1999grid", 2)
+        self.assertFalse(q.shares(a, b))
+        self.assertTrue(q.shares(a, self.Claim("Reaches 22.1 then 84.3", "sample1999grid", 3)))
+
+    def test_same_benchmark_and_metric(self):
+        """Glossary entries name benchmarks and metrics by their description; METRIC_WORDS
+        names metrics without one, matched like glossary names (a capital exactly)."""
+        self.write("kb/glossary.md", "# Glossary\n\n## Terms\n\n"
+                   "- GRB: Grid Benchmark: a benchmark of point sets on the unit square\n"
+                   "- PCS: Point Count Score: how many points a sampler accepts\n"
+                   "- jitter: a small random offset added to each point\n")
+        q = related.Quantities(Repo(self.root))
+        a = self.Claim("On GRB the PCS is 0.6")
+        self.assertEqual(q.of(a)[:2], ({"grb"}, {"pcs"}))
+        self.assertTrue(q.shares(a, self.Claim("GRB, PCS 0.9", "sample1999grid", 4)))
+        self.assertFalse(q.shares(a, self.Claim("On GRB, jitter helps", "sample1999grid", 5)))  # no metric
+        self.assertFalse(q.shares(a, self.Claim("The PCS is 0.9", "sample1999grid", 6)))  # no benchmark
+        b = self.Claim("GRB top-1 accuracy is 0.6, mAP 0.3", num=2)
+        self.assertEqual(q.of(b)[1], {"top-1", "accuracy", "map"})
+        self.assertEqual(q.of(self.Claim("A map of GRB", num=3))[1], set())  # `mAP` matches exactly
+        self.assertTrue(q.shares(b, self.Claim("On GRB, Accuracy drops", "sample1999grid", 7)))
+
+    GLOSSARY = ("# Glossary\n\n## Terms\n\n"
+                "- GRB: Grid Benchmark: a benchmark of point sets on the unit square\n"
+                "- HUD: Heads-Up Display: the on-screen overlay of score and health in a game\n"
+                "- LR: Learning rate: the step size of weight updates\n"
+                "- PER: Point Error Rate: the share of misplaced points\n"
+                "- spread: a score of how evenly points cover the square\n")
+
+    def test_kinds_from_the_description_and_long_form(self):
+        """A description opening with an article and a metric noun names a metric, also with no
+        long form; a noun after `of` doesn't head the phrase; a long form ending in a bare
+        `rate` is a setting, one ending in `error rate` a metric."""
+        self.write("kb/glossary.md", self.GLOSSARY)
+        q = related.Quantities(Repo(self.root))
+        kinds = {e.term: q.kind(e) for e in q.gloss.entries_for(None)}
+        self.assertEqual(kinds, {"GRB": "benchmark", "HUD": None, "LR": None, "PER": "metric",
+                                 "spread": "metric"})
+        self.assertEqual(q.of(self.Claim("On GRB the spread is even, the LR 3e-4 and the HUD shown"))[:2],
+                         ({"grb"}, {"spread"}))
+
+    def test_only_the_claim_text_counts_not_its_assumptions(self):
+        """A note's assumptions are shared by its claims and name its setting: values or a
+        benchmark and metric there make no quantity."""
+        self.write("kb/glossary.md", self.GLOSSARY)
+        a1 = "- A1: The dimension is fixed, so a cell's neighbourhood has a constant number of cells"
+        for rel in ("kb/papers/example2000jittered.md", "kb/papers/sample1999grid.md"):
+            self.edit(rel, a1, a1 + ", on GRB with a PER of 84.3 at 22.1 thousand cells")
+        records = {r.id: r for r in corpus.records(Repo(self.root))}
+        a, b = records["example2000jittered#C1"], records["sample1999grid#C1"]
+        self.assertIn("84.3", a.own_text())
+        self.assertIn("GRB", b.own_text())
+        q = related.Quantities(Repo(self.root))
+        self.assertFalse(q.shares(a, b))
+        self.assertTrue(self.cli("pairs")[1].endswith("; 0 shown share a quantity)\n"))
