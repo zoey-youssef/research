@@ -177,12 +177,18 @@ prints candidate pairs. It judges nothing. A sweep takes 100 pairs, the `--max` 
 | `contradicts` | Both claims can't be true in one setting: the same quantity, comparable conditions, results that disagree beyond what either paper reports as noise. | Both cited pages opened and read (the references' PDF pages), and a sentence naming the quantity and the two results. |
 | `agrees` | They assert the same thing, or one restates the other's result. | The two claim lines. |
 | `different setting` | They look opposed, but an assumption, benchmark, scale or metric differs and explains it. | The differing condition named, from the notes' assumptions or the pages. |
+| `compatible` | Same subject (often the same benchmark and metric), different findings that can both be true without a condition to explain them: different methods or models measured, or one claim adds to the other. | The two claim lines and, in a few words, what each one reports. |
 | `unrelated` | They share words, not a subject. | The two claim lines. |
 
 A suspected contradiction whose pages can't be opened (no PDF at hand) is listed as
 `unchecked`, with what was suspected; it is never labelled `contradicts`. A difference of
 setting is the usual explanation: before `contradicts`, check each claim's assumptions against
 the other's.
+
+**Counting.** The sweep's yield is its `contradicts` per 100 pairs, what decides whether
+sweeps go on. Its hit rate is the pairs on one subject per 100: `contradicts`, `unchecked`,
+`agrees`, `different setting` and `compatible`; it measures the pairing, not the KB.
+`compatible` counts toward the hit rate, never the yield; `unrelated` toward neither.
 
 **Where a finding goes.** A `contradicts` label becomes one line under `## Related` of the
 later paper's note (by `year`, then by id), in the notes' format (`docs/knowledge-base.md`,
