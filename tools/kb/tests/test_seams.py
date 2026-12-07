@@ -131,23 +131,23 @@ class QuestionPageIndexBrowseSeams(RepoTest):
         self.assertEqual(self.cli("index")[0], 0)
         self.assertIn("[How fast is a grid?](questions/%s.md)" % QID, self.read("kb/INDEX.md"))
 
-    def test_browse_shows_the_page_under_each_of_its_areas_without_its_block(self):
+    def test_browse_shows_the_page_once_with_its_areas_without_its_block(self):
         from kb import browse
         self.page()
-        # A page shows under the areas that have a group, i.e. hold a note.
+        # A page shows once, in the start section, naming its areas.
         self.edit("kb/papers/sample2001hashing.md", "area: graphics", "area: representation-learning")
         self.assertEqual(self.cli("index")[0], 0)
         out = self.path("kb.html")
         self.assertEqual(self.cli("browse", "--out", out)[0], 0)
         with open(out, encoding="utf-8") as f:
             html = f.read()
-        for area in ("graphics", "representation-learning"):
-            self.assertEqual(html.count('id="%s"' % browse.question_anchor(area, QID)), 1, area)
-        self.assertEqual(html.count("<h4>Run time</h4>"), 2)
-        self.assertEqual(html.count("<strong>Linear</strong>"), 2)
+        self.assertEqual(html.count('id="%s"' % browse.question_anchor(QID)), 1)
+        self.assertIn('<span class="areas">Visual representation learning · Graphics and neural rendering</span>', html)
+        self.assertEqual(html.count("<h4>Run time</h4>"), 1)
+        self.assertEqual(html.count("<strong>Linear</strong>"), 1)
         # The pasted claims table, as a table under its heading, with its claim links.
-        self.assertEqual(html.count('aria-label="Table: Run time"'), 2)
-        self.assertEqual(html.count('<td><a href="#c-sample2001hashing-C1">'), 2)
+        self.assertEqual(html.count('aria-label="Table: Run time"'), 1)
+        self.assertEqual(html.count('<td><a href="#c-sample2001hashing-C1">'), 1)
         self.assertFalse("kb:written-against" in html or "grid run time linear" in html)
 
 

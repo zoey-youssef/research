@@ -1,10 +1,14 @@
 """`kb.py browse`: one self-contained HTML page for reading the knowledge base on a phone.
 
-Everything is rendered here, in Python, so the page reads without JavaScript; the inline script
-only filters, searches, opens the paper a link points to and shows a glossary term's meaning
-on tap (on hover, the `<abbr title>` shows it without the script). Nothing in the page loads
-from the network: the only URLs in it are the notes' own `url` values. The output depends only
-on the tree (no dates, no git state), so the same tree gives the same bytes.
+The page reads first: a "Start here" section with every primer and question page once (each
+with its areas), then one pill per area, then every paper, with the filters, in one collapsed
+block. Everything is rendered here, in Python, so the page reads without JavaScript (the
+block opens by tap like any `<details>`); the inline script only filters, searches, opens the
+papers on a search, a filter or an area pill, opens the paper a link points to and shows a
+glossary term's meaning on tap (on hover, the `<abbr title>` shows it without the script).
+Nothing in the page loads from the network: the only URLs in it are the notes' own `url`
+values. The output depends only on the tree (no dates, no git state), so the same tree gives
+the same bytes.
 """
 
 import html
@@ -24,10 +28,6 @@ _TABLE_RULE_RE = re.compile(r"^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$")
 # wider class, so that on a narrow screen its text wraps in a readable width and the table
 # scrolls sideways.
 WIDE_CELL = 40
-
-
-# The last group, of the question pages whose areas have no papers; not an area slug.
-OTHER_QUESTIONS = "other-questions"
 
 
 def esc(text):
@@ -59,9 +59,14 @@ def experiment_anchor(exp_id):
     return "e-" + exp_id
 
 
-def question_anchor(area, question_id):
-    """A question page shows once under each of its areas, so its anchor names the area."""
-    return "q-%s-%s" % (area, question_id)
+def question_anchor(question_id):
+    """A question page shows once, in the start section."""
+    return "q-" + question_id
+
+
+def area_anchor(slug):
+    """An area's group of papers (the unknown-area group has no slug and no anchor)."""
+    return "area-" + slug
 
 
 def table_cells(row):
@@ -178,8 +183,17 @@ class Page:
                 blocks.append(("p", text))
         return [b for b in blocks if b is not None]
 
+    def area_names(self, slugs):
+        """The areas' names in AREAS order, then any unknown slugs as typed, sorted."""
+        slugs = set(slugs)
+        known = [name for slug, name in AREAS if slug in slugs]
+        return known + sorted(slugs - set(AREA_SLUGS))
+
+    def areas_line(self, slugs):
+        return '<span class="areas">%s</span>' % esc(" · ".join(self.area_names(slugs)))
+
     def primer_html(self, primer):
-        """The primer as a collapsed block under its area's heading."""
+        """The primer as a collapsed block in the start section, with its area's name."""
         matcher, seen = self.matcher(), set()
         out, items = [], []
 
@@ -198,8 +212,9 @@ class Page:
         flush()
         title = primer.title or primer.id
         return ('<details class="primer" id="primer-%s"><summary><span class="title">%s</span>'
-                '<span class="sub">The area in plain language; read it first.</span></summary>'
-                '<div class="body">%s</div></details>' % (esc(primer.id), esc(title), "".join(out)))
+                '<span class="sub">The area in plain language; read it first.</span>%s</summary>'
+                '<div class="body">%s</div></details>' % (
+                    esc(primer.id), esc(title), self.areas_line([primer.id]), "".join(out)))
 
     # Question pages --------------------------------------------------------------------
 
@@ -236,9 +251,9 @@ class Page:
         out.append("<tbody>%s</tbody></table></div>" % "".join("<tr>%s</tr>" % cells(r, "td") for r in rows))
         return "".join(out)
 
-    def question_html(self, question, area):
-        """A question page as a collapsed block under one of its areas: its `##` headings as
-        h3, `###` as h4, lists, paragraphs and tables."""
+    def question_html(self, question):
+        """A question page as a collapsed block in the start section, with its areas' names:
+        its `##` headings as h3, `###` as h4, lists, paragraphs and tables."""
         matcher, seen = self.matcher(), set()
         out, items, rows = [], [], []
         heading = [question.title or question.id]
@@ -270,20 +285,20 @@ class Page:
         flush()
         title = _str(question.fm.get("title")) or question.title or question.id
         return ('<details class="question" id="%s"><summary><span class="title">%s</span>'
-                '<span class="sub">A research question, answered from the claims.</span></summary>'
+                '<span class="sub">A research question, answered from the claims.</span>%s</summary>'
                 '<div class="body">%s</div></details>' % (
-                    esc(question_anchor(area, question.id)), esc(title), "".join(out)))
+                    esc(question_anchor(question.id)), esc(title),
+                    self.areas_line(question.list_value("areas")), "".join(out)))
 
-    def other_questions(self, shown):
-        """The question pages none of whose areas has a group (`shown`: the slugs that do), by
-        id: browse shows them in a last group rather than leaving them out."""
-        return [self.repo.questions[k] for k in sorted(self.repo.questions)
-                if not set(self.repo.questions[k].list_value("areas")) & shown]
-
-    def questions_of(self, area):
-        """The question pages listing `area` among their areas, by id."""
-        return [self.repo.questions[k] for k in sorted(self.repo.questions)
-                if area in self.repo.questions[k].list_value("areas")]
+    def start_html(self):
+        """Every primer (in AREAS order, then any other by id) and every question page (by
+        id), once each, whether or not their areas hold papers."""
+        primers = self.repo.primers
+        order = [slug for slug in AREA_SLUGS if slug in primers]
+        order += sorted(set(primers) - set(order))
+        cards = [self.primer_html(primers[k]) for k in order]
+        cards += [self.question_html(self.repo.questions[k]) for k in sorted(self.repo.questions)]
+        return '<section id="start"><h2>Start here</h2>%s</section>' % "".join(cards) if cards else ""
 
     # Papers ----------------------------------------------------------------------------
 
@@ -432,24 +447,22 @@ class Page:
         statuses = [(s, s, status_counts[s]) for s in STATUSES if s in status_counts]
         statuses += [(s, s or "(none)", status_counts[s]) for s in sorted(status_counts) if s not in STATUSES]
 
-        groups = []
-        area_groups = self.groups()
-        for slug, name, notes in area_groups:
-            primer = self.repo.primers.get(slug) if slug else None
-            questions = self.questions_of(slug) if slug else []
-            groups.append('<section class="group" data-group="%s"><h2>%s <span class="count" data-total="%d">%d</span></h2>%s%s%s</section>' % (
-                esc(slug), esc(name), len(notes), len(notes), self.primer_html(primer) if primer else "",
-                "".join(self.question_html(q, slug) for q in questions),
-                "".join(self.paper_html(n) for n in notes)))
-        others = self.other_questions({slug for slug, _, _ in area_groups if slug})
-        if others:
-            groups.append('<section class="group" data-group="%s"><h2>Other questions</h2>%s</section>' % (
-                OTHER_QUESTIONS, "".join(self.question_html(q, OTHER_QUESTIONS) for q in others)))
+        groups, pills = [], []
+        for slug, name, notes in self.groups():
+            anchor = ' id="%s"' % esc(area_anchor(slug)) if slug else ""
+            groups.append('<section class="group"%s data-group="%s"><h2>%s <span class="count" data-total="%d">%d</span></h2>%s</section>' % (
+                anchor, esc(slug), esc(name), len(notes), len(notes), "".join(self.paper_html(n) for n in notes)))
+            if slug:  # counted as the area filter counts: `area` or `area2`, as its <option>
+                pills.append('<li><a href="#%s" data-area="%s">%s<span>%d</span></a></li>' % (
+                    esc(area_anchor(slug)), esc(slug), esc(name), area_counts[slug]))
         exps = [self.experiment_html(e) for e in sorted(self.repo.experiments)]
         return TEMPLATE % {
             "css": CSS,
             "js": JS,
             "summary": "%d papers · %d experiments" % (len(self.papers), len(exps)),
+            "start": self.start_html(),
+            "pills": "".join(pills),
+            "npapers": len(self.papers),
             "areas": self.options(areas, "All areas"),
             "tags": self.options(tags, "All tags"),
             "statuses": self.options(statuses, "Any status"),
@@ -476,17 +489,23 @@ TEMPLATE = """<!doctype html>
 <h1>Knowledge base</h1>
 <p class="muted">%(summary)s · <a href="#experiments">experiments</a></p>
 <div class="controls">
-<input id="q" type="search" placeholder="Search id, title, TL;DR, tags, claims" autocomplete="off">
+<input id="q" type="search" placeholder="Search papers: id, title, TL;DR, tags, claims" aria-label="Search papers" autocomplete="off">
+</div>
+<p id="shown" class="muted" aria-live="polite"></p>
+</header>
+<main>
+%(start)s
+<section id="areas"><h2>Areas</h2><ul class="arealist">%(pills)s</ul></section>
+<details id="papers"><summary>All %(npapers)d papers<span class="sub">Search above, or open to filter by area, tag and status.</span></summary>
+<div class="controls">
 <select id="area" aria-label="Area">%(areas)s</select>
 <label class="check"><input id="area2" type="checkbox" checked> incl. area2</label>
 <select id="tag" aria-label="Tag">%(tags)s</select>
 <select id="status" aria-label="Status">%(statuses)s</select>
 <button id="reset" type="button">Reset</button>
 </div>
-<p id="shown" class="muted" aria-live="polite"></p>
-</header>
-<main>
 %(groups)s
+</details>
 <section id="experiments"><h2>Experiments</h2>%(experiments)s</section>
 </main>
 <div id="gloss" role="tooltip" hidden></div>
@@ -495,68 +514,122 @@ TEMPLATE = """<!doctype html>
 </html>
 """
 
+# Light and dark palettes (dark follows the system setting); the start section reads in a serif.
 CSS = """
-:root{--bg:#fff;--fg:#1b1b1f;--muted:#666a73;--line:#dcdde2;--card:#f5f6f8;--link:#1a5fb4;
---ok:#1e7b34;--bad:#b3261e;--mid:#946200;--chip:#e8e9ee}
-@media (prefers-color-scheme: dark){:root{--bg:#141518;--fg:#e6e6ea;--muted:#9a9ea8;--line:#33353c;
---card:#1d1f24;--link:#8ab4f8;--ok:#6fcf86;--bad:#f28b82;--mid:#e0b552;--chip:#2a2d34}}
+:root{--bg:#fbfbfa;--fg:#1d1d1f;--muted:#6b6e76;--faint:#8b8e96;--line:#e3e3e0;--card:#fff;
+--sunk:#f2f2ef;--link:#1f5fbf;--accent:#1f5fbf;--q:#a35f00;--ok:#1e7b34;--bad:#b3261e;--mid:#946200;
+--chip:#ececea;--shadow:0 1px 2px rgba(0,0,0,.05)}
+@media (prefers-color-scheme: dark){:root{--bg:#121316;--fg:#e7e7ea;--muted:#a0a3ab;--faint:#7c7f87;
+--line:#2c2e34;--card:#1a1b1f;--sunk:#16171a;--link:#8ab4f8;--accent:#8ab4f8;--q:#e8b35a;
+--ok:#6fcf86;--bad:#f28b82;--mid:#e0b552;--chip:#26282e;--shadow:none}}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:860px;padding:12px 16px 48px;background:var(--bg);color:var(--fg);
-font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
-a{color:var(--link)}
-h1{font-size:1.4em;margin:.2em 0}
-h2{font-size:1.1em;margin:1.4em 0 .4em;border-bottom:1px solid var(--line);padding-bottom:.2em}
-h4{margin:.8em 0 .2em;font-size:.9em;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.muted,.sub,.ref,.meta{color:var(--muted)}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.controls input[type=search]{grid-column:1/-1}
-input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);
-border-radius:6px;padding:6px 8px;min-width:0}
-.check{display:flex;align-items:center;gap:6px}
-details.paper{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--card)}
-details.paper[hidden]{display:none}
-details.primer{border:1px solid var(--line);border-left:3px solid var(--link);border-radius:8px;margin:6px 0}
-details.primer h3{font-size:1em;margin:.8em 0 .2em}
-details.primer ul{margin:.2em 0;padding-left:1.1em}
-details.question{border:1px solid var(--line);border-left:3px solid var(--mid);border-radius:8px;margin:6px 0}
-details.question h3{font-size:1em;margin:.8em 0 .2em}
-details.question h4{text-transform:none;letter-spacing:0;color:inherit;font-size:.95em}
-details.question ul{margin:.2em 0;padding-left:1.1em}
-.table{overflow-x:auto;margin:.4em 0;-webkit-overflow-scrolling:touch}
-.table table{border-collapse:collapse;font-size:.9em;overflow-wrap:normal}
-.table th,.table td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;min-width:7em}
-.table th.w,.table td.w{min-width:16em}
-.table th{background:var(--card)}
-summary{cursor:pointer;padding:8px 10px}
-summary .title{display:block;font-weight:600}
-summary .sub{display:block;font-size:.85em}
-.body{padding:0 10px 10px}
-.body p{margin:.3em 0}
-.items,.related{margin:.2em 0;padding-left:1.1em}
-.items li,.related li{margin:.3em 0}
-.cid{font-weight:600;text-decoration:none;margin-right:2px}
-.withdrawn{opacity:.6}
-.why{font-style:italic}
-.alist,.ref{font-size:.85em}
-:target{outline:2px solid var(--link);outline-offset:2px;border-radius:4px}
-.chip,.tag{display:inline-block;font-size:.8em;padding:1px 7px;border-radius:10px;background:var(--chip);
-border:0;margin:2px 2px 0 0;text-decoration:none;color:var(--fg)}
-.tag{cursor:pointer}
-.tests{display:block}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:2px;text-decoration-thickness:1px}
+code{font:.88em/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--chip);
+padding:.1em .3em;border-radius:4px}
+abbr[title]{text-decoration:underline dotted var(--faint);text-underline-offset:3px;cursor:help}
+@media (hover:none){abbr[title]{cursor:pointer}}
+#gloss{position:absolute;z-index:10;max-width:min(340px,calc(100vw - 24px));padding:8px 11px;
+background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;
+box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:.9em;line-height:1.45}
+#gloss[hidden],section.group[hidden],details.paper[hidden]{display:none}
+:target{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 .v-supports,.st-verified{color:var(--ok)}
 .v-contradicts{color:var(--bad)}
 .v-inconclusive{color:var(--mid)}
+
+body{margin:0 auto;max-width:46rem;padding:16px 16px 64px;background:var(--bg);color:var(--fg);
+font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;overflow-wrap:anywhere;font-feature-settings:"tnum" 0}
+header{padding:8px 0 4px}
+h1{font-size:1.5rem;line-height:1.2;margin:.25em 0 .15em;letter-spacing:-.01em}
+header>.muted{margin:0 0 12px;font-size:.9rem}
+h2{font-size:1.15rem;line-height:1.3;margin:2.2em 0 .6em;padding-bottom:.35em;
+border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:.5em;letter-spacing:-.005em}
+h2 .count{font-size:.75rem;font-weight:600;color:var(--muted);background:var(--chip);
+padding:.1em .55em;border-radius:999px}
+.muted,.sub,.ref,.meta{color:var(--muted)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.controls input[type=search]{grid-column:1/-1}
+input,select,button{font:inherit;font-size:16px;color:inherit;background:var(--card);
+border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0;min-height:44px}
+input[type=search]{padding-left:12px}
+button{cursor:pointer}
+.check{display:flex;align-items:center;gap:8px;font-size:.92rem;color:var(--muted)}
+.check input{min-height:0;width:18px;height:18px}
+#shown{font-size:.9rem;margin:.6em 0 0}
+#shown:empty{display:none}
+details.paper,details.primer,details.question,.exp{background:var(--card);border:1px solid var(--line);
+border-radius:12px;margin:10px 0;box-shadow:var(--shadow)}
+details.primer{border-left:4px solid var(--accent)}
+details.question{border-left:4px solid var(--q)}
+summary{cursor:pointer;padding:12px 14px;list-style:none;position:relative;padding-right:36px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:16px;top:20px;width:7px;height:7px;
+border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(45deg);
+transition:transform .15s}
+details[open]>summary::after{transform:rotate(-135deg);top:23px}
+summary .title{display:block;font-weight:600;line-height:1.35}
+summary .sub{display:block;font-size:.85rem;margin-top:.2em}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 14px 14px}
+.body p{margin:.55em 0}
+.body h3{font-size:1.02rem;margin:1.3em 0 .35em}
+.body h4{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+color:var(--muted);margin:1.3em 0 .35em}
+details.question .body h4{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--fg)}
+.body ul{margin:.3em 0;padding-left:1.2em}
+.body li{margin:.35em 0}
+.meta{font-size:.88rem;margin:.25em 0}
+.items li,.related li{margin:.5em 0}
+.cid{font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums;margin-right:3px}
+.withdrawn{opacity:.6}
+.why{font-style:italic}
+.alist,.ref{font-size:.85em}
+.chip,.tag{display:inline-block;font-size:.78rem;line-height:1.5;padding:1px 9px;border-radius:999px;
+background:var(--chip);border:0;margin:3px 3px 0 0;text-decoration:none;color:var(--fg);min-height:0}
+.tags{margin:.5em 0}
+.tests{display:block}
 .st{font-weight:600}
-.exp{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:8px 10px;background:var(--card)}
+.table{overflow-x:auto;margin:.7em -14px;padding:0 14px;-webkit-overflow-scrolling:touch}
+.table table{border-collapse:collapse;font-size:.88rem;line-height:1.45;overflow-wrap:normal}
+.table th,.table td{padding:7px 10px;text-align:left;vertical-align:top;min-width:7em;
+border-bottom:1px solid var(--line)}
+.table th.w,.table td.w{min-width:16em}
+.table thead th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
+border-bottom:2px solid var(--line);background:none}
+.table tbody tr:nth-child(even){background:var(--sunk)}
+.exp{padding:12px 14px}
 .exp .title{font-weight:600}
-code{font-size:.9em;background:var(--chip);padding:0 3px;border-radius:3px}
-section.group[hidden]{display:none}
-abbr[title]{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
-@media (hover:none){abbr[title]{cursor:pointer}}
-#gloss{position:absolute;z-index:10;max-width:min(340px,calc(100vw - 24px));padding:6px 9px;
-background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;
-box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:.9em}
-#gloss[hidden]{display:none}
+.exp .sub{font-size:.85rem}
+#experiments h2{margin-top:2.6em}
+
+header .controls{display:block}
+header .controls #q{width:100%}
+#start h2,#areas h2{border:0;margin:1.6em 0 .4em;font-size:.78rem;text-transform:uppercase;
+letter-spacing:.07em;color:var(--muted)}
+#start details.primer,#start details.question{border:0;border-radius:14px;margin:12px 0;
+box-shadow:0 1px 3px rgba(0,0,0,.07)}
+#start details.primer{border-top:4px solid var(--accent)}
+#start details.question{border-top:4px solid var(--q)}
+#start summary{padding:16px 18px;padding-right:40px}
+#start summary .title{font:600 1.22rem/1.3 Charter,"Bitstream Charter","Iowan Old Style",Georgia,"Noto Serif",serif;letter-spacing:-.005em}
+#start summary .sub{font-size:.88rem}
+#start summary .areas{display:block;font-size:.78rem;margin-top:.5em;color:var(--muted)}
+#start .body{padding:8px 18px 20px;font:17.5px/1.62 Charter,"Bitstream Charter","Iowan Old Style",Georgia,"Noto Serif",serif;max-width:38em}
+#start .body h3{font:700 1.05rem/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;margin:1.6em 0 .4em}
+#start .body h4{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+#start .table{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+.arealist{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.arealist a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;
+background:var(--card);text-decoration:none;color:var(--fg);font-size:.9rem}
+.arealist a span{color:var(--muted);margin-left:.35em;font-variant-numeric:tabular-nums}
+details#papers{margin-top:1.8em;border-top:1px solid var(--line)}
+details#papers>summary{padding:16px 0;font-weight:600;font-size:1.02rem}
+details#papers>summary::after{right:4px}
+details#papers>summary .sub{font-weight:400}
+details#papers[open]>summary{border:0}
+#papers>.controls{margin-bottom:6px}
+#papers h2{font-size:1.02rem}
 """
 
 JS = """
@@ -567,6 +640,7 @@ var papers=Array.prototype.slice.call(document.querySelectorAll('details.paper')
 // The search text: id, title, TL;DR, tags and claim text (the elements marked .s).
 papers.forEach(function(p){p.s=Array.prototype.map.call(p.querySelectorAll('.s'),function(e){return e.textContent;}).join(' ').toLowerCase().replace(/\\s+/g,' ');});
 var groups=Array.prototype.slice.call(document.querySelectorAll('section.group'));
+var box=document.getElementById('papers');  // the collapsed block of papers and filters
 function apply(){
   var terms=q.value.toLowerCase().split(/\\s+/).filter(Boolean),a=area.value,t=tag.value,s=status.value,n=0;
   var filtered=terms.length||a||t||s;
@@ -578,10 +652,10 @@ function apply(){
   });
   groups.forEach(function(g){
     var c=g.querySelector('.count'),k=g.querySelectorAll('details.paper:not([hidden])').length;
-    if(!c){g.hidden=!!filtered;return;}  // Other questions: no papers, shown unless filtering
     g.hidden=k===0;c.textContent=filtered?k+' / '+c.dataset.total:c.dataset.total;
   });
   shown.textContent=filtered?n+' of '+papers.length+' papers match':'';
+  if(filtered)box.open=true;  // a search or a filter opens the papers
   hideGloss();
 }
 function reset(){q.value='';area.value='';tag.value='';status.value='';area2.checked=true;apply();}
@@ -608,7 +682,7 @@ function showGloss(t){
   gloss.style.top=(r.bottom+window.scrollY+4)+'px';
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hideGloss();});
-Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer,details.question'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
+Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer,details.question,#papers'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
 document.addEventListener('click',function(e){
   var g=e.target.closest('abbr[title]');
   if(g){e.preventDefault();showGloss(g);return;}
@@ -616,6 +690,8 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('button.tag');
   if(b){tag.value=b.dataset.tag;apply();return;}
   var a=e.target.closest('a[href^="#"]');
+  // An area pill sets the area filter; the link then opens the papers at that area's group.
+  if(a&&a.dataset.area){area.value=a.dataset.area;apply();}
   if(a)setTimeout(function(){reveal(dec(a.getAttribute('href').slice(1)));},0);
 });
 window.addEventListener('hashchange',function(){reveal(dec(location.hash.slice(1)));});

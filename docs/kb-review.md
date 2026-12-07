@@ -108,9 +108,11 @@ For `kb/questions/<slug>.md` (`docs/knowledge-base.md`, "Questions").
    phone's width, use headless Firefox (on the Mac it isn't on `PATH`:
    `/Applications/Firefox.app/Contents/MacOS/firefox`), run outside an agent's command
    sandbox (inside it, it hangs; macOS has no `timeout` to stop it). It captures only the top
-   of the window and doesn't scroll to a `#q-<area>-<slug>` anchor, so screenshot a scratch
-   copy of `kb.html` that shows only that page: one that opens the page's `<details>` and
-   removes every other element of `<main>`. Then:
+   of the window and doesn't scroll to a `#q-<slug>` anchor, so screenshot a scratch
+   copy of `kb.html` that shows only that page: one that opens the page's
+   `<details id="q-<slug>">`, removes every other card of `<section id="start">` (keeping the
+   section, whose styles the card's look depends on) and every other element of `<main>`.
+   Then:
    ```
    firefox --headless --no-remote --profile "$(mktemp -d)" --window-size=390,6000 \
      --screenshot /tmp/page.png file:///tmp/kb-page.html

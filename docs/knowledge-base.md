@@ -446,7 +446,7 @@ on (`[[id#C2]]`), and the notes stay the source of truth.
   those items, then stamp. A reader or experimenter whose change makes a primer stale says so in
   its report rather than rewriting the primer, unless its brief covers that.
 
-`kb.py browse` shows the primer, collapsed, at the top of its area's group. `kb.py check` errors
+`kb.py browse` shows the primer, collapsed, in its "Start here" section, naming its area. `kb.py check` errors
 on a bad file name or frontmatter, broken links and a missing or malformed
 block. `kb.py search` and `kb.py show`'s backlinks include primers (a primer's id in search
 output is its area slug).
@@ -522,11 +522,11 @@ stays a topic.
   as for a primer ("Primers", "Conflicts").
 
 `kb.py search` and `kb.py show` include question pages (search hits, backlinks, and
-`kb.py show <id>` for a page's outline). `kb.py browse` shows each page, collapsed, under each
-of its areas after the primer (a page none of whose areas holds a note goes in an "Other
-questions" group), with the primer's markdown plus `###` headings, `**strong**` text and
-tables (scrolling sideways within a phone's width); the written-against block and HTML
-comments are left out. `INDEX.md` and the area pages list each page under its areas.
+`kb.py show <id>` for a page's outline). `kb.py browse` shows each page once, collapsed, in its
+"Start here" section after the primers (pages by id), naming its areas in `AREAS` order
+whether or not they hold notes, at the anchor `#q-<id>`; with the primer's markdown plus `###`
+headings, `**strong**` text and tables (scrolling sideways within a phone's width); the
+written-against block and HTML comments are left out. `INDEX.md` and the area pages list each page under its areas.
 
 ## Topics
 
@@ -714,11 +714,18 @@ where `GIT_DIR` and friends may be set. Commands:
   `docs/kb-review.md`, "Contradiction sweep";
 - `kb.py browse --out <file>`: writes the KB as one self-contained HTML page for reading on a
   phone (inline CSS and script, nothing loaded from the network; the only URLs are the notes'
-  `url` links): papers grouped by `area` with counts, each area's primer (if any) first as a
-  collapsed block (its title heading, HTML comments and written-against block left out), filters by area (optionally matching
-  `area2`), tag and status, a search over id, title, TL;DR, tags and claim text, and each paper
-  expandable to its TL;DR, claims (with assumption ids and the experiments testing them),
-  assumptions and Related links, which jump within the page; then the experiments with their
+  `url` links). It reads first: a "Start here" section with every primer (in `AREAS` order;
+  its title heading, HTML comments and written-against block left out) and every question
+  page ("Questions"), each once as a collapsed block naming its areas; then one pill per area
+  that holds papers, linking to its group (`#area-<slug>`), with the count the area filter
+  shows (papers with that `area` or `area2`) and, with the script, setting that filter; then
+  all papers in one collapsed block ("All N papers"), which opens by tap. With the script it
+  also opens itself on a search, a filter, a pill or a link or page load whose `#` target is
+  inside it; without the script a pill or link into it may need the block opened first. Inside it: papers grouped by `area` with counts, filters by area (optionally
+  matching `area2`), tag and status; the header keeps a search over id, title, TL;DR, tags and
+  claim text. Each paper expands to its TL;DR, claims (with assumption ids and the
+  experiments testing them), assumptions and Related links, which jump within the page (and
+  open the blocks around their target); then the experiments with their
   verdicts. Glossary terms are marked with `<abbr title>`, so hovering shows their meaning
   without the script and screen readers read it; a tap or click shows it in a popover
   ("Glossary"), which Escape, a tap elsewhere, a filter change or closing the paper hides.
