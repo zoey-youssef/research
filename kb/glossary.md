@@ -196,6 +196,8 @@ first, then terms of art.
   builds on
 - CPU: Central Processing Unit
 - CQL: Conservative Q-Learning: an offline RL method that penalises over-optimistic value estimates
+- CR [notes: vandenoord2019contrastive]: Customer Reviews: a product-review sentiment classification
+  set
 - CRF: Conditional random fields: models that label items while encouraging neighbouring labels to
   agree
 - CRR: Critic Regularized Regression: an offline RL method that imitates only actions the critic
@@ -512,12 +514,17 @@ first, then terms of art.
 - MDT: Masked diffusion transformer: an image synthesis diffusion model used as a baseline
 - MERLIN: an external-memory architecture built on a Differentiable Neural Computer (Wayne et al.,
   Unsupervised predictive memory in a goal-directed agent)
+- MFCC: Mel-Frequency Cepstral Coefficients: a classic hand-designed summary of a short audio
+  frame's spectrum
 - MG: Motion Grouping: the baseline that feeds optical flow to a segmentation network
 - MGDT: Multi-Game Decision Transformer: a transformer trained on offline data from many Atari games
 - MHWA: Multi-timescale Hierarchical World-Action Model: a manager-worker model that plans and acts
   at different time scales
+- MI: Mutual Information: how much knowing one variable tells you about another
 - MIND: A benchmark with Unreal Engine 5 frame-aligned labels, used to test first- versus
   third-person transfer
+- MINE: Mutual Information Neural Estimation: a method that estimates mutual information by training
+  a network
 - MLM: Masked Language Modeling: train a model to fill in hidden tokens of the input
 - MLP: Multi-Layer Perceptron: a plain feed-forward neural network of stacked dense layers
 - MMD: Maximum Mean Discrepancy: a distance between two sets of samples, used to compare generated
@@ -564,6 +571,8 @@ first, then terms of art.
 - NC [notes: guo2025discrete]: Not Converged: tokens with large vocabularies sometimes fail to
   converge in the probing task
 - NC [notes: mediratta2024generalization]: Non-Commercial: part of the CC-by-NC licence
+- NCE: Noise-Contrastive Estimation: fitting a model by training it to tell real samples from noise
+  samples
 - NEM: Neural expectation maximization: an early object-centric model that groups pixels with
   learned EM
 - NFE: Number of Function Evaluations: how many times the network is run to produce one sample
@@ -848,6 +857,7 @@ first, then terms of art.
 - TPU: Tensor Processing Unit: Google's accelerator chip for machine learning
 - TRACE: a method that learns an embedding per discrete action through a forward model to transfer
   policies across domains
+- TREC: the TREC question-type classification set, or another task of the Text REtrieval Conference
 - TRPO: Trust Region Policy Optimization: a policy-gradient algorithm that bounds each update by a
   divergence constraint
 - TSN: Temporal Segment Networks: a video classifier that averages features from several segments of

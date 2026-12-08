@@ -33,6 +33,7 @@ Primer: none yet.
 ## Also in this area (`area2`)
 
 - [vandenoord2017discrete](../papers/vandenoord2017discrete.md) (2017, read; vq-vae, vector-quantization, discrete-latents, autoencoder, convolutional-network, pixelcnn, speaker-conversion, deepmind-lab): Neural Discrete Representation Learning. VQ-VAE: a conv encoder whose outputs snap to the nearest of K codebook vectors, a decoder, and a learned autoregressive prior over the codes. It avoids posterior collapse, nears a continuous VAE's CIFAR-10 likelihood (4.67 vs 4.51 bits/dim), and models images, video and speech in code space.
+- [vandenoord2019contrastive](../papers/vandenoord2019contrastive.md) (2019, read; contrastive-learning, self-supervised, infonce, mutual-information, predictive-coding): Representation Learning with Contrastive Predictive Coding. CPC encodes observations into latents and trains an autoregressive summary of them to pick the true future latent out of negatives (the InfoNCE loss, which it relates to a lower bound on mutual information). Linear probes on speech, ImageNet and text, and an RL auxiliary loss, show gains.
 
 ## Experiments
 

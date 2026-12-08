@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 34 (0 skimmed, 34 read, 0 verified)
+Notes: 35 (0 skimmed, 35 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -89,6 +89,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - srinivas2020curl (2020): CURL: Contrastive Unsupervised Representations for Reinforcement Learning
 - stooke2021decoupling (2021): Decoupling Representation Learning from Reinforcement Learning
 - vandenoord2017discrete (2017): Neural Discrete Representation Learning
+- vandenoord2019contrastive (2019): Representation Learning with Contrastive Predictive Coding
 - wang2020eca (2020): ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks
 - wu2018compressed (2018): Compressed Video Action Recognition
 - yan2025elastictok (2025): ElasticTok: Adaptive Tokenization for Image and Video
