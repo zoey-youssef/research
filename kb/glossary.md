@@ -125,6 +125,8 @@ first, then terms of art.
 - BEATs: Bidirectional Encoder representation from Audio Transformers: a self-supervised audio
   pre-training model with an acoustic tokenizer
 - BERT: Bidirectional Encoder Representations from Transformers: a pre-trained transformer text encoder
+- BiLM: bidirectional language model: here a forward and a backward language model whose hidden states
+  are concatenated
 - BLEU: Bilingual Evaluation Understudy: a machine-translation score from word-sequence overlap with
   reference translations
 - BN: Batch Normalization: rescales activations within a mini-batch to stabilise training
@@ -152,6 +154,8 @@ first, then terms of art.
 - CC: Creative Commons: a family of open content licences
 - CCA: Canonical Correlation Analysis: a method that finds linked directions between two sets of
   features
+- CCG: Combinatory Categorial Grammar: a grammar formalism whose word-level supertags say how each
+  word can combine with its neighbours
 - CCM: Compressed Context Memory: compresses each context segment into a few memory tokens'
   key/values for online language model use
 - CCTV: Closed-Circuit Television
@@ -642,6 +646,7 @@ first, then terms of art.
   phones
 - POMDP: Partially Observable Markov Decision Process: a decision problem where the agent sees only
   partial observations of the true state
+- POS: part of speech: the grammatical class of a word (noun, verb and so on)
 - PPG: Phasic Policy Gradient: a reinforcement-learning method that alternates policy and
   value-function training phases
 - PPL: Perplexity: a language-model score of how well the model predicts held-out text; lower is
@@ -653,6 +658,7 @@ first, then terms of art.
   outlined
 - PSNR: Peak signal-to-noise ratio: an image or video quality score from pixel error against a
   reference; higher is better
+- PTB: Penn Treebank: an English corpus annotated with parts of speech and parse trees
 - PUCT: Probabilistic Upper Confidence Tree: the tree-search rule in AlphaZero-style planning that
   mixes a policy prior with value estimates
 - PVR: Pre-trained Visual Representation: a frozen image encoder pretrained on ImageNet-style data
@@ -929,7 +935,10 @@ first, then terms of art.
 - VT: Variable Terrain: a locomotion task with new hills, steps and rubble each episode
 - MSR-VTT | MSRVTT: a large video description dataset for bridging video and language
 - VVC: Versatile Video Coding: a standard video compression codec (H.266)
+- WC-MFC: word-conditional most frequent class: a baseline giving each word its most frequent training tag
 - WER: Word Error Rate: the fraction of words a speech recogniser gets wrong; lower is better
+- WMT: Workshop (now Conference) on Machine Translation: its shared-task datasets of translated and
+  monolingual text
 - WSC: Winograd Schema Challenge: a pronoun-resolution commonsense language task
 - WSJ: Wall Street Journal: a newswire text corpus (Section 23 is the standard parsing test set)
 - XIRL: Cross-embodiment Inverse Reinforcement Learning: self-supervised reward learning from videos
