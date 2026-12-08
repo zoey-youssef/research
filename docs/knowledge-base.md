@@ -723,7 +723,8 @@ where `GIT_DIR` and friends may be set. Commands:
   also opens itself on a search, a filter, a pill or a link or page load whose `#` target is
   inside it; without the script a pill or link into it may need the block opened first. Inside it: papers grouped by `area` with counts, filters by area (optionally
   matching `area2`), tag and status; the header keeps a search over id, title, TL;DR, tags and
-  claim text. Each paper expands to its TL;DR, claims (with assumption ids and the
+  claim text. The browser doesn't restore the controls, and the page filters by what they show
+  whenever it is shown (a return from history included). Each paper expands to its TL;DR, claims (with assumption ids and the
   experiments testing them), assumptions and Related links, which jump within the page (and
   open the blocks around their target); then the experiments with their
   verdicts. Glossary terms are marked with `<abbr title>`, so hovering shows their meaning

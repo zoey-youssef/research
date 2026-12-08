@@ -179,6 +179,17 @@ fast ([[example2000jittered#C1]]) with `cells`.
         self.assertHas("window.addEventListener('hashchange',function(){reveal(", page)
         self.assertHas("if(location.hash)reveal(", page)
 
+    def test_controls_and_filter_agree_when_the_page_is_shown(self):
+        # The browser must not restore a control behind the script's back, and the page filters
+        # again by the controls whenever it is shown.
+        page = self.browse()
+        controls = re.findall(r"<(?:input|select)\b[^>]*>", page)
+        self.assertEqual([re.search(r'id="(\w+)"', c).group(1) for c in controls],
+                         ["q", "area", "area2", "tag", "status"])
+        for control in controls:
+            self.assertIn('autocomplete="off"', control)
+        self.assertHas("window.addEventListener('pageshow',apply);", page)
+
     def test_pill_counts_as_the_area_filter(self):
         # A pill counts the papers its filter shows: `area` or `area2`, as the area <option>.
         self.edit("kb/papers/sample1999grid.md", "area: graphics\narea2:", "area: memory\narea2: graphics")

@@ -498,10 +498,10 @@ TEMPLATE = """<!doctype html>
 <section id="areas"><h2>Areas</h2><ul class="arealist">%(pills)s</ul></section>
 <details id="papers"><summary>All %(npapers)d papers<span class="sub">Search above, or open to filter by area, tag and status.</span></summary>
 <div class="controls">
-<select id="area" aria-label="Area">%(areas)s</select>
-<label class="check"><input id="area2" type="checkbox" checked> incl. area2</label>
-<select id="tag" aria-label="Tag">%(tags)s</select>
-<select id="status" aria-label="Status">%(statuses)s</select>
+<select id="area" aria-label="Area" autocomplete="off">%(areas)s</select>
+<label class="check"><input id="area2" type="checkbox" checked autocomplete="off"> incl. area2</label>
+<select id="tag" aria-label="Tag" autocomplete="off">%(tags)s</select>
+<select id="status" aria-label="Status" autocomplete="off">%(statuses)s</select>
 <button id="reset" type="button">Reset</button>
 </div>
 %(groups)s
@@ -695,6 +695,9 @@ document.addEventListener('click',function(e){
   if(a)setTimeout(function(){reveal(dec(a.getAttribute('href').slice(1)));},0);
 });
 window.addEventListener('hashchange',function(){reveal(dec(location.hash.slice(1)));});
+// A browser may put back a control's value without an event (a page shown again from history):
+// filter again by what the controls show.
+window.addEventListener('pageshow',apply);
 apply();
 if(location.hash)reveal(dec(location.hash.slice(1)));
 })();
