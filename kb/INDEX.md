@@ -7,7 +7,7 @@
 
 Scope: Slots, unsupervised object discovery and tracking, object and entity states for RL.
 
-Notes: 20 (0 skimmed, 20 read, 0 verified)
+Notes: 21 (0 skimmed, 21 read, 0 verified)
 
 Area page: [areas/object-centric.md](areas/object-centric.md) · primer: [primers/object-centric.md](primers/object-centric.md)
 
@@ -28,6 +28,7 @@ Area page: [areas/object-centric.md](areas/object-centric.md) · primer: [primer
 - locatello2020slot (2020): Object-Centric Learning with Slot Attention
 - seitzer2023bridging (2023): Bridging the Gap to Real-World Object-Centric Learning
 - shang2021agentcentric (2021): Agent-Centric Representations for Multi-Agent Reinforcement Learning
+- singh2022illiterate (2022): Illiterate DALL-E Learns to Compose
 - yoon2023investigation (2023): An Investigation into Pre-Training Object-Centric Representations for Reinforcement Learning
 - zadaianchuk2023videosaur (2023): Object-Centric Learning for Real-World Videos by Predicting Temporal Feature Similarities
 - zambaldi2018relational (2018): Relational Deep Reinforcement Learning
