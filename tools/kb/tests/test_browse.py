@@ -330,6 +330,21 @@ class QuestionBrowseTest(BrowseBase):
         self.assertHas("</table></div>", page)
         self.assertRegex(page, r"\n\.table\{overflow-x:auto;")
 
+    def test_tables_are_shaded_where_there_is_more_to_scroll_to(self):
+        # CSS only: covers that scroll with the table (`local`) over shadows that stay (`scroll`).
+        page = self.browse()
+        rule = re.search(r"\n\.table\{[^}]*\}", page).group(0)
+        for side, other in (("right", "left"), ("left", "right")):
+            self.assertIn("linear-gradient(to %s,var(--card) 40%%,transparent) %s/40px 100%% no-repeat local"
+                          % (side, other), rule)
+            self.assertIn("linear-gradient(to %s,var(--more),transparent) %s/14px 100%% no-repeat scroll"
+                          % (side, other), rule)
+        # Both themes define the shadow, and the striped rows let it show through.
+        self.assertEqual(len(re.findall(r"--more:rgba\(", page)), 2)
+        self.assertEqual(len(re.findall(r"--stripe:rgba\(", page)), 2)
+        self.assertHas(".table tbody tr:nth-child(even){background:var(--stripe)}", page)
+        self.assertLacks("url(", page)
+
     def test_a_pasted_claims_table_with_a_pipe_in_code(self):
         # `kb.py claims` escapes every `|` of a claim, code spans included; the page shows `|`.
         self.edit("kb/papers/example2000jittered.md", "- C1: Run time is linear",

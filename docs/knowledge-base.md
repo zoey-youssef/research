@@ -521,12 +521,13 @@ stays a topic.
   note as seen and prints each as `cleared: ...`. A rebase conflict in the block is resolved
   as for a primer ("Primers", "Conflicts").
 
-`kb.py search` and `kb.py show` include question pages (search hits, backlinks, and
-`kb.py show <id>` for a page's outline). `kb.py browse` shows each page once, collapsed, in its
-"Start here" section after the primers (pages by id), naming its areas in `AREAS` order
-whether or not they hold notes, at the anchor `#q-<id>`; with the primer's markdown plus `###`
-headings, `**strong**` text and tables (scrolling sideways within a phone's width); the
-written-against block and HTML comments are left out. `INDEX.md` and the area pages list each page under its areas.
+`kb.py search` and `kb.py show` include question pages (search hits, backlinks, and `kb.py show
+<id>` for a page's outline). `kb.py browse` shows each page once, collapsed, in its "Start
+here" section after the primers (pages by id), naming its areas in `AREAS` order whether or not
+they hold notes, at the anchor `#q-<id>`; with the primer's markdown plus `###` headings,
+`**strong**` text and tables (scrolling sideways within a phone's width, with a shadow on each
+side that has more to scroll to); the written-against block and HTML comments are left out.
+`INDEX.md` and the area pages list each page under its areas.
 
 ## Topics
 

@@ -517,11 +517,12 @@ TEMPLATE = """<!doctype html>
 # Light and dark palettes (dark follows the system setting); the start section reads in a serif.
 CSS = """
 :root{--bg:#fbfbfa;--fg:#1d1d1f;--muted:#6b6e76;--faint:#8b8e96;--line:#e3e3e0;--card:#fff;
---sunk:#f2f2ef;--link:#1f5fbf;--accent:#1f5fbf;--q:#a35f00;--ok:#1e7b34;--bad:#b3261e;--mid:#946200;
---chip:#ececea;--shadow:0 1px 2px rgba(0,0,0,.05)}
+--link:#1f5fbf;--accent:#1f5fbf;--q:#a35f00;--ok:#1e7b34;--bad:#b3261e;--mid:#946200;
+--chip:#ececea;--shadow:0 1px 2px rgba(0,0,0,.05);--stripe:rgba(60,60,20,.06);--more:rgba(0,0,0,.18)}
 @media (prefers-color-scheme: dark){:root{--bg:#121316;--fg:#e7e7ea;--muted:#a0a3ab;--faint:#7c7f87;
---line:#2c2e34;--card:#1a1b1f;--sunk:#16171a;--link:#8ab4f8;--accent:#8ab4f8;--q:#e8b35a;
---ok:#6fcf86;--bad:#f28b82;--mid:#e0b552;--chip:#26282e;--shadow:none}}
+--line:#2c2e34;--card:#1a1b1f;--link:#8ab4f8;--accent:#8ab4f8;--q:#e8b35a;
+--ok:#6fcf86;--bad:#f28b82;--mid:#e0b552;--chip:#26282e;--shadow:none;--stripe:rgba(0,0,0,.2);
+--more:rgba(255,255,255,.16)}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a{color:var(--link);text-underline-offset:2px;text-decoration-thickness:1px}
@@ -592,14 +593,20 @@ background:var(--chip);border:0;margin:3px 3px 0 0;text-decoration:none;color:va
 .tags{margin:.5em 0}
 .tests{display:block}
 .st{font-weight:600}
-.table{overflow-x:auto;margin:.7em -14px;padding:0 14px;-webkit-overflow-scrolling:touch}
+.table{overflow-x:auto;margin:.7em -14px;padding:0 14px;-webkit-overflow-scrolling:touch;
+/* A shadow on each side with more to scroll to: the shadows stay at the box's edges, and a
+card-coloured cover that scrolls with the table hides each one at that end of it. */
+background:linear-gradient(to right,var(--card) 40%,transparent) left/40px 100% no-repeat local,
+linear-gradient(to left,var(--card) 40%,transparent) right/40px 100% no-repeat local,
+linear-gradient(to right,var(--more),transparent) left/14px 100% no-repeat scroll,
+linear-gradient(to left,var(--more),transparent) right/14px 100% no-repeat scroll}
 .table table{border-collapse:collapse;font-size:.88rem;line-height:1.45;overflow-wrap:normal}
 .table th,.table td{padding:7px 10px;text-align:left;vertical-align:top;min-width:7em;
 border-bottom:1px solid var(--line)}
 .table th.w,.table td.w{min-width:16em}
 .table thead th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
 border-bottom:2px solid var(--line);background:none}
-.table tbody tr:nth-child(even){background:var(--sunk)}
+.table tbody tr:nth-child(even){background:var(--stripe)}
 .exp{padding:12px 14px}
 .exp .title{font-weight:600}
 .exp .sub{font-size:.85rem}
