@@ -237,13 +237,14 @@ Area page: [areas/exploration.md](areas/exploration.md)
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 12 (0 skimmed, 12 read, 0 verified)
+Notes: 13 (0 skimmed, 13 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
 - anil2022path (2022): Path Independent Equilibrium Models Can Better Exploit Test-Time Computation
 - arjovsky2020invariant (2020): Invariant Risk Minimization
 - bansal2022overthinking (2022): End-to-end Algorithm Synthesis with Recurrent Networks: Logical Extrapolation Without Overthinking
+- cobbe2020procedural (2020): Leveraging Procedural Generation to Benchmark Reinforcement Learning
 - delfosse2025intelligence (2025): Deep Reinforcement Learning Agents are not even close to Human Intelligence
 - farebrother2020generalization (2020): Generalization and Regularization in DQN
 - geirhos2019imagenettrained (2019): ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness
