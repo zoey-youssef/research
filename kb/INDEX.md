@@ -51,7 +51,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 33 (0 skimmed, 33 read, 0 verified)
+Notes: 34 (0 skimmed, 34 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -90,6 +90,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - wu2018compressed (2018): Compressed Video Action Recognition
 - yan2025elastictok (2025): ElasticTok: Adaptive Tokenization for Image and Video
 - yu2024tokenizer (2024): Language Model Beats Diffusion — Tokenizer is Key to Visual Generation
+- zhang2021invariant (2021): Learning Invariant Representations for Reinforcement Learning without Reconstruction
 
 ### World models (`world-models`)
 
