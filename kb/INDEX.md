@@ -303,7 +303,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 6 (0 skimmed, 6 read, 0 verified)
+Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -315,6 +315,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 - reed2022generalist (2022): A Generalist Agent
 - simateam2024instructable (2024): Scaling Instructable Agents Across Many Simulated Worlds
 - wang2025gametars (2025): Game-TARS: Pretrained Foundation Models for Scalable Generalist Multimodal Game Agents
+- zhang2020atarihead (2020): Atari-HEAD: Atari Human Eye-Tracking and Demonstration Dataset
 
 ### RL algorithms and benchmarks (`rl-algorithms`)
 
