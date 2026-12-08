@@ -10,12 +10,16 @@ first, then terms of art.
 <!-- Abbreviations. -->
 - CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
+- DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
+  actions and rewards
 - ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
 - DPR: Dense Passage Retrieval: a retriever that finds passages by comparing learned vectors of
   the query and of each passage
 - MCP [notes: hu2026memory, wang2025gametars]: Model Context Protocol: an open standard through which agents discover and call external tools and data
 - RAG: retrieval-augmented generation: fetching relevant text and giving it to a language model as context for its answer
 - SNPE: Snapdragon Neural Processing Engine: Qualcomm's software kit for running neural networks on its phone chips
+- TDC [notes: aytar2018youtube]: temporal distance classification: predicting how far apart in time
+  two frames of one video are
 - TFLOPS: Tera Floating-point Operations Per Second: trillions of floating-point operations per second
 
 - DSP: Digital Signal Processor: a processor for signal arithmetic, found in phone chips alongside the CPU and GPU
@@ -166,6 +170,8 @@ first, then terms of art.
 - CLS: class token: a special token added to the sequence whose output is used to classify the whole
   image or clip
 - CMC: Cumulative Match Characteristic: a ranking curve for person re-identification
+- CMC [notes: aytar2018youtube]: cross-modal temporal distance classification: predicting how far
+  apart in time a video frame and an audio snippet are
 - CMDP: Contextual Markov Decision Process: an MDP whose setting varies by a context, with training
   and test contexts
 - CNN: Convolutional Neural Network: a network that scans small filters over images to detect

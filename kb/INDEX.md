@@ -282,10 +282,11 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
 Scope: Learning to act from action-free video: inverse dynamics, latent action models, video rewards.
 
-Notes: 4 (0 skimmed, 4 read, 0 verified)
+Notes: 5 (0 skimmed, 5 read, 0 verified)
 
 Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
+- aytar2018youtube (2018): Playing hard exploration games by watching YouTube
 - baker2022video (2022): Video PreTraining (VPT): Learning to Act by Watching Unlabeled Online Videos
 - liu2018context (2018): Imitation from Observation: Learning to Imitate Behaviors from Raw Video via Context Translation
 - schmidt2024actions (2024): Learning to Act without Actions
