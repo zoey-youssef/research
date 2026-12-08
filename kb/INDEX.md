@@ -348,7 +348,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 47 (0 skimmed, 47 read, 0 verified)
+Notes: 48 (0 skimmed, 48 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -364,6 +364,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 - frankle2019lottery (2019): The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks
 - frankle2020connectivity (2020): Linear Mode Connectivity and the Lottery Ticket Hypothesis
 - gale2019sparsity (2019): The State of Sparsity in Deep Neural Networks
+- green2019distillation (2019): Distillation Strategies for Proximal Policy Optimization
 - guo2014deep (2014): Deep Learning for Real-Time Atari Game Play Using Offline Monte-Carlo Tree Search Planning
 - han2015connections (2015): Learning both Weights and Connections for Efficient Neural Networks
 - han2016compression (2016): Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding

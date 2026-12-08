@@ -50,6 +50,8 @@ first, then terms of art.
   Time: an RNN learns how many internal steps to run per input
 - AD: Algorithm Distillation: trains a transformer on learning histories of an RL algorithm so it
   improves in context
+- AD [notes: green2019distillation]: actor distillation: training a smaller policy network to copy a
+  trained teacher's action probabilities
 - AdaIN: Adaptive Instance Normalization: gives each feature channel a new mean and standard
   deviation taken from a style input
 - ADE20K | ADE: a semantic segmentation dataset of images with pixel-level labels
