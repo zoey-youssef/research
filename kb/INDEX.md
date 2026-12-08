@@ -51,7 +51,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 32 (0 skimmed, 32 read, 0 verified)
+Notes: 33 (0 skimmed, 33 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -70,6 +70,7 @@ Area page: [areas/representation-learning.md](areas/representation-learning.md)
 - huang2017arbitrary (2017): Arbitrary Style Transfer in Real-time with Adaptive Instance Normalization
 - johnson2016perceptual (2016): Perceptual Losses for Real-Time Style Transfer and Super-Resolution
 - khosla2020supervised (2020): Supervised Contrastive Learning
+- kline2025gameinvariant (2025): Game-invariant Features Through Contrastive and Domain-adversarial Learning
 - kornblith2019similarity (2019): Similarity of Neural Network Representations Revisited
 - krizhevsky2012imagenet (2012): ImageNet Classification with Deep Convolutional Neural Networks
 - kumar2022finetuning (2022): Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution
