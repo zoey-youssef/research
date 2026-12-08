@@ -200,13 +200,14 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: RL from fixed datasets, return-conditioned sequence models, in-context and meta RL.
 
-Notes: 5 (0 skimmed, 5 read, 0 verified)
+Notes: 6 (0 skimmed, 6 read, 0 verified)
 
 Area page: [areas/offline-in-context-rl.md](areas/offline-in-context-rl.md)
 
 - agarwal2020optimistic (2020): An Optimistic Perspective on Offline Reinforcement Learning
 - chen2021decision (2021): Decision Transformer: Reinforcement Learning via Sequence Modeling
 - grigsby2024amago (2024): AMAGO: Scalable In-Context Reinforcement Learning for Adaptive Agents
+- kumar2020conservative (2020): Conservative Q-Learning for Offline Reinforcement Learning
 - laskin2023incontext (2023): In-context Reinforcement Learning with Algorithm Distillation
 - lee2022multigame (2022): Multi-Game Decision Transformers
 
