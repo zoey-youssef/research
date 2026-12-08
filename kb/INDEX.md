@@ -363,12 +363,13 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 50 (0 skimmed, 50 read, 0 verified)
+Notes: 51 (0 skimmed, 51 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
 Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
+- bolya2023merging (2023): Token Merging: Your ViT But Faster
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
 - czarnecki2019distilling (2019): Distilling Policy Distillation
 - dehghani2022misnomer (2022): The Efficiency Misnomer
