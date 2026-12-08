@@ -380,7 +380,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 53 (0 skimmed, 53 read, 0 verified)
+Notes: 54 (0 skimmed, 54 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -415,6 +415,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - liu2019rethinking (2019): Rethinking the Value of Network Pruning
 - ma2018shufflenet (2018): ShuffleNet V2: Practical Guidelines for Efficient CNN Architecture Design
 - parisotto2016actor (2016): Actor-Mimic: Deep Multitask and Transfer Reinforcement Learning
+- qin2024mobilenetv4 (2024): MobileNetV4: Universal Models for the Mobile Ecosystem
 - radosavovic2020designing (2020): Designing Network Design Spaces
 - reddi2022mlperf (2022): MLPerf Mobile Inference Benchmark
 - renda2020rewinding (2020): Comparing Rewinding and Fine-tuning in Neural Network Pruning
