@@ -8,6 +8,7 @@ Primer: none yet.
 ## Questions
 
 - [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](../questions/efficient-architectures.md)
+- [Which general distillation methods transfer the most at a given student size, and under which conditions?](../questions/knowledge-distillation-methods.md)
 - [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](../questions/model-compression.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
 

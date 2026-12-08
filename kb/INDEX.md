@@ -324,7 +324,7 @@ Notes: 25 (0 skimmed, 25 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - antos2008learning (2008): Learning near-optimal policies with Bellman-residual minimization based fitted policy iteration and a single sample path
@@ -360,7 +360,7 @@ Notes: 49 (0 skimmed, 49 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
 - czarnecki2019distilling (2019): Distilling Policy Distillation
