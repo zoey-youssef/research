@@ -356,7 +356,7 @@ Notes: 49 (0 skimmed, 49 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
 - czarnecki2019distilling (2019): Distilling Policy Distillation

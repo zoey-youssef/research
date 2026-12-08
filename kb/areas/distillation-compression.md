@@ -7,6 +7,7 @@ Primer: none yet.
 
 ## Questions
 
+- [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](../questions/model-compression.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
 
 ## Papers
