@@ -113,6 +113,8 @@ first, then terms of art.
 - BCE: Binary cross entropy loss: a loss for multi-label or yes/no prediction
 - BCO: Behavioural Cloning from Observation: imitation from state-only demonstrations, inferring
   actions with an inverse model
+- BC-PI: behavioural cloning with one step of policy improvement: reweights a cloned policy by an
+  estimated advantage
 - BCQ: Batch-Constrained Q-learning: an offline RL method that keeps actions close to those in the
   data
 - BCT: Behavioural Cloning Transformer: a causal transformer trained by imitation
@@ -268,6 +270,7 @@ first, then terms of art.
   layers for dense tasks
 - DQN: Deep Q-Network: a neural network that learns action values for discrete-action tasks such as
   Atari
+- DR3: a regulariser on learned Q-features that counters loss of network capacity in offline RL
 - DRAM: dynamic random-access memory: the large off-chip main memory, which costs far more energy to
   read than on-chip memory
 - DRR: Direct-to-Reverberant Ratio: the energy of direct sound relative to its echoes
@@ -719,6 +722,7 @@ first, then terms of art.
 - SAM: Segment Anything Model: a promptable image segmentation model that outlines any object from a
   click or box
 - SARSA: SARSA(0): an on-policy value-learning agent used as a baseline for option-critic
+- SARSA [notes: kumar2022prefer]: on-policy temporal-difference learning of the behaviour policy's Q
 - SC2LE: StarCraft II Learning Environment: a reinforcement-learning environment with mini-games for
   StarCraft II
 - SCALOR: an unsupervised video model that tracks many objects
