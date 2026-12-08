@@ -237,11 +237,12 @@ Area page: [areas/hierarchical-rl.md](areas/hierarchical-rl.md)
 
 Scope: Exploration strategies, intrinsic motivation and task curricula.
 
-Notes: 3 (0 skimmed, 3 read, 0 verified)
+Notes: 4 (0 skimmed, 4 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
+- burda2019exploration (2019): Exploration by Random Network Distillation
 - jiang2023importance (2023): On the Importance of Exploration for Generalization in Reinforcement Learning
 - zhang2026balanced (2026): A Balanced Data Diet: Addressing the Exploration Bottleneck in Mega-Scale RL for Robot Control
 
