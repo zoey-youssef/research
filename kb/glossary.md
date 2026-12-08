@@ -445,8 +445,8 @@ first, then terms of art.
   code
 - JEPA: Joint-Embedding Predictive Architecture: predicts the representation of hidden parts of the
   input instead of raw pixels
-- JFT: JFT: an internal Google dataset of labelled images (100 million images, 15,000 labels when
-  Hinton et al. used it)
+- JFT: JFT: an internal Google dataset of labelled images, used at several sizes: 100 million images
+  with 15,000 labels when Hinton et al. used it, 300 million as JFT-300M
 - JOWA: Jointly-Optimized World-Action Model: an offline model-based RL agent pretrained on many
   Atari games
 - JPEG: Joint Photographic Experts Group: a common lossy image compression format
@@ -793,6 +793,7 @@ first, then terms of art.
 - SST-2: Sentiment treebank: a movie-review sentiment classification dataset
 - ST: Spatiotemporal: a transformer that attends over space within frames and over time across
   frames
+- ST [notes: ryoo2021tokenlearner]: -
 - STEVE: an object-centric video model that decomposes scenes into slots
 - STFT: Short-Time Fourier Transform: converts audio into a spectrogram of frequencies over time
 - STOI: Short-Time Objective Intelligibility: an automatic score of how understandable speech is

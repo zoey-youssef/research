@@ -363,7 +363,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 49 (0 skimmed, 49 read, 0 verified)
+Notes: 50 (0 skimmed, 50 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -400,6 +400,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - renda2020rewinding (2020): Comparing Rewinding and Fine-tuning in Neural Network Pruning
 - romero2015fitnets (2015): FitNets: Hints for Thin Deep Nets
 - rusu2016policy (2016): Policy Distillation
+- ryoo2021tokenlearner (2021): TokenLearner: What Can 8 Learned Tokens Do for Images and Videos?
 - sandler2018mobilenetv2 (2018): MobileNetV2: Inverted Residuals and Linear Bottlenecks
 - sanh2019distilbert (2019): DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter
 - schmitt2018kickstarting (2018): Kickstarting Deep Reinforcement Learning
