@@ -329,13 +329,14 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 29 (0 skimmed, 29 read, 0 verified)
+Notes: 30 (0 skimmed, 30 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
 Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
+- andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
 - antos2008learning (2008): Learning near-optimal policies with Bellman-residual minimization based fitted policy iteration and a single sample path
 - audibert2007plugin (2007): Fast learning rates for plug-in classifiers
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
