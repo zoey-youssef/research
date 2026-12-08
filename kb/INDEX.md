@@ -380,7 +380,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 54 (0 skimmed, 54 read, 0 verified)
+Notes: 55 (0 skimmed, 55 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -435,6 +435,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - wang2020minilm (2020): MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers
 - wu2019edge (2019): Machine Learning at Facebook: Understanding Inference at the Edge
 - wu2019fbnet (2019): FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search
+- xu2025npus (2025): Fast On-device LLM Inference with NPUs
 - yang2018netadapt (2018): NetAdapt: Platform-Aware Neural Network Adaptation for Mobile Applications
 - yu2024distilling (2024): Distilling System 2 into System 1
 - zagoruyko2017paying (2017): Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer
