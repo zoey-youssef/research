@@ -386,6 +386,7 @@ first, then terms of art.
   low-level action model
 - HER: Hindsight Experience Replay: relabels failed attempts with the goal actually reached so
   sparse-reward tasks give learning signal
+- HER [notes: hester2018demonstrations]: Human Experience Replay: mixes demonstration and agent data in each mini-batch
 - HEVC: High Efficiency Video Coding: the H.265 video compression standard
 - HIPS: An imitation agent that segments expert trajectories into variable-length subgoal segments
   and plans over them with search
