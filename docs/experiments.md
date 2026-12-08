@@ -619,8 +619,8 @@ runs, harness rollouts and offline renders.
 - The run is held to the plan's budget. At **2×** the wall clock or the downloads, stop and
   report what was spent and what's left; raising the budget is the user's call.
 - Budgeted step counts come from the steady-state step time, measured after start-up (CUDA
-  init, the first loader batches), never from the first steps: X4a's pilot, sized from its
-  first steps, used only half its budget.
+  init, the first loader batches), never from the first steps: a pilot sized from its first
+  steps used only half its budget.
 - A gated pilot logs a cheap collapse or failure signal during training (for slot models: the
   top slot's share and the number of distinct argmax slots) and saves its checkpoint, so a
   failed gate is diagnosed from the run rather than inferred.

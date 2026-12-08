@@ -230,7 +230,7 @@ over two lines.
 
 
 class QuestionBrowseTest(BrowseBase):
-    """K6: question pages in browse (docs/knowledge-base.md, "Questions")."""
+    """Question pages in browse (docs/knowledge-base.md, "Questions")."""
 
     def setUp(self):
         super().setUp()

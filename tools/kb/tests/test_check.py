@@ -431,7 +431,7 @@ class ExperimentTest(RepoTest):
         self.write("lib/gthrun/loader.py", "X = 2\n")
         self.commit_all()
         # The plan is done: a library later experiments changed is a warning naming it, since
-        # the record isn't rewritten (review 2, M1).
+        # the record isn't rewritten.
         self.assertClean()
         warnings = self.messages(level="warning")
         self.assertTrue([m for m in warnings if "inputs.lib.gthrun is" in m
@@ -461,7 +461,7 @@ class ExperimentTest(RepoTest):
     def test_lib_declaration(self):
         # A live plan whose src imports a lib/ package must declare it in uses_lib.
         self._lib_experiment(uses_lib=False)
-        # A done plan is exempt only when run.sh pins the library's tree (review 2, L1).
+        # A done plan is exempt only when run.sh pins the library's tree.
         self.assertError("src/main.py imports gthrun from lib/ but uses_lib doesn't declare it")
         self.write("experiments/%s/run.sh" % fixtures.EXP, "#!/bin/sh\nLIB_TREE=abc  # too short\n")
         self.assertError("src/main.py imports gthrun from lib/ but uses_lib doesn't declare it")
