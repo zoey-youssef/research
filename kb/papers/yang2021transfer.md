@@ -163,7 +163,7 @@ carry over (Sec. 1, p. 1, Sec. 3, p. 4).
 - C19: Transformers of varying width on Wikitext-2 trained with Adam: in SP the widths do not share
   an optimal learning rate and wider is not always better; in µP the optimum is stable and training
   loss improves monotonically with width [A1, A4, A5, A6]
-  (Fig. 1, p. 1, Sec. 3, p. 5, Sec. 4, p. 6).
+  (Fig. 1, p. 1, Sec. 3, pp. 4-5, Sec. 4, p. 6).
 - C20: The authors say the µTransfer-tuned GPT-3 6.7B is comparable to the published GPT-3 13B,
   twice its size, across their evaluation tasks (the comparison also differs in attention type and
   precision, see Limitations) [A1, A2, A4, A5] (Sec. 7.4, p. 10, Table 11, p. 36).

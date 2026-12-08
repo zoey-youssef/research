@@ -89,8 +89,8 @@ The reported numbers of trials in related work are small or are the best of seve
   (Table 1, Table 2, Fig. 2, pp. 3-4).
 - C2: With PPO (Baselines), a (400, 300) policy scores 61 ± 33 on Hopper and -1180 ± 444 on
   HalfCheetah, against 2790 ± 62 and 2201 ± 323 for (64, 64) (mean ± standard error, 5 trials, 2M
-  samples); on HalfCheetah (Fig. 2) the large network's updates had on average 33.52 times the KL divergence, and the
-  authors say clipping or learning rate may need re-tuning with architecture
+  samples); on HalfCheetah (Fig. 2) the large network's updates had on average 33.52 times the KL
+  divergence, and the authors say clipping or learning rate may need re-tuning with architecture
   [A1, A2, A3, A4, A5, A6] (Table 1, footnote 4, pp. 3-4).
 - C3: Reporting maximum returns is typically inadequate for a fair comparison, and even average
   returns can mislead without the spread across seeds and trials [] (p. 6).
@@ -101,10 +101,9 @@ The reported numbers of trials in related work are small or are the best of seve
   well; the authors say the scale should be tuned whenever DDPG is used as a baseline
   [A1, A2, A3, A5, A6] (Fig. 20, Fig. 21, p. 17).
 - C6: Ten TRPO runs on HalfCheetah-v1 with one hyperparameter setting, split into two groups of 5
-  seeds, give statistically different learning curves (the supplement says the TRPO used was Duan
-  et al.'s, p. 18) (average 2-sample t-test over the training
-  distribution, t = -9.0916, p = 0.0016), so averaging 5 seeds can still mislead
-  [A1, A2, A3, A4] (Fig. 5, p. 5).
+  seeds, give statistically different learning curves (the supplement says the TRPO used was Duan et
+  al.'s, p. 18; average 2-sample t-test over the training distribution, t = -9.0916, p = 0.0016), so
+  averaging 5 seeds can still mislead [A1, A2, A3, A4] (Fig. 5, p. 5).
 - C7: No specific number of trials can be recommended; power analysis may give a general idea, and
   the question is left open [] (p. 5).
 - C8: Which algorithm wins depends on the environment: DDPG leads on HalfCheetah and gains little
