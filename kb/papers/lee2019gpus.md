@@ -89,9 +89,9 @@ standards reaches nearly every phone (Abstract, Sec. 1, p. 1, Sec. 2, p. 2).
   read off the chart, iPhone Xs TFLite CPU goes from about 20 to 26-27 ms, Xs TFLite GPU from 2.4
   to 3.9, Xs MPS GPU from 4.2 to 5.6 and iPhone 7 GPU from 5.6 to 6.5-7 [A1, A3] (Fig. 8, p. 8,
   Sec. 6, p. 7)
-- C12: In the same run Pixel 2 (about 18.5 ms) and Pixel 3 (about 13 ms) GPU times stay nearly flat,
-  and iPhone Xs CoreML on the NPU stays at about 7-8 ms with more jitter (read off the chart)
-  [A1, A3] (Fig. 8, p. 8)
+- C12: Over the same 200 s of repeated MobileNet v1 inference as C11 (Fig. 8, one chart), Pixel 2
+  (about 18.5 ms) and Pixel 3 (about 13 ms) TFLite GPU times stay nearly flat, and iPhone Xs CoreML
+  on the NPU stays at about 7-8 ms with more jitter (read off the chart) [A1, A3] (Fig. 8, p. 8)
 - C13: Shader compilation at initialisation takes from a few milliseconds to seconds, paid once
   until the cache is invalidated (app update, reboot and the like) [A1] (Sec. 3.1, p. 3)
 - C14: Work-group size matters by GPU: Mali gains typically under 5% from tuning, Adreno up to 30%,

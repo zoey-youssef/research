@@ -155,6 +155,12 @@ segmentation, by combining automated search with hand design (Sec. 1, p. 2).
   the v5 PDF read here (20%, 6.6 points); the PDF's match Table 3 (p. 1, p. 6).
 - Table 3 and Table 9 differ slightly for the same models: Large 219 against 217M MAdds, Small 56
   against 57M and 67.4 against 67.5% (p. 6, p. 11).
+- Table 3 re-times the baselines on its own setup, faster than their own papers report on the
+  same Pixel 1 big core at batch 1: MobileNetV2 1.0 64 against 75 ms
+  ([[sandler2018mobilenetv2#C7]], Table 4, p. 7), MnasNet-A1 71 against 78 ms
+  ([[tan2019mnasnet#C2]], Table 1, p. 5), Proxyless 72 against 78 ms ([[cai2019proxylessnas#C4]],
+  Table 2, p. 8); the page names no TFLite version, so compare latencies only within one paper's
+  table (Table 3, p. 6).
 - The abstract says LR-ASPP on V3-Large is 34% faster than V2 with R-ASPP; at half resolution
   Table 7 gives 657 ms against 1.02 s (row 1) or 793 ms (row 2), 36% or 17% less time
   (reader's arithmetic) (p. 1, p. 8).
