@@ -450,7 +450,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Language-model agents that act through prompts, memory and code, without weight updates.
 
-Notes: 30 (0 skimmed, 28 read, 2 verified)
+Notes: 31 (0 skimmed, 29 read, 2 verified)
 
 Area page: [areas/llm-agents.md](areas/llm-agents.md)
 
@@ -461,6 +461,7 @@ Area page: [areas/llm-agents.md](areas/llm-agents.md)
 - hu2026memory (2026): Memory in the Age of AI Agents: A Survey
 - huang2026harness (2026): Harness the Memory: A Holistic Evaluation of Memory Substrates in Memory Agents
 - karpukhin2020dense (2020): Dense Passage Retrieval for Open-Domain Question Answering
+- karten2025pokechamp (2025): PokéChamp: an Expert-level Minimax Language Agent
 - lanham2023faithfulness (2023): Measuring Faithfulness in Chain-of-Thought Reasoning
 - lewis2020retrieval (2020): Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
 - packer2024memgpt (2024): MemGPT: Towards LLMs as Operating Systems
