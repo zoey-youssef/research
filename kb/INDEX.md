@@ -363,7 +363,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 51 (0 skimmed, 51 read, 0 verified)
+Notes: 52 (0 skimmed, 52 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -371,6 +371,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 - bolya2023merging (2023): Token Merging: Your ViT But Faster
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
+- choudhury2024runlength (2024): Don't Look Twice: Faster Video Transformers with Run-Length Tokenization
 - czarnecki2019distilling (2019): Distilling Policy Distillation
 - dehghani2022misnomer (2022): The Efficiency Misnomer
 - ding2021repvgg (2021): RepVGG: Making VGG-style ConvNets Great Again
