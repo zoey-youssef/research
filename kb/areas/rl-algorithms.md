@@ -7,7 +7,7 @@ Primer: none yet.
 
 ## Questions
 
-- [Can a small per-game student keep a stronger teacher's score at real-time speed?](../questions/policy-distillation-per-game-student.md)
+- [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
 
 ## Papers
 

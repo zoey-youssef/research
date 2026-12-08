@@ -300,7 +300,7 @@ Notes: 6 (0 skimmed, 6 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
-Questions: [Can a small per-game student keep a stronger teacher's score at real-time speed?](questions/policy-distillation-per-game-student.md)
+Questions: [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
@@ -317,7 +317,7 @@ Notes: 24 (0 skimmed, 24 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [Can a small per-game student keep a stronger teacher's score at real-time speed?](questions/policy-distillation-per-game-student.md)
+Questions: [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - antos2008learning (2008): Learning near-optimal policies with Bellman-residual minimization based fitted policy iteration and a single sample path
@@ -352,7 +352,7 @@ Notes: 47 (0 skimmed, 47 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [Can a small per-game student keep a stronger teacher's score at real-time speed?](questions/policy-distillation-per-game-student.md)
+Questions: [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
 - czarnecki2019distilling (2019): Distilling Policy Distillation
