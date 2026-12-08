@@ -324,7 +324,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 26 (0 skimmed, 26 read, 0 verified)
+Notes: 27 (0 skimmed, 27 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -343,6 +343,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - hessel2019popart (2019): Multi-task Deep Reinforcement Learning with PopArt
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
 - jaderberg2017population (2017): Population Based Training of Neural Networks
+- kostrikov2021augmentation (2021): Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels
 - machado2018revisiting (2018): Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents
 - mnih2015human (2015): Human-level control through deep reinforcement learning
 - munos2003error (2003): Error Bounds for Approximate Policy Iteration
