@@ -595,6 +595,8 @@ first, then terms of art.
   reshaping one distribution into another
 - PA: GAMA variant that fits the policy on new expert demos by behavioural cloning
 - PAD: Proxy A-distance: a domain-gap measure from the test error of a domain classifier
+- PAD [notes: hansen2021stabilizing]: Policy Adaptation during Deployment: a baseline that keeps adapting
+  its image encoder at test time with a self-supervised task
 - PASCAL: PASCAL Visual Object Classes (VOC): an image dataset for object detection and segmentation
 - PBT: Population based training: trains many agents together and copies hyperparameters from the
   better ones
