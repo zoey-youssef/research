@@ -7,7 +7,7 @@ Primer: none yet.
 
 ## Questions
 
-- none
+- [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](../questions/efficient-architectures.md)
 
 ## Papers
 

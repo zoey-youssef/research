@@ -55,6 +55,8 @@ Notes: 33 (0 skimmed, 33 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
+Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md)
+
 - alain2017probes (2017): Understanding intermediate layers using linear classifier probes
 - assran2023joint (2023): Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture
 - castro2020scalable (2020): Scalable methods for computing state similarity in deterministic Markov Decision Processes
@@ -134,6 +136,8 @@ Scope: Memory in agents and models, long context and its compression, sequence m
 Notes: 51 (0 skimmed, 50 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md)
+
+Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md)
 
 - bai2019equilibrium (2019): Deep Equilibrium Models
 - banino2021pondernet (2021): PonderNet: Learning to Ponder
@@ -320,7 +324,7 @@ Notes: 25 (0 skimmed, 25 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - antos2008learning (2008): Learning near-optimal policies with Bellman-residual minimization based fitted policy iteration and a single sample path
@@ -356,7 +360,7 @@ Notes: 49 (0 skimmed, 49 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
 - czarnecki2019distilling (2019): Distilling Policy Distillation
