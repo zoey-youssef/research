@@ -1,7 +1,7 @@
 ---
 id: object-centric
 title: "Object-centric representation: a primer"
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Object-centric representation: a primer
@@ -9,100 +9,100 @@ updated: 2026-12-06
 ## Key ideas
 
 A game screen is a grid of pixels, but a player thinks in things: the ship, each bullet, each enemy.
-Object-centric learning tries to make a network see the same way, by splitting a frame into parts,
-one vector per object, without anyone labelling the objects. These are slots. A model is trained to
-rebuild its input from its slots, so one slot per whole object is the cheapest way to succeed.
+Object-centric learning tries to make a network see the same way, by splitting a frame into parts, one vector
+per object, without anyone labelling the objects. These are slots. A model is trained to rebuild its input
+from its slots, so one slot per whole object is the cheapest way to succeed.
 
-Three ideas recur. First, slots compete: each pixel or patch is shared out among the slots, and
-taking away that competition breaks the grouping ([[locatello2020slot#C11]]). Second, what the
-model rebuilds decides what it groups: rebuilding raw pixels groups simple synthetic scenes
-([[locatello2020slot#C1]]) but fails on realistic ones ([[seitzer2023bridging#C4]],
-[[kipf2022conditional#C2]]), while rebuilding motion, depth or the features of a pretrained
-network works much better ([[kipf2022conditional#C6]], [[elsayed2022savi#C4]],
-[[seitzer2023bridging#C1]]). Third, the number of slots is a choice the scenes don't make for you:
-the best count differs by dataset and metric ([[seitzer2023bridging#C9]], [[fan2024adaptive#C3]]).
-Quality is usually scored with FG-ARI, how well the slots' masks match the true objects, which is
-not the same as being useful to an agent ([[yoon2023investigation#C12]]).
+Three ideas recur. First, slots compete: each pixel or patch is shared out among the slots, and taking away
+that competition breaks the grouping ([[locatello2020slot#C11]]). Second, what the model rebuilds decides what
+it groups: rebuilding raw pixels groups simple synthetic scenes ([[locatello2020slot#C1]]) but fails on
+realistic ones ([[seitzer2023bridging#C4]], [[kipf2022conditional#C2]]), while rebuilding motion, depth or the
+features of a pretrained network works much better ([[kipf2022conditional#C6]], [[elsayed2022savi#C4]],
+[[seitzer2023bridging#C1]]). Third, the number of slots is a choice the scenes don't make for you: the best
+count differs by dataset and metric ([[seitzer2023bridging#C9]], [[fan2024adaptive#C3]]). Quality is usually
+scored with FG-ARI, how well the slots' masks match the true objects, which is not the same as being useful to
+an agent ([[yoon2023investigation#C12]]).
 
 ## How the papers relate
 
 ### Grid detectors
-One family puts a detector in every cell of a coarse grid, each proposing at most one object with a
-box. SPAIR's accuracy drops only gently as the object count grows, and it handles more objects than
-it saw ([[crawford2019spatially#C1]], [[crawford2019spatially#C3]]). SPACE made it parallel and
-fast, and works on Atari ([[lin2020space#C3]], [[lin2020space#C8]]); it also shows the family's weak
-spots: box-size priors that split big objects or miss small ones, and static objects whose
-foreground or background label depends on how strong the background model is ([[lin2020space#C10]],
-[[lin2020space#C9]]). SCALOR and G-SWM extend it to video, tracking dozens of objects and their
-motion ([[jiang2020scalor#C2]], [[jiang2020scalor#C5]], [[lin2020improving#C1]]). A grid caps the
-new objects found per frame; the rest come in later frames ([[jiang2020scalor#C3]]).
+One family puts a detector in every cell of a coarse grid, each proposing at most one object with a box.
+SPAIR's accuracy drops only gently as the object count grows, and it handles more objects than it saw
+([[crawford2019spatially#C1]], [[crawford2019spatially#C3]]). SPACE made it parallel and fast, and works on
+Atari ([[lin2020space#C3]], [[lin2020space#C8]]); it also shows the family's weak spots: box-size priors that
+split big objects or miss small ones, and static objects whose foreground or background label depends on how
+strong the background model is ([[lin2020space#C10]], [[lin2020space#C9]]). SCALOR and G-SWM extend it to
+video, tracking dozens of objects and their motion ([[jiang2020scalor#C2]], [[jiang2020scalor#C5]],
+[[lin2020improving#C1]]). A grid caps the new objects found per frame; the rest come in later frames
+([[jiang2020scalor#C3]]).
 
 ### Slot Attention and its video successors
-Slot Attention drops the grid: a fixed number of slots compete for all the image features over a
-few rounds. It matched or beat IODINE on synthetic scenes at a fraction of its memory and training
-time ([[locatello2020slot#C1]], [[locatello2020slot#C2]]), and copes with somewhat more objects
-than it was trained on when given more slots ([[locatello2020slot#C10]]). SAVi carries slots from
-frame to frame. Trained on pixels alone it fails on realistic synthetic video
-([[kipf2022conditional#C2]]); predicting optical flow, with a weak hint about where the objects
-are in the first frame, it works, and a centre point per object is hint enough
-([[kipf2022conditional#C3]], [[kipf2022conditional#C5]], [[kipf2022conditional#C6]]). SAVi++ adds
-depth and reaches real driving footage ([[elsayed2022savi#C1]], [[elsayed2022savi#C5]]). Other
-work fixes training itself: more stable gradients ([[chang2022object#C4]],
-[[chang2022object#C6]]), learned starting slots trained with a straight-through gradient trick; neither works alone
-([[jia2023improving#C1]], [[jia2023improving#C5]]), and letting the model drop unneeded slots ([[fan2024adaptive#C1]],
-[[fan2024adaptive#C8]]). Related methods learn to segment moving objects from optical flow without
-labels ([[yang2021grouping#C1]], [[choudhury2022guess#C1]]); the flow-only one puts every
-independently moving object in one layer ([[yang2021grouping#C9]]).
+Slot Attention drops the grid: a fixed number of slots compete for all the image features over a few rounds.
+It matched or beat IODINE on synthetic scenes at a fraction of its memory and training time
+([[locatello2020slot#C1]], [[locatello2020slot#C2]]), and copes with somewhat more objects than trained on
+when given more slots ([[locatello2020slot#C10]]). SLATE decodes slots with a transformer writing the image as
+tokens: generation improves greatly and, by eye, slots are as good, better on textures
+([[singh2022illiterate#C1]], [[singh2022illiterate#C7]]). SAVi carries slots across frames. Trained on pixels
+alone it fails on realistic synthetic video ([[kipf2022conditional#C2]]); predicting optical flow, with a weak
+first-frame hint of where objects are, it works, and a centre point per object is hint enough
+([[kipf2022conditional#C3]], [[kipf2022conditional#C5]], [[kipf2022conditional#C6]]). SAVi++ adds depth and
+reaches real driving footage ([[elsayed2022savi#C1]], [[elsayed2022savi#C5]]). Other work fixes training: more
+stable gradients ([[chang2022object#C4]], [[chang2022object#C6]]), learned starting slots trained with a
+straight-through gradient; neither works alone ([[jia2023improving#C1]], [[jia2023improving#C5]]), and letting
+the model drop unneeded slots ([[fan2024adaptive#C1]], [[fan2024adaptive#C8]]). Flow-based methods segment
+movers without labels, the flow-only one puts every independently moving object in one layer
+([[yang2021grouping#C1]], [[choudhury2022guess#C1]], [[yang2021grouping#C9]]).
 
 ### Slots over frozen features
-DINOSAUR runs Slot Attention on top of a frozen self-supervised vision network and rebuilds its
-features instead of pixels; it beats pixel-trained slot models by far on synthetic scenes and
-gives usable masks on real photos ([[seitzer2023bridging#C1]], [[seitzer2023bridging#C2]]), and
-which self-supervised network supplies the features matters little ([[seitzer2023bridging#C5]]).
-VideoSAUR brings it to video, learning from how features stay similar over time rather than from
-flow ([[zadaianchuk2023videosaur#C3]], [[zadaianchuk2023videosaur#C5]]). SOLV, which rebuilds a
-short clip's middle-frame features with slots that can merge, scores 80.8 FG-ARI on MOVi-E against DINOSAUR's
-65.1 ([[aydemir2023self#C1]]). Fine-tuning the feature network improves it further, and a model trained
-on COCO transfers to unseen datasets ([[didolkar2025transfer#C4]], [[didolkar2025transfer#C11]]).
+DINOSAUR runs Slot Attention on top of a frozen self-supervised vision network and rebuilds its features
+instead of pixels; it beats pixel-trained slot models by far on synthetic scenes and gives usable masks on
+real photos ([[seitzer2023bridging#C1]], [[seitzer2023bridging#C2]]), and which self-supervised network
+supplies the features matters little ([[seitzer2023bridging#C5]]). VideoSAUR brings it to video, learning from
+how features stay similar over time rather than from flow ([[zadaianchuk2023videosaur#C3]],
+[[zadaianchuk2023videosaur#C5]]). SOLV, which rebuilds a short clip's middle-frame features with slots that
+can merge, scores 80.8 FG-ARI on MOVi-E against DINOSAUR's 65.1 ([[aydemir2023self#C1]]). Fine-tuning the
+feature network improves it further, and a model trained on COCO transfers to unseen datasets
+([[didolkar2025transfer#C4]], [[didolkar2025transfer#C11]]).
 
 ### Objects for agents
-Relational agents attend over a set of entities and generalise to longer puzzles than they were
-trained on ([[zambaldi2018relational#C1]], [[zambaldi2018relational#C5]]). In football, attention
-over players lets a team of agents start beating a self-play opponent, but hurts a single agent
-([[shang2021agentcentric#C1]], [[shang2021agentcentric#C7]]). A controlled study found pretrained
-slots as good as true object states on tasks that compare objects ([[yoon2023investigation#C3]]); on
-a task where the agent pushes objects, only one slot model (SLATE) came close and the others failed
-([[yoon2023investigation#C2]]); a reach-the-goal task needs no objects
-([[yoon2023investigation#C1]]); how the agent pools the slots matters a lot
-([[yoon2023investigation#C9]]). ORBiT, a transformer over objects, reaches about human level on 13
-Atari games once object positions are given relative to a decision-relevant anchor such as the
-player ([[derstroff2026relative#C1]], [[derstroff2026relative#C2]], [[derstroff2026relative#C15]]).
+Relational agents attend over a set of entities and generalise to longer puzzles than they were trained on
+([[zambaldi2018relational#C1]], [[zambaldi2018relational#C5]]). In football, attention over players lets a
+team of agents start beating a self-play opponent, but hurts a single agent ([[shang2021agentcentric#C1]],
+[[shang2021agentcentric#C7]]). A controlled study found pretrained slots as good as true object states on
+tasks that compare objects ([[yoon2023investigation#C3]]); on a task where the agent pushes objects, only one
+slot model (SLATE) came close and the others failed ([[yoon2023investigation#C2]]); a reach-the-goal task
+needs no objects ([[yoon2023investigation#C1]]); how the agent pools the slots matters a lot
+([[yoon2023investigation#C9]]). ORBiT, a transformer over objects, reaches about human level on 13 Atari games
+once object positions are given relative to a decision-relevant anchor such as the player
+([[derstroff2026relative#C1]], [[derstroff2026relative#C2]], [[derstroff2026relative#C15]]).
 
 ### Atari objects
-OCAtari reads object positions from the game's RAM for over forty games, agreeing more closely with
-a hand-written colour detector than unsupervised detectors do on 6 of 7 games, and agents trained on
-them match pixel agents on several games ([[delfosse2024ocatari#C7]], [[delfosse2024ocatari#C4]],
-[[delfosse2024ocatari#C6]]). Using motion as a training signal lifts SPACE's detection on Atari far
-([[delfosse2023continuity#C1]]), yet agents fed them still fall well short of agents fed RAM objects
-([[delfosse2023continuity#C10]]). HackAtari's variants show the payoff and its limit: most
-object-based agents survive recolouring that breaks pixel agents, but most still fail when the
-gameplay changes ([[delfosse2025intelligence#C9]], [[delfosse2025intelligence#C6]],
-[[delfosse2025intelligence#C7]]). Relative positions cut that failure under some changes, not all
-([[derstroff2026relative#C6]], [[derstroff2026relative#C7]]).
+Linear probes for RAM variables on 22 games put contrastive encoders such as ST-DIM generally above generative
+ones but well below a supervised one ([[anand2019unsupervised#C2]], [[anand2019unsupervised#C5]]). OCAtari
+reads object positions from the game's RAM for over forty games, agreeing more closely with a hand-written
+colour detector than unsupervised detectors do on 6 of 7 games, and agents trained on them match pixel agents
+on several games ([[delfosse2024ocatari#C7]], [[delfosse2024ocatari#C4]], [[delfosse2024ocatari#C6]]). Using
+motion as a training signal lifts SPACE's detection on Atari far ([[delfosse2023continuity#C1]]), yet agents
+fed them still fall well short of agents fed RAM objects ([[delfosse2023continuity#C10]]). HackAtari's
+variants show the payoff and its limit: most object-based agents survive recolouring that breaks pixel agents,
+but most still fail when the gameplay changes ([[delfosse2025intelligence#C9]],
+[[delfosse2025intelligence#C6]], [[delfosse2025intelligence#C7]]). Relative positions cut that failure under
+some changes, not all ([[derstroff2026relative#C6]], [[derstroff2026relative#C7]]).
 
 ## Open problems
 
 - Where objects come from. Reading objects from RAM has to be written game by game
-  ([[delfosse2024ocatari#A2]]); learned detectors agree less with OCAtari's hand-written colour
-  detector ([[delfosse2024ocatari#C4]]), and agents fed them do worse ([[delfosse2023continuity#C10]]).
-- Small objects and counts. Getting the number of objects right in each frame stays hard, and
-  small objects next to large ones get missed ([[delfosse2023continuity#C11]],
-  [[aydemir2023self#C11]], [[lin2020space#C10]]).
-- Identity over time. Video models can swap or lose objects under occlusion and have no memory for
-  objects that leave and return ([[kipf2022conditional#C14]], [[zadaianchuk2023videosaur#C15]]).
-- Measuring the right thing. Segmentation scores don't predict agent success ([[yoon2023investigation#C12]]).
-- What objects buy an agent. They help with visual changes, much less with changed rules, and only with a
-  good reference object ([[delfosse2025intelligence#C6]], [[derstroff2026relative#C15]]).
+  ([[delfosse2024ocatari#A2]]); learned detectors agree less with OCAtari's hand-written colour detector
+  ([[delfosse2024ocatari#C4]]), and agents fed them do worse ([[delfosse2023continuity#C10]]).
+- Small objects and counts. Counting them stays hard, and small ones beside large ones are missed
+  ([[delfosse2023continuity#C11]], [[aydemir2023self#C11]], [[lin2020space#C10]]); each Atari encoder probed
+  did worst on them ([[anand2019unsupervised#C6]]). Supervised DETR is worse on them and finds fewer past
+  about 50 copies, on a synthetic out-of-distribution test ([[carion2020endtoend#C3]], [[carion2020endtoend#C15]]).
+- Identity over time. Video models can swap or lose objects under occlusion and have no memory for objects
+  that leave and return ([[kipf2022conditional#C14]], [[zadaianchuk2023videosaur#C15]]); SAVi can miss objects
+  that enter late, its empty slots being nearly identical ([[wu2023slotformer#C14]]).
+- What objects buy an agent. They help with visual changes, much less with changed rules, and only with a good
+  reference object ([[delfosse2025intelligence#C6]], [[derstroff2026relative#C15]]).
 
 ## Where our experiments sit
 
@@ -125,7 +125,9 @@ X4a plan), many of them bullets: the crowded, small-object case the open problem
   [[delfosse2025intelligence#C11]]; as a small smoke run its verdicts are inconclusive.
 
 <!-- kb:written-against
+anand2019unsupervised status=read tldr=5e130022 related=6c3e7b5d limitations=c4d1968a experiments=d789759b C1=cc9679ed C2=245db259 C3=99cda579 C4=568869dd C5=ac76de9f C6=748fede7 C7=503c15cf C8=73514ffd C9=39cacf16 C10=ff88830d C11=538d34e3 C12=5e742ca8 C13=b8b5a26b C14=59569524 A1=e1e23b54 A2=f90ad552 A3=0b2959b8 A4=23c885a2 A5=180b787f A6=089220ce A7=2b2f4902
 aydemir2023self status=read tldr=bdb1e263 related=2b7e2513 limitations=4bf340d1 experiments=d789759b C1=44ee9e0c C2=994bb547 C3=972b107e C4=cf1ec083 C5=f7ee8713 C6=cbc4660c C7=c01233e0 C8=1c86b62d C9=84c7e506 C10=0ff57a1e C11=4d1c2947 C12=6a74c709 C13=bf50ce64 A1=df42515e A2=7f8c5f6e A3=92b0a169 A4=a81dae6c A5=b22c627c A6=4451d9a2 A7=ecb4669e A8=0ec2236b
+carion2020endtoend status=read tldr=f99bd5da related=c7f52f17 limitations=f5e4c250 experiments=d789759b C1=e3ea4e30 C2=a17bad97 C3=b42b5365 C4=5fbd9a42 C5=53f9bcb0 C6=97a456cc C7=c10f1ce0 C8=78dbddcb C9=3512ae06 C10=6564def9 C11=4860616b C12=c43a4907 C13=2ea4bb1a C14=e963ab40 C15=5e6b451b C16=d3b89485 C17=10d76d9e A1=c6598970 A2=7da4b7ec A3=b58c96cf A4=50da6b1f A5=734fb3c0 A6=9d54f955
 chang2022object status=read tldr=19a07ac5 related=4d736b13 limitations=aaaca1aa experiments=d789759b C1=64dec41c C2=fd520663 C3=3cd8ec84 C4=eb6f7996 C5=a3efb235 C6=97586389 C7=6104ea78 C8=ddf2e405 C9=fff46559 C10=d9de330f C11=785bf192 C12=d837592c C13=0aa9be69 A1=915caf2f A2=d5be665b A3=49ab4cb0 A4=34d8f7fb A5=1c9fdff3
 cheng2022masked status=read tldr=ad51b2ef related=7ef57209 limitations=de31b1d7 experiments=4fe8cc4e C1=61699443 C2=a7411fe7 C3=8c9438c5 C4=cae9babc C5=5820dea7 C6=c41227d1 C7=3781b6ea C8=4224d427 C9=137bf02a C10=13663f88 C11=18411754 C12=194f214d C13=cc4762de A1=39c2a9aa A2=8c1905a5 A3=5d741436 A4=e8f18f98
 choudhury2022guess status=read tldr=8d63e6cb related=3fa41566 limitations=dc2d2603 experiments=d789759b C1=1c45742f C2=8df049eb C3=7ff70130 C4=b910b46d C5=10d4d2f2 C6=b2800c3e C7=15ca0b47 C8=9e59fd61 C9=c4a7a159 C10=8506152d C11=100e779b A1=d79e04b3 A2=9ac5fdd6 A3=8978ee9c A4=c21e1e31 A5=91b8f6b4
@@ -145,6 +147,8 @@ lin2020space status=read tldr=652f9057 related=c90e96fd limitations=035d6341 exp
 locatello2020slot status=read tldr=63778e89 related=6c41d16d limitations=794ecfa8 experiments=79744ecb C1=b46697c7 C2=20eb65f6 C3=d6727603 C4=b58242f3 C5=37110248 C6=5e8de418 C7=2fbd1f08 C8=288c9000 C9=9116ce1e C10=61de75a8 C11=1d4164d2 C12=d42923c0 C13=6066c32f A1=7933b20d A2=689c03f7 A3=0033f981 A4=1d290d77 A5=e51245da A6=27ea1ed8
 seitzer2023bridging status=read tldr=4aefdcda related=08394660 limitations=dca4e633 experiments=a1b90c36 C1=0dda0ff1 C2=18451761 C3=529a62b0 C4=c4aff6d8 C5=cd298eb0 C6=77dabb3a C7=69e007bd C8=b70c5bad C9=306d1d0d C10=a473d296 C11=d2c423d4 C12=4b031d76 C13=fa5300fa C14=1b2c9f40 C15=babd2252 C16=ba93ffb5 A1=0fc536f9 A2=1e813282 A3=a1b4dbfc A4=03a5d12a A5=ce395d7e
 shang2021agentcentric status=read tldr=5986d556 related=a1d5002d limitations=c9b14fe7 experiments=d789759b C1=f3fddecc C2=e3fbf1e3 C3=48329b8e C4=5bf5c6db C5=7d94824f C6=ef7055c1 C7=152ac8ee C8=10e051d9 C9=6af67740 C10=a8f01628 C11=6032338a C12=20bfd9dc C13=d5b0d9cf A1=19a9df5c A2=1da4f76a A3=4fb03268 A4=25004045 A5=56b306fb A6=9927e3f1 A7=e6ee69b8 A8=9544d2d4 A9=1ca15d29 A10=9e0740c8
+singh2022illiterate status=read tldr=b8115a48 related=59cb44ae limitations=09c3bbf6 experiments=d789759b C1=c3512c96 C2=0ad24516 C3=43d827fc C4=4b9fa953 C5=c11236c6 C6=af159979 C7=1adae6ca C8=76b2ffa6 C9=752c6f07 C10=0ea0340e C11=0674f402 C12=0ac18761 C13=8a079caf C14=1633dd2f A1=98d3b645 A2=731f7473 A3=15f989c3 A4=a5c8dc96 A5=0f2336fe A6=2a6935ff
+wu2023slotformer status=read tldr=0fa574fb related=648388e8 limitations=2db4565f experiments=d789759b C1=fc3e1f4a C2=a2c1b93a C3=eb5b5367 C4=81e85d1c C5=15d00d64 C6=d0d05f80 C7=de21bcbe C8=b40de6af C9=737ce209 C10=0c90271e C11=b8c3a01b C12=e547354f C13=91279ce6 C14=a6967da0 C15=286fa292 A1=e94bc92c A2=cfd99d04 A3=86e3f0dc A4=d8415c78 A5=104d0f27 A6=71dc33c0 A7=ef1f3d5e
 yang2021grouping status=read tldr=cd178a1c related=ddafcc75 limitations=d64e02e7 experiments=d789759b C1=dc2f9efa C2=c671cde1 C3=41288757 C4=89513dfc C5=73191ebc C6=002f1792 C7=9218b8eb C8=f3608b4d C9=0ce53501 C10=a8133137 A1=33315d33 A2=ab292e74 A3=08c2733b A4=7507803d
 yoon2023investigation status=read tldr=23605f9e related=c1022cdc limitations=04072adf experiments=d789759b C1=164523f0 C2=da37366a C3=19b1119a C4=41ec572e C5=5e57dd81 C6=8f4376d1 C7=d9191c73 C8=16076fa3 C9=e61c21d9 C10=dea62406 C11=4c7861d2 C12=97e113ce C13=f54de850 C14=54e2b6f3 A1=58452aa3 A2=952ed6e2 A3=9a256ece A4=aabbcac1 A5=88764092
 zadaianchuk2023videosaur status=read tldr=aabeb20a related=a65baf92 limitations=e12d7ef3 experiments=ccfd07fa C1=e73e52e3 C2=745b438c C3=e8ae5988 C4=a43bc2bd C5=8895125c C6=72e9b0ac C7=b0b5ce4c C8=92f59092 C9=ed8e144c C10=f68fa543 C11=f8d6ba88 C12=81283162 C13=2660ee3e C14=ed0991aa C15=8df0f90d C16=48ef2da3 C17=f0ac1b31 C18=8f99a8b0 C19=2ac4d7dd C20=a012664c C21=ca04e08c A1=8aa215b9 A2=2ea0821f A3=13eab37a A4=27039758 A5=a65a59dd A6=9bf3b6fd
