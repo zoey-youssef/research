@@ -21,8 +21,8 @@ into a smaller network: page `policy-distillation-per-game-student`).
   shrink 4 times ([[krishnamoorthi2018quantizing#C1]]); per-channel 8 bits after training stay
   within 2.2 points on nine ImageNet CNNs ([[krishnamoorthi2018quantizing#C3]]); per-layer ones
   destroy MobileNets ([[krishnamoorthi2018quantizing#C2]]) unless fine-tuned (within 1.8,
-  [[krishnamoorthi2018quantizing#C6]]). Retrained with simulated quantisation from scratch
-  ([[jacob2018quantization#A3]]; its App. D.2), Inception v3 loses 3.0 points
+  [[krishnamoorthi2018quantizing#C6]]). Trained with simulated quantisation over a full schedule, from an unstated start
+  ([[jacob2018quantization#A3]]), Inception v3 loses 3.0 points
   ([[jacob2018quantization#C3]]; see "Conflicts"). On one Pixel 2 core times fall 1.5 to 2.6 times,
   MobileNet v1 155 to 68 ms ([[krishnamoorthi2018quantizing#C13]]); only the DSP gets it just under
   a frame, 16 ms ([[krishnamoorthi2018quantizing#C14]]).
@@ -147,8 +147,8 @@ Union: S1, S2, S3, S4, S5, [[krishnamoorthi2018quantizing#A1]], [[krishnamoorthi
 | [[jacob2018quantization#A4]] / S2 | unverified | vision CNNs of MobileNet size and up; small models are said to suffer more ([[jacob2018quantization#C1]]) | paper: quantisation of CNNs well below a million parameters |
 | [[krishnamoorthi2018quantizing#A3]] / S1 | unverified | one Pixel 2 core with 2018 integer kernels | experiment: time an 8-bit student per frame on the target hardware |
 | [[jacob2018quantization#A1]] / S1 | unverified | Snapdragon CPU cores, not GPU or NPU; float speed sets the gain ([[jacob2018quantization#C5]]) | experiment: as above |
-| [[krishnamoorthi2018quantizing#A4]] / [[jacob2018quantization#A3]] | unverified | fine-tuned within 1.8 points, but retrained with simulated quantisation, from scratch per jacob's App. D.2, Inception v3 loses 3.0 ([[jacob2018quantization#C3]]); fine-tuning beats training from scratch ([[krishnamoorthi2018quantizing#C9]]) | assume: S5 |
-| [[jacob2018quantization#A3]] / S5 | unverified | jacob's results come from training quantised from scratch (its App. D.2); ours would fine-tune | paper: quantised from the start against fine-tuned, at small size |
+| [[krishnamoorthi2018quantizing#A4]] / [[jacob2018quantization#A3]] | unverified | fine-tuned within 1.8 points, but trained with simulated quantisation over a full schedule (start unstated), Inception v3 loses 3.0 ([[jacob2018quantization#C3]]); fine-tuning beats training from scratch ([[krishnamoorthi2018quantizing#C9]]) | assume: S5 |
+| [[jacob2018quantization#A3]] / S5 | unverified | jacob trains quantised over a full schedule (about 10M steps) and doesn't say from what start; ours would fine-tune | paper: quantised from the start against fine-tuned, at small size |
 | [[krishnamoorthi2018quantizing#A4]] / S4 | unverified | quantisation-aware training fine-tunes on labelled data; ours would use the teacher's targets | paper: quantisation-aware training with distillation targets |
 
 ## Conflicts
@@ -170,8 +170,8 @@ Union: S1, S2, S3, S4, S5, [[krishnamoorthi2018quantizing#A1]], [[krishnamoorthi
 - [[krishnamoorthi2018quantizing#C6]]: fine-tuned 8-bit within 1.8 points (its Table 4 gives
   Inception v3 0.78 against 0.78 float); [[jacob2018quantization#C3]], [[jacob2018quantization#C2]]:
   3.0 and 2.1 points. The setting may explain it: a float checkpoint fine-tuned
-  ([[krishnamoorthi2018quantizing#A4]]) beats retraining quantised from scratch, as jacob's App. D.2
-  does ([[jacob2018quantization#A3]]; [[krishnamoorthi2018quantizing#C9]]).
+  ([[krishnamoorthi2018quantizing#A4]]) beats training from scratch ([[krishnamoorthi2018quantizing#C9]]),
+  which jacob's full schedule may be; it doesn't say ([[jacob2018quantization#A3]]).
 - [[jacob2018quantization#C1]]: post-training quantisation drops small models significantly;
   [[krishnamoorthi2018quantizing#C3]]: MobileNets stay within 2.2 points. Granularity explains it:
   per-layer weights fail ([[krishnamoorthi2018quantizing#C2]]) because folded batch norm spreads
@@ -199,7 +199,7 @@ Union: S1, S2, S3, S4, S5, [[krishnamoorthi2018quantizing#A1]], [[krishnamoorthi
 Our direction is a per-game student acting on every frame at 60 Hz, distilled from a generalist
 teacher and judged by its game score against the teacher's. Of these methods, 8-bit quantisation has
 the strongest support: on vision CNNs, per channel or fine-tuned from a float checkpoint, it costs
-at most about two points (retrained quantised from scratch, per its paper's App. D.2, Inception v3
+at most about two points (trained quantised over a full schedule from an unstated start, Inception v3
 lost 3-4), and cuts a full-size MobileNet's single-core time 1.5 to 2.6 times, still above a 16.7 ms
 frame (a 25% MobileNetV1 at 128 px takes 4.65 ms on one Pixel 1 core,
 [[yang2018netadapt#C8]]). Pruning buys speed by removing whole filters or with sparse kernels;
@@ -214,8 +214,8 @@ gale2019sparsity status=read tldr=eea22d31 related=f983e6f9 limitations=5b3f7b2f
 han2015connections status=read tldr=3c86fa89 related=da57801c limitations=2cc66cf9 experiments=d789759b C1=3246e999 C2=690b999b C3=bb6170bb C4=7c19c145 C5=e497cf9a C6=a8c0372e C7=91c3e1b1 C8=2cecce8c C9=8fc27ad8 C10=f554c302 C11=73d16768 C12=79ee6a55 A1=28e27bc0 A2=3a819139 A3=41684779 A4=044854c4
 han2016compression status=read tldr=73329e57 related=d789759b limitations=e05c47ec experiments=d789759b C1=2c309f17 C2=49dbda0b C3=c4064870 C4=489c9027 C5=ae17983e C6=f69bea06 C7=20a69b30 C8=1b9a8102 C9=51468042 C10=4b86903b C11=ecdceafb C12=18305d3d C13=1a280ccc C14=a5b86807 A1=36a784c0 A2=26b9f1d8 A3=b49d11fa A4=c87f127a A5=a41b8e75 A6=1d48dc0c
 ignatov2019benchmark status=read tldr=3d72d373 related=aa122ce9 limitations=54d54fbf experiments=d789759b C1=2f40d4d2 C2=ab7c54cc C3=49c39f1c C4=d90264df C5=6b5e9e43 C6=52606c26 C7=b8d18f48 C8=54b94c8c C9=d641d890 C10=ca42c71b C11=a53aa2df C12=7768c702 C13=4a282f12 C14=8d601eee C15=c9ea2e82 C16=e3bb11eb C17=9c3dd7ff A1=cd16fb74 A2=e3b881bd A3=7d5f16b6 A4=38182cc3 A5=5dea9d7f
-jacob2018quantization status=read tldr=789e940f related=59106428 limitations=2d4500c6 experiments=d789759b C1=fbe06c5b C2=d4ba6bab C3=68a21972 C4=0db7e65d C5=148b902c C6=acc01fa4 C7=34a9e0f5 C8=2f1e5096 C9=f60c8416 C10=21d72051 C11=e1a18c86 C12=efd2d056 A1=5703d17d A2=e8d6eb05 A3=350bf110 A4=a9d74ab3
-krishnamoorthi2018quantizing status=read tldr=3d9ad02f related=11e148fc limitations=0aa3bf6e experiments=d789759b C1=5f7eb82d C2=fe8e53ee C3=428802de C4=f09c1f38 C5=ef157654 C6=7f6874ce C7=c34f1033 C8=1fa3902b C9=4c367793 C10=f87668bd C11=74f603f0 C12=cb7c2486 C13=57748df6 C14=e1d356c8 A1=e3361e58 A2=b7cb9dbe A3=cbbf7220 A4=13818caf
+jacob2018quantization status=read tldr=789e940f related=59106428 limitations=2d4500c6 experiments=d789759b C1=fbe06c5b C2=d4ba6bab C3=68a21972 C4=0db7e65d C5=148b902c C6=acc01fa4 C7=34a9e0f5 C8=2f1e5096 C9=f60c8416 C10=21d72051 C11=e1a18c86 C12=efd2d056 A1=5703d17d A2=e8d6eb05 A3=c191cc4f A4=a9d74ab3
+krishnamoorthi2018quantizing status=read tldr=3d9ad02f related=11e148fc limitations=0aa3bf6e experiments=d789759b C1=5f7eb82d C2=fe8e53ee C3=428802de C4=f09c1f38 C5=ef157654 C6=7b3693c9 C7=c34f1033 C8=1fa3902b C9=4c367793 C10=f87668bd C11=74f603f0 C12=cb7c2486 C13=57748df6 C14=e1d356c8 A1=e3361e58 A2=b7cb9dbe A3=cbbf7220 A4=13818caf
 li2017pruning status=read tldr=c40258f4 related=4ceec870 limitations=193f0e6d experiments=d789759b C1=6846cf15 C2=d85211cc C3=b919a66e C4=6da30cbe C5=1c920492 C6=5a32134f C7=7050e9fc C8=55dcfbf2 C9=33f1639b C10=ca3d71ad C11=528addf8 C12=f4ed4d5b C13=1c82fc36 A1=3e11ddbe A2=a097ee6c A3=8fab261f A4=df04d0ca A5=bf837507
 liu2019rethinking status=read tldr=3025c168 related=10a97ec8 limitations=a850a99f experiments=d789759b C1=51e5da31 C2=93075fdd C3=d924af78 C4=f5a5c849 C5=f9243cd3 C6=c6f3c4a4 C7=3be5154b C8=72a587bb C9=ac2ee24d C10=5cf1324b C11=7ca3303f C12=ced15ec1 C13=fc9c0dd0 C14=811f61db C15=03583fd4 C16=39665bc8 C17=3ed2d2f6 C18=3d04f3b3 C19=a7588635 A1=250f51f4 A2=f915cabc A3=5d3a6a43 A4=c5b177af A5=c18f05c3
 renda2020rewinding status=read tldr=a07029a9 related=3ba36641 limitations=52bf20a1 experiments=d789759b C1=be850bd1 C2=7fbca078 C3=1e2e3e20 C4=7429813f C5=e6a36092 C6=c2744bb3 C7=06a86f09 C8=045be454 C9=bb0375bb C10=68f94b0f C11=a10aaeff C12=aff6bd91 C13=87c78a90 A1=81542dbd A2=28486ce1 A3=41de7de4 A4=f6b142b6 A5=b93c3dbc
@@ -223,7 +223,7 @@ yang2018netadapt status=read tldr=12b580a5 related=78be5f89 limitations=763f252c
 zhang2018shufflenet status=read tldr=ae7daea9 related=edec79db limitations=d3bfd546 experiments=d789759b C1=5bc1ccbc C2=1b10f977 C3=cad28e0a C4=f0d231c3 C5=2ef919dd C6=4512cb93 C7=a382fd5c C8=fbca8439 C9=ea12e5c9 C10=46943811 C11=eb75e7d6 C12=53328847 C13=d8770a1b A1=8cfd6ad5 A2=5cd3cc06 A3=88b3772a A4=6c774be8 A5=e4c29ef8
 zhu2018prune status=read tldr=6eae0689 related=07d23756 limitations=7d309521 experiments=d789759b C1=fafa6e9e C2=5600069a C3=4dfadd7c C4=4ab5f46e C5=29636553 C6=712af60f C7=f045b4be C8=9d6510fa C9=13f72cba C10=22c61cd2 C11=6210f44d C12=586456f5 C13=0296bbc5 C14=5707d2ae A1=87083e47 A2=91b7308f A3=c445d60b A4=6b170ee9
 query "pruning accuracy sparsity parameters": elsen2020sparse evci2020rigging frankle2019lottery gale2019sparsity han2015connections han2016compression li2017pruning liu2019rethinking renda2020rewinding zhu2018prune
-query "quantization 8-bit accuracy latency": bansal2022overthinking han2016compression ignatov2019benchmark jacob2018quantization krishnamoorthi2018quantizing staniszewski2026transform sun2020mobilebert zeghidour2022soundstream
+query "quantization 8-bit accuracy latency": bansal2022overthinking han2016compression ignatov2019benchmark jacob2018quantization krishnamoorthi2018quantizing staniszewski2026transform zeghidour2022soundstream
 query "structured pruning filter latency speedup": evci2020rigging frankle2019lottery he2021masked hejna2020morphological li2017pruning liu2019rethinking ma2018shufflenet renda2020rewinding simonyan2015very yang2018netadapt zhang2018shufflenet zhu2018prune
 query "sparse model latency speedup on-device": almeida2026jev cai2019proxylessnas elsen2020sparse han2016compression he2021masked hejna2020morphological lee2019gpus li2017pruning ma2018shufflenet simonyan2015very sun2020mobilebert tan2019mnasnet vasu2023mobileone yang2018netadapt zhang2018shufflenet zhu2018prune
 query "SVD low-rank decomposition weight matrix": anil2022path dehghani2022misnomer gale2019sparsity giannou2023looped gu2022efficiently gupta2022metamorph han2016compression jiang2026olaf kornblith2019similarity liu2025deliberation mansour2009domain radosavovic2020designing ronneberger2015unet staniszewski2026transform vanhasselt2016magnitude wang2020eca
