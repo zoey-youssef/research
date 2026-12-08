@@ -348,7 +348,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 48 (0 skimmed, 48 read, 0 verified)
+Notes: 49 (0 skimmed, 49 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -388,6 +388,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 - sandler2018mobilenetv2 (2018): MobileNetV2: Inverted Residuals and Linear Bottlenecks
 - sanh2019distilbert (2019): DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter
 - schmitt2018kickstarting (2018): Kickstarting Deep Reinforcement Learning
+- sun2019realtime (2019): Real-time Policy Distillation in Deep Reinforcement Learning
 - sun2020mobilebert (2020): MobileBERT: a Compact Task-Agnostic BERT for Resource-Limited Devices
 - tan2019efficientnet (2019): EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks
 - tan2019mnasnet (2019): MnasNet: Platform-Aware Neural Architecture Search for Mobile

@@ -600,6 +600,8 @@ first, then terms of art.
   better ones
 - PCA: Principal Component Analysis: reduces data to its few most informative directions
 - PCG: Procedurally generated environments, as opposed to controllable ones
+- PD [notes: sun2019realtime]: Policy Distillation: the offline method of Rusu et al., distilling a
+  finished DQN teacher into a student
 - PDF: Portable Document Format
 - PE: Positional Encoding: sine and cosine signals that tell a transformer each token's position
 - PE [notes: assran2025vjepa]: Perception Encoder: a vision encoder compared against V-JEPA 2
