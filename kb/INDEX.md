@@ -348,7 +348,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 32 (0 skimmed, 32 read, 0 verified)
+Notes: 33 (0 skimmed, 33 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -365,6 +365,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - farahmand2010propagation (2010): Error Propagation for Approximate Policy and Value Iteration
 - farahmand2011action (2011): Action-Gap Phenomenon in Reinforcement Learning
 - ghosh2018divide (2018): Divide-and-Conquer Reinforcement Learning
+- godbole2024playbook (2024): Deep Learning Tuning Playbook
 - henderson2018matters (2018): Deep Reinforcement Learning that Matters
 - hessel2019popart (2019): Multi-task Deep Reinforcement Learning with PopArt
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
