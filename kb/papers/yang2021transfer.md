@@ -40,8 +40,9 @@ carry over (Sec. 1, p. 1, Sec. 3, p. 4).
   hyperparameters (Alg. 1, p. 2).
 - A "parametrization" is a rule for how initialisation, learning rate and multipliers change when
   widths change, not a value at any one width (App. A, p. 22).
-- Tuning objective is training loss (translation runs select on validation loss; ImageNet on
-  validation accuracy) (App. A, p. 22, Sec. 7.1, p. 9, App. G.1.2, p. 37).
+- Tuning objective is training loss; the WMT search selects on validation loss, and the CIFAR-10 and
+  ImageNet ResNets on validation accuracy (App. A, p. 22, App. F.2, p. 31, App. G.1.1, p. 34,
+  App. G.1.2, p. 37).
 
 ### Architecture and sizes
 
@@ -53,7 +54,7 @@ carry over (Sec. 1, p. 1, Sec. 3, p. 4).
 - Constants at a base width n0 make µP equal SP there (Eq. 4, p. 5).
 - Proxies: IWSLT 4M for a 40M target; WMT 15M for 211M; BERT-prototype 13M (10 layers) for
   BERT-base 110M and BERT-large 350M; GPT-3 width-256 40M for 6.7B (32 blocks, width 4096)
-  (Sec. 7, pp. 8-10, App. F, p. 31).
+  (Sec. 7, pp. 8-10, App. F, pp. 31-32).
 
 ### Objective
 
@@ -97,9 +98,9 @@ carry over (Sec. 1, p. 1, Sec. 3, p. 4).
 ## Claims
 
 - C1: In SP the optimal learning rate shifts with width, by about an order of magnitude for a
-  2-hidden-layer MLP from width 256 to 8192 on CIFAR-10 with SGD, and the smallest model's optimum
-  does very badly or diverges on the largest; in µP it is stable [A1, A4, A5, A6]
-  (Fig. 1, p. 1, Fig. 3, p. 4, Sec. 4, p. 5).
+  2-hidden-layer MLP from width 256 to 8192 on CIFAR-10 with SGD (20 epochs), and the smallest
+  model's optimum does very badly or diverges on the largest; in µP it is more stable
+  [A1, A4, A5, A6] (Fig. 3, p. 4, Sec. 4, p. 5).
 - C2: Reparametrizing only the learning rate is not enough: wide SP models still underperform µP
   ones even with the learning rate tuned [A1, A4, A5, A6] (Fig. 1, p. 1, Sec. 2, p. 4).
 - C3: Optimiser settings (learning rate, momentum, Adam beta, schedule), per-layer init variance and
@@ -148,19 +149,30 @@ carry over (Sec. 1, p. 1, Sec. 3, p. 4).
   throughout training (output layer zero-initialised), unlike SP; a 4-layer GPT-3 Transformer from
   width 256 to 32768 held this except briefly around 10^8 tokens (1 seed)
   [A1, A5] (Fig. 7, Fig. 8, Sec. 8, p. 11).
-- C16: ResNet on CIFAR-10 (SGD, 10 epochs, 15 seeds): learning rate and output multiplier found at
-  0.5x width give 95.29% at 8x in µP against 94.86% in SP [A1, A2, A4, A5]
-  (Table 12, App. G.1.1, p. 37).
-- C17: Wide ResNet on ImageNet (50 epochs, 64 random samples): the same values found at 0.125x width
-  give 77.16% top-1 at 1x in µP against 76.75% in SP [A1, A2, A4, A5] (Table 13, App. G.1.2, p. 37).
+- C16: ResNet on CIFAR-10 (SGD, 10 epochs, 15 seeds): SP and µP each grid-searched learning rate and
+  output multiplier at 0.5x width (best rate 0.707 in SP, 0.5 in µP; multiplier 4 in both), and at 8x
+  width µP reaches 95.29% against 94.86% for SP [A1, A2, A4, A5]
+  (App. G.1.1, p. 34, Table 12, p. 37).
+- C17: Wide ResNet on ImageNet (50 epochs, 64 random samples): the search at 0.125x width picked the
+  same four values for SP and µP (learning rate 32.768, output multiplier 0.625, weight decay
+  0.000015, momentum 0.4375); copied to 1x they give 77.16% top-1 in µP against 76.75% in SP
+  [A1, A2, A4, A5] (Table 13, App. G.1.2, p. 37).
 - C18: A large model's training instability can be reproduced on a small µP model by transferring
   its hyperparameters back down; a 6B model's blow-up was reproduced at 100M and fixed by retuning
   the small one [A1] (App. I, pp. 41-42, Fig. 21).
+- C19: Transformers of varying width on Wikitext-2 trained with Adam: in SP the widths do not share
+  an optimal learning rate and wider is not always better; in µP the optimum is stable and training
+  loss improves monotonically with width [A1, A4, A5, A6]
+  (Fig. 1, p. 1, Sec. 3, p. 5, Sec. 4, p. 6).
+- C20: The authors say the µTransfer-tuned GPT-3 6.7B is comparable to the published GPT-3 13B,
+  twice its size, across their evaluation tasks (the comparison also differs in attention type and
+  precision, see Limitations) [A1, A2, A4, A5] (Sec. 7.4, p. 10, Table 11, p. 36).
 
 ## Implementation notes
 
 - The `mup` PyTorch package sets base shapes and rescales init and per-tensor learning rates; it
-  implements Table 8, and the base and target models need the same depth (source: App. H, pp. 38-41).
+  implements Table 8, and currently users must recreate the base model shape at each new depth,
+  since the parameter count changes with depth (source: App. H, pp. 38-41).
 - Attention logits with a base head size: α_attn √(d_head,0) / d_head × qᵀk
   (source: App. B.1, p. 24).
 - Gradient clipping is compatible with a width-independent clip value; momentum and weight decay

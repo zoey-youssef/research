@@ -93,10 +93,11 @@ illustrates them; the source marks open research questions with a robot emoji.
 - C1: Advice: use the most popular optimiser for the problem type and be ready to tune all its
   hyperparameters; a simpler form (fixed momentum, or Adam with fixed ε and betas) is fine at the
   start [A1] (Sec. 2.2).
-- C2: Advice: batch size sets training time and should not be tuned for validation performance;
-  with other settings re-tuned (mainly optimiser and regularisation) there is no convincing evidence
-  that it changes the best attainable result (citing Shallue et al. 2018); often use the largest
-  the hardware supports [A1] (Sec. 2.3, Sec. 6).
+- C2: Advice: batch size sets training time and should not be tuned for validation performance; the
+  same final performance should be attainable at any batch size as long as the other settings are
+  well tuned (mainly optimiser and regularisation) and the number of training steps is sufficient,
+  with no convincing evidence otherwise (citing Shallue et al. 2018); often use the largest batch the
+  hardware supports [A1] (Sec. 2.3, Sec. 6).
 - C3: Advice: optimiser settings are mostly nuisance hyperparameters, tuned separately for each
   value compared; architecture settings are often scientific or fixed; fixing a hyperparameter that
   interacts with the studied one is what damages a comparison [A1, A2] (Sec. 3.4).
@@ -114,8 +115,9 @@ illustrates them; the source marks open research questions with a robot emoji.
   optimisation with as large a budget as possible; it is also more attractive when few trials can
   run in parallel but many in sequence [A2, A3] (Sec. 3.7, Sec. 6).
 - C8: Anecdote, not measured: it is very hard for an adaptive search to beat quasi-random search
-  with twice its budget, especially with high parallelism, though cases exist where it does so
-  [] (Sec. 6).
+  with twice its budget, especially with high parallelism. A footnote adds, about plain random search,
+  that problems exist where good Bayesian optimisation far beats it at twice the budget
+  [A2] (Sec. 6).
 - C9: Advice for Adam by trials per study: under 10, tune only the learning rate; 10 to 25, add
   β1; 25 or more, add ε; substantially more, add β2 [A1] (Sec. 6).
 - C10: ResNet-50 on ImageNet, 100 trials resampled by bootstrap: the spread of the best result is
@@ -128,7 +130,7 @@ illustrates them; the source marks open research questions with a robot emoji.
 - C12: The authors' stated suspicions, pending research, on what carries from short to long runs:
   warmup length and initialisation very likely; architecture likely; optimiser settings,
   augmentation and regularisation might; the decay schedule unlikely to carry exactly; no guarantee
-  for any [] (Sec. 4.2).
+  for any [A1] (Sec. 4.2).
 - C13: Advice: separate trial (seed) variance, study (search) variance and data-sampling variance;
   consider rerunning the best trial N times before adopting a change, without demanding certainty;
   study variance has been seen both larger and smaller than trial variance [A3] (Sec. 3.6).
@@ -142,7 +144,7 @@ illustrates them; the source marks open research questions with a robot emoji.
   CIFAR-10 with altered strides 1000 warmup steps removed the instability [A4] (Fig. 4, Fig. 8,
   Sec. 6).
 - C17: Advice: when conclusions come from shorter runs (say 10% of production length), they may not
-  hold at 20% or 100%; use short runs for quick insight and re-check at longer limits [] (Sec. 4.2).
+  hold at 20% or 100%; use short runs for quick insight and re-check at longer limits [A1] (Sec. 4.2).
 
 ## Implementation notes
 

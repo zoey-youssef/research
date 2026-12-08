@@ -3,7 +3,7 @@ id: li2018hyperband
 title: "Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization"
 authors: [Lisha Li, Kevin Jamieson, Giulia DeSalvo, Afshin Rostamizadeh, Ameet Talwalkar]
 year: 2018
-venue: JMLR 2018
+venue: JMLR 18 (2018)
 url: https://arxiv.org/abs/1603.06560
 arxiv: 1603.06560
 doi:
@@ -50,7 +50,7 @@ problem) (Sec. 1, pp. 2-3, Sec. 3.1, pp. 6-7).
   for r_i = r η^i and keeps the best ⌊n_i/η⌋ (Alg. 1, p. 8).
 - One run uses (s_max + 1) B; s = 0 is plain random search (Sec. 3.2, p. 8).
 - With R = 81, η = 3 the brackets start at 81, 27, 9, 6, 5 configurations with 1, 3, 9, 27, 81
-  units (Table 1, p. 9).
+  units as printed (Table 1, p. 9; Alg. 1 gives other counts, see Limitations).
 - Infinite-horizon version: doubles B and tries growing n, with no R (Sec. 3.5, pp. 10-11).
 
 ### Objective
@@ -64,10 +64,14 @@ problem) (Sec. 1, pp. 2-3, Sec. 3.1, pp. 6-7).
   one unit is 100 iterations; R = 300 (CIFAR-10, MRBI) or 600 (SVHN); η = 4; each searcher gets 50R
   and 10 trials; over 1 GPU-year on NVIDIA GRID K520 (Sec. 4.1, p. 13).
 - 117 OpenML data sets with 110 hyperparameters: 1 hour per searcher and data set, 20 trials, over
-  a CPU-year (Sec. 4.2.1, p. 16). Kernel methods: 12-hour runs, 10 trials (Sec. 4.2.2, Sec. 4.3,
-  pp. 18-19).
-- Compared with SMAC, TPE, Spearmint (default settings), SMAC with learning-curve early stopping,
-  random search and random search with twice the budget (Sec. 4, pp. 12-13).
+  a CPU-year (Sec. 4.2.1, p. 16).
+- Kernel least squares: 10 trials; Hyperband ran two outer loops, bracket s = 4 was repeated 10
+  times and the other searchers ran 12 hours. Random features: 10 trials of 12 hours
+  (Sec. 4.2.2, p. 18, Sec. 4.3, p. 19).
+- Compared with SMAC, TPE and Spearmint (default settings; Spearmint left out where hyperparameters
+  are conditional), SMAC with learning-curve early stopping, random search, random search with
+  twice the budget, and repeating only the most exploratory bracket (not on the 117 data sets)
+  (Sec. 4, pp. 12-13, footnote 6).
 
 ### Design choices
 
@@ -123,23 +127,36 @@ problem) (Sec. 1, pp. 2-3, Sec. 3.1, pp. 6-7).
 - C8: Random-features kernel approximation (features as resource, R = 1000, 3 hyperparameters):
   Hyperband is about 6x faster than Bayesian methods and random search, and random 2x beats the
   Bayesian methods [A3, A4, A6] (Fig. 8, Sec. 4.3, p. 19).
-- C9: Except for LeNet and the 117 data sets, repeating only the most exploratory bracket (s = 4)
-  did better than full Hyperband; the authors say aggressive early stopping is generally safe for
-  neural networks in their experience [A4, A6] (Sec. 4.4.2, p. 21).
+- C9: The authors say that except for LeNet and the 117 data sets, the most exploratory bracket
+  (s = 4) alone did better than full Hyperband, and that aggressive early stopping is generally safe
+  for neural networks in their experience. Their other pages qualify the first part: s = 4 was not
+  run on the 117 data sets, ends level with Hyperband on kernel least squares and performs similarly
+  on random features [A4, A6]
+  (Sec. 4.4.2, p. 21, footnote 6, Sec. 4.2.2, pp. 18-19, Sec. 4.3, p. 19).
 - C10: With linear training time the most Hyperband can gain over random search is about
   R / (⌊log_η R⌋ + 1), about 50x for their settings; observed 6x to 70x, depending on how training
   time scales, per-configuration overhead and how hard good configurations are to find
   [A3] (Sec. 4.4.1, pp. 20-21).
 - C11: Where a maximum resource is known, finite-horizon Hyperband is better than the
   infinite-horizon version, which was worse within 50R on CIFAR-10 [A3, A6] (Fig. 4a, Sec. 4.1, p. 15).
-- C12: Successive halving identifies a configuration within ε/2 of the best of n given a budget
-  governed by how fast losses converge and how far terminal losses are apart; Hyperband, knowing
-  neither, needs only log factors more [A1, A2] (Thm. 1, Sec. 3.7, p. 12, Sec. 5.3, pp. 24-29).
+- C12: Infinite-horizon successive halving (halving, no maximum resource) returns a configuration
+  within ε/2 of the best of n once the budget is large enough, set by how fast losses converge and
+  how far terminal losses are apart; the finite-horizon version with factor η and maximum R has the
+  matching bound. Hyperband, knowing neither quantity, needs only log factors more
+  [A1, A2] (Thm. 1, Sec. 5.3, p. 25, Thm. 8, p. 30, Sec. 3.7, p. 12).
 - C13: In the stochastic infinite-armed bandit case, Hyperband's error matches known lower bounds
   up to polylog factors [A1, A2] (Sec. 5.3.3, p. 29).
 - C14: Hyperparameters whose best value depends on the resource (e.g. tree depth with more data)
   mute the benefit of early stopping; the authors recommend removing the dependence, e.g. by
   normalising the regulariser by data size [] (Sec. 4.4.3, p. 21).
+- C15: Infinite horizon, with losses converging as j^(−1/α) and the chance of a near-best
+  configuration growing as ε^β: after total budget T, Hyperband's excess terminal loss shrinks as
+  T^(−1/max(α,β)) up to log factors, against T^(−1/(α+β)) with uniform allocation in its place
+  [A1, A2] (Thm. 5, Sec. 5.3.3, p. 29).
+- C16: With losses converging as j^(−1/α) and K distinct terminal-loss levels, infinite-horizon
+  Hyperband finds an arm in the best
+  q fraction with sample counts that, in the stochastic case, match known upper and lower bounds up
+  to log factors for the best arm [A1, A2] (Thm. 7, Sec. 5.3.3, p. 30).
 
 ## Implementation notes
 
@@ -156,6 +173,9 @@ problem) (Sec. 1, pp. 2-3, Sec. 3.1, pp. 6-7).
 
 ## Limitations / open questions
 
+- Table 1's bracket sizes for R = 81, η = 3 (81, 27, 9, 6, 5) do not follow from Alg. 1's formula,
+  which gives 81, 34, 15, 8, 5 (reader's arithmetic); check which an implementation uses
+  (Alg. 1, p. 8, Table 1, p. 9).
 - Configurations with very different convergence rates, such as different learning-rate decay or
   network sizes, are an open problem: slower ones can be dropped although they end up better
   (Sec. 6, p. 33).

@@ -29,8 +29,8 @@ tuned baselines, many seeds, significance tests and full reporting; names no suf
 
 Deep RL results are hard to reproduce, non-determinism and intrinsic variance make reported gains
 hard to interpret, and significance metrics and reporting standards are lacking (Abstract, p. 1).
-The reported numbers of trials in related work are small or are the best of several: top-5, 3-9, 5,
-3, 5, 5, top-2 or top-3 (Table 7, p. 10).
+The reported numbers of trials in related work are small or are the best of several: top-5, 3-9,
+5 (5), 3, 5, 5, top-2 or top-3 (Table 7, p. 10).
 
 ## Method
 
@@ -83,11 +83,13 @@ The reported numbers of trials in related work are small or are the best of seve
 ## Claims
 
 - C1: Policy network structure and activation can change final performance greatly, and the effect
-  is not consistent across algorithms or environments; ReLU or leaky ReLU usually perform best
-  [A1, A2, A3, A4, A5, A6] (Table 1, Fig. 2, pp. 3-4).
+  is not consistent across algorithms or environments; the authors say ReLU or leaky ReLU usually
+  perform best, pooled over algorithms. Not for PPO: tanh is best in 3 of its 4 policy and value
+  network cases (ReLU is best for the HalfCheetah policy) [A1, A2, A3, A4, A5, A6]
+  (Table 1, Table 2, Fig. 2, pp. 3-4).
 - C2: With PPO (Baselines), a (400, 300) policy scores 61 ± 33 on Hopper and -1180 ± 444 on
   HalfCheetah, against 2790 ± 62 and 2201 ± 323 for (64, 64) (mean ± standard error, 5 trials, 2M
-  samples); the large network's updates had on average 33.52 times the KL divergence, and the
+  samples); on HalfCheetah (Fig. 2) the large network's updates had on average 33.52 times the KL divergence, and the
   authors say clipping or learning rate may need re-tuning with architecture
   [A1, A2, A3, A4, A5, A6] (Table 1, footnote 4, pp. 3-4).
 - C3: Reporting maximum returns is typically inadequate for a fair comparison, and even average
@@ -99,7 +101,8 @@ The reported numbers of trials in related work are small or are the best of seve
   well; the authors say the scale should be tuned whenever DDPG is used as a baseline
   [A1, A2, A3, A5, A6] (Fig. 20, Fig. 21, p. 17).
 - C6: Ten TRPO runs on HalfCheetah-v1 with one hyperparameter setting, split into two groups of 5
-  seeds, give statistically different learning curves (average 2-sample t-test over the training
+  seeds, give statistically different learning curves (the supplement says the TRPO used was Duan
+  et al.'s, p. 18) (average 2-sample t-test over the training
   distribution, t = -9.0916, p = 0.0016), so averaging 5 seeds can still mislead
   [A1, A2, A3, A4] (Fig. 5, p. 5).
 - C7: No specific number of trials can be recommended; power analysis may give a general idea, and
@@ -116,9 +119,11 @@ The reported numbers of trials in related work are small or are the best of seve
 - C11: On Walker2d, ACKTR's slightly higher return than DDPG is not significant: t = 1.03,
   p = 0.334; KS = 0.40, p = 0.697; bootstrapped difference 44.47% (-80.62%, 111.72%)
   [A1, A2, A3, A4, A5] (p. 7, Table 11, p. 25).
-- C12: Implementation differences not reported in papers can change results dramatically: with the
-  same default hyperparameters, TRPO and DDPG differ widely between codebases on HalfCheetah-v1
-  [A1, A2, A3, A4, A5] (Fig. 6, pp. 5-6, Fig. 34, Fig. 35, p. 24).
+- C12: Implementation differences not reported in papers can change results dramatically: TRPO and
+  DDPG differ widely between codebases on HalfCheetah-v1 under the authors' defaults, except that
+  rllab and the original TRPO code used a 20k batch tuned in separate experiments, and rllab's
+  TensorFlow TRPO a linear value function [A1, A2, A3, A4, A5]
+  (Fig. 6, pp. 5-6, Fig. 34, Fig. 35, p. 24).
 - C13: TRPO average return on Hopper is 2021.34 with rllab and 2965.3 with Baselines, and on
   HalfCheetah 3576.08 and 1045.6 (our columns, 500 iterations; rllab's own paper reports 1183.3 and
   1914.0) [A1, A2, A3] (Table 5, p. 9, Table 6, p. 10).
@@ -150,10 +155,12 @@ The reported numbers of trials in related work are small or are the best of seve
   (architecture, activation, reward scale, batch size) one at a time (p. 2).
 - The authors say corrected ML significance tests may not transfer to RL, and better metrics need
   work (pp. 6-7).
-- Fig. 23's Baselines HalfCheetah panel shows 4096, not 1024, highest at 2M steps (reader's reading
-  of the plot), against the text behind C14 (p. 18).
-- In Table 1 some entries repeat across columns where no shared default explains it (Gu et al.
-  DDPG HalfCheetah: 1638 ± 624 for both (100, 50, 25) and tanh) (Table 1, p. 4).
+- Fig. 23's Baselines HalfCheetah panel shows 4096 (with 8192 close), not 1024, highest at 2M steps
+  (reader's reading of the plot), against the text behind C14 (p. 18).
+- In Table 1 some entries repeat across columns where no shared default explains it: Gu et al.
+  DDPG HalfCheetah 1638 ± 624 for both (100, 50, 25) and tanh; Duan et al. TRPO Hopper 1243 ± 55 for
+  both (400, 300) and (100, 50, 25); ACKTR HalfCheetah (64, 64) 2691 ± 231 equals the ELU column,
+  not the tanh default's 2621 ± 381 (Table 1, p. 4).
 - Table 6 gives 1045.6 as both the average and the maximum average return for Baselines (p. 10).
 - Open question: how many seeds does a comparison need at our variance? The paper's answer is a
   power analysis on pilot runs, not a number (C7, C10).
@@ -162,9 +169,10 @@ The reported numbers of trials in related work are small or are the best of seve
 
 - related [[agarwal2021deep]]: how to report with few runs; stratified bootstrap intervals on
   aggregates across tasks ([[agarwal2021deep#C6]]), where this paper bootstraps single tasks.
-- contradicts [[andrychowicz2021matters]]: its C6 finds tanh best and ReLU worst (PPO only, 3
-  seeds, return averaged over training), against C1 here ("ReLU or leaky ReLU usually best"). It is
-  also a far larger one-factor study of on-policy choices on MuJoCo.
+- related [[andrychowicz2021matters]]: its C6 finds tanh best and ReLU worst. Not a conflict with C1
+  here: it studies PPO only and scores return averaged over training, while C1 pools four algorithms
+  on final return, and the PPO rows here mostly favour tanh too. It is also a far larger one-factor
+  study of on-policy choices on MuJoCo.
 - related [[schulman2017proximal]]: PPO, one of the four baselines studied.
 - related [[jaderberg2017population]]: adapts hyperparameters during training instead of searching
   baselines by repeated runs.
