@@ -157,6 +157,9 @@ intermediate layers of differently initialised networks (Sec. 7, p. 8).
   pathology.
 - related [[hewitt2019control]]: another check on what a representation comparison actually shows.
 - uses [[he2016deep]]: ResNets are among the compared architectures.
+- contradicts [[raghu2017svcca]]: kornblith2019similarity#C3 says SVCCA is invariant to invertible
+  linear maps only if the retained subspace is unchanged (Table 1, p. 4), against
+  raghu2017svcca#C1's unqualified invariance to affine transforms (its Abstract, p. 1).
 
 ## Experiments
 

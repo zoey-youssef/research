@@ -253,6 +253,7 @@ first, then terms of art.
 - DEPS: Describe, Explain, Plan and Select: an LLM planning method for Minecraft agents
 - DEQ: deep equilibrium model: a network whose output is the fixed point of one layer
 - DFS: depth-first search order: tokens follow a depth-first traversal of the kinematic tree
+- DFT: Discrete Fourier Transform: rewrites a signal or image as a sum of waves of different frequencies
 - DGN: Dynamic Graph Network: one policy network shared across limbs that passes messages between
   them
 - DIAMOND: DIffusion As a Model Of eNvironment Dreams: an agent trained inside a diffusion-model
@@ -840,6 +841,8 @@ first, then terms of art.
   variant)
 - SUPERB: Speech processing Universal PERformance Benchmark, a benchmark of tasks for evaluating
   speech representations
+- SVCCA: Singular Vector Canonical Correlation Analysis: compares two layers by keeping their main
+  singular directions and then measuring canonical correlations
 - SVD: singular value decomposition: factorising a matrix, here used to approximate weights with a
   low-rank product
 - SVG: Stochastic value gradients: a model-based policy gradient method

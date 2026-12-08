@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 40 (0 skimmed, 40 read, 0 verified)
+Notes: 41 (0 skimmed, 41 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -88,6 +88,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - nair2022r3m (2022): R3M: A Universal Visual Representation for Robot Manipulation
 - oquab2024dinov2 (2024): DINOv2: Learning Robust Visual Features without Supervision
 - parisi2022pvr (2022): The (Un)Surprising Effectiveness of Pre-Trained Vision Models for Control
+- raghu2017svcca (2017): SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability
 - schwarzer2021pretraining (2021): Pretraining Representations for Data-Efficient Reinforcement Learning
 - simonyan2015very (2015): Very Deep Convolutional Networks for Large-Scale Image Recognition
 - srinivas2020curl (2020): CURL: Contrastive Unsupervised Representations for Reinforcement Learning
