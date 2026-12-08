@@ -3,7 +3,7 @@ id: model-compression
 title: What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?
 areas: [distillation-compression]
 queries: [pruning accuracy sparsity parameters, quantization 8-bit accuracy latency, structured pruning filter latency speedup, sparse model latency speedup on-device, SVD low-rank decomposition weight matrix]
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?
@@ -41,10 +41,10 @@ into a smaller network: page `policy-distillation-per-game-student`).
   ([[li2017pruning#C1]]); ResNet-34 on ImageNet loses up to about a point ([[li2017pruning#C4]]).
   Pruned on measured latency, a small MobileNetV1 gets up to 1.7 times faster on a Pixel 1 CPU than
   with multipliers (1.2 on V2), at equal or higher accuracy ([[yang2018netadapt#C1]]).
-- **Low-rank: the KB can't answer.** SVD on AlexNet is 5 times smaller at 44.02% error against
-  42.77% for 9 times pruning ([[han2015connections#C10]]) and compresses worse
-  ([[han2016compression#C6]]); 75% fewer FLOPs can run slower on GPUs, reported from cited work
-  ([[dehghani2022misnomer#C20]]).
+- **Low-rank: the KB can't answer.** SVD on AlexNet is 5 times smaller at 44.02% error against 42.77% for 9 times
+  pruning ([[han2015connections#C10]]) and compresses worse ([[han2016compression#C6]]); projected onto its top k of n
+  SVCCA directions a layer keeps about k/n of its parameters and computation, and top CIFAR-10 layers taken one after
+  another to 0.35 of their size, in one case, hardly affect accuracy, untimed ([[raghu2017svcca#C14]]); 75% fewer FLOPs can run slower on GPUs, reported from cited work ([[dehghani2022misnomer#C20]]).
 
 ## Evidence
 
@@ -183,7 +183,7 @@ Union: S1, S2, S3, S4, S5, [[krishnamoorthi2018quantizing#A1]], [[krishnamoorthi
 
 ## Gaps
 
-- paper: low-rank factorisation with accuracy and measured latency; the SVD query finds only two remarks.
+- paper: low-rank factorisation with accuracy and measured latency; the SVD query finds two remarks and one untimed CIFAR-10 result ([[raghu2017svcca#C14]]).
 - paper: pruning or quantising a game-playing policy, judged by its score; no claim found
   (queries "compress policy network reinforcement learning prune quantize" and the five above).
 - paper: compressing small CNNs on natural images; the smallest here are MobileNet 0.25 (0.46M,
@@ -203,7 +203,7 @@ at most about two points (trained quantised over a full schedule from an unstate
 lost 3-4), and cuts a full-size MobileNet's single-core time 1.5 to 2.6 times, still above a 16.7 ms
 frame (a 25% MobileNetV1 at 128 px takes 4.65 ms on one Pixel 1 core,
 [[yang2018netadapt#C8]]). Pruning buys speed by removing whole filters or with sparse kernels;
-low-rank has no evidence here. None of these results is on a policy or on a network as small as a
+low-rank has one untimed CIFAR-10 result. None of these results is on a policy or on a network as small as a
 student, so what each costs in our student's score, and saves per frame, is unknown.
 
 <!-- kb:written-against
@@ -218,13 +218,14 @@ jacob2018quantization status=read tldr=789e940f related=59106428 limitations=2d4
 krishnamoorthi2018quantizing status=read tldr=3d9ad02f related=11e148fc limitations=0aa3bf6e experiments=d789759b C1=5f7eb82d C2=fe8e53ee C3=428802de C4=f09c1f38 C5=ef157654 C6=7b3693c9 C7=c34f1033 C8=1fa3902b C9=4c367793 C10=f87668bd C11=74f603f0 C12=cb7c2486 C13=57748df6 C14=e1d356c8 A1=e3361e58 A2=b7cb9dbe A3=cbbf7220 A4=13818caf
 li2017pruning status=read tldr=c40258f4 related=4ceec870 limitations=193f0e6d experiments=d789759b C1=6846cf15 C2=d85211cc C3=b919a66e C4=6da30cbe C5=1c920492 C6=5a32134f C7=7050e9fc C8=55dcfbf2 C9=33f1639b C10=ca3d71ad C11=528addf8 C12=f4ed4d5b C13=1c82fc36 A1=3e11ddbe A2=a097ee6c A3=8fab261f A4=df04d0ca A5=bf837507
 liu2019rethinking status=read tldr=3025c168 related=10a97ec8 limitations=a850a99f experiments=d789759b C1=51e5da31 C2=93075fdd C3=d924af78 C4=f5a5c849 C5=f9243cd3 C6=c6f3c4a4 C7=3be5154b C8=72a587bb C9=ac2ee24d C10=5cf1324b C11=7ca3303f C12=ced15ec1 C13=fc9c0dd0 C14=811f61db C15=03583fd4 C16=39665bc8 C17=3ed2d2f6 C18=3d04f3b3 C19=a7588635 A1=250f51f4 A2=f915cabc A3=5d3a6a43 A4=c5b177af A5=c18f05c3
+raghu2017svcca status=read tldr=7b423dd9 related=c9500dff limitations=3b6f5f8f experiments=d789759b C1=a95b8c0e C2=1d326d6d C3=cee7b74f C4=de740ae6 C5=482204cc C6=9aa84fd3 C7=6c44576a C8=dc240935 C9=69a8c800 C10=2e94ce2d C11=4ba98e55 C12=d3cc540e C13=edb348c5 C14=ad884306 C15=7304426f A1=661e9d91 A2=ca7d7883 A3=44ab85bf A4=07bb2334 A5=09f7b59b A6=a55695b9
 renda2020rewinding status=read tldr=a07029a9 related=3ba36641 limitations=52bf20a1 experiments=d789759b C1=be850bd1 C2=7fbca078 C3=1e2e3e20 C4=7429813f C5=e6a36092 C6=c2744bb3 C7=06a86f09 C8=045be454 C9=bb0375bb C10=68f94b0f C11=a10aaeff C12=aff6bd91 C13=87c78a90 A1=81542dbd A2=28486ce1 A3=41de7de4 A4=f6b142b6 A5=b93c3dbc
 yang2018netadapt status=read tldr=12b580a5 related=78be5f89 limitations=763f252c experiments=d789759b C1=4b6a2644 C2=ea79038e C3=c1d96842 C4=b1db615b C5=f06263e4 C6=ae77a09f C7=d4b5dfe5 C8=6963eb6f C9=6c9fa5c9 C10=a38bf24e C11=27c787e7 C12=97ac04ad C13=1dd101f8 C14=a0fcbf37 A1=0072c348 A2=4f6af310 A3=f29ecc7a A4=10eef96c A5=68eca123
 zhang2018shufflenet status=read tldr=ae7daea9 related=edec79db limitations=d3bfd546 experiments=d789759b C1=5bc1ccbc C2=1b10f977 C3=cad28e0a C4=f0d231c3 C5=2ef919dd C6=4512cb93 C7=a382fd5c C8=fbca8439 C9=ea12e5c9 C10=46943811 C11=eb75e7d6 C12=53328847 C13=d8770a1b A1=8cfd6ad5 A2=5cd3cc06 A3=88b3772a A4=6c774be8 A5=e4c29ef8
 zhu2018prune status=read tldr=6eae0689 related=07d23756 limitations=7d309521 experiments=d789759b C1=fafa6e9e C2=5600069a C3=4dfadd7c C4=4ab5f46e C5=29636553 C6=712af60f C7=f045b4be C8=9d6510fa C9=13f72cba C10=22c61cd2 C11=6210f44d C12=586456f5 C13=0296bbc5 C14=5707d2ae A1=87083e47 A2=91b7308f A3=c445d60b A4=6b170ee9
 query "pruning accuracy sparsity parameters": elsen2020sparse evci2020rigging frankle2019lottery gale2019sparsity han2015connections han2016compression li2017pruning liu2019rethinking renda2020rewinding zhu2018prune
 query "quantization 8-bit accuracy latency": bansal2022overthinking han2016compression ignatov2019benchmark jacob2018quantization krishnamoorthi2018quantizing staniszewski2026transform zeghidour2022soundstream
-query "structured pruning filter latency speedup": evci2020rigging frankle2019lottery he2021masked hejna2020morphological li2017pruning liu2019rethinking ma2018shufflenet renda2020rewinding simonyan2015very yang2018netadapt zhang2018shufflenet zhu2018prune
-query "sparse model latency speedup on-device": almeida2026jev cai2019proxylessnas elsen2020sparse han2016compression he2021masked hejna2020morphological lee2019gpus li2017pruning ma2018shufflenet simonyan2015very sun2020mobilebert tan2019mnasnet vasu2023mobileone yang2018netadapt zhang2018shufflenet zhu2018prune
-query "SVD low-rank decomposition weight matrix": anil2022path dehghani2022misnomer gale2019sparsity giannou2023looped gu2022efficiently gupta2022metamorph han2016compression jiang2026olaf kornblith2019similarity liu2025deliberation mansour2009domain radosavovic2020designing ronneberger2015unet staniszewski2026transform vanhasselt2016magnitude wang2020eca
+query "structured pruning filter latency speedup": evci2020rigging frankle2019lottery he2021masked hejna2020morphological li2017pruning liu2019rethinking ma2018shufflenet renda2020rewinding simonyan2015very yang2018netadapt zhang2018shufflenet
+query "sparse model latency speedup on-device": almeida2026jev cai2019proxylessnas elsen2020sparse gale2019sparsity han2016compression he2021masked hejna2020morphological lee2019gpus li2017pruning ma2018shufflenet reddi2022mlperf simonyan2015very tan2019mnasnet yang2018netadapt zhang2018shufflenet zhu2018prune
+query "SVD low-rank decomposition weight matrix": anil2022path dehghani2022misnomer gale2019sparsity giannou2023looped gu2022efficiently gupta2022metamorph han2016compression jiang2026olaf liu2025deliberation mansour2009domain radosavovic2020designing raghu2017svcca ronneberger2015unet vanhasselt2016magnitude wang2020eca
 -->
