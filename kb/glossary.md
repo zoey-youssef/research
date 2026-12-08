@@ -232,6 +232,7 @@ first, then terms of art.
 - DANN: Domain-Adversarial Neural Network: learns features that classify well but cannot reveal
   which domain the data came from
 - DASB: Discrete Audio and Speech Benchmark, tests discrete audio tokens on downstream tasks
+- DAVIS: Densely Annotated VIdeo Segmentation: a benchmark of videos with per-frame object masks
 - DCP: Double Cart-Pole: a control task balancing two linked poles on a cart
 - DD-PPO: Decentralized Distributed Proximal Policy Optimization: PPO scaled across many GPU workers
 - DDC: Deep Domain Confusion: maximizing for domain invariance, a domain adaptation baseline (Tzeng
