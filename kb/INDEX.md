@@ -126,12 +126,13 @@ Area page: [areas/world-models.md](areas/world-models.md)
 
 Scope: Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
 - alonso2024diffusion (2024): Diffusion for World Modeling: Visual Details Matter in Atari
 - cheng2025jointly (2025): Scaling Offline Model-Based RL via Jointly-Optimized World-Action Model Pretraining
+- cowling2012information (2012): Information Set Monte Carlo Tree Search
 - hafner2024mastering (2024): Mastering Diverse Domains through World Models
 - hafner2025scalable (2025): Training Agents Inside of Scalable World Models
 - hansen2024tdmpc2 (2024): TD-MPC2: Scalable, Robust World Models for Continuous Control
