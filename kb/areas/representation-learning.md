@@ -7,7 +7,8 @@ Primer: none yet.
 
 ## Questions
 
-- [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](../questions/efficient-architectures.md)
+- [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
+- [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](../questions/efficient-architectures.md)
 
 ## Papers
 

@@ -58,7 +58,7 @@ Notes: 41 (0 skimmed, 41 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
-Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md)
 
 - alain2017probes (2017): Understanding intermediate layers using linear classifier probes
 - anand2019unsupervised (2019): Unsupervised State Representation Learning in Atari
@@ -149,7 +149,7 @@ Notes: 52 (0 skimmed, 51 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md)
 
-Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md)
 
 - bai2019equilibrium (2019): Deep Equilibrium Models
 - balazevic2024consolidation (2024): Memory Consolidation Enables Long-Context Video Understanding
@@ -348,7 +348,7 @@ Notes: 30 (0 skimmed, 30 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
@@ -389,7 +389,7 @@ Notes: 56 (0 skimmed, 56 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - bolya2023merging (2023): Token Merging: Your ViT But Faster
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware

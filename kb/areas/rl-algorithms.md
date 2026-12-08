@@ -7,7 +7,7 @@ Primer: none yet.
 
 ## Questions
 
-- [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](../questions/efficient-architectures.md)
+- [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
 - [Which general distillation methods transfer the most at a given student size, and under which conditions?](../questions/knowledge-distillation-methods.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
 
