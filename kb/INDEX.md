@@ -390,7 +390,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 56 (0 skimmed, 56 read, 0 verified)
+Notes: 57 (0 skimmed, 57 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -448,6 +448,7 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 - wu2019fbnet (2019): FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search
 - xu2025npus (2025): Fast On-device LLM Inference with NPUs
 - yang2018netadapt (2018): NetAdapt: Platform-Aware Neural Network Adaptation for Mobile Applications
+- yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
 - yu2024distilling (2024): Distilling System 2 into System 1
 - zagoruyko2017paying (2017): Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer
 - zhang2018shufflenet (2018): ShuffleNet: An Extremely Efficient Convolutional Neural Network for Mobile Devices

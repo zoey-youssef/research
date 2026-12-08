@@ -410,6 +410,7 @@ first, then terms of art.
   benchmark)
 - HNS: Human-Normalised Score: (agent - random) / (human - random), so 1.0 means human level
 - HP: Hit Points: a game character's health value
+- HP [notes: yang2021transfer]: Hyperparameter: a training setting chosen outside the optimiser's updates
 - HPE: Hand-designed Position Embedding: an ablation giving each limb a hand-made unique id instead
   of learned positions
 - HQ: High Quality: part of the dataset name MUSDB18-HQ, a music-separation dataset
