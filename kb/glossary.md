@@ -34,6 +34,7 @@ first, then terms of art.
   learns reusable sub-behaviours (options) and penalises switching
 - A3C: Asynchronous Advantage Actor-Critic: an actor-critic method where many parallel workers
   update shared parameters from their own on-policy experience
+- AA [notes: tuyls2024scaling]: -
 - AAMAS: International Conference on Autonomous Agents and Multiagent Systems: a conference venue
 - ABX: ABX error rate: measures how often a representation fails to tell apart phonetically similar
   sounds, e.g. bit vs bet
@@ -564,6 +565,7 @@ first, then terms of art.
 - NGU: Never Give Up: an exploration agent that Agent57 builds on
 - NL [notes: antos2008learning]: -
 - NLC: Non-Local Consensus: an unsupervised video-segmentation method used as a baseline
+- NLD-AA | NLD-AA-L: A dataset of NetHack trajectories played by the rule-based AutoAscend bot (-L is a larger extension)
 - NLL: Negative Log-Likelihood: a loss that is low when the model gives the true data high
   probability
 - NLP: Natural Language Processing: computer handling of human language
