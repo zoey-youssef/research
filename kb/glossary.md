@@ -471,6 +471,8 @@ first, then terms of art.
 - LAPA: Latent Action Pretraining from Videos: pretrains robot policies on videos using inferred
   latent actions
 - LAPO: Latent Action Policies: learns latent actions and policies from video without action labels
+- LARS: Layer-wise Adaptive Rate Scaling: an optimiser that scales each layer's step size, used for
+  very large batches
 - LBS: Linear Blend Skinning: moves a 3D body surface by blending the motion of nearby bones
 - LD: Low-density setting (8-11 objects) in the SCALOR object-tracking tests
 - LFQ: Lookup-Free Quantization: a way to compress latents into binary codes without a learned
@@ -591,6 +593,8 @@ first, then terms of art.
 - NPC: a baseline avatar method whose nearest-neighbour searches are timed in a comparison
 - NPE: No Position Embedding: an ablation without learned limb position embeddings
 - NPU: Neural Processing Unit: a chip, often in a phone, built to run neural networks
+- NT-Xent: Normalised Temperature-scaled cross-entropy: the contrastive loss over cosine
+  similarities divided by a temperature, used by SimCLR
 - NTM: Neural Turing Machine: a network with an explicit external memory that is hard to train
 - NVIDIA: A graphics-chip company, maker of the GPUs used for training
 - NWM: Navigation World Models: a vision-only navigation world model that this paper extends with
@@ -756,6 +760,8 @@ first, then terms of art.
   loudness
 - SIMA: Scalable, Instructable, Multiworld Agent: an agent that follows free-form instructions
   across many 3D game worlds
+- SimCLR: a self-supervised image method that pulls two augmented views of one image together
+  against the other images in the batch
 - SIMPLER: a set of simulated environments for evaluating generalist robot manipulation policies
 - SIN [notes: geirhos2019imagenettrained]: Stylized-ImageNet: ImageNet with each image redrawn in
   the style of a random painting
@@ -1070,6 +1076,7 @@ first, then terms of art.
 - ML: Fragment of names: Core ML, Unity ML-Agents, Meta-World ML-1
 - MNIST: a dataset name (handwritten digits)
 - NA: Not applicable, or a fragment of a name
+- NT: Fragment of NT-Xent and NT-Logistic, and of other names
 - OMRON: Part of the DUT-OMRON dataset name, a saliency-detection image set
 - README: ordinary file name for a project's description file
 - REAL: ordinary word in capitals (real, as opposed to simulated)
