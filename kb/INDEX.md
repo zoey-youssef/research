@@ -329,7 +329,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 27 (0 skimmed, 27 read, 0 verified)
+Notes: 28 (0 skimmed, 28 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -357,6 +357,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - nair2015massively (2015): Massively Parallel Methods for Deep Reinforcement Learning
 - ross2011reduction (2011): A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
 - schaul2016prioritized (2016): Prioritized Experience Replay
+- schulman2016generalized (2016): High-Dimensional Continuous Control Using Generalized Advantage Estimation
 - schulman2017proximal (2017): Proximal Policy Optimization Algorithms
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
