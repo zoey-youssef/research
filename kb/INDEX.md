@@ -451,13 +451,14 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 
 Scope: Language-model agents that act through prompts, memory and code, without weight updates.
 
-Notes: 31 (0 skimmed, 29 read, 2 verified)
+Notes: 32 (0 skimmed, 30 read, 2 verified)
 
 Area page: [areas/llm-agents.md](areas/llm-agents.md)
 
 - chhikara2025mem0 (2025): Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory
 - cote2018textworld (2018): TextWorld: A Learning Environment for Text-based Games
 - guu2020realm (2020): REALM: Retrieval-Augmented Language Model Pre-Training
+- hao2023reasoning (2023): Reasoning with Language Model is Planning with World Model
 - hu2024pokellmon (2024): PokéLLMon: A Human-Parity Agent for Pokémon Battles with Large Language Models
 - hu2026memory (2026): Memory in the Age of AI Agents: A Survey
 - huang2026harness (2026): Harness the Memory: A Holistic Evaluation of Memory Substrates in Memory Agents

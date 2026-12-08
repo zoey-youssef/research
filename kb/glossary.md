@@ -890,6 +890,8 @@ first, then terms of art.
 - UCB: Upper Confidence Bound: an exploration rule that favours actions with high optimistic value
   estimates
 - UCF: UCF101: a dataset of 101 human action classes from videos
+- UCT: Upper Confidence bounds applied to Trees: the rule Monte Carlo tree search uses to pick which
+  child to descend into, adding an exploration bonus for rarely visited children
 - UDIL: Unsupervised Dimension-selection Imitation Learning: picks the expert-state dimensions that
   best distinguish expert transitions from shuffled ones
 - UDRL: Upside-Down Reinforcement Learning: treating RL as supervised learning of actions given a
