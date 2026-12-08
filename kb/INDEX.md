@@ -232,7 +232,7 @@ Area page: [areas/exploration.md](areas/exploration.md)
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 11 (0 skimmed, 11 read, 0 verified)
+Notes: 12 (0 skimmed, 12 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
@@ -246,6 +246,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 - hansen2021stabilizing (2021): Stabilizing Deep Q-Learning with ConvNets and Vision Transformers under Data Augmentation
 - kirk2023survey (2023): A Survey of Zero-shot Generalisation in Deep Reinforcement Learning
 - mediratta2024generalization (2024): The Generalization Gap in Offline Reinforcement Learning
+- raileanu2021automatic (2021): Automatic Data Augmentation for Generalization in Reinforcement Learning
 - schwarzschild2021algorithm (2021): Can You Learn an Algorithm? Generalizing from Easy to Hard Problems with Recurrent Networks
 
 ### Cross-domain and cross-embodiment transfer (`cross-domain-transfer`)
