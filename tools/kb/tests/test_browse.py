@@ -190,6 +190,22 @@ fast ([[example2000jittered#C1]]) with `cells`.
             self.assertIn('autocomplete="off"', control)
         self.assertHas("window.addEventListener('pageshow',apply);", page)
 
+    def test_count_line_names_the_filters_and_clears_them(self):
+        page = self.browse()
+        # Empty without a filter, so the line is hidden.
+        self.assertHas("shown.textContent=filtered?n+' of '+papers.length+' papers match · '+active():'';", page)
+        self.assertHas("clear.hidden=!filtered;", page)
+        for part in ("'search: '+text", "'area: '+chosen(area)", "'tag: '+chosen(tag)", "'status: '+chosen(status)"):
+            self.assertHas("out.push(%s" % part, page)
+        # An option's count is left out of the name.
+        self.assertHas(r"replace(/ \(\d+\)$/,'')", page)
+        # The button is fixed markup outside the live region: replacing it during a tap would
+        # lose the click, and inside the region its label would be read out.
+        self.assertHas('<p id="shown" class="muted" aria-live="polite"></p>'
+                       '<button type="button" id="clear" hidden>clear</button>', page)
+        # A keyboard activation moves focus to the search box, as the button is then hidden.
+        self.assertHas("clear.addEventListener('click',function(e){reset();if(!e.detail)q.focus();});", page)
+
     def test_pill_counts_as_the_area_filter(self):
         # A pill counts the papers its filter shows: `area` or `area2`, as the area <option>.
         self.edit("kb/papers/sample1999grid.md", "area: graphics\narea2:", "area: memory\narea2: graphics")

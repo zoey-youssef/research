@@ -491,7 +491,7 @@ TEMPLATE = """<!doctype html>
 <div class="controls">
 <input id="q" type="search" placeholder="Search papers: id, title, TL;DR, tags, claims" aria-label="Search papers" autocomplete="off">
 </div>
-<p id="shown" class="muted" aria-live="polite"></p>
+<div class="countline"><p id="shown" class="muted" aria-live="polite"></p><button type="button" id="clear" hidden>clear</button></div>
 </header>
 <main>
 %(start)s
@@ -558,6 +558,8 @@ button{cursor:pointer}
 .check input{min-height:0;width:18px;height:18px}
 #shown{font-size:.9rem;margin:.6em 0 0}
 #shown:empty{display:none}
+.countline{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+#clear{font-size:.9rem;min-height:36px;padding:3px 12px;margin-top:.6em;color:var(--link)}
 details.paper,details.primer,details.question,.exp{background:var(--card);border:1px solid var(--line);
 border-radius:12px;margin:10px 0;box-shadow:var(--shadow)}
 details.primer{border-left:4px solid var(--accent)}
@@ -641,6 +643,18 @@ var papers=Array.prototype.slice.call(document.querySelectorAll('details.paper')
 papers.forEach(function(p){p.s=Array.prototype.map.call(p.querySelectorAll('.s'),function(e){return e.textContent;}).join(' ').toLowerCase().replace(/\\s+/g,' ');});
 var groups=Array.prototype.slice.call(document.querySelectorAll('section.group'));
 var box=document.getElementById('papers');  // the collapsed block of papers and filters
+// The count line names what filters it, since the filters may be out of sight, and clears it.
+// The button stays outside the live region, so its label isn't read out with each update.
+var clear=document.getElementById('clear');
+function chosen(e){return e.options[e.selectedIndex].textContent.replace(/ \\(\\d+\\)$/,'');}
+function active(){
+  var out=[],text=q.value.trim();
+  if(text)out.push('search: '+text);
+  if(area.value)out.push('area: '+chosen(area)+(area2.checked?'':' (without area2)'));
+  if(tag.value)out.push('tag: '+chosen(tag));
+  if(status.value)out.push('status: '+chosen(status));
+  return out.join(' · ');
+}
 function apply(){
   var terms=q.value.toLowerCase().split(/\\s+/).filter(Boolean),a=area.value,t=tag.value,s=status.value,n=0;
   var filtered=terms.length||a||t||s;
@@ -654,7 +668,8 @@ function apply(){
     var c=g.querySelector('.count'),k=g.querySelectorAll('details.paper:not([hidden])').length;
     g.hidden=k===0;c.textContent=filtered?k+' / '+c.dataset.total:c.dataset.total;
   });
-  shown.textContent=filtered?n+' of '+papers.length+' papers match':'';
+  shown.textContent=filtered?n+' of '+papers.length+' papers match · '+active():'';
+  clear.hidden=!filtered;
   if(filtered)box.open=true;  // a search or a filter opens the papers
   hideGloss();
 }
@@ -668,6 +683,9 @@ function reveal(id){
 }
 [q,area,area2,tag,status].forEach(function(e){e.addEventListener('input',apply);e.addEventListener('change',apply);});
 document.getElementById('reset').addEventListener('click',reset);
+// Clearing hides the button. From the keyboard (a click with no pointer: detail 0), move focus
+// to the search box so it isn't lost; a tap leaves it, so that no phone keyboard opens.
+clear.addEventListener('click',function(e){reset();if(!e.detail)q.focus();});
 // Glossary: a tap or click shows the meaning under the term. iOS Safari sends a tap on a
 // term to this document listener only because of its cursor:pointer (the CSS above).
 var gloss=document.getElementById('gloss'),glossFor=null;
