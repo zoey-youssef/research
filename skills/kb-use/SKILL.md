@@ -19,6 +19,7 @@ not from memory.
 
 1. Read docs/kb-use.md, "Search order". Don't read `kb/INDEX.md` whole.
 2. A question page first: `ls kb/questions/`, then docs/kb-use.md, "Question pages first".
+   Then a topic page that covers it: `ls kb/topics/`, docs/kb-use.md, "Search order".
 3. `python3 kb.py related "<words>"`, with two or three wordings, or
    `python3 kb.py related <id>#C<n>` from a claim you already have: docs/kb-use.md,
    "kb.py related".

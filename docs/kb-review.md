@@ -18,9 +18,10 @@ more weakly, is a high finding; a claim missing a condition it needs (item 6) is
    caveats against it. Recount every count and table the note quotes row by row against the
    table on the page (its image, not `pdftotext`), never from the paper's own prose summary
    of it: dense tables have been miscounted by readers and reviewers alike.
-2. **The claim lines follow "Claims"**: the reference grammar, ids never renumbered or reused
-   against `main`, withdrawn claims marked as it says. `kb.py check` catches the grammar; you
-   catch a reference that parses but points to a page that doesn't hold the claim.
+2. **The claim lines follow "Claims"**: the reference grammar, claim and assumption ids never
+   renumbered or reused against `main`, withdrawn claims marked as it says. `kb.py check`
+   catches the grammar; you catch a reference that parses but points to a page that doesn't hold
+   the claim.
 3. **The important claims are there**: at least every result the abstract and the conclusion
    state, each as a claim with an id.
 4. **No inference inside a claim.** A claim holds what the paper asserts. The reader's own

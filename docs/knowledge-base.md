@@ -751,7 +751,8 @@ To find something without loading notes whole, in this order (how to use what ea
 finds, and how to cite it, is `docs/kb-use.md`):
 1. If a question page answers your question, read it first: `ls kb/questions/`, or
    `kb.py search <terms>`, whose hits include the pages ("Questions"). When `kb.py check`
-   reports it stale, trust the notes' claims over its sentences.
+   reports it stale, trust the notes' claims over its sentences. Then a topic page that
+   covers it (`ls kb/topics/`, "Topics"); cite its claims, not the page.
 2. `kb.py related <words>` (or `kb.py related <id>#C<n>` from a claim you already have) ranks
    the claims of every note against the query, whatever their area (`docs/kb-use.md`,
    "kb.py related"). The ranking is keyword (BM25) and weighs claims and assumptions above

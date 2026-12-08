@@ -16,6 +16,10 @@ first, then `kb.py related`, then the area's primer and page, then `kb.py search
 `kb.py show`, then the line ranges you need. Don't read `kb/INDEX.md` whole to find a claim:
 it lists papers, not what they found. The sections below say how to use each step.
 
+After the question pages, also `ls kb/topics/`: a topic page (`docs/knowledge-base.md`,
+"Topics") that covers your question is read before `kb.py related`, and its claims are cited,
+not the page.
+
 ## Question pages first
 
 `kb/questions/<slug>.md` answers one research question from claim ids
@@ -61,7 +65,8 @@ unrecorded, which is not the same.
 - **`--note <id>`** takes the place of the query: it runs every live claim of that note as a
   query and prints, per claim, a line `<id>#C<n>:` and its top hits from other notes, indented
   by two spaces; `--limit` is then per claim and defaults to 3. A reader runs it on a finished note and adds `## Related` lines for
-  the hits that are real relations.
+  the hits that are real relations. For Atari papers it over-returns game-score claims; a text
+  query (`kb.py related "<words>"`) narrows it.
 - **`--area <slug>`** keeps hits whose note has that `area` or `area2`; **`--status <s>`** keeps
   hits whose note has that status. Both apply with a query and with `--note`.
 - **Exit codes.** 0 with hits, or with the one line `no related claims`. 2 with
