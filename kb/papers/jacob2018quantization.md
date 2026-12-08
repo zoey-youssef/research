@@ -43,7 +43,7 @@ Much quantization work compresses over-parameterised nets or does not show speed
 
 - A1: Latency is measured on ARM CPU cores of Qualcomm Snapdragon 835 and 821 phones, not GPU or NPU (Sec. 4.2, p. 7, App. D.4, p. 13).
 - A2: The runtime has efficient integer matrix multiplication (gemmlowp, NEON) and the float baseline uses Eigen (Sec. 4, p. 6, App. B, p. 11).
-- A3: Models are retrained with simulated quantization; they are not only converted after training (Sec. 3, p. 5).
+- A3: Models are trained with simulated quantization until convergence, not only converted after training (Inception v3 for about 10M steps from learning rate 0.045; ResNets for about 100 epochs from 1e-5, activation quantization delayed 500k steps); the paper does not say whether training starts from a float checkpoint or from scratch (Sec. 3, p. 5, Alg. 1, App. D.1, p. 11, App. D.2, p. 12).
 - A4: The models are convolutional vision networks (ResNet, Inception v3, MobileNet) (Sec. 4, pp. 6-8).
 
 ## Claims
