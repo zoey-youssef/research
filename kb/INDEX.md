@@ -329,7 +329,7 @@ Questions: [How much of a larger or multi-game teacher's score does a small dist
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 28 (0 skimmed, 28 read, 0 verified)
+Notes: 29 (0 skimmed, 29 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -351,6 +351,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - kostrikov2021augmentation (2021): Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels
 - machado2018revisiting (2018): Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents
 - mnih2015human (2015): Human-level control through deep reinforcement learning
+- mnih2016asynchronous (2016): Asynchronous Methods for Deep Reinforcement Learning
 - munos2003error (2003): Error Bounds for Approximate Policy Iteration
 - munos2007bounds (2007): Performance Bounds in Lp norm for Approximate Value Iteration
 - munos2008finite (2008): Finite-Time Bounds for Fitted Value Iteration
