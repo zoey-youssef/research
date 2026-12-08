@@ -97,6 +97,8 @@ first, then terms of art.
 - AST [notes: shinn2023reflexion]: Abstract Syntax Tree: a tree representation of program code
 - ATC: Augmented Temporal Contrast: a contrastive task over near-future observations used to
   pre-train visual encoders
+- AtariARI: Atari Annotated RAM Interface: a benchmark of Atari 2600 games whose state variables, read
+  from the console's memory, are the targets of linear probes
 - AV: Audio-visual: using sound together with video
 - AVA: bounding-box annotations of 80 atomic visual actions in 430 fifteen-minute movie clips
 - AVAE: Associative VAE: a variational autoencoder per modality with a term pulling their latent
