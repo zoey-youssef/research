@@ -36,10 +36,11 @@ Area page: [areas/object-centric.md](areas/object-centric.md) · primer: [primer
 
 Scope: Image, video and motion segmentation, and promptable segmenters.
 
-Notes: 6 (0 skimmed, 6 read, 0 verified)
+Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/segmentation.md](areas/segmentation.md)
 
+- carion2020endtoend (2020): End-to-End Object Detection with Transformers
 - cheng2022masked (2022): Masked-attention Mask Transformer for Universal Image Segmentation
 - choudhury2022guess (2022): Guess What Moves: Unsupervised Video and Image Segmentation by Anticipating Motion
 - kirillov2023segment (2023): Segment Anything
