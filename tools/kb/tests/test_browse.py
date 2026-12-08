@@ -306,6 +306,14 @@ class QuestionBrowseTest(BrowseBase):
         # A link inside a collapsed block opens every block around its target.
         self.assertIn("for(var d=el.closest('details');d;", page)
 
+    def test_tables_scroll_inside_their_wrapper(self):
+        # On a phone a wide table scrolls within its own box, so the page never scrolls sideways.
+        page = self.browse()
+        self.assertEqual(page.count("<table>"), 1)
+        self.assertEqual(len(re.findall(r'<div class="table"[^>]*><table>', page)), 1)
+        self.assertHas("</table></div>", page)
+        self.assertRegex(page, r"\n\.table\{overflow-x:auto;")
+
     def test_a_pasted_claims_table_with_a_pipe_in_code(self):
         # `kb.py claims` escapes every `|` of a claim, code spans included; the page shows `|`.
         self.edit("kb/papers/example2000jittered.md", "- C1: Run time is linear",
