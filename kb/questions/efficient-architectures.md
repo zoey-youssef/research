@@ -16,28 +16,26 @@ a desktop GPU, an Apple-silicon Mac or a phone. Accuracy is ImageNet top-1 unles
 
 ## Short answer
 
-- **The device sets what fits.** On one large Pixel 1-3 core, 72-75% top-1 models take 39-86 ms in float and
-  MobileNetV3-Small (67.4%) 14.4-19.4 ms, about one frame ([[howard2019mobilenetv3#C1]],
-  [[howard2019mobilenetv3#C2]]). MobileOne reaches 71.4-79.4% in 0.79-1.86 ms on an iPhone 12's neural engine
-  (fp16) and 0.56-0.95 ms on an RTX 2080Ti, minimum or median at batch 1 ([[vasu2023mobileone#C5]],
-  [[vasu2023mobileone#C6]]); 2020-21 Android NPUs take 2.2-4 ms in INT8, 90th percentile
-  ([[reddi2022mlperf#C4]], [[reddi2022mlperf#C10]], [[reddi2022mlperf#C12]]).
+- **The device sets what fits.** On one large Pixel 1-3 core, 72-75% top-1 models take 39-86 ms in float
+  (TFLite, one thread, batch 1, 224 px) ([[howard2019mobilenetv3#C1]]). On phone accelerators: MobileOne 71.4-79.4% in 0.79-1.86 ms on an iPhone 12
+  (Core ML fp16, minimum, batch 1, 224 px) ([[vasu2023mobileone#C5]]); MobileNetV4 73.8% and 79.9% in 0.6 and 1.1 ms
+  on an iPhone 13 (Core ML fp16, single image, batch unstated, 224 and 256 px) ([[qin2024mobilenetv4#C1]]); 2020-21 Android
+  NPUs 2.2-4 ms in INT8, 90th percentile, mostly vendor runtimes, input size not stated ([[reddi2022mlperf#C4]], [[reddi2022mlperf#C10]], [[reddi2022mlperf#C12]]).
+  On an RTX 2080Ti MobileOne takes 0.56-0.95 ms (TensorRT fp16, median, batch 1, 224 px) ([[vasu2023mobileone#C6]]).
+  Precision counts on some NPUs: on a Redmi K70 Pro's NPU (runtime and batch not stated), matrix products at LLM shapes took 0.9-4.1 ms in int8 and 252-3112 ms in fp16 ([[xu2025npus#C4]]).
 - **FLOPs and parameters don't rank speed.** FLOPs correlate moderately and parameters weakly with iPhone 12
-  latency, hardly at all on a desktop CPU ([[vasu2023mobileone#C1]], [[ma2018shufflenet#C1]],
-  [[dehghani2022misnomer#C1]]); learned tokens sped a ViT-L less than its FLOPs fell (blamed on data loading;
-  setup unstated) ([[ryoo2021tokenlearner#C6]]); a model searched for one platform is slower on another
-  ([[cai2019proxylessnas#C9]], [[wu2019fbnet#C11]]), so speed has to be measured on the target.
-- **CNN or transformer depends on device and family:** on an iPhone 12 all transformers tested took over 4 ms
-  ([[vasu2023mobileone#C9]]); on a V100 Swin dominates accuracy for time ([[dehghani2022misnomer#C9]]),
-  ConvNeXt matches or beats its throughput ([[liu2022convnet#C8]]). Fewer tokens speed ViTs: off-the-shelf
-  merging gives about 2× V100 throughput at large batch, losing 0.3 points (large SWAG ViTs) to 4.7 (small
-  AugReg) ([[bolya2023merging#C2]], [[bolya2023merging#C3]]); trained with it, a larger ViT runs at a lower
-  tier's speed ([[bolya2023merging#C8]]); on an H100 at batch 1, run-length tokens ran faster than it on a
-  video ViT-B, not ViT-L ([[choudhury2024runlength#C5]], [[choudhury2024runlength#C6]]).
+  latency, hardly at all on a desktop CPU ([[vasu2023mobileone#C1]], [[ma2018shufflenet#C1]], [[dehghani2022misnomer#C1]]);
+  a fitted roofline ranks MobileNet latencies better than MACs ([[qin2024mobilenetv4#C8]]); HardSwish took 13× GeLU's
+  time on an iPhone 12 (Core ML, precision unstated, batch 1, 224 px) ([[li2022efficientformer#C11]]); a model searched for one platform is slower on
+  another ([[cai2019proxylessnas#C9]], [[wu2019fbnet#C11]]), so speed has to be measured on the target.
+- **CNN or transformer depends on device and family:** in one paper's iPhone 12 Neural Engine timings (Core ML, precision unstated, mean, batch 1, 224 px), generic transformer, pooling and MLP models take 6.1-24.4 ms, DeiT-Tiny 3.4× EfficientNet-B0's time at similar accuracy, while EfficientFormer-L1, built for that toolchain, reaches 79.2% at 1.6 ms ([[li2022efficientformer#C4]], [[li2022efficientformer#C21]], [[li2022efficientformer#C1]]); MobileOne's paper, timing an fp16 minimum on the same phone, also has its transformers over 4 ms ([[vasu2023mobileone#C9]]).
+  Across seven phone targets (Pixel 4 to Pixel 8, iPhone 13, Galaxy S23) only MobileNetV4's CNNs are mostly Pareto-optimal ([[qin2024mobilenetv4#C5]]). On a
+  V100 Swin dominates accuracy for time ([[dehghani2022misnomer#C9]]), ConvNeXt matches or beats its
+  throughput ([[liu2022convnet#C8]]); token merging nears 2× V100 throughput at large batch ([[bolya2023merging#C3]]).
 - **Sequence models: per-step cost, not milliseconds.** Mamba, S4 and an LSTM take constant time per step
   ([[gu2024mamba#C1]], [[gu2022efficiently#C13]], [[hochreiter1997long#C3]]); self-attention costs the length
   squared ([[vaswani2017attention#C5]]) but beats recurrence below the width ([[vaswani2017attention#C6]]).
-  None is timed, and none is a game policy.
+  The one phone timing is a 125M language model's 15.6 ms execution (iPhone 13, ExecuTorch MPS fp16, batch and sequence length unstated) ([[liu2024mobilellm#C14]]); none is a game policy.
 
 ## Evidence
 
@@ -51,8 +49,8 @@ a desktop GPU, an Apple-silicon Mac or a phone. Accuracy is ImageNet top-1 unles
 | [[sandler2018mobilenetv2#C7]] | ImageNet top-1 / parameters / mult-adds / latency: MobileNetV1 70.6 / 4.2M / 575M / 113 ms; NASNet-A 74.0 / 5.3M / 564M / 183 ms; MobileNetV2 72.0 / 3.4M / 300M / 75 ms; MobileNetV2 (1.4) 74.7 / 6.9M / 585M / 143 ms | [[sandler2018mobilenetv2#A4]], [[sandler2018mobilenetv2#A5]] | read | - |
 | [[tan2019mnasnet#C2]] | ImageNet top-1 / parameters / mult-adds / latency: MnasNet-A1 75.2% / 3.9M / 312M / 78 ms; A2 75.6% / 4.8M / 340M / 84 ms; A3 76.7% / 5.2M / 403M / 103 ms; all three from one search with T = 75 ms | [[tan2019mnasnet#A1]], [[tan2019mnasnet#A2]], [[tan2019mnasnet#A3]], [[tan2019mnasnet#A5]] | read | - |
 | [[cai2019proxylessnas#C4]] | at 78 ms on the Pixel 1, Proxyless-R (mobile) reaches 74.6% top-1, 2.6 points above MobileNetV2 (72.0% at 75 ms) | [[cai2019proxylessnas#A1]], [[cai2019proxylessnas#A2]], [[cai2019proxylessnas#A3]] | read | - |
-| [[wu2019fbnet#C9]] | The smallest FBNet (96 input, 0.35 width) runs in 2.9 ms (345 frames/s) at batch size 1 on the S8, with 50.2% top-1 | [[wu2019fbnet#A2]], [[wu2019fbnet#A3]] | read | - |
 | [[wu2019fbnet#C4]] | Same phone and engine, ms / top-1 / FLOPs for the baselines: MobileNetV2 1.0, 1.3, 1.4: 21.7 / 72.0 / 300M, 33.8 / 74.4 / 509M, 37.4 / 74.7 / 585M; ShuffleNetV2 1.5, 2.0: 22.0 / 72.6 / 299M, 33.3 / 74.9 / 591M; MnasNet 23.7 / 74.0 / 317M; CondenseNet (G=C=8, 4), on a faster engine: 28.4 / 71.0 / 274M, 28.7 / 73.8 / 529M | [[wu2019fbnet#A2]], [[wu2019fbnet#A3]] | read | - |
+| [[wu2019fbnet#C9]] | The smallest FBNet (96 input, 0.35 width) runs in 2.9 ms (345 frames/s) at batch size 1 on the S8, with 50.2% top-1 | [[wu2019fbnet#A2]], [[wu2019fbnet#A3]] | read | - |
 | [[jacob2018quantization#C4]] | Integer MobileNets reach higher ImageNet accuracy than float ones at equal latency; on Snapdragon 835 LITTLE cores at the 33 ms real-time budget the gap is about 10% | [[jacob2018quantization#A1]], [[jacob2018quantization#A2]], [[jacob2018quantization#A3]], [[jacob2018quantization#A4]] | read | - |
 
 ### Phone accelerators, and batch 1 on the desktop
@@ -63,15 +61,19 @@ a desktop GPU, an Apple-silicon Mac or a phone. Accuracy is ImageNet top-1 unles
 | [[vasu2023mobileone#C6]] | Same table, ms on iPhone 12 / Xeon CPU / 2080Ti, S0 to S4: 0.79 / 10.55 / 0.56, 0.89 / 13.04 / 0.66, 1.18 / 14.87 / 0.72, 1.53 / 16.47 / 0.76, 1.86 / 26.60 / 0.95 | [[vasu2023mobileone#A1]], [[vasu2023mobileone#A2]], [[vasu2023mobileone#A3]], [[vasu2023mobileone#A8]], [[vasu2023mobileone#A9]] | read | - |
 | [[vasu2023mobileone#C9]] | Transformer variants all take over 4 ms on the phone; S4 matches MobileFormer's 79.3% (79.4%, 1.86 vs 70.76 ms, about 38× faster) | [[vasu2023mobileone#A1]], [[vasu2023mobileone#A2]], [[vasu2023mobileone#A3]] | read | - |
 | [[vasu2023mobileone#C19]] | Pixel 6 TPU (int8) vs iPhone 12 (fp16) ms: S0 0.59 / 0.79, S1 0.79 / 0.89, S2 1.07 / 1.18, S3 1.28 / 1.53, S4 2.17 / 1.86; MobileNetV2-1.0 0.77 / 0.98, EfficientNet-B0 2.49 / 1.72 | [[vasu2023mobileone#A1]], [[vasu2023mobileone#A2]], [[vasu2023mobileone#A3]], [[vasu2023mobileone#A5]] | read | - |
-| [[lee2019gpus#C2]] | GPU inference is generally 2 to 9 times faster than TFLite CPU across networks and phones | [[lee2019gpus#A1]], [[lee2019gpus#A2]], [[lee2019gpus#A3]], [[lee2019gpus#A4]] | read | - |
+| [[li2022efficientformer#C1]] | EfficientFormer on ImageNet-1K (224×224; iPhone 12 Neural Engine, Core ML, precision not stated, batch 1): L1 79.2% top-1 (80.2% at 1000 epochs) at 1.6 ms, L3 82.4% at 3.0 ms, L7 83.3% at 7.0 ms | [[li2022efficientformer#A1]], [[li2022efficientformer#A3]], [[li2022efficientformer#A4]] | read | - |
+| [[li2022efficientformer#C3]] | CNN baselines, top-1 and ms on iPhone 12 NPU / CPU (Core ML, precision not stated, batch 1, 224×224) / A100 (TensorRT, precision not stated, batch 64): MobileNetV2×1.0 71.8%, 1.3 / 8.0 / 5.0; MobileNetV2×1.4 74.7%, 1.6 / 10.7 / 7.3; ResNet50 78.5%, 3.0 / 29.4 / 9.0; EfficientNet-B0 77.1%, 2.7 / 14.5 / 10.0; B3 81.6%, 6.6 / 52.6 / 35.0; B5 83.6%, 23.0 / 258.8 / 141.0 | [[li2022efficientformer#A1]], [[li2022efficientformer#A3]], [[li2022efficientformer#A5]], [[li2022efficientformer#A6]] | read | - |
+| [[li2022efficientformer#C5]] | Hybrid baselines, top-1 and iPhone 12 NPU / CPU ms (Core ML, precision not stated, batch 1, 224×224): ConvMixer-768 80.2%, 11.6 / 29.3; LeViT-256 81.6%, 11.9 (with GeLU in place of HardSwish) / 13.5; MobileViT-XS 74.8%, 7.2 / 26.5; MobileFormer-508M 79.3%, 13.2 / 22.2; the latency benchmark's error is under ±0.1 ms | [[li2022efficientformer#A1]], [[li2022efficientformer#A2]], [[li2022efficientformer#A3]], [[li2022efficientformer#A6]] | read | - |
+| [[qin2024mobilenetv4#C1]] | MNv4 ImageNet top-1 and latency (ms; Pixel 6 CPU / Pixel 8 EdgeTPU / iPhone 13 Core ML / Pixel 4 Hexagon / Pixel 7 GPU / S23 CPU / S23 GPU; TFLite int8 on CPU, EdgeTPU, DSP, fp16 on GPUs, Core ML fp16; batch not stated): Conv-S (224) 73.8%, 2.4/0.7/0.6/2.4/8.4/1.8/2.0; Conv-M (256) 79.9%, 11.4/1.1/1.1/7.3/18.1/8.6/4.1; Hybrid-M (256) 80.7%, 14.3/1.5/-/F/17.9/10.8/5.9; Conv-L (384) 82.9%, 59.9/2.4/3.0/20.8/37.6/43.0/13.2; Hybrid-L (384) 83.4%, 87.6/3.8/-/F/61.3/61.8/18.1 | [[qin2024mobilenetv4#A1]], [[qin2024mobilenetv4#A2]], [[qin2024mobilenetv4#A3]], [[qin2024mobilenetv4#A8]] | read | - |
+| [[qin2024mobilenetv4#C5]] | The MNv4 convolutional models are mostly Pareto-optimal on phone CPUs, GPUs, DSP, Apple Neural Engine and EdgeTPU, which no other tested model family is; MobileNetV3 does well on CPUs but not EdgeTPU, DSP or GPU, FastViT on the Neural Engine but not CPU or GPU, EfficientViT on GPU but not the Neural Engine (devices and runtimes as in C1, batch not stated, each model at its own input size); coverage is incomplete: EfficientViT has no Pixel 6 CPU, EdgeTPU, DSP or Pixel 7 GPU numbers, hybrid models and ConvNeXt-S none on the DSP, MNv4-Hybrid, ConvNeXt-S, FastViT-SA36 and MultiHardware none on Core ML, MultiHardware none on the S23 CPU, NextViT-B none at all | [[qin2024mobilenetv4#A1]], [[qin2024mobilenetv4#A2]], [[qin2024mobilenetv4#A3]], [[qin2024mobilenetv4#A4]], [[qin2024mobilenetv4#A5]], [[qin2024mobilenetv4#A8]] | read | - |
+| [[qin2024mobilenetv4#C7]] | Hybrid models (MNv4-Hybrid, FastViT) and ConvNeXt fail on the Pixel 4 Hexagon DSP (TFLite int8); MNv4-Hybrid has no Core ML result because Mobile MQA lacked a PyTorch implementation | [[qin2024mobilenetv4#A1]], [[qin2024mobilenetv4#A2]] | read | - |
+| [[xu2025npus#C4]] | MatMul on the Redmi K70 Pro, ms for NPU int8 / CPU int8 / GPU fp16 / NPU fp16 (runtime and batch not stated), by A × B shape: 64×2048 × 2048×2048: 0.9 / 4.2 / 1.7 / 252; ×8192: 1.5 / 6.8 / 4.8 / 986; ×11008: 2.0 / 11.6 / 6.9 / 1207; 32×4096 × 4096×4096: 1.7 / 7.5 / 3.1 / 1054; ×8192: 2.9 / 13.1 / 7.7 / 2009; ×11008: 4.1 / 19.6 / 10.4 / 3112. So NPU fp16 is up to 159× slower than CPU int8 | [[xu2025npus#A1]] | read | - |
 | [[lee2019gpus#C11]] | Over about 200 s of repeated MobileNet v1 inference, thermal throttling slows some setups; read off the chart, iPhone Xs TFLite CPU goes from about 20 to 26-27 ms, Xs TFLite GPU from 2.4 to 3.9, Xs MPS GPU from 4.2 to 5.6 and iPhone 7 GPU from 5.6 to 6.5-7 | [[lee2019gpus#A1]], [[lee2019gpus#A3]] | read | - |
 | [[lee2019gpus#C12]] | Over the same 200 s of repeated MobileNet v1 inference as C11 (Fig. 8, one chart), Pixel 2 (about 18.5 ms) and Pixel 3 (about 13 ms) TFLite GPU times stay nearly flat, and iPhone Xs CoreML on the NPU stays at about 7-8 ms with more jitter (read off the chart) | [[lee2019gpus#A1]], [[lee2019gpus#A3]] | read | - |
 | [[krishnamoorthi2018quantizing#C14]] | On the Qualcomm DSP (HVX, NN-API) quantized MobileNet v1 and v2 take 16 and 15.5 ms | [[krishnamoorthi2018quantizing#A1]], [[krishnamoorthi2018quantizing#A3]] | read | - |
 | [[reddi2022mlperf#C4]] | v0.7 single-stream latency (ms), Dimensity 820 / Exynos 990 / Snapdragon 865+: classification 2.96/2.95/4.02; detection 5.21/not labelled/7.5; segmentation 29.75/66.38/29.84; NLP 259.89/123.7/158.95 | [[reddi2022mlperf#A1]], [[reddi2022mlperf#A2]], [[reddi2022mlperf#A3]] | read | - |
 | [[reddi2022mlperf#C10]] | On Dimensity 1100, the Neuron delegate against NNAPI: classification 2.23 against 2.48 ms (10.08%), detection 4.77 against 5.05 (5.54%), segmentation 20.02 against 20.56 (2.70%); attributed to NNAPI not fully supporting the dual MDLA | [[reddi2022mlperf#A2]] | read | - |
 | [[reddi2022mlperf#C12]] | Nearly all phone submissions use proprietary vendor frameworks; vision runs in INT8, while NLP uses FP16 because most AI engines lack efficient non-vision support | [[reddi2022mlperf#A1]] | read | - |
-| [[wu2019edge#C20]] | Mobile GPUs and even DSPs are less than 9x faster than mobile CPUs, against a usual 60-100x server GPU-CPU gap | [[wu2019edge#A1]], [[wu2019edge#A2]] | read | - |
-| [[choudhury2024runlength#C5]] | Video ViT-B on Kinetics-400, inference only, one H100 at batch 1: baseline 80.5 at 31.4 clips/s; run-length tokens 80.6 at 52.6 (1.67×); token merging 80.4 at 34.4 (1.09×) | [[choudhury2024runlength#A1]], [[choudhury2024runlength#A3]], [[choudhury2024runlength#A4]], [[choudhury2024runlength#A5]], [[choudhury2024runlength#A6]], [[choudhury2024runlength#A7]] | read | - |
 | [[choudhury2024runlength#C6]] | Same, ViT-L, Kinetics-400 / SSv2: baseline 84.8 / 74.3 at 11.5 clips/s; run-length 84.6 / 74.1 at 18.71 (1.62×); merging (r = 64) 84.3 / 73.6 at 19.3 (1.68×), slightly faster and less accurate | [[choudhury2024runlength#A1]], [[choudhury2024runlength#A3]], [[choudhury2024runlength#A4]], [[choudhury2024runlength#A5]], [[choudhury2024runlength#A6]], [[choudhury2024runlength#A7]] | read | - |
 | [[choudhury2024runlength#C17]] | Merging relies on a weighted attention that can't use Flash Attention and similar kernels, which the authors say makes it slower than run-length tokens | [[choudhury2024runlength#A5]] | read | - |
 | [[choudhury2024runlength#C18]] | With constant camera or subject motion, run-length tokenization removes few tokens, so count and speed stay near the standard ViT's | [[choudhury2024runlength#A6]] | read | - |
@@ -86,8 +88,6 @@ a desktop GPU, an Apple-silicon Mac or a phone. Accuracy is ImageNet top-1 unles
 | [[dehghani2022misnomer#C9]] | Across families on ImageNet, EfficientNet is on the accuracy-parameters and accuracy-FLOPs Pareto frontiers, while Swin Transformer dominates accuracy against msec/example (V100), so no family is clearly the most efficient | [[dehghani2022misnomer#A1]], [[dehghani2022misnomer#A3]] | read | - |
 | [[bolya2023merging#C2]] | Merging without training on large SWAG models: ViT-L/16 at 512 px 88.06 to 87.80 (2.05×, 12.8 to 26.3 im/s), ViT-H/14 at 518 px 88.55 to 88.25 (2.06×); ViT-B/16 at 384 px loses 0.71 at 1.96× | [[bolya2023merging#A1]], [[bolya2023merging#A2]], [[bolya2023merging#A3]], [[bolya2023merging#A4]], [[bolya2023merging#A5]] | read | - |
 | [[bolya2023merging#C3]] | Merging without training, near 2× V100 throughput: AugReg B/16 84.57 to 80.38, S/16 81.41 to 77.01, Ti/16 75.50 to 70.79 (1.80×), L/16 −2.27, L/16 at 384 px −0.78; the authors credit depth for the smaller loss in large models | [[bolya2023merging#A1]], [[bolya2023merging#A2]], [[bolya2023merging#A3]], [[bolya2023merging#A4]], [[bolya2023merging#A5]] | read | - |
-| [[bolya2023merging#C7]] | DeiT-S trained with merging (r = 13): 79.4 at 1552 im/s and 2.7 GFLOPs, against 79.8 at 930 and 4.6; an off-the-shelf AugReg ViT-S with the same r gets 79.3 at 1550 | [[bolya2023merging#A1]], [[bolya2023merging#A2]], [[bolya2023merging#A3]], [[bolya2023merging#A4]], [[bolya2023merging#A5]], [[bolya2023merging#A7]] | read | - |
-| [[bolya2023merging#C8]] | With merging a larger ViT runs at a lower tier's speed: MAE ViT-L 85.1 at 183 im/s (baseline 85.7 at 93), ViT-H 86.5 at 63 (baseline 86.9 at 35) | [[bolya2023merging#A1]], [[bolya2023merging#A2]], [[bolya2023merging#A3]], [[bolya2023merging#A4]], [[bolya2023merging#A7]] | read | - |
 
 ### What predicts speed
 
@@ -101,6 +101,9 @@ a desktop GPU, an Apple-silicon Mac or a phone. Accuracy is ImageNet top-1 unles
 | [[cai2019proxylessnas#C9]] | models optimised for one platform are not fast on the others: the GPU model takes 124 ms on the phone and the CPU model 116 ms against the phone model's 78 ms; the phone model takes 7.2 ms on the GPU against 5.1 ms and 164.1 ms on the CPU against 138.7 ms | [[cai2019proxylessnas#A2]], [[cai2019proxylessnas#A3]], [[cai2019proxylessnas#A4]] | read | - |
 | [[wu2019fbnet#C11]] | Searched for each phone, accuracy is similar (FBNet-iPhoneX 73.20%, FBNet-S8 73.27%) but latency isn't portable: iPhoneX net 19.84 ms on iPhone X, 23.33 ms on S8; S8 net 22.12 ms on S8, 27.53 ms on iPhone X, 39% above the iPhone net | [[wu2019fbnet#A2]], [[wu2019fbnet#A3]], [[wu2019fbnet#A4]], [[wu2019fbnet#A6]] | read | - |
 | [[ryoo2021tokenlearner#C6]] | At 512 px, ViT-L/16 with learned tokens measured 2000 images/s against 1400 for the base, less than the FLOP ratio, put down to bottlenecks such as data loading; hardware, batch and variant not stated | [[ryoo2021tokenlearner#A1]], [[ryoo2021tokenlearner#A2]] | read | - |
+| [[li2022efficientformer#C11]] | L3 pool-only variants by activation (iPhone 12, Core ML, precision not stated, batch 1, 224×224): GeLU 80.3%, 2.5 ms; ReLU 79.3%, 2.5 ms; HardSwish 80.3%, 32.4 ms. LeViT-256 takes 44.5 ms with HardSwish and 11.9 ms with GeLU. The paper concludes that activation latency depends on hardware and compiler | [[li2022efficientformer#A1]], [[li2022efficientformer#A2]], [[li2022efficientformer#A3]], [[li2022efficientformer#A4]] | read | - |
+| [[qin2024mobilenetv4#C8]] | A fitted roofline model ranks measured latencies better than MAC counts on high-ridge-point targets, over the MobileNetV1-V4 convolutional models (Fig. 6). Spearman correlation, roofline vs MACs, with fitted ridge point (MACs/byte): Pixel 6 CPU (31.2) 0.973 vs 0.962; S23 CPU (39.7) 0.962 vs 0.940; Pixel 4 DSP (347.3) 0.962 vs 0.758; Pixel 8 EdgeTPU (433.8) 0.973 vs 0.857 (all TFLite int8; batch and input sizes not stated) | [[qin2024mobilenetv4#A1]], [[qin2024mobilenetv4#A3]], [[qin2024mobilenetv4#A6]] | read | - |
+| [[qin2024mobilenetv4#C10]] | Operator findings from the authors' correlation analyses: group convolutions and similar multi-path designs can be less efficient despite fewer MACs because of memory access; squeeze-and-excitation, GELU and LayerNorm are poorly supported on DSPs, LayerNorm also lags BatchNorm, and squeeze-and-excitation is slow on accelerators; depthwise and pointwise convolutions, ReLU, BatchNorm and simple attention are efficient and widely compatible. No table of these analyses is given | [[qin2024mobilenetv4#A1]] | read | - |
 | [[vasu2023mobileone#C21]] | Top-1 under other recipes: MobileNetV1 with the S0-S1 recipe (CosLR+EMA+PL+AWD) gets 73.7, against 70.6 reported and 72.7 reproduced; the best EfficientNet-B0 row is 77.8 at 1.72 ms (S3: 78.1 at 1.53) and the best MobileNetV2-1.4 row 76.2 at 1.36 ms (S2: 77.4 at 1.18), both their own recipe plus PL and AWD; under the MobileOne recipe EfficientNet-B0, MobileNetV3-L and MixNet-S get 74.9, 72.5 and 75.5, below their reported 77.1, 75.2 and 75.8 | [[vasu2023mobileone#A1]], [[vasu2023mobileone#A3]], [[vasu2023mobileone#A7]] | read | - |
 
 The last row: accuracies mix training recipes, so a point between papers may be the recipe.
@@ -115,8 +118,9 @@ The last row: accuracies mix training recipes, so a point between papers may be 
 | [[vaswani2017attention#C5]] | Per layer, self-attention costs O(n²·d) with O(1) sequential operations and O(1) maximum path length, vs O(n·d²), O(n), O(n) for recurrent, O(k·n·d²), O(1), O(log_k n) for (dilated) convolution, and O(r·n·d), O(1), O(n/r) for self-attention restricted to a neighbourhood r | [[vaswani2017attention#A18]] | read | - |
 | [[vaswani2017attention#C6]] | Self-attention layers are faster than recurrent ones when the sequence length n is smaller than the representation dimension d, which is most often the case for word-piece and byte-pair sentence representations | [[vaswani2017attention#A6]], [[vaswani2017attention#A18]] | read | - |
 | [[gu2024mamba#C12]] | Inference throughput is 4-5x that of a similar-sized Transformer at prompt length 2048, since without a KV cache much larger batches fit; an untrained Mamba-6.9B is faster than a Transformer-1.3B | [[gu2024mamba#A1]], [[gu2024mamba#A2]] | read | - |
+| [[liu2024mobilellm#C14]] | On an iPhone 13 (iOS 17.2.1, ExecuTorch with MPS, fp16; batch and sequence length not stated; execution time averaged over 50 iterations), load / initialisation / execution: MobileLLM-125M 39.2 / 1361.7 / 15.6 ms; LS-125M 43.6 / 1388.2 / 16.0 ms; a 60-layer unshared model 68.6 / 3347.7 / 29.0 ms. Layer sharing costs 2.2% load-plus-init and 2.6% execution, against 143% and 86% for real extra depth | [[liu2024mobilellm#A5]], [[liu2024mobilellm#A6]] | read | - |
 
-Mamba's figures are language models on an A100 ([[gu2024mamba#A2]]); the rest count operations.
+Mamba's figures are on an A100 ([[gu2024mamba#A2]]), MobileLLM's on an iPhone 13 ([[liu2024mobilellm#A6]]); the rest count operations.
 
 ### Networks that play games
 
@@ -128,15 +132,10 @@ Mamba's figures are language models on an A100 ([[gu2024mamba#A2]]); the rest co
 | [[tuyls2024scaling#C4]] | Cloning one expert's actions, mean return against model size peaks at each compute budget, and the best return and its model size grow with FLOPs as power laws | [[tuyls2024scaling#A1]], [[tuyls2024scaling#A2]], [[tuyls2024scaling#A3]], [[tuyls2024scaling#A4]], [[tuyls2024scaling#A5]], [[tuyls2024scaling#A6]], [[tuyls2024scaling#A8]] | read | - |
 | [[kumar2023diverse#C6]] | Offline Q-learning on near-optimal 40-game data (one seed): scores rise with ResNet size, while CQL on three IMPALA widths stays flat or falls; the authors largely blame the IMPALA architecture | [[kumar2023diverse#A1]], [[kumar2023diverse#A2]], [[kumar2023diverse#A3]], [[kumar2023diverse#A4]], [[kumar2023diverse#A5]] | read | - |
 
-A bigger encoder can score higher on games, at 100k steps only with pretraining; in Atari cloning, the best
-width of a small CNN on 84×84 frames grows with compute ([[tuyls2024scaling#C4]], [[tuyls2024scaling#A4]]);
-offline on 40 games, scores rose with ResNet depth, not IMPALA width ([[kumar2023diverse#C6]]).
-
 ### Compatibility: a deeper encoder within a 60 Hz frame
 
-Statement, conditional on the open rows: a student can use a deeper residual encoder, which
-scores higher on Atari ([[espeholt2018impala#C10]]), and still act within a 60 Hz frame on a
-desktop GPU, where 71-79% CNN backbones take under 1 ms at batch 1 ([[vasu2023mobileone#C6]]).
+Statement, conditional on the open rows: a student can use a deeper residual encoder, which scores higher on Atari
+([[espeholt2018impala#C10]]), and still act within a 60 Hz frame on a desktop GPU, where 71-79% CNN backbones take under 1 ms at batch 1 ([[vasu2023mobileone#C6]]).
 
 Assume:
 - S1: the student acts on every frame at 60 Hz, at batch 1, and shares the 16.7 ms with the emulator
@@ -167,21 +166,20 @@ Union: S1, S2, S3, S4, [[espeholt2018impala#A3]], [[espeholt2018impala#A4]], [[e
 ## Conflicts
 
 - [[vasu2023mobileone#C2]] has MobileNets faster than transformers of similar FLOPs and parameters; Swin
-  dominates accuracy against time in [[dehghani2022misnomer#C9]], and a modern CNN is comparable or faster in
+  dominates accuracy against time in [[dehghani2022misnomer#C9]], a modern CNN is comparable or faster in
   [[liu2022convnet#C8]]. The setting explains it: an iPhone 12 ([[vasu2023mobileone#A1]]) against V100 and A100
   GPUs ([[dehghani2022misnomer#A1]], [[liu2022convnet#A6]]), and different model families.
-- MobileNetV2 on one Pixel 1 core is 75 ms in [[sandler2018mobilenetv2#C7]] and
-  [[cai2019proxylessnas#C4]] but 64 ms in [[howard2019mobilenetv3#C1]]; MnasNet-A1 78 ms in
-  [[tan2019mnasnet#C2]], 71 there. All use a large core with TensorFlow Lite ([[sandler2018mobilenetv2#A5]],
-  [[howard2019mobilenetv3#A1]]) or one thread at batch 1 ([[tan2019mnasnet#A1]]); the cause isn't recorded.
-- MobileNet v1 takes about 7-8 ms on an iPhone Xs neural engine ([[lee2019gpus#C12]]) and 0.95 ms
-  on an iPhone 12's ([[vasu2023mobileone#C7]]): 2018 and 2020 chips ([[lee2019gpus#A3]], [[vasu2023mobileone#A1]]),
-  a 200 s run read off a chart against the fp16 minimum of many runs ([[vasu2023mobileone#A2]]). The Xs GPU
-  took 2.4-3.9 ms in that run ([[lee2019gpus#C11]]), so Core ML or the reading may matter; no claim separates them.
-- Token merging speeds a video ViT-L 2.22× at r = 65 in [[bolya2023merging#C9]], 1.68× at r = 64 in
-  [[choudhury2024runlength#C6]], at about the same GFLOPs. The setting explains it: an fp32 V100 at its best
-  batch ([[bolya2023merging#A4]]) against one H100 at batch 1 with Flash Attention ([[choudhury2024runlength#A5]],
-  [[choudhury2024runlength#A7]]), which merging can't use ([[choudhury2024runlength#C17]]).
+- Same iPhone 12 and Core ML: MobileFormer (79.3%) takes 70.76 ms in [[vasu2023mobileone#C9]], 13.2 ms in
+  [[li2022efficientformer#C5]]; MobileNetV2 and EfficientNet-B0 0.98 and 1.72 ms in [[vasu2023mobileone#C7]],
+  1.3 and 2.7 ms in [[li2022efficientformer#C3]]. An fp16 minimum ([[vasu2023mobileone#A1]], [[vasu2023mobileone#A2]]) against a mean of 1,000 runs
+  at unstated precision ([[li2022efficientformer#A1]], [[li2022efficientformer#A3]]) fits the CNN gap, not MobileFormer's 5× the other way; unexplained. vasu's note records no plain-transformer timing, so only MobileFormer can be compared across the two papers.
+- MobileNetV2 on one Pixel 1 core is 75 ms in [[sandler2018mobilenetv2#C7]] and [[cai2019proxylessnas#C4]],
+  64 ms in [[howard2019mobilenetv3#C1]]; MnasNet-A1 78 ms in [[tan2019mnasnet#C2]], 71 there. All use a large core with TensorFlow Lite ([[sandler2018mobilenetv2#A5]], [[howard2019mobilenetv3#A1]]) or one thread at batch 1 ([[tan2019mnasnet#A1]]); the cause isn't recorded.
+- MobileNet v1 takes about 7-8 ms on an iPhone Xs neural engine ([[lee2019gpus#C12]]), 0.95 ms on an iPhone 12's
+  ([[vasu2023mobileone#C7]]): 2018 against 2020 chips ([[lee2019gpus#A3]], [[vasu2023mobileone#A1]]), a chart reading
+  against an fp16 minimum ([[vasu2023mobileone#A2]]); the Xs GPU took 2.4-3.9 ms ([[lee2019gpus#C11]]), so no claim separates them.
+- Token merging speeds a video ViT-L 2.22× at r = 65 in [[bolya2023merging#C9]], 1.68× at r = 64 in [[choudhury2024runlength#C6]], at about the same GFLOPs. The setting explains it: an fp32 V100 at its best batch ([[bolya2023merging#A4]])
+  against one H100 at batch 1 with Flash Attention ([[choudhury2024runlength#A5]], [[choudhury2024runlength#A7]]), which merging can't use ([[choudhury2024runlength#C17]]).
 - Bigger ResNets score below a small CNN without pretraining in [[schwarzer2021pretraining#C5]], the deep one above the shallow in
   [[espeholt2018impala#C10]]: 100k agent steps ([[schwarzer2021pretraining#A1]]) against about 200M frames a game ([[espeholt2018impala#A3]]).
 - [[tan2021efficientnetv2#C6]] gives EfficientNet-B6 and B7 at 84.3% and 84.7%, the original 84.0%
@@ -191,20 +189,21 @@ Union: S1, S2, S3, S4, [[espeholt2018impala#A3]], [[espeholt2018impala#A4]], [[e
 
 - paper: efficient backbones (MobileNet, MobileOne, token-reduced ViTs) as encoders of game or distilled
   policies on game frames, depth and size against the teacher's score; all accuracies here are ImageNet or video.
-- experiment: batch-1 latency of candidate students on our machines; the newest devices here are 2020-21
-  chips ([[vasu2023mobileone#C19]], [[reddi2022mlperf#C2]]).
+- experiment: batch-1 latency of candidate students on our machines; the newest devices here are 2021-23 phones ([[qin2024mobilenetv4#C1]]), and no Apple-silicon Mac is timed.
 - paper: per-frame latency spread and tail on phones; only [[lee2019gpus#C11]], [[wu2019edge#C24]] and
   reddi's 90th-percentile single stream ([[reddi2022mlperf#C4]]) touch it.
 - paper: milliseconds per step of small recurrent, state-space and attention policies at batch 1.
-- paper: phone latency of mobile vision transformers beyond [[vasu2023mobileone#C9]] (query: mobilevit efficientformer).
+- paper: mobile vision transformers timed with precision and batch stated, and on runtimes besides Core ML and
+  TFLite; [[li2022efficientformer#A3]] states no precision, [[qin2024mobilenetv4#A3]] no batch.
 
 ## What it means for us
 
 For our per-game 60 Hz student, the one combined statement is on the desktop: ImageNet CNN backbones take
-under 1 ms at batch 1 (median), so, conditionally, game score rather than speed could set its size. Cloning
+under 1 ms at batch 1 (median), so, conditionally, game score rather than speed could set its size; cloning
 one PPO expert per Atari game, the return-optimal size grows with compute ([[tuyls2024scaling#C4]]). On
-phones, by measurement only, transformers are riskier; token reduction is shown only at large batch or on
-video. Nothing is timed on game frames, our machines, a worst frame or a recurrent step.
+phones, each paper times its 77-80% ImageNet models under 2 ms on its own Core ML phone (MobileOne and
+EfficientFormer on an iPhone 12, MobileNetV4 on an iPhone 13), CNN or transformer; these aren't combined, and
+operator support and precision decide what is fast, so a phone student is chosen on its own target. On the iPhone 12 Neural Engine, variants of about 1 ms gain little from shrinking further, since data transfer dominates (Core ML, precision and resolution unstated, batch 1) ([[li2022efficientformer#C15]]).
 
 <!-- kb:written-against
 bolya2023merging status=read tldr=aaf0785a related=16475a95 limitations=4a934305 experiments=d789759b C1=678f8399 C2=11674be9 C3=bfb5a4e2 C4=26de280c C5=3a5d7391 C6=89f70aa4 C7=d860e724 C8=c2295ece C9=3715b85d C10=6d11474c C11=0c0a4a2f C12=f7e86ff2 C13=93561678 C14=3fabc020 C15=5075f062 C16=f9a31af8 C17=9951a2be C18=c3700cc9 C19=89f88c9f C20=673b9016 A1=338dc9fd A2=292318de A3=8a153478 A4=2d43bc14 A5=aa68c681 A6=2cda1877 A7=e85b11a7 A8=6cba68af
@@ -223,8 +222,11 @@ jacob2018quantization status=read tldr=789e940f related=59106428 limitations=2d4
 krishnamoorthi2018quantizing status=read tldr=3d9ad02f related=11e148fc limitations=0aa3bf6e experiments=d789759b C1=5f7eb82d C2=fe8e53ee C3=428802de C4=f09c1f38 C5=ef157654 C6=7b3693c9 C7=c34f1033 C8=1fa3902b C9=4c367793 C10=f87668bd C11=74f603f0 C12=cb7c2486 C13=57748df6 C14=e1d356c8 A1=e3361e58 A2=b7cb9dbe A3=cbbf7220 A4=13818caf
 kumar2023diverse status=read tldr=9338614e related=60af74cf limitations=8a1485f2 experiments=d789759b C1=f648817a C2=d4f01d05 C3=029cfeb9 C4=51e3b14f C5=4d3caad6 C6=3b78e18e C7=1cd7232e C8=193644c2 C9=11a8183a C10=59a73a12 C11=3a3048fd C12=60814270 C13=fcdc3ca8 C14=94d51ee5 C15=0b3278a5 C16=ee2085a0 C17=3777f35c A1=52f738f5 A2=eda4f623 A3=c2705674 A4=b11b2540 A5=43b3bc71 A6=6576714e A7=b37bb743
 lee2019gpus status=read tldr=fb5ca76c related=9f20d234 limitations=b23db8bf experiments=d789759b C1=e4bbe650 C2=41c0b38c C3=f0c96c25 C4=ad2d20f8 C5=8830e22e C6=a9c1935f C7=82d8f379 C8=1b7554a5 C9=bbf8bb51 C10=33eeb484 C11=b37b0d69 C12=a87bc63b C13=6a332580 C14=1e2d4dce C15=b3a76443 C16=9c28362f C17=c8adaed6 C18=479ba2e4 A1=77f6682b A2=cf8a626f A3=e94163aa A4=5c3ad85d
+li2022efficientformer status=read tldr=7ca80b20 related=49006ab1 limitations=5007e5c0 experiments=d789759b C1=6b5d66a2 C2=5b8bd1ae C3=5bb9c3e7 C4=a1a34389 C5=48de5997 C6=7a9b23c8 C7=72d10fff C8=c730ae09 C9=1f1c12e2 C10=766bb9e7 C11=41eb6ec9 C12=f3a0cf10 C13=9e17e6c8 C14=77c65874 C15=12157da6 C16=8bf56bbd C17=84074261 C18=11f62c38 C19=0d55e0eb C20=c836dbeb C21=5c2af581 C22=7e05027b A1=3301f3c4 A2=52166b4d A3=bc9bc675 A4=84f40bbc A5=ce6527b9 A6=22c82030
 liu2022convnet status=read tldr=8e311538 related=919f5dbf limitations=73e32882 experiments=d789759b C1=601f6cfd C2=e1b4750d C3=1ba486ae C4=71e3213f C5=2516c0e9 C6=6a93c0c9 C7=a9938361 C8=d9747ad7 C9=07cae422 C10=956cb40c C11=ec775db8 C12=6b83fd92 C13=615dad8b C14=24c89009 C15=e25201f4 C16=6fcd9513 A1=00534b0d A2=119e2816 A3=c740d9ae A4=5ec98aa9 A5=0328b636 A6=e69642a9 A7=b10211f6 A8=3dd6e2d4
+liu2024mobilellm status=read tldr=d898aed8 related=d2f781b4 limitations=0a565114 experiments=d789759b C1=8d1942b1 C2=940798e3 C3=33b00626 C4=8542f58d C5=0a8f2dbf C6=36044a4d C7=7b19de52 C8=675df026 C9=12531ead C10=91cdfc05 C11=064f1a85 C12=4bdf9684 C13=22f1ba4d C14=8bae9053 C15=5a9e1d5b C16=9f60523c C17=d8de6b55 A1=41b63821 A2=5cf4163d A3=d8ace8ae A4=e9f15283 A5=756830f1 A6=4186e8ba A7=3e4a2601 A8=c4805e77 A9=9538adbd A10=22412ca8 A11=cfbe88c4
 ma2018shufflenet status=read tldr=b5aea24a related=6b3ffd32 limitations=2c9a0d88 experiments=d789759b C1=bf270357 C2=3963332e C3=e040e81c C4=daad7fd9 C5=0022cdfc C6=f89a2721 C7=d8bb67a2 C8=b91eaff5 C9=d8d9cfe0 C10=94b39dae C11=211092c3 C12=47e5408d C13=5d19230c C14=78200d50 C15=8abf12e2 C16=ecaedc4b C17=03c727b0 C18=7afa61b7 C19=a45ce1d5 C20=45812a2e A1=b5ce7e61 A2=d952747f A3=5b72d9f5 A4=f5e6f02a A5=0e7dacce A6=0e123013 A7=eb042dfb
+qin2024mobilenetv4 status=read tldr=bdb49871 related=83f75382 limitations=2206503a experiments=d789759b C1=623fbd1e C2=b4258f67 C3=3462b369 C4=4bc1d125 C5=f31de2d3 C6=de6e1ef1 C7=ca25005d C8=5546573b C9=6cbc2ace C10=f77d4f0d C11=ab4ad012 C12=4c0d0b4b C13=9c1b223d C14=be0184b1 C15=a68ad36d C16=947955cc C17=574c3f44 C18=a49a5ede C19=5444b257 C20=4ff13e20 C21=48d64fc3 A1=dc1db53b A2=3ce5b56b A3=1cb9cd9c A4=45d77bdd A5=30738d06 A6=5fd4d5ca A7=ed4144ca A8=fd1e7d9d A9=2d441594 A10=cefab5b8
 reddi2022mlperf status=read tldr=5c4cabb4 related=5fa5efaa limitations=379a7997 experiments=d789759b C1=026605e5 C2=a6bcc71b C3=95495a2e C4=780637f6 C5=10574893 C6=f6b21a6c C7=2834a6d3 C8=dc8ac637 C9=b014b2c8 C10=04c84230 C11=3fb470b2 C12=61c0778d C13=13ca90d5 C14=54a3c393 C15=3f5d3941 C16=9b99c911 A1=eba790fe A2=8f656fbb A3=cc893a10
 ryoo2021tokenlearner status=read tldr=5d723500 related=cfec67cd limitations=90dc2a57 experiments=d789759b C1=4bcc4ac9 C2=d569e0ed C3=e0a8cb83 C4=0dd963d6 C5=63681731 C6=91b14590 C7=3bab799b C8=2018dd2b C9=783a3c68 C10=dda3b0df C11=cd250b65 C12=b5a1e7f4 C13=f038944b C14=8b2e7cb4 C15=db57865d C16=3713eaf7 C17=9cf9201c C18=f75620c2 C19=15fdbbb4 C20=a8a9a7a8 C21=5607abda A1=d47354d8 A2=2364c272 A3=cb7961e3 A4=bdc67d21 A5=fc722b2a A6=737d11c5
 sandler2018mobilenetv2 status=read tldr=62731e48 related=4d4c7b6f limitations=3a5eb25e experiments=d789759b C1=7155b592 C2=28dd7b55 C3=53132835 C4=82223749 C5=6a4b02c6 C6=bfc2da51 C7=446f98c5 C8=71027007 C9=c080fd73 C10=5d0f6ab6 C11=eb337802 C12=6f1c6c94 C13=bac8f920 C14=b84359a0 C15=b179403b C16=deeb6222 C17=21bae862 C18=95ff0de1 C19=7abd2bd6 A1=1148ccf7 A2=306540d9 A3=806bfda1 A4=3205f292 A5=6176d9b8 A6=d29f4936 A7=81e97a59 A8=5cbe3393
@@ -237,12 +239,13 @@ vasu2023mobileone status=read tldr=5969cbdf related=01a3fa33 limitations=a43cf27
 vaswani2017attention status=read tldr=e1320333 related=bd5a386d limitations=34be06b8 experiments=d789759b C1=99a95dd5 C2=8aa31347 C3=e26d0484 C4=a27f73c7 C5=7f8bf092 C6=5ee2dbc4 C7=e17bfe39 C8=5802ddd9 C9=6c0a60d1 C10=d42d8508 C11=2dc9313f C12=e7a25061 C13=040e200a C14=8f181ac7 C15=5c08ac4c C16=f7b56a75 C17=3dca2d01 A1=c95a3ed8 A2=9be30ec1 A3=df179fdb A4=1dd8be88 A5=16580596 A6=da50890c A7=66581977 A8=5e9091cb A9=aec1192f A10=739987a8 A11=c29cbfb4 A12=9f991316 A13=4618d18d A14=594da114 A15=d486a2f9 A16=76c266a2 A17=d74bf2d8 A18=6f411c87
 wu2019edge status=read tldr=a71d9bc1 related=a5e6bfbe limitations=911e9b5b experiments=d789759b C1=cd543244 C2=2c6518ac C3=724bba9f C4=87bc609e C5=69f5a9a3 C6=21d405f8 C7=9e67e56d C8=9418baef C9=77aca2b2 C10=86bab52c C11=efce10b8 C12=b7c652b2 C13=58f1521f C14=aecd92f5 C15=b659b8d0 C16=8872dbe9 C17=c63a2c41 C18=2976e1b3 C19=9c991c60 C20=1931c9c1 C21=d666c7fc C22=dc80105c C23=e3620b72 C24=a7cc93ee C25=f84bf046 C26=a16f6f5a C27=2658d527 C28=e95e6008 A1=c9c3eb98 A2=342e2977 A3=bafe33d0 A4=08d7e8fd A5=507643b6 A6=a54f7356
 wu2019fbnet status=read tldr=9dc0a88c related=025861f4 limitations=bfa4bc1b experiments=d789759b C1=254d61fe C2=b919bce3 C3=af266ddb C4=ad8ba766 C5=8d2d5181 C6=2daa9710 C7=b2a4af95 C8=37a1ee91 C9=ace5c6f8 C10=5bbb13fd C11=88e53078 C12=c824c4ba C13=357be978 A1=27f8dcc9 A2=9f840942 A3=363b61e8 A4=b8807070 A5=ae65bdb5 A6=4c589223 A7=5eed11e5
-query "latency on mobile phone imagenet top-1 accuracy": cai2019proxylessnas howard2019mobilenetv3 hu2018squeeze jacob2018quantization krishnamoorthi2018quantizing sandler2018mobilenetv2 tan2019efficientnet tan2019mnasnet tan2021efficientnetv2 vasu2023mobileone wu2019fbnet yang2018netadapt
-query "flops do not predict latency": cai2019proxylessnas dehghani2022misnomer ding2021repvgg dollar2021scaling gladstone2026energy huang2022masked lee2019gpus li2017pruning ma2018shufflenet radosavovic2020designing sun2020mobilebert tan2019efficientnet tan2019mnasnet vasu2023mobileone wu2019fbnet zhang2018shufflenet
-query "npu dsp mobile gpu latency benchmark": han2016compression ignatov2019benchmark krishnamoorthi2018quantizing lee2019gpus reddi2022mlperf vasu2023mobileone wu2019edge wu2019fbnet
-query "gpu inference latency throughput imagenet accuracy": bolya2023merging cai2019proxylessnas choudhury2024runlength dollar2021scaling gu2024mamba jacob2018quantization lee2019gpus lin2020space liu2022convnet reddi2022mlperf tan2021efficientnetv2 wu2019edge yang2018netadapt zhao2026causal
+xu2025npus status=read tldr=f0bda68b related=5a49af5f limitations=74d921e0 experiments=d789759b C1=8ea0f70c C2=5ccfb222 C3=ad672c81 C4=41e30e90 C5=74704c82 C6=17b2723b C7=f8410dfe C8=9ddc732a C9=3290230c C10=87b20c20 C11=508e9a94 C12=cf4cd270 C13=12848da4 C14=5b3bee38 C15=6d41d232 C16=c7efea83 C17=0e402f34 C18=95301842 C19=899bcc5c C20=53b6bf7d C21=93475ab3 C22=019ea640 C23=c1da9138 C24=7d6bac62 C25=d416bddf C26=022f102e C27=574b2ec1 A1=d689e229 A2=bcdf9365 A3=e90a6be8 A4=bf13b66d A5=de765f19 A6=2dd52a94 A7=b6737000 A8=c906ae89 A9=20e05318 A10=0c47a926
+query "latency on mobile phone imagenet top-1 accuracy": cai2019proxylessnas howard2019mobilenetv3 hu2018squeeze jacob2018quantization li2022efficientformer qin2024mobilenetv4 sandler2018mobilenetv2 tan2019efficientnet tan2019mnasnet vasu2023mobileone wu2019fbnet xu2025npus yang2018netadapt
+query "flops do not predict latency": cai2019proxylessnas dehghani2022misnomer ding2021repvgg dollar2021scaling gladstone2026energy huang2022masked lee2019gpus li2022efficientformer ma2018shufflenet radosavovic2020designing sun2020mobilebert tan2019efficientnet tan2019mnasnet vasu2023mobileone wu2019fbnet zhang2018shufflenet
+query "npu dsp mobile gpu latency benchmark": ignatov2019benchmark krishnamoorthi2018quantizing lee2019gpus li2022efficientformer qin2024mobilenetv4 reddi2022mlperf wu2019edge wu2019fbnet xu2025npus
+query "gpu inference latency throughput imagenet accuracy": bolya2023merging cai2019proxylessnas choudhury2024runlength dollar2021scaling gu2024mamba jacob2018quantization lee2019gpus li2022efficientformer liu2022convnet qin2024mobilenetv4 reddi2022mlperf tan2021efficientnetv2 wu2019edge yang2018netadapt zhao2026causal
 query "recurrent sequence model linear attention state space efficient inference": bulatov2022recurrent chen2021embeddings cherepanov2026recurrent choudhury2024runlength delfosse2023continuity gu2022efficiently gu2024mamba hochreiter1997long hutchins2022block kapturowski2019recurrent radosavovic2020designing vaswani2017attention
 query "impala resnet encoder atari agent network size": delfosse2025intelligence espeholt2018impala hessel2019popart kapturowski2019recurrent kumar2023diverse lee2022multigame samsami2024mastering schwarzer2021pretraining tuyls2024scaling
-query "efficient architecture accuracy latency tradeoff": cai2019proxylessnas dehghani2022misnomer espeholt2018impala howard2017mobilenets howard2019mobilenetv3 jacob2018quantization liu2019rethinking ni2023decoupling sandler2018mobilenetv2 tan2019efficientnet tan2019mnasnet wu2019fbnet yang2018netadapt
+query "efficient architecture accuracy latency tradeoff": cai2019proxylessnas dehghani2022misnomer espeholt2018impala howard2017mobilenets howard2019mobilenetv3 jacob2018quantization liu2019rethinking ni2023decoupling sandler2018mobilenetv2 tan2019efficientnet tan2019mnasnet wu2019fbnet xu2025npus yang2018netadapt
 query "mamba throughput inference faster than transformer": bolya2023merging choudhury2024runlength deng2023implicit gu2024mamba lee2019gpus liu2022convnet tan2021efficientnetv2 wang2020minilm
 -->
