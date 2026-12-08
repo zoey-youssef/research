@@ -7,6 +7,7 @@ Primer: none yet.
 
 ## Questions
 
+- [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](../questions/llm-search-turn-based-games.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
 
 ## Papers

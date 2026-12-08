@@ -130,6 +130,8 @@ Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
+Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md)
+
 - alonso2024diffusion (2024): Diffusion for World Modeling: Visual Details Matter in Atari
 - cheng2025jointly (2025): Scaling Offline Model-Based RL via Jointly-Optimized World-Action Model Pretraining
 - cowling2012information (2012): Information Set Monte Carlo Tree Search
@@ -211,6 +213,8 @@ Scope: RL from fixed datasets, return-conditioned sequence models, in-context an
 Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/offline-in-context-rl.md](areas/offline-in-context-rl.md)
+
+Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md)
 
 - agarwal2020optimistic (2020): An Optimistic Perspective on Offline Reinforcement Learning
 - chen2021decision (2021): Decision Transformer: Reinforcement Learning via Sequence Modeling
@@ -329,7 +333,7 @@ Notes: 8 (0 skimmed, 8 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
-Questions: [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
 
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
@@ -455,6 +459,8 @@ Scope: Language-model agents that act through prompts, memory and code, without 
 Notes: 32 (0 skimmed, 30 read, 2 verified)
 
 Area page: [areas/llm-agents.md](areas/llm-agents.md)
+
+Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md)
 
 - chhikara2025mem0 (2025): Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory
 - cote2018textworld (2018): TextWorld: A Learning Environment for Text-based Games
