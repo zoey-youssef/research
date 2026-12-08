@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 36 (0 skimmed, 36 read, 0 verified)
+Notes: 37 (0 skimmed, 37 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -65,6 +65,7 @@ Questions: [Which efficient vision and sequence architectures reach a given accu
 - castro2020scalable (2020): Scalable methods for computing state similarity in deterministic Markov Decision Processes
 - chen2020contrastive (2020): A Simple Framework for Contrastive Learning of Visual Representations
 - darcet2024registers (2024): Vision Transformers Need Registers
+- dosovitskiy2021image (2021): An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale
 - dwibedi2019cycle (2019): Temporal Cycle-Consistency Learning
 - esser2021taming (2021): Taming Transformers for High-Resolution Image Synthesis
 - gatys2016style (2016): Image Style Transfer Using Convolutional Neural Networks
