@@ -134,13 +134,14 @@ Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 51 (0 skimmed, 50 read, 1 verified)
+Notes: 52 (0 skimmed, 51 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md)
 
 Questions: [Which efficient vision and sequence architectures reach a given accuracy at 60 Hz-class latency, on which hardware?](questions/efficient-architectures.md)
 
 - bai2019equilibrium (2019): Deep Equilibrium Models
+- balazevic2024consolidation (2024): Memory Consolidation Enables Long-Context Video Understanding
 - banino2021pondernet (2021): PonderNet: Learning to Ponder
 - bulatov2022recurrent (2022): Recurrent Memory Transformer
 - cheng2024compressed (2024): Compressed Chain of Thought: Efficient Reasoning through Dense Representations

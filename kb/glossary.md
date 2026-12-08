@@ -794,6 +794,8 @@ first, then terms of art.
 - ST: Spatiotemporal: a transformer that attends over space within frames and over time across
   frames
 - ST [notes: ryoo2021tokenlearner]: -
+- ST-ViT [notes: balazevic2024consolidation]: Streaming ViT: processes each segment of a video
+  independently, with no memory
 - STEVE: an object-centric video model that decomposes scenes into slots
 - STFT: Short-Time Fourier Transform: converts audio into a spectrogram of frequencies over time
 - STOI: Short-Time Objective Intelligibility: an automatic score of how understandable speech is
