@@ -155,8 +155,10 @@ named in prior work.
 - C17: Branching factor permitting, ISMCTS searches deeper than determinized UCT for the same
   budget; it shows promise where deep search helps or strategy fusion hurts, and no immediate
   benefit where information sets hold very many legal moves [A1, A2, A3] (Sec. IX, p. 22).
-- C18: The algorithms do not seek mixed policies by design and MCTS often fails to find Nash
-  policies in imperfect-information games; convergence of MO-ISMCTS is unproven
+- C18: The algorithms are not designed explicitly to seek mixed policies, but they often act mixed
+  anyway, choosing different actions in the same state because Monte Carlo simulation is random;
+  MCTS often fails to find Nash policies in imperfect-information games, and convergence of
+  MO-ISMCTS is unproven
   [] (Sec. I, p. 3, Sec. X, p. 22).
 
 ## Implementation notes
