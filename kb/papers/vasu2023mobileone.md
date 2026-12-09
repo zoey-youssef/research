@@ -131,6 +131,28 @@ parallelism, so they may not track on-device latency. Small models are also hard
   78.1 at 1.53) and the best MobileNetV2-1.4 row 76.2 at 1.36 ms (S2: 77.4 at 1.18), both their own
   recipe plus PL and AWD; under the MobileOne recipe EfficientNet-B0, MobileNetV3-L and MixNet-S
   get 74.9, 72.5 and 75.5, below their reported 77.1, 75.2 and 75.8 [A1, A3, A7] (Table 16, p. 14)
+- C22: Mobileformer-96 (transformer), top-1 72.8 / 96M FLOPs / 4.6M parameters; iPhone 12 16.95 ms,
+  Xeon CPU 37.36 ms, no GPU latency (could not be reliably exported by TensorRT) [A1, A2, A3, A8]
+  (Table 9, p. 7)
+- C23: ConViT-tiny (transformer), top-1 73.1 / 1000M FLOPs / 5.7M parameters; iPhone 12 10.99 ms,
+  Xeon CPU 28.95 ms, no GPU latency (could not be reliably exported by TensorRT) [A1, A2, A3, A8]
+  (Table 9, p. 7)
+- C24: MobileViT-S (transformer), top-1 78.4 / 1792M FLOPs / 5.6M parameters; iPhone 12 9.21 ms,
+  Xeon CPU 30.76 ms, no GPU latency (could not be reliably exported by TensorRT) [A1, A2, A3, A8]
+  (Table 9, p. 7)
+- C25: Mobileformer-52 (transformer), top-1 68.7 / 52M FLOPs / 3.6M parameters; iPhone 12 9.02 ms,
+  Xeon CPU 29.23 ms, no GPU latency (could not be reliably exported by TensorRT) [A1, A2, A3, A8]
+  (Table 9, p. 7)
+- C26: PiT-ti (transformer), top-1 71.3 / 710M FLOPs / 4.9M parameters; iPhone 12 8.81 ms, Xeon CPU
+  16.37 ms, 2080Ti 1.97 ms [A1, A2, A3, A8, A9] (Table 9, p. 7)
+- C27: MobileViT-XS (transformer), top-1 74.8 / 941M FLOPs / 2.3M parameters; iPhone 12 6.97 ms,
+  Xeon CPU 27.21 ms, no GPU latency (could not be reliably exported by TensorRT) [A1, A2, A3, A8]
+  (Table 9, p. 7)
+- C28: DeiT-tiny (transformer), top-1 72.2 / 1300M FLOPs / 5.9M parameters; iPhone 12 4.78 ms, Xeon
+  CPU 16.68 ms, 2080Ti 1.78 ms [A1, A2, A3, A8, A9] (Table 9, p. 7)
+- C29: MobileViT-XXS (transformer), top-1 69.0 / 373M FLOPs / 1.3M parameters; iPhone 12 4.70 ms,
+  Xeon CPU 23.03 ms, no GPU latency (could not be reliably exported by TensorRT) [A1, A2, A3, A8]
+  (Table 9, p. 7)
 
 ## Implementation notes
 
