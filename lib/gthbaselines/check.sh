@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The checks of lib/gthbaselines (README.md, "Testing"). The research repo has no CI, so this
-# is what every commit that touches lib/gthbaselines runs, from a clean tree:
+# The checks of lib/gthbaselines (README.md, "Testing"). CI runs the plain form on every
+# change to lib/gthbaselines (.github/workflows/lib-gthbaselines.yml); the GPU forms stay local:
 #
 #   lib/gthbaselines/check.sh            set up (first run: ~10 min, ~1.5 GB) and run the tests
 #   lib/gthbaselines/check.sh --mps      also the testcore smokes on MPS (needs the Mac GPU slot)

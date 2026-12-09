@@ -249,8 +249,10 @@ about 1.2 ms a step on MPS and 0.2 ms (Nature) or 0.9 ms (IMPALA) on the CPU.
 
 ## Testing
 
-The research repo has no CI, so `check.sh` is the check: run it on every commit that touches
-`lib/gthbaselines`, from the repo root:
+`check.sh` is the check: CI (`.github/workflows/lib-gthbaselines.yml`, macOS arm64) runs its CPU
+tests when a push or pull request touches `lib/gthbaselines`, caching `runs/gthbaselines` and the
+weights. CI has no GPU, so `--mps` and `--cuda` stay local: run them under the GPU slots when a
+change touches device code. Run it from the repo root:
 
     lib/gthbaselines/check.sh           # set up if needed, then the CPU tests (~50 s once set up)
     lib/gthbaselines/check.sh --mps     # also the testcore smokes on MPS: needs the Mac GPU slot

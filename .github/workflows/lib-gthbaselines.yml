@@ -1,0 +1,62 @@
+# Runs lib/gthbaselines' CPU tests (lib/gthbaselines/check.sh, no flags) when a push or pull
+# request changes the library or this workflow. check.sh builds the pinned venv, upstream JOWA
+# and the harness (Rust, through maturin) under runs/gthbaselines, and fetches the JOWA-40M
+# weights into ~/.cache/jowa (Google Drive, through gdown); both are cached between runs. The
+# MPS and CUDA smokes (`--mps`, `--cuda`) need a GPU and stay local (README.md, "Testing").
+name: lib-gthbaselines
+
+on:
+  push:
+    paths:
+      - "lib/gthbaselines/**"
+      - ".github/workflows/lib-gthbaselines.yml"
+  pull_request:
+    paths:
+      - "lib/gthbaselines/**"
+      - ".github/workflows/lib-gthbaselines.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lib-gthbaselines-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    # macOS arm64: requirements.txt is resolved for the Mac the library is developed on, and
+    # check.sh builds its venv from /usr/bin/python3 and uv's Python 3.12.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache keys
+        id: key
+        run: |
+          # The pins check.sh builds from (not its other text, so a comment edit keeps the cache).
+          pin() { sed -n "s/^$1=\([0-9a-f.]*\).*/\1/p" lib/gthbaselines/check.sh; }
+          echo "build=gthb-${{ runner.os }}-${{ runner.arch }}-$(pin JOWA_COMMIT)-$(pin HARNESS_COMMIT)-$(pin UV_VERSION)-${{ hashFiles('lib/gthbaselines/requirements.txt') }}" >> "$GITHUB_OUTPUT"
+          # The weights' hashes are pinned in jowa_weights.py, so a change to it refetches them.
+          echo "weights=jowa-weights-${{ hashFiles('lib/gthbaselines/jowa_weights.py') }}" >> "$GITHUB_OUTPUT"
+      - name: Restore caches
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            runs/gthbaselines
+            ~/.cache/jowa
+          key: ${{ steps.key.outputs.build }}-${{ steps.key.outputs.weights }}
+      # Setup apart from the tests, so a failing test still saves the setup: the weights come
+      # from Google Drive, which limits downloads, and a red run mustn't refetch them.
+      - name: Setup
+        run: lib/gthbaselines/check.sh --setup
+      - name: Save caches
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            runs/gthbaselines
+            ~/.cache/jowa
+          key: ${{ steps.key.outputs.build }}-${{ steps.key.outputs.weights }}
+      - name: Tests
+        run: lib/gthbaselines/check.sh
