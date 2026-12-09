@@ -36,6 +36,9 @@ trainer = Trainer(venv, policy, cfg, device=dev, game_of_env=[0] * 8, teachers=[
 trainer.train(checkpoint_path="ckpt.pt", checkpoint_every=50, guard=memory_guard)
 ```
 
+`train_atari.py` is that loop as a script for one Atari game (CleanRL's protocol), with the
+memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it on Pong.
+
 | Module | What it gives |
 |---|---|
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
@@ -108,6 +111,27 @@ plus the MPS generator's. `Trainer.load` refuses a checkpoint whose config, seed
 steps differ. Emulator states aren't saved: a resumed run starts new episodes (reset with a
 seed derived from the run's seed and the iteration), so a resumed run isn't bit-identical to an
 uninterrupted one, and the episode in progress at the stop is lost from the statistics.
+`train_atari.py` writes a checkpoint every `--checkpoint-every` iterations, at the end, and
+when the memory guard trips (exit code 3, gthrun's `GUARD_EXIT`); rerun it with `--resume`,
+which first drops the lines of `curve.jsonl` and `episodes.jsonl` past the checkpoint (written
+before a crash or kill between checkpoints), so the logs hold each iteration once.
+
+## Memory
+
+RL here has no dataset, so there are no shard caches to size: memory is the main process
+(torch, the policy, the rollout buffers: `num_steps x num_envs` stacked uint8 frames on the
+device, 128 x 8 x 4 x 84 x 84 = 29 MB for CleanRL's settings) and one process per environment.
+The guard (`gthrun.memguard.MemoryGuard`) measures the private memory of the whole process
+tree, environment processes included, and `train_atari.py` takes the cap as the required
+`--ram-cap-gb`; the hard ceiling is gthrun's default (1.25 x cap + 1.5 GB). Measured on the
+Mac (M-series, 16 GB, MPS), 8 Pong environments, 4096 steps:
+
+| Arm | Peak private (tree) | Peak resident (tree) | Steps/s |
+|---|---|---|---|
+| Nature CNN, 4 frames | 2.85 GB | 2.00 GB | 479 |
+| IMPALA CNN, LSTM 128, 1 frame | 2.93 GB | 2.15 GB | 246 |
+
+(Short runs: the first iteration's start-up is in the rate.)
 
 ## MPS
 
@@ -138,6 +162,12 @@ routing, the LSTM's resets), GAE against its definition, the distillation KL, li
 frame stack, and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a
 teacher; checkpoint and resume). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
+
+`check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
+steps under CleanRL's protocol, a 4 GB cap, the summary in `runs/gthrl/pong-smoke-*`. It needs
+`GTHRL_DATA_DIR` (the harness's data directory, with `cores/ale_libretro.<ext>`) and
+`GTH_ROM_DIR` (a directory holding `pong.bin`: ale-py 0.12.1's `ale_py/roms`, installed in a
+venv; the harness's docs/roms.md, "Atari ROMs").
 
 `GTHRL_HARNESS_DIR=<a harness checkout>` builds that checkout as it stands instead of the pin,
 for work against harness branches not yet on main; the committed pin is always a main commit.

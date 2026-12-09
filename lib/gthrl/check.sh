@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # The checks of lib/gthrl (README.md, "Testing"). CI runs the plain form on every change to
-# lib/gthrl or lib/gthrun (.github/workflows/lib-gthrl.yml):
+# lib/gthrl or lib/gthrun (.github/workflows/lib-gthrl.yml); the GPU smokes stay local:
 #
 #   lib/gthrl/check.sh            set up (first run: ~10 min, ~1 GB) and run the CPU tests
+#   lib/gthrl/check.sh --mps      also the Pong smoke on MPS (the Mac's GPU slot, held by the
+#                                 caller; needs GTHRL_DATA_DIR and GTH_ROM_DIR, below)
+#   lib/gthrl/check.sh --cuda     also the Pong smoke on CUDA (Windows, TheaterPC's GPU slot)
 #   lib/gthrl/check.sh --setup    set up only
 #
 # The venv is lib/gthrun's (its requirements.txt, or requirements-windows-cuda.txt on Windows),
@@ -14,6 +17,9 @@
 # GTHRL_HARNESS_DIR=<a harness checkout> builds that checkout instead, as it stands, for working
 # against harness branches not yet on main; the committed pin is always a main commit.
 #
+# The Pong smoke needs the harness's data directory (GTHRL_DATA_DIR: cores/ale_libretro.<ext>)
+# and a ROM directory holding pong.bin (GTH_ROM_DIR: ale-py 0.12.1's ale_py/roms, from a venv;
+# the harness's docs/roms.md, "Atari ROMs").
 set -euo pipefail
 
 HARNESS_COMMIT=a9d071a5a91bde20e2bbd5b7b682d8b32e281782  # main: ProcessVecEnv (vecenv), RetroEnv credits
@@ -29,7 +35,9 @@ MODE=test
 case "${1:-}" in
   "") ;;
   --setup) MODE=setup ;;
-  *) echo "usage: $0 [--setup]" >&2; exit 2 ;;
+  --mps) MODE=mps ;;
+  --cuda) MODE=cuda ;;
+  *) echo "usage: $0 [--setup | --mps | --cuda]" >&2; exit 2 ;;
 esac
 
 # Platform: macOS arm64 (gthrun's requirements.txt: the Mac and CI) or Windows under Git Bash
@@ -50,6 +58,14 @@ case "$(uname -s)" in
     echo "the pins are resolved for macOS arm64 and Windows x86_64 only (README.md, \"Testing\")" >&2
     exit 2 ;;
 esac
+if [ "$MODE" = cuda ] && [ "$WINDOWS" = 0 ]; then
+  echo "--cuda needs the Windows CUDA venv: run it on TheaterPC" >&2
+  exit 2
+fi
+if [ "$MODE" = mps ] && [ "$WINDOWS" = 1 ]; then
+  echo "--mps needs macOS (Apple's GPU)" >&2
+  exit 2
+fi
 native() { if [ "$WINDOWS" = 1 ]; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
 
 # 1. uv, pinned, bootstrapped with the system Python (Windows: GTHRUN_PYTHON).
@@ -128,3 +144,14 @@ test -f "$TESTCORE"
 unset PYTHONPATH
 export PYTHONDONTWRITEBYTECODE=1 GTHRL_TESTCORE="$TESTCORE"
 "$PY" -m pytest -q -p no:cacheprovider "$HERE/tests"
+
+# 6. The GPU smoke: a few thousand steps of Pong under CleanRL's protocol through the harness,
+#    under a hard memory cap, writing its summary (steps per second, peak memory) to runs/gthrl/.
+if [ "$MODE" = mps ] || [ "$MODE" = cuda ]; then
+  : "${GTHRL_DATA_DIR:?set GTHRL_DATA_DIR to the harness data directory (its cores/)}"
+  : "${GTH_ROM_DIR:?set GTH_ROM_DIR to a directory holding pong.bin (ale-py 0.12.1)}"
+  "$PY" -I "$HERE/train_atari.py" --game atari-pong --out "$(native "$RUNS")/pong-smoke-$MODE-$(date +%Y%m%dT%H%M%S)" \
+    --data-dir "$(native "$GTHRL_DATA_DIR")" --rom-dir "$(native "$GTH_ROM_DIR")" \
+    --device "$MODE" --encoder nature --recurrent none --num-envs 8 --spin-wait 0.002 \
+    --total-steps 4096 --seed 1 --ram-cap-gb 4 --checkpoint-every 2
+fi
