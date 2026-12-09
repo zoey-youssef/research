@@ -246,7 +246,7 @@ Area page: [areas/hierarchical-rl.md](areas/hierarchical-rl.md)
 
 Scope: Exploration strategies, intrinsic motivation and task curricula.
 
-Notes: 6 (0 skimmed, 6 read, 0 verified)
+Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
@@ -255,6 +255,7 @@ Area page: [areas/exploration.md](areas/exploration.md)
 - ecoffet2021return (2021): First return, then explore
 - jiang2023importance (2023): On the Importance of Exploration for Generalization in Reinforcement Learning
 - salimans2018learning (2018): Learning Montezuma's Revenge from a Single Demonstration
+- uchendu2023jump (2023): Jump-Start Reinforcement Learning
 - zhang2026balanced (2026): A Balanced Data Diet: Addressing the Exploration Bottleneck in Mega-Scale RL for Robot Control
 
 ### Generalization and robustness (`generalization`)
