@@ -382,8 +382,7 @@ from the plan), and `## Notes`
 - Every source of randomness is seeded from `seeds`, and the seeds are recorded.
 - The full run is from a clean, committed tree; `gthrun.results` (through the scaffold's
   `gthrun.entry`) records the commits, the dirty flags, the `inputs` fingerprint and the
-  environment (`record_env` in `tools/lab`, not written yet, is to do the same for experiments
-  without `lib/gthrun`). A tree is `dirty` when `git status --porcelain` lists anything
+  environment (`results.env_block`). A tree is `dirty` when `git status --porcelain` lists anything
   outside the experiment's own outputs (`results.json`, `results.md`, `figures/`, `eval/`), so
   a rerun over committed results is still clean.
 - **Branch rewrites.** The working branch is rebased onto `main` and fixups are folded in before
@@ -414,9 +413,10 @@ from the plan), and `## Notes`
   variable, so `-B` (not `PYTHONDONTWRITEBYTECODE`) keeps `__pycache__` out of `src/`, which
   would make the tree dirty, and `-X utf8` (not `PYTHONUTF8`) makes text IO UTF-8 on Windows
   too, where it defaults to cp1252; open text files with `encoding="utf-8"` as well.
-- `./run.sh --smoke` finishes in under a minute on CPU with no downloads beyond the pinned
-  requirements, writes only under `runs/<experiment>/smoke/` (never the committed results),
-  and exits non-zero on failure. CI runs it for plans with `ci_smoke: true` ("CI smoke").
+- `./run.sh --smoke` runs on CPU with no downloads beyond the pinned requirements, and is as
+  short as it can be (the slowest, X4c's, took 29-31 min on CI's macos-15 runner, 2026-12-01,
+  so the job's limit is 45 min), writes only under `runs/<experiment>/smoke/` (never the
+  committed results), and exits non-zero on failure. CI runs it for plans with `ci_smoke: true` ("CI smoke").
 - **Inputs made on another machine** (frames played on the Mac, where the emulator is, then
   copied to TheaterPC) carry the `inputs` fingerprint of the commit that made them, and the
   run should refuse a mismatch, so any change to `src/`, `run.sh` or `requirements.txt` means

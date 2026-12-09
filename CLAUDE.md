@@ -57,5 +57,4 @@ Rules that apply everywhere:
   `lib/gthbaselines` and `lib/gthrun` pin their own dependencies.
 
 Check and index with `python3 kb.py check` and `python3 kb.py index` (docs/knowledge-base.md,
-"Tools"); CI runs both. Open items: `tools/fetch_paper.py` and `tools/lab` are
-not written yet.
+"Tools"); CI runs both.
