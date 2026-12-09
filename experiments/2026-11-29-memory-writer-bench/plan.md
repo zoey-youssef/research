@@ -35,6 +35,8 @@ supervisor brings them and the rule's outcome to the user, who decides whether H
 escalation (D6 plan task W10), the Console API key (D6-C) and the Claude client would be a
 separate plan with its own caps.
 
+**Closed at W9 (2026-12-09).** The record stops here: `status: done`, with the L results at W9 (L fails the D6 rule on tier S). The replan's decision D5 (a) stops the memory-writer lane, so the Claude rungs above (W10, W11) and X16 to X19 are not run, and nothing is left to implement in this experiment.
+
 **Decision D6-R0 (fallback applied, 2026-12-01).** The R0 acceptance check (Method, "Input
 tiers") failed on both games: gunbird 2 distinct killer clusters (144 deaths, 48 attempts),
 s1945 4 (144 deaths, 48 attempts), against >= 5 killers and >= 30 deaths per game. The user's
