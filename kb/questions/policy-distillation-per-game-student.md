@@ -2,7 +2,7 @@
 id: policy-distillation-per-game-student
 title: How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?
 areas: [game-agents, rl-algorithms, distillation-compression]
-queries: [distilled student matches teacher score smaller network, student network selects action seconds planner teacher real-time, policy distillation student teacher, generalist agent multi-game atari human-normalized, dagger student visited states expert labels, student outperforms teacher own reward, guide policy roll-in learner exceeds guide]
+queries: [distilled student matches teacher score smaller network, student network selects action seconds planner teacher real-time, policy distillation student teacher, generalist agent multi-game atari human-normalized, dagger student visited states expert labels, student outperforms teacher own reward]
 updated: 2026-12-09
 ---
 
@@ -30,14 +30,9 @@ taught by a multi-game generalist; the measure is its score on its game against 
   ([[guo2014deep#C3]]), and learned about 3× faster on tabular grids ([[czarnecki2019distilling#C5]]).
   Teacher data sufficed in one Atari study ([[rusu2016policy#C10]]); cloning a PPO expert's actions on
   ample data reached its return on 7 of 8 ([[tuyls2024scaling#C7]]).
-- **Beyond the teacher.** On DMLab own reward was needed to beat same-size teachers
-  ([[schmitt2018kickstarting#C11]]); a larger student stayed near a small teacher (39.7) under a constant
-  distillation weight and reached 50.3-60.8 with one decayed to zero, against 51.9 from scratch
-  ([[schmitt2018kickstarting#C5]], [[schmitt2018kickstarting#C6]]). From 3-12 human episodes, imitation stayed
-  below the best in all 42 games; with own reward added, 13 or 14 passed it ([[hester2018demonstrations#C10]],
-  [[hester2018demonstrations#C5]]). With no loss towards a guide, only its rolled-in states, a learner ended far
-  above it: guide 8.4% success, learner about 0.5; 0.54 at 20 demonstrations against 0.05 for BC
-  ([[uchendu2023jump#C9]], [[uchendu2023jump#C6]]).
+- **Beyond the teacher.** Own reward, a decayed distillation weight or rolling a guide in took learners past
+  their teachers; see `student-past-teacher-own-reward`, which also holds the caution that reward can
+  stop on-policy distillation converging ([[czarnecki2019distilling#C3]]).
 - **The teacher.** Multi-game generalists score below specialists on Atari, one by far ([[lee2022multigame#C2]],
   [[reed2022generalist#C2]], [[gallouedec2024jack#C6]]), though an offline Q-learner on 40 games reached 114%
   IQM of human, not of specialists ([[kumar2023diverse#C4]]); a larger student passed the one multi-task teacher
@@ -112,21 +107,12 @@ games helped them more ([[guo2014deep#C10]]). Teacher data alone worked with a 5
 Rows 1-3: generalists vs specialists; 4-5: per-game teachers into one network; 6-7: multi-task teacher into
 a larger student ([[schmitt2018kickstarting#A7]]); 8: experts; 9-10: offline, no teacher.
 
-### A slow teacher, and going past the teacher
+### A slow teacher
 
 | Claim | Says | Assumptions | Status | Verdict |
 |---|---|---|---|---|
 | [[guo2014deep#C6]] | The offline UCT teacher (5% random actions) scores 7233 / 406 / 788 / 21 / 18850 / 3257 / 2354, above every real-time agent's 5%-random mean on every game | [[guo2014deep#A1]], [[guo2014deep#A2]], [[guo2014deep#A5]], [[guo2014deep#A6]], [[guo2014deep#A7]] | read | - |
 | [[guo2014deep#C11]] | The student inherits the teacher's blind spots: on Seaquest UCC often does not move to save divers, which the authors attribute to the payoff lying beyond UCT's planning depth, and they say UCC-I has the same defect | [[guo2014deep#A1]], [[guo2014deep#A4]], [[guo2014deep#A7]] | read | - |
-| [[schmitt2018kickstarting#C11]] | Kickstarting from multiple large single-task teachers beats distillation loss alone (same architecture, no RL losses) by a margin that widens with training; the authors say own-reward learning is necessary to outperform the teacher | [[schmitt2018kickstarting#A1]], [[schmitt2018kickstarting#A2]], [[schmitt2018kickstarting#A3]], [[schmitt2018kickstarting#A4]], [[schmitt2018kickstarting#A5]], [[schmitt2018kickstarting#A6]] | read | - |
-| [[schmitt2018kickstarting#C5]] | A constant λ of 1 or 2 does well early (40.0, 39.6 at 1B) but plateaus near the teacher (41.2, 40.8 at 10B; teacher 39.7) | [[schmitt2018kickstarting#A1]], [[schmitt2018kickstarting#A2]], [[schmitt2018kickstarting#A3]], [[schmitt2018kickstarting#A4]], [[schmitt2018kickstarting#A6]], [[schmitt2018kickstarting#A7]] | read | - |
-| [[schmitt2018kickstarting#C6]] | Linear schedules to zero, score at 10B by (start weight, end frame): (1, 1B) 59.4, (1, 2B) 60.8, (1, 4B) 53.1, (2, 1B) 60.5, (2, 2B) 51.5, (2, 4B) 50.3; PBT 56.9, from scratch 51.9 | [[schmitt2018kickstarting#A1]], [[schmitt2018kickstarting#A2]], [[schmitt2018kickstarting#A3]], [[schmitt2018kickstarting#A4]], [[schmitt2018kickstarting#A6]], [[schmitt2018kickstarting#A7]] | read | - |
-| [[schmitt2018kickstarting#C7]] | Decaying λ quickly matters; PBT works nearly as well as the best hand schedules without a sweep | [[schmitt2018kickstarting#A1]], [[schmitt2018kickstarting#A2]], [[schmitt2018kickstarting#A3]], [[schmitt2018kickstarting#A4]], [[schmitt2018kickstarting#A6]], [[schmitt2018kickstarting#A7]] | read | - |
-| [[green2019distillation#C6]] | Distilling for 10 epochs and then training with PPO for 20×10⁶ steps (27% of the direct training budget) reaches 100% of the teacher's geometric mean for the medium student and 89% for the low one, above the distilled-only students' 94% and 85% | [[green2019distillation#A1]], [[green2019distillation#A2]], [[green2019distillation#A3]], [[green2019distillation#A4]], [[green2019distillation#A5]], [[green2019distillation#A6]], [[green2019distillation#A7]] | read | - |
-| [[hester2018demonstrations#C10]] | From 3 to 12 human episodes per game, pure imitation is worse than the demonstrator in every game: its mean is below the best demonstration episode in all 42, at or above the worst in 7 | [[hester2018demonstrations#A1]], [[hester2018demonstrations#A2]], [[hester2018demonstrations#A3]], [[hester2018demonstrations#A5]], [[hester2018demonstrations#A7]] | read | - |
-| [[hester2018demonstrations#C5]] | DQfD (demonstrations kept in replay while it learns from own reward) outperforms the worst demonstration episode in 29 of 42 games, and by the text the best in 14; Table 2's means support 13 | [[hester2018demonstrations#A1]], [[hester2018demonstrations#A2]], [[hester2018demonstrations#A3]], [[hester2018demonstrations#A4]], [[hester2018demonstrations#A5]], [[hester2018demonstrations#A6]], [[hester2018demonstrations#A7]], [[hester2018demonstrations#A8]] | read | - |
-| [[czarnecki2019distilling#C3]] | Once environment rewards are added, on-policy distillation can oscillate and never converge, shown on a 7-state MDP where the student shares a parameter across states the teacher tells apart | [[czarnecki2019distilling#A1]], [[czarnecki2019distilling#A3]] | read | - |
-| [[czarnecki2019distilling#C12]] | When the teacher's top action is flipped in 25% of states, methods that copy it fully saturate around 2-4 points, adding true rewards saturates around 6.5, and V-gating recovers the full teacher performance of about 7 | [[czarnecki2019distilling#A2]], [[czarnecki2019distilling#A4]], [[czarnecki2019distilling#A5]], [[czarnecki2019distilling#A6]], [[czarnecki2019distilling#A7]] | read | - |
 
 ### Speed
 
@@ -190,9 +176,9 @@ Union: S1, S2, S3, [[rusu2016policy#A1]], [[rusu2016policy#A2]], [[rusu2016polic
 
 ## Gaps
 
-- paper: a per-game student distilled from a multi-game generalist teacher, scored against that teacher on its game; none of this page's seven queries returns one.
+- paper: a per-game student distilled from a multi-game generalist teacher, scored against that teacher on its game; none of this page's six queries returns one.
 - paper: teacher-generated against student-visited states for deep students at Atari scale, with the number of data rounds held equal.
-- paper: rolling a guide policy in against a KL or kickstarting pull towards the same teacher, with the same learner and reward; [[uchendu2023jump]] puts distillation out of scope (App. A.1, p. 12) and no other note compares them.
+- paper: rolling a guide in against a KL or kickstarting pull; see the gaps of `student-past-teacher-own-reward`.
 - paper: per-game scores of a pixel-based multi-game generalist next to its specialists, to know how strong the teacher is on each game we would distil.
 - paper: the size of a cloned or distilled student that reaches its expert, relative to the expert's size; the scaling claims size students by compute budget only.
 - paper: whether a student pre-trained before distillation also gains in RL; the claim found is on language tasks.
@@ -223,7 +209,6 @@ schmitt2018kickstarting status=read tldr=1569ad2c related=728e8fa7 limitations=c
 sun2019realtime status=read tldr=6ba450c0 related=d5572072 limitations=689967a1 experiments=d789759b C1=5a482660 C2=8f72c293 C3=321dbdd8 C4=d5e8e972 C5=6704b57e C6=4deaf45c C7=e1aa08a4 C8=6f858d52 C9=648c7bb6 A1=55614c37 A2=9d774b15 A3=15bb11cc A4=46782d1c A5=5e810644 A6=6521c655 A7=17ff07c0
 turc2019well status=read tldr=ae3509c9 related=15d13002 limitations=9139675b experiments=d789759b C1=f1988825 C2=650de32e C3=6da5ddb1 C4=1bce389d C5=9670a2a8 C6=e3a50d8f C7=26ff6fdf C8=005ae35e C9=c28d1b34 C10=4bd9efa7 C11=1da45c9c C12=1761cfad C13=07b489c1 A1=9540b318 A2=80dd50d3 A3=5b388b2e A4=37766795 A5=b47b416f A6=ab45442d
 tuyls2024scaling status=read tldr=87f82421 related=03659842 limitations=2df3d192 experiments=d789759b C1=2f39da09 C2=76e71456 C3=a39ca27f C4=b3b8e917 C5=85928f6e C6=620963c2 C7=463e683e C8=1102d66f C9=c37d6328 C10=576bb21c C11=3bd4ebfd C12=fe0af4f5 C13=f2fff795 C14=a8349ad6 C15=f2805b64 C16=3b3d6d37 C17=81fe33f5 A1=629cb4f0 A2=b5d36412 A3=eb52f07d A4=0d12683d A5=6bbedf32 A6=e2746a6c A7=2ea216bc A8=2b1b30aa
-uchendu2023jump status=read tldr=ef1df210 related=945956c9 limitations=ce61101d experiments=d789759b C1=d3d9998f C2=0c8818d2 C3=a169fd0c C4=c4dbc55e C5=a71811bb C6=38f2508c C7=9964d2bb C8=8917c9b6 C9=8807725e C10=c66652cd A1=d511a471 A2=99e22d8c A3=641da726 A4=f2d6c334 A5=de72cb33 A6=5684e5fb A7=362faf29
 vasu2023mobileone status=read tldr=5969cbdf related=01a3fa33 limitations=a43cf271 experiments=d789759b C1=8d13a814 C2=4bc5f6b2 C3=afb56d12 C4=04a2915f C5=c3b59120 C6=f6040eba C7=119ccb4b C8=0b5e26b3 C9=a80a80dd C10=5782910d C11=65b9d02a C12=cbf78e9a C13=b0a382be C14=1a9eabb7 C15=03a3e64b C16=9eb90c0b C17=408ef666 C18=be5cf26e C19=12c65368 C20=a2677574 C21=2c5b132a C22=20730acc C23=6927e722 C24=3a1b8a90 C25=2453aefb C26=06ff12c6 C27=f67d0c4d C28=8bc9db89 C29=aa557d4a A1=b6aed923 A2=2f99325b A3=86104479 A4=12aea3a3 A5=d2b39542 A6=06eb16f6 A7=0cfd5f9d A8=0a79190b A9=c9111f93 A10=2d739152
 zhang2020atarihead status=read tldr=43c2e7f2 related=0508608b limitations=c8490632 experiments=d789759b C1=a1c827d5 C2=3bca05ec C3=8a17a538 C4=0d7a3df5 C5=e7f06fae C6=2a3a0fd0 C7=f0f55224 C8=a7461754 C9=863c3063 C10=36f03e2f C11=03946b4e C12=5e4824b4 C13=64b8715f C14=1d3bc417 A1=d57a628e A2=813be5d5 A3=c2dabc79 A4=97fac86b A5=003401ea A6=d64c3dd6 A7=cdb9ccbc
 zhang2026balanced status=read tldr=579bfb26 related=ba9a1716 limitations=241fe004 experiments=d789759b C1=5e99b8df C2=ac2dbd15 C3=ac51e79f C4=04521cc7 C5=0c3dd5f4 C6=0834ed54 C7=a009baeb C8=2db235d6 C9=0dc2b025 C10=d228c1a6 C11=a8a53b8a C12=190be7c7 C13=b7485f1c C14=3b48b1e5 C15=ff1998f3 C16=90d715ae C17=d07f7ce2 C18=a3fd0ac4 A1=43f30b19 A2=3e48dd71 A3=a30de6d9 A4=185e39e1 A5=d9dd7b6e A6=e05f690b A7=ff1b8a25 A8=421763c9 A9=24dc2b65 A10=e3e8933b A11=1ae34cb8 A12=93ad51f3 A13=40962918 A14=fa4dc11e A15=6d660a04 A16=de5206ff A17=f81f51b0 A18=134041cb A19=f75f260a A20=ac68323b A21=70e00c70
@@ -233,5 +218,4 @@ query "policy distillation student teacher": czarnecki2019distilling green2019di
 query "generalist agent multi-game atari human-normalized": badia2020agent57 delfosse2024ocatari espeholt2018impala gallouedec2024jack hafner2022director hessel2019popart hester2018demonstrations kumar2023diverse lee2022multigame reed2022generalist schrittwieser2020mastering tuyls2024scaling ye2021mastering zhang2020atarihead
 query "dagger student visited states expert labels": guo2014deep romero2015fitnets ross2011reduction schmitt2018kickstarting shridhar2021alfworld sun2019realtime yao2022webshop zhang2026balanced
 query "student outperforms teacher own reward": caron2021emerging czarnecki2019distilling green2019distillation guo2014deep jiao2020tinybert romero2015fitnets rusu2016policy schmitt2018kickstarting sun2019realtime turc2019well wang2020minilm zagoruyko2017paying zhang2026balanced
-query "guide policy roll-in learner exceeds guide": agarwal2020optimistic burda2019exploration grigsby2024amago hessel2019popart kumar2020conservative mnih2016asynchronous ross2011reduction samsami2024mastering uchendu2023jump vanhasselt2016double
 -->

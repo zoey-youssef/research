@@ -112,10 +112,11 @@ rather than maximise the score (Sec. 1, p. 2; Sec. 3.2, p. 5).
   0.25) it scores 10,000 on average, with random actions at probability 0.01 (4 frameskipped steps)
   8,400 on average; starts with 0-30 random no-ops did not significantly hurt, with most rollouts
   at least matching the demonstration's final score [A1, A2, A5] (Sec. 4.2, p. 7).
-- C5: Moving the start point gradually back through the demonstration was "vitally important": the
-  authors report that resetting to demonstration states without that curriculum gave no benefit
-  ("vitally important for deriving any benefit"), and that adjusting the start dynamically was crucial against a predefined per-task
-  schedule on hard tasks. No numbers are shown for either comparison [A1, A3] (Sec. 3.1, p. 4).
+- C5: Moving the start point gradually back through the demonstration was essential, say the
+  authors: resetting to demonstration states without that curriculum gave no benefit ("vitally
+  important for deriving any benefit"), and adjusting the start dynamically was crucial against a
+  predefined per-task schedule on hard tasks. No numbers are shown for either comparison [A1, A3]
+  (Sec. 3.1, p. 4).
 - C6: Reaching the reported score took 128 GPUs for 2 weeks, so the reliability of the algorithm
   across runs was not measured [] (Sec. 4.2, p. 7).
 - C7: The method worked well on Montezuma's Revenge and much less well on some other Atari games

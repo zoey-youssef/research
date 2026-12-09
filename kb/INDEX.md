@@ -250,6 +250,8 @@ Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
+Questions: [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
 - burda2019exploration (2019): Exploration by Random Network Distillation
 - ecoffet2021return (2021): First return, then explore
@@ -354,7 +356,7 @@ Notes: 34 (0 skimmed, 34 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
@@ -399,7 +401,7 @@ Notes: 57 (0 skimmed, 57 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - bolya2023merging (2023): Token Merging: Your ViT But Faster
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware

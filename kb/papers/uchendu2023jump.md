@@ -118,13 +118,13 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
   with 10k transitions umaze 71.7 vs 55.5 and umaze-diverse 72.6 vs 33.1, medium mazes 16.7 and
   16.6 vs 0.1 and 0.0, and large mazes 0.1 vs 0.0; with 1k transitions only umaze (15.6 vs 0.2)
   and umaze-diverse (3.1 vs 0.0) are above 1 [A1, A2, A6, A7] (Table 1, p. 6).
-- C5: With the full datasets IQL+JSRL is "competitive" with IQL (the paper's word): on Ant Maze
-  with 1m transitions the curriculum gets 98.1, 88.6, 91.1, 93.1, 62.9 and 68.3 against IQL's
-  97.6, 53.0, 92.8, 92.4, 62.4 and 68.3 (umaze, umaze-diverse, medium-play, medium-diverse,
-  large-play, large-diverse): ahead on umaze-diverse (88.6 ± 16.3 vs 53.0 ± 30.5), within 2
-  points on the other five. On Adroit with 100k transitions IQL is ahead of the curriculum on door (50.2 vs
-  28.5), pen (65.0 vs 62.6) and relocate (8.6 vs 0.0); JSRL-Random gets 24.3, 60.6 and 4.7 [A1,
-  A2, A6, A7] (Table 1, p. 6).
+- C5: With the full datasets IQL+JSRL is "competitive" with IQL (the paper's word): on Ant Maze with
+  1m transitions the curriculum gets 98.1, 88.6, 91.1, 93.1, 62.9 and 68.3 against IQL's 97.6, 53.0,
+  92.8, 92.4, 62.4 and 68.3 (umaze, umaze-diverse, medium-play, medium-diverse, large-play,
+  large-diverse): ahead on umaze-diverse (88.6 ± 16.3 vs 53.0 ± 30.5), within 2 points on the other
+  five. On Adroit with 100k transitions IQL is ahead of the curriculum on door (50.2 vs 28.5), pen
+  (65.0 vs 62.6) and relocate (8.6 vs 0.0); JSRL-Random gets 24.3, 60.6 and 4.7 [A1, A2, A6, A7]
+  (Table 1, p. 6).
 - C6: On simulated vision-based grasping with 20 demonstrations, QT-Opt+JSRL gets 0.91
   (indiscriminate) and 0.54 (instance) against QT-Opt's 0.00 and 0.29, AW-Opt's 0.33 and 0.44, and
   BC's 0.19 and 0.05 (JSRL-Random: 0.89 and 0.53). With 20k demonstrations AW-Opt and BC catch up
@@ -143,9 +143,11 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
   p. 22).
 - C9: A guide trained on an easier or different task still helps: an indiscriminate-grasping guide
   (90% indiscriminate, 5% instance success) used on instance grasping is a bit worse than a BC
-  instance guide (8.4% success) but far above vanilla QT-Opt; guides from antmaze-*-play improve
-  IQL fine-tuning on the corresponding diverse mazes for medium and large [A1, A2, A6, A7] (Sec.
-  5.5, p. 8, Fig. 13, p. 23, Fig. 14, p. 24).
+  instance guide (8.4% success) but far above vanilla QT-Opt; read from the plot, QT-Opt+JSRL
+  reaches about 0.53 instance-grasping success with the 8.4% guide (by about 23k steps) and with the
+  indiscriminate guide (by about 40k steps), against about 0.01 for vanilla QT-Opt. Guides from
+  antmaze-*-play improve IQL fine-tuning on the corresponding diverse mazes for medium and large
+  [A1, A2, A6, A7] (Sec. 5.5, p. 8, Fig. 13, p. 23, Fig. 14, p. 24).
 - C10: At equal performance, a guide trained online and a guide trained by BC on the demonstrations
   give the same final success on indiscriminate grasping (20 and 2,000 demonstrations); the figure
   shows the online one rising slightly faster with 20 [A1, A2, A6] (Fig. 9, p. 17).
@@ -184,9 +186,9 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
 - Table 2's caption says only QT-Opt+JSRL learns with 20 demonstrations, but JSRL-Random is within
   0.02 of it in the same table (Table 2, p. 8).
 - Not compared: any KL- or distillation-based pull towards a teacher, or kickstarting; the paper
-  declares distillation out of scope (App. A.1, p. 12). The
-  baselines are offline-to-online methods (AWAC, IQL, CQL, BC, QT-Opt, AW-Opt) and naive
-  actor initialization (Sec. 5.1, p. 6; Fig. 2, p. 3).
+  declares distillation out of scope (App. A.1, p. 12). The baselines are offline-to-online methods
+  (AWAC, IQL, CQL, BC, QT-Opt, AW-Opt) and naive actor initialization (Sec. 5.1, p. 6; Fig. 2, p.
+  3).
 - Only simulated tasks; real-robot use is planned (Sec. 6, p. 9).
 - Open question: n was picked from "a very small subset of values", not searched (App. A.4,
   p. 21), so how sensitive JSRL is to n is not shown.

@@ -10,6 +10,7 @@ Primer: none yet.
 - [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
 - [Which general distillation methods transfer the most at a given student size, and under which conditions?](../questions/knowledge-distillation-methods.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
+- [What lets a learner that starts from a teacher, guide or demonstrations end above it?](../questions/student-past-teacher-own-reward.md)
 
 ## Papers
 

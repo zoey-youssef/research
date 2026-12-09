@@ -11,6 +11,7 @@ Primer: none yet.
 - [Which general distillation methods transfer the most at a given student size, and under which conditions?](../questions/knowledge-distillation-methods.md)
 - [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](../questions/model-compression.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
+- [What lets a learner that starts from a teacher, guide or demonstrations end above it?](../questions/student-past-teacher-own-reward.md)
 
 ## Papers
 

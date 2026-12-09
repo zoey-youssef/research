@@ -7,7 +7,7 @@ Primer: none yet.
 
 ## Questions
 
-- none
+- [What lets a learner that starts from a teacher, guide or demonstrations end above it?](../questions/student-past-teacher-own-reward.md)
 
 ## Papers
 

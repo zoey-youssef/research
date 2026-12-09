@@ -113,12 +113,12 @@ p. 2).
   p. 4, Sec. 3, p. 3).
 - C3: For agents trained with optimal parameters, all three of TRPO, PPO and PPO-M fail to keep the
   probability ratio within [1-ε, 1+ε] (maximum ratio above 1+ε throughout training on Humanoid-v2)
-  and all three keep a small mean KL (TRPO's bound is 0.07 there, and it holds it by construction). PPO and PPO-M differ in how KL evolves (PPO-M's rises with
-  iterations, PPO's peaks about halfway and falls), though the core algorithm is the same; the
-  authors take this to mean the optimization method and code-level optimizations set the trust
-  region, not the clipping alone. Held-out state-action pairs and Walker2d-v2 and Hopper-v2 are
-  qualitatively similar [A1, A2, A3] (Fig. 2, p. 6, Fig. 3, p. 13, Fig. 4, p. 14, Sec. 4,
-  pp. 5-6).
+  and all three keep a small mean KL (TRPO's bound is 0.07 there, and it holds it nearly by
+  construction). PPO and PPO-M differ in how KL evolves (PPO-M's rises with iterations, PPO's peaks
+  about halfway and falls), though the core algorithm is the same; the authors take this to mean the
+  optimization method and code-level optimizations set the trust region, not the clipping alone.
+  Held-out state-action pairs and Walker2d-v2 and Hopper-v2 are qualitatively similar [A1, A2, A3]
+  (Fig. 2, p. 6, Fig. 3, p. 13, Fig. 4, p. 14, Sec. 4, pp. 5-6).
 - C4: Crossing step method with optimizations, mean final reward [95% CI] on Walker2d-v2 /
   Hopper-v2 / Humanoid-v2: PPO 3292 [3157, 3426] / 2513 [2391, 2632] / 806 [785, 827]; PPO-M 2735 /
   2142 / 674; TRPO 2791 / 2043 / 586; TRPO+ 3050 / 2466 / 1030. AAI is 242 / 99 / 224 and ACLI 557 /
