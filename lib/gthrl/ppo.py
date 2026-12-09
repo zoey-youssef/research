@@ -1,0 +1,509 @@
+"""PPO, adapted from CleanRL's ppo_atari.py (and ppo_atari_lstm.py for the recurrent core).
+
+The loop is CleanRL's: a rollout of ``num_steps`` steps in each of the vector env's
+environments, GAE, then ``update_epochs`` passes of clipped-surrogate minibatch updates. What
+differs, each for a reason in README.md ("What differs from CleanRL"):
+
+- The environments are the harness's (`gtharness.vecenv.ProcessVecEnv`, same-step autoreset),
+  and frame stacking, life loss as an episode end and reward clipping happen here, on the
+  trainer's side, so the environments report raw rewards and whole games.
+- One policy can play several games (`gthrl.policy.ActorCritic` heads); ``game_of_env`` says
+  which head each environment uses.
+- Distillation: each `Teacher` adds ``weight * KL(teacher || student)`` on the environments
+  of the games it knows, from logits recorded during the rollout (the student acts).
+- Checkpoints through `gthrun.resume` (atomic writes, RNG states), with the MPS generator too.
+- Per-minibatch statistics stay on the device: one synchronisation per iteration, not one
+  per minibatch.
+
+Every hyperparameter is a required field of `PPOConfig`; `CLEANRL_ATARI_PPO` holds
+CleanRL's values for its Atari runs.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+import time
+from dataclasses import dataclass
+
+import numpy as np
+import torch
+from gthrun import resume
+from gthrun.memguard import MemoryCapExceeded
+from torch import nn
+
+from . import device as devices
+
+REWARD_CLIPS = (None, "sign")
+
+
+@dataclass(frozen=True)
+class PPOConfig:
+    num_steps: int
+    """Steps per environment in a rollout."""
+    num_minibatches: int
+    update_epochs: int
+    learning_rate: float
+    anneal_lr: bool
+    """Linearly to 0 over the run's total steps, as CleanRL."""
+    gamma: float
+    gae_lambda: float
+    clip_coef: float
+    clip_vloss: bool
+    ent_coef: float
+    vf_coef: float
+    max_grad_norm: float
+    norm_adv: bool
+    target_kl: float | None
+    """Stops an update's epochs once the approximate KL passes it; None: never."""
+    adam_eps: float
+    frame_stack: int
+    """Observations stacked along channels (1: none; CleanRL's LSTM agent uses 1)."""
+    life_loss_ends_episode: bool
+    """Whether a lost life (the game's ``lives`` RAM variable going down) ends an episode for
+    the returns and the recurrent state (CleanRL's EpisodicLifeEnv), without resetting the
+    game. Needs ``lives`` in every game's RAM. For the Atari correctness check only: the
+    shmup experiments treat a life lost as a penalty, not an end (plan D13)."""
+    reward_clip: str | None
+    """None, or "sign" (CleanRL's ClipRewardEnv)."""
+
+    def __post_init__(self):
+        if self.reward_clip not in REWARD_CLIPS:
+            raise ValueError("reward_clip must be one of %s, not %r" % (REWARD_CLIPS, self.reward_clip))
+        if self.frame_stack < 1 or self.num_steps < 1 or self.num_minibatches < 1 or self.update_epochs < 1:
+            raise ValueError("frame_stack, num_steps, num_minibatches and update_epochs must be >= 1")
+
+
+CLEANRL_ATARI_PPO = dict(
+    num_steps=128,
+    num_minibatches=4,
+    update_epochs=4,
+    learning_rate=2.5e-4,
+    anneal_lr=True,
+    gamma=0.99,
+    gae_lambda=0.95,
+    clip_coef=0.1,
+    clip_vloss=True,
+    ent_coef=0.01,
+    vf_coef=0.5,
+    max_grad_norm=0.5,
+    norm_adv=True,
+    target_kl=None,
+    adam_eps=1e-5,
+    frame_stack=4,
+    life_loss_ends_episode=True,
+    reward_clip="sign",
+)
+"""ppo_atari.py's defaults (CleanRL, total 10M steps, 8 environments) as `PPOConfig` fields."""
+
+
+@dataclass
+class Teacher:
+    """A frozen policy to distil from. ``heads`` maps a student game index (the values of
+    ``game_of_env``) to the teacher's head for that game; environments of other games get no
+    KL term from this teacher. ``temperature`` divides the teacher's logits before its softmax
+    (Rusu et al. 2016 sharpen with < 1). The teacher sees the same stacked observations as the
+    student."""
+
+    policy: nn.Module
+    weight: float
+    temperature: float
+    heads: dict
+
+
+def gae(rewards, values, dones, next_value, next_done, gamma, lam):
+    """CleanRL's GAE: ``dones[t]`` says observation t starts an episode, ``next_done`` the same
+    for the observation after the rollout. Returns (advantages, returns), [T, N]."""
+    steps = rewards.shape[0]
+    advantages = torch.zeros_like(rewards)
+    last = torch.zeros_like(next_value)
+    for t in reversed(range(steps)):
+        if t == steps - 1:
+            nonterminal = 1.0 - next_done
+            next_values = next_value
+        else:
+            nonterminal = 1.0 - dones[t + 1]
+            next_values = values[t + 1]
+        delta = rewards[t] + gamma * next_values * nonterminal - values[t]
+        advantages[t] = last = delta + gamma * lam * nonterminal * last
+    return advantages, advantages + values
+
+
+def distill_kl(teacher_logits, student_logits, temperature):
+    """Per-sample KL(softmax(teacher / temperature) || softmax(student)), [B]. Actions the
+    teacher gives no probability add nothing; actions the student masks but the teacher
+    doesn't make it huge (masks must agree)."""
+    log_pt = torch.log_softmax(teacher_logits / temperature, dim=-1)
+    pt = log_pt.exp()
+    log_ps = torch.log_softmax(student_logits, dim=-1)
+    return torch.where(pt > 0, pt * (log_pt - log_ps), torch.zeros_like(pt)).sum(-1)
+
+
+def life_lost(previous, lives, ended):
+    """CleanRL's EpisodicLifeEnv: bool [N], a life lost with lives left (``0 < lives <
+    previous``) where the game didn't end. After a reset (``ended``) ``lives`` is the new
+    game's and isn't compared."""
+    return (lives < previous) & (lives > 0) & ~ended
+
+
+class FrameStack:
+    """The last ``k`` observations of each environment along channels, on the device: [N,
+    k*C, H, W] uint8. An environment whose episode starts is filled with its first observation
+    k times (gym's FrameStack on reset)."""
+
+    def __init__(self, num_envs, k, shape_hwc, device):
+        h, w, c = shape_hwc
+        self.k = k
+        self.buf = torch.zeros(num_envs, k, c, h, w, dtype=torch.uint8, device=device)
+
+    def push(self, obs_nchw, reset):
+        """``obs_nchw`` [N, C, H, W] uint8 on the device; ``reset`` bool [N] on the device."""
+        if self.k > 1:
+            self.buf[:, :-1] = self.buf[:, 1:].clone()
+        self.buf[:, -1] = obs_nchw
+        if self.k > 1:
+            fill = obs_nchw.unsqueeze(1).expand_as(self.buf)
+            self.buf = torch.where(reset.view(-1, 1, 1, 1, 1), fill, self.buf)
+        return self.view()
+
+    def view(self):
+        n, k, c, h, w = self.buf.shape
+        return self.buf.reshape(n, k * c, h, w)
+
+
+class Trainer:
+    """PPO on a vector env.
+
+    Args:
+        envs: a `ProcessVecEnv` made with ``autoreset_mode="SameStep"`` (an ended episode's
+            step returns the next one's first observation) and uint8 ``[H, W, C]``
+            observations. ``copy=False`` is fine: observations are copied to the device at
+            once.
+        policy: a `gthrl.policy.ActorCritic`, already on ``device``, whose encoder takes
+            ``frame_stack * C`` channels.
+        config: `PPOConfig`.
+        device: the torch.device the policy is on (`gthrl.device.resolve`).
+        game_of_env: each environment's head index in ``policy``.
+        teachers: `Teacher`s to distil from (empty: plain PPO).
+        total_steps: the run's length in agent steps (all environments), for the learning
+            rate's annealing and the iteration count.
+        seed: the run's seed: torch's, numpy's and the environments' resets derive from it.
+        log: called with one dict per iteration (`Trainer.train`).
+    """
+
+    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log):
+        self.envs = envs
+        self.policy = policy
+        self.cfg = config
+        self.device = torch.device(device)
+        self.n = envs.num_envs
+        if len(game_of_env) != self.n:
+            raise ValueError("game_of_env has %d entries for %d environments" % (len(game_of_env), self.n))
+        n_heads = len(policy.head_names)
+        if not all(0 <= g < n_heads for g in game_of_env):
+            raise ValueError("game_of_env %s names a head the policy lacks (%d heads)" % (list(game_of_env), n_heads))
+        if len(envs.single_observation_space.shape) != 3 or envs.single_observation_space.dtype != np.uint8:
+            raise ValueError("observations must be uint8 [H, W, C], not %s" % envs.single_observation_space)
+        if envs.single_action_space.n != policy.n_actions:
+            raise ValueError("the env has %d actions and the policy %d" % (envs.single_action_space.n, policy.n_actions))
+        self.game = torch.as_tensor(list(game_of_env), dtype=torch.long, device=self.device)
+        self.teachers = list(teachers)
+        h, w, c = envs.single_observation_space.shape
+        for k, t in enumerate(self.teachers):
+            self._check_teacher(k, t, n_heads, (config.frame_stack * c, h, w))
+        for t in self.teachers:
+            t.policy.eval()
+            for p in t.policy.parameters():
+                p.requires_grad_(False)
+        self.batch_size = self.n * config.num_steps
+        if self.batch_size % config.num_minibatches:
+            raise ValueError("num_envs * num_steps (%d) must divide into %d minibatches" % (self.batch_size, config.num_minibatches))
+        if policy.recurrent and self.n % config.num_minibatches:
+            raise ValueError("a recurrent policy's minibatches are whole environments: num_envs (%d) must divide into %d" % (self.n, config.num_minibatches))
+        self.minibatch_size = self.batch_size // config.num_minibatches
+        self.total_steps = int(total_steps)
+        self.num_iterations = self.total_steps // self.batch_size
+        if self.num_iterations < 1:
+            raise ValueError("total_steps %d is under one rollout (%d steps)" % (total_steps, self.batch_size))
+        self.seed = int(seed)
+        self.log = log
+        self.optimizer = torch.optim.Adam(policy.parameters(), lr=config.learning_rate, eps=config.adam_eps)
+        self.iteration = 0
+        self.global_step = 0
+        self.invocations = []
+        self.obs_hwc = (h, w, c)
+        t, n, d = config.num_steps, self.n, self.device
+        self.obs = torch.zeros((t, n, config.frame_stack * c, h, w), dtype=torch.uint8, device=d)
+        self.actions = torch.zeros((t, n), dtype=torch.long, device=d)
+        self.logprobs = torch.zeros((t, n), device=d)
+        self.rewards = torch.zeros((t, n), device=d)
+        self.dones = torch.zeros((t, n), device=d)
+        self.values = torch.zeros((t, n), device=d)
+        self.teacher_logits = [torch.zeros((t, n, policy.n_actions), device=d) for _ in self.teachers]
+        self.teacher_valid = [torch.tensor([g in tch.heads for g in game_of_env], device=d) for tch in self.teachers]
+        self.teacher_game = [torch.tensor([tch.heads.get(g, 0) for g in game_of_env], dtype=torch.long, device=d) for tch in self.teachers]
+
+    def _check_teacher(self, k, t, n_heads, obs_chw):
+        """A teacher must share the student's action space and take its observations, and map
+        student games to heads it has: errors here, not inside the first rollout."""
+        if t.policy.n_actions != self.policy.n_actions:
+            raise ValueError("teacher %d has %d actions and the student %d" % (k, t.policy.n_actions, self.policy.n_actions))
+        if not (t.weight >= 0 and t.temperature > 0):
+            raise ValueError("teacher %d: weight must be >= 0 and temperature > 0 (got %r, %r)" % (k, t.weight, t.temperature))
+        for game, head in t.heads.items():
+            if not 0 <= game < n_heads:
+                raise ValueError("teacher %d maps game %r, which the student lacks (%d heads)" % (k, game, n_heads))
+            if not 0 <= head < len(t.policy.head_names):
+                raise ValueError("teacher %d maps game %d to head %r, which it lacks (%d heads)" % (k, game, head, len(t.policy.head_names)))
+        obs = torch.zeros((1, *obs_chw), dtype=torch.uint8, device=self.device)
+        try:
+            with torch.no_grad():
+                t.policy(obs, t.policy.initial_state(1, self.device), torch.zeros(1, device=self.device), torch.zeros(1, dtype=torch.long, device=self.device))
+        except RuntimeError as e:
+            raise ValueError("teacher %d can't take the student's observations %s (frame_stack * channels, H, W) on %s (is it on that device?): %s" % (k, list(obs_chw), self.device, e)) from e
+
+    # Environments.
+
+    def _to_device(self, obs):
+        """[N, H, W, C] numpy (possibly a view of shared memory) -> [N, C, H, W] on the device,
+        copied (on the CPU too, where .to would otherwise alias the buffer the next step
+        overwrites)."""
+        return torch.from_numpy(obs).to(self.device, copy=True).permute(0, 3, 1, 2)
+
+    def _reset_envs(self):
+        """Fresh episodes in every environment, seeded from the run's seed and the iteration
+        (a resumed run starts new episodes: emulator states aren't checkpointed)."""
+        env_seed = self.seed * 1_000_003 + self.iteration * self.n
+        obs, infos = self.envs.reset(seed=env_seed)
+        self.stack = FrameStack(self.n, self.cfg.frame_stack, self.obs_hwc, self.device)
+        self.next_obs = self.stack.push(self._to_device(obs), torch.ones(self.n, dtype=torch.bool, device=self.device))
+        self.next_done = torch.zeros(self.n, device=self.device)
+        self.lives = self._lives(infos) if self.cfg.life_loss_ends_episode else None
+        self.state = self.policy.initial_state(self.n, self.device)
+        self.teacher_state = [t.policy.initial_state(self.n, self.device) for t in self.teachers]
+        self.ep_return = np.zeros(self.n)
+        self.ep_length = np.zeros(self.n, dtype=np.int64)
+        return env_seed
+
+    def _lives(self, infos):
+        ram = infos.get("ram", {})
+        if "lives" not in ram or not np.all(ram["_lives"]):
+            raise ValueError("life_loss_ends_episode needs every game's lives RAM variable")
+        return np.asarray(ram["lives"], dtype=np.int64).copy()
+
+    def _step_envs(self, action_np):
+        obs, reward, terminated, truncated, infos = self.envs.step(action_np)
+        ended = np.logical_or(terminated, truncated)
+        self.ep_return += reward
+        self.ep_length += 1
+        finished = []
+        for i in np.flatnonzero(ended):
+            finished.append({"env": int(i), "game": int(self.game_np[i]), "return": float(self.ep_return[i]), "length": int(self.ep_length[i])})
+            self.ep_return[i] = 0.0
+            self.ep_length[i] = 0
+        done = ended
+        if self.lives is not None:
+            lives = self._lives(infos)
+            done = ended | life_lost(self.lives, lives, ended)
+            self.lives = lives
+        if self.cfg.reward_clip == "sign":
+            reward = np.sign(reward)
+        return obs, reward.astype(np.float32), ended, done, finished
+
+    # The loop.
+
+    @torch.no_grad()
+    def _rollout(self):
+        cfg, finished = self.cfg, []
+        if self.policy.recurrent:
+            self.initial_state = (self.state[0].clone(), self.state[1].clone())
+        for step in range(cfg.num_steps):
+            self.global_step += self.n
+            self.obs[step] = self.next_obs
+            self.dones[step] = self.next_done
+            action, logprob, _, value, _, self.state = self.policy.act(self.next_obs, self.state, self.next_done, self.game)
+            for k, t in enumerate(self.teachers):
+                logits, _, self.teacher_state[k] = t.policy(self.next_obs, self.teacher_state[k], self.next_done, self.teacher_game[k])
+                self.teacher_logits[k][step] = logits / t.temperature
+            self.values[step] = value
+            self.actions[step] = action
+            self.logprobs[step] = logprob
+            obs, reward, _, done, fin = self._step_envs(action.cpu().numpy())
+            finished += fin
+            self.rewards[step] = torch.from_numpy(reward).to(self.device)
+            self.next_done = torch.from_numpy(done.astype(np.float32)).to(self.device)
+            # The stack restarts where an episode ends for learning, as CleanRL's FrameStack
+            # (outermost) does on EpisodicLifeEnv's done.
+            self.next_obs = self.stack.push(self._to_device(obs), torch.from_numpy(done).to(self.device))
+        _, next_value, _ = self.policy(self.next_obs, self.state, self.next_done, self.game)
+        adv, ret = gae(self.rewards, self.values, self.dones, next_value, self.next_done, cfg.gamma, cfg.gae_lambda)
+        return adv, ret, finished
+
+    def _minibatches(self):
+        """Index sets into the flattened [T*N] rollout. Recurrent: whole environments, in time-major
+        order, with their environment indices (CleanRL's ppo_atari_lstm.py)."""
+        if not self.policy.recurrent:
+            perm = torch.randperm(self.batch_size, device=self.device)
+            for start in range(0, self.batch_size, self.minibatch_size):
+                yield perm[start : start + self.minibatch_size], None
+            return
+        flat = torch.arange(self.batch_size, device=self.device).reshape(self.cfg.num_steps, self.n)
+        envs_per = self.n // self.cfg.num_minibatches
+        perm = torch.randperm(self.n, device=self.device)
+        for start in range(0, self.n, envs_per):
+            envs = perm[start : start + envs_per]
+            yield flat[:, envs].reshape(-1), envs
+
+    def _minibatch_state(self, envs):
+        """The core's state at the rollout's start for a minibatch's environments (None without
+        a core)."""
+        if envs is None:
+            return None
+        return (self.initial_state[0][:, envs], self.initial_state[1][:, envs])
+
+    def _update(self, advantages, returns):
+        cfg, p = self.cfg, self.policy
+        b_obs = self.obs.reshape(-1, *self.obs.shape[2:])
+        b_actions = self.actions.reshape(-1)
+        b_logprobs = self.logprobs.reshape(-1)
+        b_adv = advantages.reshape(-1)
+        b_ret = returns.reshape(-1)
+        b_values = self.values.reshape(-1)
+        b_dones = self.dones.reshape(-1)
+        b_game = self.game.repeat(cfg.num_steps)
+        b_tlogits = [t.reshape(-1, p.n_actions) for t in self.teacher_logits]
+        b_tvalid = [v.repeat(cfg.num_steps) for v in self.teacher_valid]
+        sums = {k: torch.zeros((), device=self.device) for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "old_approx_kl", "clipfrac")}
+        sums.update({"distill_kl_%d" % k: torch.zeros((), device=self.device) for k in range(len(self.teachers))})
+        count, epochs = 0, 0
+        for _ in range(cfg.update_epochs):
+            epochs += 1
+            for mb, envs in self._minibatches():
+                state = self._minibatch_state(envs)
+                _, newlogprob, entropy, newvalue, logits, _ = p.act(b_obs[mb], state, b_dones[mb], b_game[mb], b_actions[mb])
+                logratio = newlogprob - b_logprobs[mb]
+                ratio = logratio.exp()
+                with torch.no_grad():
+                    old_approx_kl = (-logratio).mean()
+                    approx_kl = ((ratio - 1) - logratio).mean()
+                    clipfrac = ((ratio - 1.0).abs() > cfg.clip_coef).float().mean()
+                mb_adv = b_adv[mb]
+                if cfg.norm_adv:
+                    mb_adv = (mb_adv - mb_adv.mean()) / (mb_adv.std() + 1e-8)
+                pg_loss = torch.max(-mb_adv * ratio, -mb_adv * torch.clamp(ratio, 1 - cfg.clip_coef, 1 + cfg.clip_coef)).mean()
+                if cfg.clip_vloss:
+                    unclipped = (newvalue - b_ret[mb]) ** 2
+                    clipped = b_values[mb] + torch.clamp(newvalue - b_values[mb], -cfg.clip_coef, cfg.clip_coef)
+                    v_loss = 0.5 * torch.max(unclipped, (clipped - b_ret[mb]) ** 2).mean()
+                else:
+                    v_loss = 0.5 * ((newvalue - b_ret[mb]) ** 2).mean()
+                entropy_loss = entropy.mean()
+                loss = pg_loss - cfg.ent_coef * entropy_loss + cfg.vf_coef * v_loss
+                for k, t in enumerate(self.teachers):
+                    valid = b_tvalid[k][mb].float()
+                    # The recorded logits are already divided by the temperature.
+                    kl = distill_kl(b_tlogits[k][mb], logits, 1.0)
+                    kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
+                    loss = loss + t.weight * kl
+                    sums["distill_kl_%d" % k] += kl.detach()
+                self.optimizer.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(p.parameters(), cfg.max_grad_norm)
+                self.optimizer.step()
+                for k, v in (("pg_loss", pg_loss), ("v_loss", v_loss), ("entropy", entropy_loss), ("approx_kl", approx_kl), ("old_approx_kl", old_approx_kl), ("clipfrac", clipfrac)):
+                    sums[k] += v.detach()
+                count += 1
+            # CleanRL checks the last minibatch's approximate KL after each epoch.
+            if cfg.target_kl is not None and approx_kl.item() > cfg.target_kl:
+                break
+        var_y = torch.var(b_ret)
+        explained = 1 - torch.var(b_ret - b_values) / var_y
+        # One synchronisation for every statistic of the update.
+        values = torch.stack([*sums.values(), var_y, explained]).cpu().tolist()
+        stats = {k: v / count for k, v in zip(sums.keys(), values)}
+        stats["explained_variance"] = float("nan") if values[-2] == 0 else values[-1]
+        stats["epochs"] = epochs
+        return stats
+
+    def train(self, *, until_step=None, checkpoint_path=None, checkpoint_every=None, guard=None):
+        """Runs iterations until the run's total steps (or ``until_step``, rounded up to whole
+        iterations). Writes a checkpoint to ``checkpoint_path`` every ``checkpoint_every``
+        iterations and at the end; with a `gthrun.memguard.MemoryGuard`, checks it every
+        iteration and, when it trips, writes a checkpoint and raises its MemoryCapExceeded."""
+        if (checkpoint_path is None) != (checkpoint_every is None):
+            raise ValueError("checkpoint_path and checkpoint_every go together")
+        if checkpoint_every is not None and checkpoint_every < 1:
+            raise ValueError("checkpoint_every is a number of iterations >= 1, not %r" % checkpoint_every)
+        self.game_np = self.game.cpu().numpy()
+        env_seed = self._reset_envs()
+        self.invocations.append({"start_iteration": self.iteration, "env_seed": env_seed})
+        limit = self.num_iterations if until_step is None else min(self.num_iterations, math.ceil(until_step / self.batch_size))
+        t0, step0 = time.time(), self.global_step
+        while self.iteration < limit:
+            if guard is not None:
+                try:
+                    guard.check()
+                except MemoryCapExceeded:
+                    if checkpoint_path is not None:
+                        self.save(checkpoint_path)
+                    raise
+            self.iteration += 1
+            if self.cfg.anneal_lr:
+                frac = 1.0 - (self.iteration - 1.0) / self.num_iterations
+                self.optimizer.param_groups[0]["lr"] = frac * self.cfg.learning_rate
+            t_roll = time.time()
+            self.policy.eval()
+            adv, ret, finished = self._rollout()
+            t_upd = time.time()
+            self.policy.train()
+            stats = self._update(adv, ret)
+            now = time.time()
+            self.log(
+                dict(
+                    iteration=self.iteration,
+                    global_step=self.global_step,
+                    lr=self.optimizer.param_groups[0]["lr"],
+                    sps=(self.global_step - step0) / (now - t0),
+                    rollout_s=t_upd - t_roll,
+                    update_s=now - t_upd,
+                    episodes=finished,
+                    **stats,
+                )
+            )
+            if checkpoint_path is not None and (self.iteration % checkpoint_every == 0 or self.iteration == limit):
+                self.save(checkpoint_path)
+        return self.global_step
+
+    # Checkpoints.
+
+    def save(self, path):
+        return resume.save_ckpt(
+            path,
+            {
+                "policy": self.policy.state_dict(),
+                "optimizer": self.optimizer.state_dict(),
+                "iteration": self.iteration,
+                "global_step": self.global_step,
+                "seed": self.seed,
+                "total_steps": self.total_steps,
+                "config": dataclasses.asdict(self.cfg),
+                "invocations": self.invocations,
+                "rng": resume.rng_state(),
+                "device_rng": devices.rng_state(self.device),
+            },
+        )
+
+    def load(self, path):
+        """Restores a checkpoint written by `save` for the same run (config, seed and total
+        steps must match). The next `train` starts new episodes (README.md, "Resuming")."""
+        ck = resume.load_ckpt(path)
+        for key, mine in (("config", dataclasses.asdict(self.cfg)), ("seed", self.seed), ("total_steps", self.total_steps)):
+            if ck[key] != mine:
+                raise ValueError("checkpoint %s: %s %r isn't this run's %r" % (path, key, ck[key], mine))
+        self.policy.load_state_dict(ck["policy"])
+        self.optimizer.load_state_dict(ck["optimizer"])
+        self.iteration = ck["iteration"]
+        self.global_step = ck["global_step"]
+        self.invocations = list(ck["invocations"])
+        resume.set_rng_state(ck["rng"])
+        devices.set_rng_state(self.device, ck["device_rng"])

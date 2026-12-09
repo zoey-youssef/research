@@ -1,0 +1,57 @@
+# Runs lib/gthrl's CPU tests (lib/gthrl/check.sh, no flags) when a push or pull request changes
+# the library, lib/gthrun (whose modules and pinned requirements it uses) or this workflow.
+# check.sh builds gthrun's pinned venv and the harness at HARNESS_COMMIT (Rust, through maturin)
+# under runs/gthrl, cached between runs. The MPS and CUDA Pong smokes (`--mps`, `--cuda`) need a
+# GPU, the ALE core and Pong's ROM, and stay local (README.md, "Testing").
+name: lib-gthrl
+
+on:
+  push:
+    paths:
+      - "lib/gthrl/**"
+      - "lib/gthrun/**"
+      - ".github/workflows/lib-gthrl.yml"
+  pull_request:
+    paths:
+      - "lib/gthrl/**"
+      - "lib/gthrun/**"
+      - ".github/workflows/lib-gthrl.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lib-gthrl-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    # macOS arm64: gthrun's requirements.txt is resolved for the Mac the library is developed
+    # on, and check.sh builds its venv from /usr/bin/python3 and uv's Python 3.12.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache key
+        id: key
+        run: |
+          # The pins check.sh builds from (not its other text, so a comment edit keeps the cache).
+          pin() { sed -n "s/^$1=\([0-9a-f.]*\).*/\1/p" lib/gthrl/check.sh; }
+          echo "build=gthrl-${{ runner.os }}-${{ runner.arch }}-$(pin HARNESS_COMMIT)-$(pin UV_VERSION)-${{ hashFiles('lib/gthrun/requirements.txt') }}" >> "$GITHUB_OUTPUT"
+      - name: Restore cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: runs/gthrl
+          key: ${{ steps.key.outputs.build }}
+      # Setup apart from the tests, so a failing test still saves the (Rust) build.
+      - name: Setup
+        run: lib/gthrl/check.sh --setup
+      - name: Save cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: runs/gthrl
+          key: ${{ steps.key.outputs.build }}
+      - name: Tests
+        run: lib/gthrl/check.sh
