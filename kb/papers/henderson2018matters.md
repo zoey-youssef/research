@@ -9,8 +9,8 @@ arxiv: 1709.06560
 doi:
 pdf_sha256: 0fc34bc1fb56746be58c2a4aa3d65b4b6fd7c732886edff368898ea00273e917
 tags: [reproducibility, hyperparameters, random-seeds, evaluation, policy-gradient, continuous-control]
-area: rl-algorithms
-area2:
+area: training-tuning
+area2: rl-algorithms
 status: read
 read: 2026-12-08
 ---

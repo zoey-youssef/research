@@ -352,7 +352,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 34 (0 skimmed, 34 read, 0 verified)
+Notes: 30 (0 skimmed, 30 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -370,13 +370,9 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - farahmand2010propagation (2010): Error Propagation for Approximate Policy and Value Iteration
 - farahmand2011action (2011): Action-Gap Phenomenon in Reinforcement Learning
 - ghosh2018divide (2018): Divide-and-Conquer Reinforcement Learning
-- godbole2024playbook (2024): Deep Learning Tuning Playbook
-- henderson2018matters (2018): Deep Reinforcement Learning that Matters
 - hessel2019popart (2019): Multi-task Deep Reinforcement Learning with PopArt
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
-- jaderberg2017population (2017): Population Based Training of Neural Networks
 - kostrikov2021augmentation (2021): Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels
-- li2018hyperband (2018): Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization
 - machado2018revisiting (2018): Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents
 - mnih2015human (2015): Human-level control through deep reinforcement learning
 - mnih2016asynchronous (2016): Asynchronous Methods for Deep Reinforcement Learning
@@ -397,7 +393,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 57 (0 skimmed, 57 read, 0 verified)
+Notes: 56 (0 skimmed, 56 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -455,11 +451,24 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 - wu2019fbnet (2019): FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search
 - xu2025npus (2025): Fast On-device LLM Inference with NPUs
 - yang2018netadapt (2018): NetAdapt: Platform-Aware Neural Network Adaptation for Mobile Applications
-- yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
 - yu2024distilling (2024): Distilling System 2 into System 1
 - zagoruyko2017paying (2017): Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer
 - zhang2018shufflenet (2018): ShuffleNet: An Extremely Efficient Convolutional Neural Network for Mobile Devices
 - zhu2018prune (2018): To prune, or not to prune: exploring the efficacy of pruning for model compression
+
+### Training and tuning (`training-tuning`)
+
+Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
+
+Notes: 5 (0 skimmed, 5 read, 0 verified)
+
+Area page: [areas/training-tuning.md](areas/training-tuning.md)
+
+- godbole2024playbook (2024): Deep Learning Tuning Playbook
+- henderson2018matters (2018): Deep Reinforcement Learning that Matters
+- jaderberg2017population (2017): Population Based Training of Neural Networks
+- li2018hyperband (2018): Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization
+- yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
 
 ### LLM agents (`llm-agents`)
 

@@ -10,7 +10,7 @@ doi:
 pdf_sha256: 2bb27a66690d6f8163680235847bb4ab670f8f455a8f360e701e7bbe4fa6d7fb
 tags: [reinforcement-learning, on-policy, ppo, hyperparameters, design-choices, tuning, continuous-control, empirical-study]
 area: rl-algorithms
-area2:
+area2: training-tuning
 status: read
 read: 2026-12-08
 ---

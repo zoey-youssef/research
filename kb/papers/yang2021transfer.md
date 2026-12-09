@@ -9,8 +9,8 @@ arxiv: 2203.03466
 doi:
 pdf_sha256: 62d1d70dac7d66038505fa7eaa371c45e9c7d2242e62a5a240e43e8fab39134e
 tags: [hyperparameter-transfer, mup, parametrization, scaling, transformer, resnet, hyperparameters]
-area: distillation-compression
-area2: representation-learning
+area: training-tuning
+area2:
 status: read
 read: 2026-12-08
 ---

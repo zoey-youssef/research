@@ -9,8 +9,8 @@ arxiv: 1711.09846
 doi:
 pdf_sha256: 47db40f95ba20505e8557252bd53d6d9c9a98b8c34f8e92b6db30d59ca993e93
 tags: [population-based-training, hyperparameter-optimisation, schedules, a3c, unreal, feudal-networks, atari, gan]
-area: rl-algorithms
-area2:
+area: training-tuning
+area2: rl-algorithms
 status: read
 read: 2026-12-05
 ---

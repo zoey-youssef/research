@@ -9,7 +9,7 @@ arxiv:
 doi:
 pdf_sha256:
 tags: [hyperparameter-optimisation, hyperparameters, quasi-random-search, practitioner-guidance, training-practice]
-area: rl-algorithms
+area: training-tuning
 area2:
 status: read
 read: 2026-12-08

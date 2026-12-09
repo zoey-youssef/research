@@ -150,6 +150,7 @@ and reassigns the notes it affects in the same commit.
 | `game-agents` | Generalist game agents | One agent across many games or tasks, trained at scale from play data. |
 | `rl-algorithms` | RL algorithms and benchmarks | Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics. |
 | `distillation-compression` | Distillation and compression | Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference. |
+| `training-tuning` | Training and tuning | Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training. |
 | `llm-agents` | LLM agents | Language-model agents that act through prompts, memory and code, without weight updates. |
 | `audio-representation` | Audio representation and generation | Audio and speech self-supervision, codecs and tokenizers, audio language models and generation. |
 | `audio-visual-agents` | Audio-visual agents | Agents and environments that use sound alongside vision: audio-visual navigation, game sound. |

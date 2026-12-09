@@ -9,7 +9,7 @@ arxiv: 1603.06560
 doi:
 pdf_sha256: 81b7aa7f62d5bdaf0636c938fa726b92b748e24053aca76adb13bd6cc0681c70
 tags: [hyperparameter-optimisation, hyperparameters, successive-halving, early-stopping, bandits, random-search]
-area: rl-algorithms
+area: training-tuning
 area2:
 status: read
 read: 2026-12-08
