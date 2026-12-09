@@ -350,7 +350,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 33 (0 skimmed, 33 read, 0 verified)
+Notes: 34 (0 skimmed, 34 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -362,6 +362,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - audibert2007plugin (2007): Fast learning rates for plug-in classifiers
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
+- engstrom2020implementation (2020): Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO
 - espeholt2018impala (2018): IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures
 - eysenbach2022maximum (2022): Maximum Entropy RL (Provably) Solves Some Robust RL Problems
 - farahmand2010propagation (2010): Error Propagation for Approximate Policy and Value Iteration
