@@ -20,8 +20,8 @@ read: 2026-12-09
 ## TL;DR
 
 Rolls a prior (guide) policy in for the first h steps of each episode, then lets the RL policy
-act, and shrinks h as the RL policy improves. Helps most with little offline data: on D4RL Ant
-Maze and grasping from pixels, and gives a polynomial-in-horizon sample bound under coverage.
+act, and shrinks h as the RL policy improves. Helps most with little offline data, on D4RL Ant
+Maze and grasping from pixels. A bound under guide coverage is polynomial in the horizon.
 
 ## Problem
 
@@ -81,7 +81,7 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
 - A1: A guide policy that acts from the environment's observations and does better than a random
   policy is available (Sec. 1, p. 1).
 - A2: Rollouts can be started from the normal initial state and the guide and exploration policies
-  can be switched at any step of an episode (Sec. 4.1, Sec. 2, p. 3).
+  can be switched at any step of an episode (Sec. 4.1, p. 3, Sec. 2, p. 2).
 - A3: Theory: a finite-horizon, time-inhomogeneous MDP with rewards in [0, 1], and a state feature
   map φ on which Q and the policy depend (Sec. 4.3, p. 5, App. A.5.1, p. 25).
 - A4: Theory: the guide covers the states the optimal policy visits, the density ratio in feature
@@ -118,10 +118,11 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
   with 10k transitions umaze 71.7 vs 55.5 and umaze-diverse 72.6 vs 33.1, medium mazes 16.7 and
   16.6 vs 0.1 and 0.0, and large mazes 0.1 vs 0.0; with 1k transitions only umaze (15.6 vs 0.2)
   and umaze-diverse (3.1 vs 0.0) are above 1 [A1, A2, A6, A7] (Table 1, p. 6).
-- C5: With the full datasets IQL+JSRL is about as good as IQL, not better: on Ant Maze with 1m
-  transitions the curriculum gets 98.1, 88.6, 91.1, 93.1, 62.9 and 68.3 against IQL's 97.6, 53.0,
-  92.8, 92.4, 62.4 and 68.3 (umaze, umaze-diverse, medium-play, medium-diverse, large-play,
-  large-diverse). On Adroit with 100k transitions IQL is ahead of the curriculum on door (50.2 vs
+- C5: With the full datasets IQL+JSRL is "competitive" with IQL (the paper's word): on Ant Maze
+  with 1m transitions the curriculum gets 98.1, 88.6, 91.1, 93.1, 62.9 and 68.3 against IQL's
+  97.6, 53.0, 92.8, 92.4, 62.4 and 68.3 (umaze, umaze-diverse, medium-play, medium-diverse,
+  large-play, large-diverse): ahead on umaze-diverse (88.6 ± 16.3 vs 53.0 ± 30.5), within 2
+  points on the other five. On Adroit with 100k transitions IQL is ahead of the curriculum on door (50.2 vs
   28.5), pen (65.0 vs 62.6) and relocate (8.6 vs 0.0); JSRL-Random gets 24.3, 60.6 and 4.7 [A1,
   A2, A6, A7] (Table 1, p. 6).
 - C6: On simulated vision-based grasping with 20 demonstrations, QT-Opt+JSRL gets 0.91
@@ -164,7 +165,8 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
 - Seeds: AWAC and CQL 3, BC 1, IQL and both IQL+JSRL 20 (D4RL); 3 for grasping; vanilla IQL
   differs from its original paper because of 20 seeds against 5 (source: App. A.2.1, p. 12;
   App. A.3, p. 20).
-- The curriculum stage list is H₁ - kH₁/n for k = 0..n, ending at 0 (source: App. A.4, p. 21).
+- Stage list: App. A.4 gives h = H₁ - H₁/n, H₁ - 2H₁/n, ..., H₁ - (n-1)H₁/n, 0, while Sec. 4.2
+  starts the curriculum at H₁ = H (source: App. A.4, p. 21, Sec. 4.2, p. 4).
 - Code: the project page is https://jumpstartrl.github.io; no repository is cited in the paper
   (source: Sec. 1, p. 2, footnote).
 
@@ -173,14 +175,16 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
 - The policy JSRL finds inherits the biases of the guide or its data; a poor or adversarial guide
   (for instance one that stays still) can make learning slower than random exploration (Sec. 7,
   p. 9).
-- With dense, large datasets JSRL gains nothing over IQL (C5) (Table 1, p. 6).
+- With the full datasets JSRL is only competitive with IQL, and behind it on Adroit at 100k (C5)
+  (Table 1, p. 6).
 - The theory is for a simplified algorithm and a bandit-oracle; the Q-learning version used in
   practice is not analysed (Sec. 4.3, p. 5; App. A.5.3, p. 27).
 - Table 11's caption says reward drops as tolerance rises, but its numbers are not monotone (at
   horizon 5: 56.66, 78.8, 47.46 for 0%, 5%, 15%); one seed per cell (Table 11, p. 21).
 - Table 2's caption says only QT-Opt+JSRL learns with 20 demonstrations, but JSRL-Random is within
   0.02 of it in the same table (Table 2, p. 8).
-- Not compared: any KL- or distillation-based pull towards a teacher, or kickstarting. The
+- Not compared: any KL- or distillation-based pull towards a teacher, or kickstarting; the paper
+  declares distillation out of scope (App. A.1, p. 12). The
   baselines are offline-to-online methods (AWAC, IQL, CQL, BC, QT-Opt, AW-Opt) and naive
   actor initialization (Sec. 5.1, p. 6; Fig. 2, p. 3).
 - Only simulated tasks; real-robot use is planned (Sec. 6, p. 9).
@@ -189,7 +193,7 @@ works with any RL algorithm (Sec. 1, p. 1; Sec. 2, p. 2).
 
 ## Related
 
-- extends [[salimans2018learning]]: also builds a curriculum of start states from a prior; JSRL needs no resets to chosen states (Sec. 2, p. 2).
+- related [[salimans2018learning]]: also builds a curriculum of start states from a prior; JSRL needs no resets to chosen states (Sec. 2, p. 2).
 - related [[schmitt2018kickstarting]]: also uses a teacher policy to speed up a learner, but through a distillation loss; the paper has no such baseline.
 - related [[kumar2020conservative]]: CQL is a baseline in Table 1 (Ant Maze and Adroit).
 - related [[kumar2022prefer]]: both use a coverage-type condition to bound sample complexity.

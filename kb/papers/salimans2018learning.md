@@ -87,11 +87,11 @@ rather than maximise the score (Sec. 1, p. 2; Sec. 3.2, p. 5).
 ## Assumptions
 
 - A1: The environment can be reset to any state of the demonstration, so start states can be
-  chosen along it (Sec. 3.2, Sec. 2, p. 5).
+  chosen along it (Sec. 3.2, p. 5, Sec. 2, p. 2).
 - A2: The game is deterministic, and its score is the training reward; evaluation noise is small
   and not standardized across papers (Sec. 4.2, p. 7).
-- A3: A single successful demonstration that runs from the start of the game to a high score is
-  available and is stored with its states and rewards (Sec. 2, p. 2).
+- A3: One successful demonstration, stored with its states, rewards and dones, is available and
+  runs from the start of the task to its end (Sec. 2, p. 2, Alg. 1, p. 3, Sec. 4.1, p. 6).
 - A4: In the cliff walk the policy is tabular and cannot generalize across states (Sec. 4.1, p. 5).
 - A5: The entropy bonus, learning rate and reward scaling are tuned per game, and the policy
   network is large (Sec. 4.2, p. 6, p. 8).
@@ -101,7 +101,7 @@ rather than maximise the score (Sec. 1, p. 2; Sec. 3.2, p. 5).
 - C1: On the blind cliff walk, a standard policy-gradient optimizer needs steps that grow
   exponentially in the problem size N from the initial state (fit 6.0·2^N) and quadratically from
   demonstration states chosen by the algorithm (fit 47·N²), for N up to 18, geometric mean over 20
-  seeds, until the policy solves it with 95% probability [A1, A4] (Fig. 3, p. 6, Sec. 4.1, p. 6).
+  seeds, until the policy solves it with 95% probability [A1, A3, A4] (Fig. 3, p. 6, Sec. 4.1, p. 6).
 - C2: On Montezuma's Revenge the trained agent reaches a final score of 74,500, above the
   demonstration's 71,500 and above every method in the paper's Table 1 (best listed: 41,098), with
   sampling from a low-entropy trained policy [A1, A2, A3, A5] (Sec. 4.2, Table 1, p. 7).
@@ -113,17 +113,17 @@ rather than maximise the score (Sec. 1, p. 2; Sec. 3.2, p. 5).
   8,400 on average; starts with 0-30 random no-ops did not significantly hurt, with most rollouts
   at least matching the demonstration's final score [A1, A2, A5] (Sec. 4.2, p. 7).
 - C5: Moving the start point gradually back through the demonstration was "vitally important": the
-  authors report that resetting to demonstration states without that curriculum gave no benefit,
-  and that adjusting the start dynamically was crucial against a predefined per-task
-  schedule on hard tasks. No numbers are shown for either comparison [A1] (Sec. 3.1, p. 4).
+  authors report that resetting to demonstration states without that curriculum gave no benefit
+  ("vitally important for deriving any benefit"), and that adjusting the start dynamically was crucial against a predefined per-task
+  schedule on hard tasks. No numbers are shown for either comparison [A1, A3] (Sec. 3.1, p. 4).
 - C6: Reaching the reported score took 128 GPUs for 2 weeks, so the reliability of the algorithm
   across runs was not measured [] (Sec. 4.2, p. 7).
 - C7: The method worked well on Montezuma's Revenge and much less well on some other Atari games
   (Gravitar, Pitfall), where the authors found no hyperparameters that trained the full curriculum
-  [A1, A5] (Sec. 4.2, pp. 7-8).
+  [A1, A3, A5] (Sec. 4.2, pp. 7-8).
 - C8: The agent often cannot reproduce the exact state from later in the demonstration when it
   starts earlier, because it plays at a different frameskip than the recording and its actions are
-  random, so it has to generalize between similar states [A1, A2] (Sec. 4.2, p. 7).
+  random, so it has to generalize between similar states [A1, A2, A3] (Sec. 4.2, p. 7).
 
 ## Implementation notes
 

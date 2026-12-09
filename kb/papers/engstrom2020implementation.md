@@ -70,7 +70,8 @@ p. 2).
 
 - 2048 timesteps per iteration, 10 epochs for PPO variants, at least 80 agents per estimate,
   95% confidence intervals from a 1000-sample bootstrap (Table 2, p. 7; Tables 4-6, pp. 10-11).
-- Total iterations, hardware and wall-clock time are not stated.
+- About 500 iterations of 2048 steps, roughly 1M steps (read from Figs. 2-4); hardware and
+  wall-clock time are not stated.
 
 ### Design choices
 
@@ -110,9 +111,9 @@ p. 2).
   each significantly change the distribution of final rewards and were needed for the highest PPO
   reward in the grid; the caption does not name value clipping among them [A1, A2, A3, A5] (Fig. 1,
   p. 4, Sec. 3, p. 3).
-- C3: TRPO keeps its mean KL (bound 0.07 on Humanoid-v2) while PPO and PPO-M do not keep the ratio
-  within [1-ε, 1+ε]: their maximum ratio sits above 1+ε throughout training, and the mean KL of
-  both stays small against TRPO's bound. PPO and PPO-M differ in how KL evolves (PPO-M's rises with
+- C3: For agents trained with optimal parameters, all three of TRPO, PPO and PPO-M fail to keep the
+  probability ratio within [1-ε, 1+ε] (maximum ratio above 1+ε throughout training on Humanoid-v2)
+  and all three keep a small mean KL (TRPO's bound is 0.07 there, and it holds it by construction). PPO and PPO-M differ in how KL evolves (PPO-M's rises with
   iterations, PPO's peaks about halfway and falls), though the core algorithm is the same; the
   authors take this to mean the optimization method and code-level optimizations set the trust
   region, not the clipping alone. Held-out state-action pairs and Walker2d-v2 and Hopper-v2 are
