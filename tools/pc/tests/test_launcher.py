@@ -49,6 +49,14 @@ def wait_for(cond, timeout=60, what="condition"):
     raise AssertionError("timed out waiting for " + what)
 
 
+def gated_job(gate, code):
+    """A PowerShell command that runs until the file `gate` exists, then exits with `code`. The
+    tests that adopt a live job hold it open this way: a fixed sleep raced the launcher's start
+    (PowerShell cold-starts slowly on CI), and a job that ended first was settled as interrupted."""
+    return ("while (-not (Test-Path -LiteralPath '%s')) { Start-Sleep -Milliseconds 200 }; exit %d"
+            % (gate.replace("'", "''"), code))
+
+
 def dead_pid():
     p = subprocess.Popen(["cmd", "/c", "exit 0"])
     p.wait()
@@ -88,6 +96,34 @@ class LauncherTest(unittest.TestCase):
         p = subprocess.Popen(self.cmd(delay=delay), stdout=f, stderr=f)
         self.addCleanup(lambda: p.poll() is None and p.kill())
         return p
+
+    def gate(self):
+        """The path of a file whose creation releases a gated_job; made here when the test ends
+        too, so a job left behind by a failure doesn't outlive it."""
+        path = os.path.join(self.out, "gate-%d" % self.runs)
+        self.runs += 1
+        self.addCleanup(lambda: open(path, "w").close())
+        return path
+
+    def finished(self, launcher):
+        """The launcher's exit code, with the logs in the failure when it hangs."""
+        try:
+            return launcher.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            self.fail("the launcher didn't exit\n" + self.diag())
+
+    def release_once_adopted(self, gate, launcher):
+        """Waits for the launcher to log that it adopted the live job, then lets the job exit."""
+        def adopted():
+            log = os.path.join(self.root, "launcher.log")
+            if launcher.poll() is not None:
+                raise AssertionError("the launcher exited before adopting the job\n" + self.diag())
+            if not os.path.exists(log):
+                return False
+            with open(log, errors="replace") as f:
+                return "adopting" in f.read()
+        wait_for(adopted, what="the launcher to adopt the job")
+        open(gate, "w").close()
 
     def diag(self):
         text = []
@@ -218,17 +254,21 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual((b["status"], b["exit_code"]), ("failed", STATUS_CONTROL_C_EXIT))
 
     def test_adopts_a_live_job_whose_wrapper_is_gone(self):
-        job = subprocess.Popen([PS] + PS_ARGS + ["-Command", "Start-Sleep 4; exit 4"])
+        gate = self.gate()
+        job = subprocess.Popen([PS] + PS_ARGS + ["-Command", gated_job(gate, 4)])
         self.addCleanup(lambda: job.poll() is None and job.kill())
         self.job("a", ["cmd", "/c", "exit 0"], folder="running", state=self.interrupted_state(),
                  resume_command=["cmd", "/c", "exit 0"], max_resumes=2)
         self.write("a", "attempt-1.json", {"pid": job.pid, "proc_start": start_key(job.pid)})
-        self.launch()
+        launcher = self.popen()
+        self.release_once_adopted(gate, launcher)
+        self.assertEqual(self.finished(launcher), 0, self.diag())
         st = self.read("a")
         self.assertEqual((st["status"], st["attempts"], st["exit_code"]), ("failed", 1, 4), self.diag())
 
     def killed_launcher(self, wait_for_exit):
-        self.job("a", [PS, "-NoProfile", "-Command", "Start-Sleep 4; exit 4"],
+        gate = self.gate()
+        self.job("a", [PS, "-NoProfile", "-Command", gated_job(gate, 4)],
                  resume_command=["cmd", "/c", "exit 0"], max_resumes=2)
         first = self.popen()
         attempt = os.path.join(self.root, "running", "a", "attempt-1.json")
@@ -236,9 +276,14 @@ class LauncherTest(unittest.TestCase):
         first.kill()
         first.wait()
         if wait_for_exit:
+            open(gate, "w").close()
             wait_for(lambda: os.path.exists(os.path.join(self.root, "running", "a", "exit-1.json")),
                      what="exit-1.json")
-        self.launch()
+            self.launch()
+        else:
+            second = self.popen()
+            self.release_once_adopted(gate, second)
+            self.assertEqual(self.finished(second), 0, self.diag())
         st = self.read("a")
         self.assertEqual((st["status"], st["attempts"], st["exit_code"]), ("failed", 1, 4), self.diag())
 
