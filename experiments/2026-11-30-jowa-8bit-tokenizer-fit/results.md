@@ -341,3 +341,5 @@ from its threshold, so no rerun within the tolerances can flip it.
   those games.
 - **The tokenizer is blind on every held-out Atari game and every shooter** (> 1 at best),
   well beyond the pretraining games. That points to S2 for every platform tested.
+
+- **Redacted path (2026-12-05).** results.json writes the editable install of `gthbaselines/harness` in `env.packages` as `file://<worktree>/runs/gthbaselines/harness` instead of the worker's absolute worktree path; no number changes.

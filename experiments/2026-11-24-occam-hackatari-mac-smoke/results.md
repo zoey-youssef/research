@@ -162,3 +162,5 @@ capped at inconclusive, and the criteria's branches were all `supports`):
 - **Cost.** Downloads estimated (not measured) at about 400 MB (weights 118 MB packed in the git history, venv wheels about
   250 MB, Python and uv about 40 MB), within the 500 MB cap; about 75 min of wall clock including the
   two failed starts.
+
+- **Redacted paths (2026-12-05).** results.json writes the three video paths as `~/.cache/occam-hackatari/videos/...` instead of the absolute home path they were recorded under; the location is the same and no number changes.

@@ -202,3 +202,5 @@ within its tolerance.
 - Worth running next: the same arms with JOWA's other pretraining rows (all 15, to see whether
   Berzerk is special or any trained row beats the untrained one); more episodes or env seeds to
   resolve R3; and fine-tuning only MsPacman's embedding row.
+
+- **Redacted path (2026-12-05).** results.json writes the editable install of `gthbaselines/harness` in `env.packages` as `file://<worktree>/runs/gthbaselines/harness` instead of the worker's absolute worktree path; no number changes.
