@@ -41,6 +41,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 
 | Module | What it gives |
 |---|---|
+| `clips` | `write_clip` / `write_game_clip`: a `.gthrec` recording's last seconds as an H.264 MP4 at the core's resolution, cropped and upright; `upright` |
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
 | `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)` |
 | `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask) |
@@ -173,6 +174,38 @@ with EvalProcess(threads=2) as proc:
   `lives_lost_mean` and `truncated_rate`, None where a game lacks the RAM variable.
 - Recordings and clips show ROM output: keep them under `runs/`, never in git.
 
+## Clips
+
+```python
+from gthrl.clips import write_game_clip
+
+info = write_game_clip(result["games"][0]["recording"], "runs/<exp>/clips/run-step.mp4",
+                       data_dir=data_dir, rom_dir=rom_dir, fps=30, last_seconds=90, crf=23)
+# {"path", "frames", "fps", "width", "height", "start_frame", "end_frame"}
+```
+
+- **The clip is the recording.** The harness's `Replayer` replays the `.gthrec` (verifying
+  its checks, so a desync raises rather than showing another game) and the clip takes every
+  `round(core fps / fps)`-th emulated frame of the last `last_seconds` (the whole game when
+  shorter), ending on the game's last frame. Its real rate is the core's divided by that
+  whole step (Psikyo's 59.3 fps at `fps=30`: 29.65), so it plays in real time.
+- **Full resolution, upright.** Frames are the core's own (`Replayer.native_frame`), cropped
+  and rotated clockwise as the recording's `game.toml` says (`crop`, `orientation`), as the
+  harness's observations are (`upright`; `tests/test_clips.py` checks it against the
+  harness's pipeline), and padded with black to even sizes for 4:2:0.
+- **Encoder.** H.264 (libx264, yuv420p, `+faststart` so a page can start playing it before it
+  has loaded) through imageio-ffmpeg 0.6.0's own ffmpeg binary (7.1), pinned in
+  `lib/gthrun/requirements.in` (gthrl uses gthrun's venv), so no system ffmpeg is needed. `crf` is
+  required: it trades size for sharpness (23 is x264's default). The file is written under a
+  temporary name and renamed, so a reader never sees half a clip; a failed clip leaves
+  neither.
+- `write_clip` takes the core, content and BIOS directory itself; `write_game_clip` finds them
+  as `RetroEnv.from_game` does, from a data directory and a ROM directory. Like the harness's
+  `gtharness.dump.open_replay`, it looks up content only when the recording's `meta.toml` has
+  some and falls back to the directory's name for a missing `game_id`, but it sets none of
+  the dump's framing core options, so the clip shows the frames as recorded. It takes no
+  `core_path` override: for a core outside the data directory, call `write_clip`.
+
 ## Resuming
 
 `Trainer.save` writes (through `gthrun.resume.save_ckpt`, atomically) the policy, the
@@ -235,7 +268,8 @@ to hold the scoring button; recurrent and multi-head runs; distillation pulls to
 teacher; checkpoint and resume), and the readouts on a test-core game with lives and a
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
 return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
-the same game whatever ran before it and in a spawned process; recordings; the summary). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
+the same game whatever ran before it and in a spawned process; recordings; the summary), and
+clips (a recording to MP4 and back: frame count, size, rate and which frames it shows). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
 steps under CleanRL's protocol, a 4 GB cap, the summary in `runs/gthrl/pong-smoke-*`. It needs
