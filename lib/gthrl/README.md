@@ -44,8 +44,9 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
 | `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)` |
 | `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask) |
-| `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
+| `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required; `record=` records each episode), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
 | `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
+| `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -127,6 +128,51 @@ info, so the end's RAM and terms come from `infos["final_info"]` (gymnasium-batc
 `_key` masks: `readouts.unbatch`); `VecReadouts` raises if an ended environment has none. The
 weighted term sums equal the return: `tests/test_readouts.py` checks it across resets.
 
+## Evaluation
+
+```python
+import functools
+from gtharness.record import Record
+from gthrl.evaluate import EvalProcess
+
+make_env = functools.partial(envs.retro_env, game_id, data_dir, rom_dir, reward=GameReward(config),
+                             credits=1, **training_protocol)     # called with record=
+make_policy = functools.partial(build_policy, arm)               # untrained, same architecture
+with EvalProcess(threads=2) as proc:
+    future = proc.submit(snapshot, make_policy=make_policy, make_env=make_env, game=0,
+                         frame_stack=4, life_loss_ends_episode=False, greedy=False,
+                         seeds=range(1000, 1030), record=None)
+    result = future.result()   # {"games": [readout + seed], "summary": {...}}
+# Leaving the block waits for every submitted evaluation (an exception cancels the unstarted).
+```
+
+- **One game per seed, fresh environment.** Each seed gets its own environment from
+  `make_env`, reset with that seed, and a `torch.Generator` seeded with it samples the
+  actions (`greedy=True` takes the arg-max instead), so a seed replays the same game
+  whatever ran before it, in any process. Same torch, harness and CPU kind give the same
+  games; across machines torch's CPU kernels may differ in the last bits.
+- **The training settings.** `make_env` is the caller's: the training protocol with
+  `credits=1`, so an evaluation game is one credit, as a training episode is (`evaluate`
+  raises ValueError for any other `credits`). `frame_stack`
+  and `life_loss_ends_episode` repeat the trainer's (`PPOConfig`): with the latter a lost
+  life restarts the frame stack and the LSTM state, as in training.
+- **CPU, its own process.** `evaluate` loads the checkpoint's `policy` onto the CPU
+  (`gthrun.resume.load_ckpt`), whatever device wrote it; `EvalProcess` runs it in one spawned
+  process with `torch.set_num_threads(threads)` and `CUDA_VISIBLE_DEVICES=""`, so a training
+  run's device and main process are not involved. `close(cancel_pending=)` says whether
+  evaluations not yet started still run; `with` runs them all unless the block raises, and
+  even then waits for the one running (up to a whole evaluation) before the exception goes on.
+- **A snapshot, not the live checkpoint.** Pass a file the trainer won't replace while the
+  evaluator reads it (for example a copy per evaluation): on Windows, `save_ckpt`'s
+  `os.replace` onto a file another process has open fails, and `Trainer.save` would raise. `make_env` and `make_policy` must pickle (`functools.partial` of module-level
+  functions).
+- **Readouts.** Each game gives `gthrl.readouts.readout` plus `seed`, and with `record=` a
+  `gtharness.record.Record` (every field required: recorder, player, license) its
+  `.gthrec` path as `recording` (`gthrl.clips` renders it). `summarize` gives `clear_rate`,
+  `stage_mean`, `score_mean`, `frames_mean`, `past_stage1_rate` (`stage` at least 1),
+  `lives_lost_mean` and `truncated_rate`, None where a game lacks the RAM variable.
+- Recordings and clips show ROM output: keep them under `runs/`, never in git.
+
 ## Resuming
 
 `Trainer.save` writes (through `gthrun.resume.save_ckpt`, atomically) the policy, the
@@ -188,7 +234,8 @@ frame stack, and PPO end to end on the harness's test core through `ProcessVecEn
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a
 teacher; checkpoint and resume), and the readouts on a test-core game with lives and a
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
-return, across same-step resets and in the trainer's log). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
+return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
+the same game whatever ran before it and in a spawned process; recordings; the summary). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
 steps under CleanRL's protocol, a 4 GB cap, the summary in `runs/gthrl/pong-smoke-*`. It needs

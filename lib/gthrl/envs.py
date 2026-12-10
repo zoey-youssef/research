@@ -126,12 +126,14 @@ def retro_env(
     fire_on_reset,
     games_dir=GAMES_DIR,
     core_path=None,
+    record=None,
 ):
     """One `RetroEnv` with flat actions, wrapped in `FireOnReset` when ``fire_on_reset`` (an
     Atari game whose minimal set starts NOOP, FIRE: `fire_reset_actions`; CleanRL applies it
     where `cleanrl_fire_on_reset`).
     Game RAM reaches only the reward, the episode end and ``info["ram"]``, never the
-    observation."""
+    observation. ``record``: a `gtharness.record.Record` to record each episode as a
+    ``.gthrec`` (`gthrl.evaluate`, `gthrl.clips`), or None."""
     env = RetroEnv.from_game(
         game_id,
         data_dir,
@@ -150,6 +152,7 @@ def retro_env(
         core_path=core_path,
         games_dir=games_dir,
         interpolation=interpolation,
+        record=record,
     )
     if fire_on_reset:
         env = FireOnReset(env, *fire_reset_actions(env.config))

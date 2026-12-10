@@ -63,7 +63,8 @@ WEIGHTS = {"stage_clear": 1.0, "life_loss": -1.0, "score": 0.25}
 
 def rewarded_toml(weights=WEIGHTS):
     """The test core with lives (``LIVES`` at reset, a game ends at 0) and a ``[reward]``
-    table; ``stage`` and ``cleared`` read RAM bytes the core never writes (always 0)."""
+    table; ``stage`` and ``cleared`` read RAM bytes the core never writes (always 0). A
+    continue (``credits`` > 1) gives the lives back."""
     table = ", ".join("%s = %r" % kv for kv in weights.items())
     return f"""
 core = "gth_testcore"
@@ -72,7 +73,7 @@ orientation = 0
 content = {{ file = "none.gthc", size = 0, sha1 = "{"0" * 40}", crc32 = "00000000" }}
 buttons = {{ a = "shot", l = "bomb" }}
 reset = {{ script = [{{ press = ["select"], frames = {LIVES} }}, {{ press = [], frames = 1 }}] }}
-episode = {{ terminate = "lives == 0 || cleared" }}
+episode = {{ terminate = "lives == 0 || cleared", continue = [{{ press = ["select"], frames = {LIVES} }}, {{ press = [], frames = 1 }}] }}
 reward = {{ {table} }}
 [ram]
 score = {{ memory = "system_ram", offset = 0, size = 4, encoding = "bcd" }}
@@ -86,7 +87,7 @@ def rewarded_config():
     return _native.GameConfig.parse(rewarded_toml(), "gthrl rewarded test")
 
 
-def rewarded_env(core_path, *, max_episode_frames, obs_size=(24, 32), frameskip=1, sticky_prob=0.0, noop_max=0, record=None):
+def rewarded_env(core_path, *, max_episode_frames, obs_size=(24, 32), frameskip=1, sticky_prob=0.0, noop_max=0, record=None, credits=1):
     """`rewarded_toml`'s game with its `GameReward`: a point a frame with shot held, a life a
     frame with bomb held."""
     config = rewarded_config()
@@ -102,7 +103,7 @@ def rewarded_env(core_path, *, max_episode_frames, obs_size=(24, 32), frameskip=
         reset_state=None,
         sticky_prob=sticky_prob,
         max_episode_frames=max_episode_frames,
-        credits=1,
+        credits=credits,
         noop_max=noop_max,
         later_episodes="reload",
         maxpool=False,
