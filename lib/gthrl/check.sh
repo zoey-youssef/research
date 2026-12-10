@@ -22,7 +22,7 @@
 # the harness's docs/roms.md, "Atari ROMs").
 set -euo pipefail
 
-HARNESS_COMMIT=c52b490f466b93b54c9bcaad088f96b67e21436e  # main: ProcessVecEnv (vecenv), RetroEnv credits, Gunbird [reward]
+HARNESS_COMMIT=67031fe28f7c6b32db44d508e6f9b9b1707502f3  # main: ProcessVecEnv (vecenv), RetroEnv credits, Gunbird [reward], cached reset state
 UV_VERSION=0.13.10
 HARNESS_URL="${GTH_HARNESS_URL:-https://github.com/zoey-youssef/game-transformer-harness.git}"
 
