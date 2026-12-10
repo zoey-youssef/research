@@ -151,7 +151,7 @@ Notes: 54 (0 skimmed, 53 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md)
 
 - bai2019equilibrium (2019): Deep Equilibrium Models
 - balazevic2024consolidation (2024): Memory Consolidation Enables Long-Context Video Understanding
@@ -236,6 +236,8 @@ Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/hierarchical-rl.md](areas/hierarchical-rl.md)
 
+Questions: [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md)
+
 - bacon2017option (2017): The Option-Critic Architecture
 - correia2023hierarchical (2023): Hierarchical Decision Transformer
 - hafner2022director (2022): Deep Hierarchical Planning from Pixels
@@ -252,7 +254,7 @@ Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
-Questions: [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
 - badia2020never (2020): Never Give Up: Learning Directed Exploration Strategies

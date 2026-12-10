@@ -7,6 +7,7 @@ Primer: none yet.
 
 ## Questions
 
+- [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](../questions/long-horizon-exploration-shmup.md)
 - [What lets a learner that starts from a teacher, guide or demonstrations end above it?](../questions/student-past-teacher-own-reward.md)
 
 ## Papers

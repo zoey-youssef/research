@@ -8,6 +8,7 @@ Primer: none yet.
 ## Questions
 
 - [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
+- [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](../questions/long-horizon-exploration-shmup.md)
 
 ## Papers
 
