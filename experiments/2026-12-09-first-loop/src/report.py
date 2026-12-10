@@ -131,7 +131,7 @@ def assemble(ctx, outcome, claims):
         ]))
     sections.append(("Measure stage", [
         "- %s: %s steps/s at spin_wait %g (rollout %s s, update %s s over %d steps)" % (r["arm"], _fmt(r["sps"], 4), r["spin_wait"], _fmt(r["rollout_s"]), _fmt(r["update_s"]), r["steps"]) for r in m["rates"].values()
-    ] + ["- chosen spin_wait %g; machine: %s" % (m["spin_wait"], m["machine"]), "- evaluator pool: %s (plan.md: %d)" % (", ".join(str(n) for n in pools_used(ctx)), pipeline.FULL.pool), "- projected wall clock %s min (%s) against the share %s min: %s (blocked past 1.5x the share)" % (_fmt(m["projected_min"], 5), pipeline_projection(), m["share_min"], m["decision"])]))
+    ] + ["- chosen spin_wait %g; machine: %s" % (m["spin_wait"], m["machine"]), "- evaluator pool: %s (plan.md: %d)" % (", ".join(str(n) for n in pools_used(ctx)), pipeline.FULL.pool), "- projected wall clock %s min (%s) against the share %s min and the cap %s min: %s (blocked past the cap)" % (_fmt(m["projected_min"], 5), pipeline_projection(), m["share_min"], m.get("cap_min", "1.5x the share"), m["decision"])]))
 
     if outcome != "done":
         why = {"stopped": "the pilot gate stopped the run (it didn't learn)", "through-gate": "the run was told to stop after the pilot gate (the reproduction, route b)"}[outcome]

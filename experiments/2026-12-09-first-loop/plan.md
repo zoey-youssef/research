@@ -5,7 +5,7 @@ claims: [espeholt2018impala#C10, hausknecht2015deep#C4]
 assumptions: [espeholt2018impala#A3, espeholt2018impala#A4, espeholt2018impala#A5, espeholt2018impala#A6, espeholt2018impala#A7, hausknecht2015deep#A1, hausknecht2015deep#A2, hausknecht2015deep#A3, hausknecht2015deep#A4, hausknecht2015deep#A5, hausknecht2015deep#A6, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, cobbe2020procedural#A1, cobbe2020procedural#A2, cobbe2020procedural#A3, cobbe2020procedural#A7]
 status: approved
 gpu: yes
-budget_wall_min: 4380
+budget_wall_min: 8740
 budget_downloads_mb: 300
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
@@ -119,8 +119,8 @@ paper was right.
 ```mermaid
 flowchart TD
   C["checks (src/checks)"] --> M["measure: steps/s per arm,<br/>random baseline (100 games)"]
-  M -->|"projected wall clock within 1.5x the share"| P["pilot: impala-stack4 seed 1,<br/>steps 0 to 10M, eval and clip every 1M"]
-  M -->|"over 1.5x"| B["stop: blocked on budget"]
+  M -->|"projected wall clock within the cap (Plan changes)"| P["pilot: impala-stack4 seed 1,<br/>steps 0 to 10M, eval and clip every 1M"]
+  M -->|"over the cap"| B["stop: blocked on budget"]
   P --> G{"gate at 10M (training waits):<br/>learned?"}
   G -->|no| S["stop: nothing learned.<br/>Both verdicts inconclusive"]
   G -->|yes| F["full: the pilot run goes on to 25M,<br/>then the other 8 runs, 25M each"]
@@ -218,7 +218,8 @@ Before the pilot, on the GPU with nothing else on it:
   protocol, giving `random_frames_mean` and `random_score_mean`;
 - the projected wall clock of the full run is the sum over runs of steps over the arm's
   measured rate. Over 1.5 times the run's share of the budget: stop and report `blocked`
-  before the pilot. Between 1 and 1.5 times: go on and tell the supervisor.
+  before the pilot. Between 1 and 1.5 times: go on and tell the supervisor. (Since
+  2026-12-10 the stop line is the 8,460-minute cap: "Plan changes".)
 - if task N9's CUDA Pong measurement (steps per second and memory on TheaterPC) has landed
   before the run, its numbers go into the report beside P10's estimate, and a projection from
   them over 1.5 times the share is raised with the supervisor before the run starts. The
@@ -422,7 +423,8 @@ cutting what it covers.
 
 TheaterPC (RTX 3080), from a bundle clone, through the launcher (`docs/pc-launcher.md`) with
 `--resume-cmd ... run.sh --resume` and 10 resumes, Windows updates paused. ROMs from
-`D:\research\roms`. The memory guard caps the process tree's private memory at 16 GB; the
+`D:\research\roms`. The memory guard caps the process tree's private memory at 16 GB (26 GB since 2026-12-10:
+"Plan changes"); the
 rollout buffer is 147 MB on the GPU. Nothing but the smoke runs on the Mac, under a 4 GB cap.
 
 ### Needed before the run (separate tasks)
@@ -454,6 +456,7 @@ Nothing is vendored.
 | | Run | Reproduction | Total |
 |---|---|---|---|
 | Wall clock | 4,100 min (68 h) | 280 min (4.6 h, through the pilot gate: route (b)) | 4,380 min (73 h) |
+| Wall clock since 2026-12-10 ("Plan changes") | up to 8,460 min (141 h) | 280 min | 8,740 min (146 h) |
 | Downloads | 200 MB | 100 MB | 300 MB |
 | GPU | TheaterPC's, whole run | the same | |
 
@@ -479,7 +482,7 @@ And the observation has 2.5 times the pixels of 84x84. The run's share at 1,000:
 
 At 1,500 steps/s it would be about 46 hours; at 700, about 96. The measure stage replaces
 the estimate before the pilot starts, and stops the run if the projection passes 1.5 times
-the share.
+the share (since 2026-12-10, the 8,460-minute cap: "Plan changes").
 
 **Reproduction.** The 7a reproduction is a second full run in a fresh clone, so it costs the
 same 68 hours. It is not a repeat of the same numbers (P5): in effect it is three more seeds
@@ -540,3 +543,42 @@ before that download, since it would pass 1 GB.
 
 **GPU.** Needed: PPO's updates and the batched forward passes over 16 environments. The slot
 is held for the whole run and is exclusive during the measure stage, which times.
+
+### Plan changes
+
+Changes after approval, each with its date and reason. The hypothesis, claims, criteria,
+tolerances and metrics are unchanged.
+
+- **2026-12-10, memory cap 26 GB (user).** The memory guard's cap on the process tree's
+  commit charge rises from 16 GB to 26 GB; the evaluator pool stays at 8 processes. Reason: the
+  measure probe measured 18.83 GB of commit charge at the gate burst (16
+  environments, the trainer, the busy evaluator and 8 gate processes), about 23.7 GB with
+  every pool process loaded, against 6.54 GB resident; TheaterPC has 34.3 GB. Commit charge,
+  not resident memory, is what the guard counts, and 16 GB would trip at the first gate.
+- **2026-12-10, budget: the run's share up to 8,460 min (user).** The run may take up to
+  8,460 minutes (141 h, 2.06 times the 4,100-minute share), after the speed work below; what
+  the speed work saves comes off. Reason: the trainer profile at bd2cf18 on TheaterPC (CUDA,
+  16 environments, spin_wait 0, evaluator busy) measured impala-stack4 at 450 steps/s,
+  nature-stack4 at 783 and impala-lstm at 353, projecting 8,451 minutes (6,908 with the
+  evaluator idle), against the plan's 1,000 steps/s estimate. The environments' step (9.8 ms
+  per vector step) and the main process's own work (3.5 to 5.8 ms) ran one after the other.
+  The measure stage's stop line becomes this cap: over 8,460 minutes projected, stop before
+  the pilot (`blocked`); between 4,100 and 8,460, go on and report (`over`) (supervisor's
+  reading of the user's cap, 2026-12-10). The reproduction's share (route (b), 280 minutes)
+  is unchanged, so `budget_wall_min` is 8,740.
+- **2026-12-10, speed work (supervisor's brief, same learning maths and measurements).**
+  - *Overlapped rollout* (`src/overlap.py`): the 16 environments run as two groups of 8, each
+    its own `ProcessVecEnv`. While one group steps, the policy computes the other group's
+    actions. Each environment's trajectory, seeds (environment i still gets
+    `seed * 1,000,003 + iteration * 16 + i`), frame stack, LSTM state, autoreset and
+    readouts are as in the lockstep `gthrl.ppo.Trainer`, and each update uses the same
+    [128, 16] block of transitions in the same layout. What differs: the policy samples once
+    per group, so torch's random stream is consumed in a different order (the actions are
+    different draws from the same distributions), and the GPU's forward runs on batches of 8,
+    not 16. `src/checks/check_overlap.py` shows the buffers equal to the lockstep trainer's
+    with a deterministic policy, and on-policy with each arm's real one.
+  - *Evaluator priority*: the evaluator's pool workers run below normal priority (Windows
+    BELOW_NORMAL_PRIORITY_CLASS, POSIX niceness 10), with the same 2 torch threads, so
+    checkpoint grading takes the CPU time training leaves idle. Which checkpoints are graded,
+    and how, is unchanged; a game's result doesn't depend on the scheduling
+    (check_overlap compares an evaluation at both priorities).

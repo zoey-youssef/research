@@ -44,7 +44,7 @@ import overlap
 import progress
 
 BUDGET_EXIT = 6
-"""The measure stage's projection is past 1.5 times the share: stop before the pilot."""
+"""The measure stage's projection is past the cap (`main.CAP_MIN`): stop before the pilot."""
 LOAD_CHECK_EXIT = 7
 """A snapshot's CPU logits differ from its training-device reference: the run stops."""
 EVAL_EXIT = 8
@@ -108,7 +108,7 @@ POOL_FIXED_MIN = 20 + 30
 """FIXED_MIN's part that runs on the evaluator pool (the gate and the final evaluations), at
 plan.md's 8 processes: `fixed_min` scales it by 8 / the pool's size (review 3, L2)."""
 PROJECTION = "1.05 x (sum over the 9 runs of 25M steps / the arm's measured steps/s) + 90 min + 50 min x 8 / the evaluator pool's size (140 min at plan.md's 8)"
-"""The budget projection the measure stage compares against 1.5 x the share, as results.md
+"""The budget projection the measure stage compares against the share and the cap, as results.md
 names it."""
 
 
@@ -668,7 +668,7 @@ def measure_stage(ctx, ev, guard):
         out = _json(path)  # a resume: the measured rates stand; the projection is for this pool, the decision against this share
         out["eval_pool"] = ctx.scale.pool
         out["projected_min"] = round(1.05 * out["projected_train_min"] + fixed_min(ctx.scale.pool), 1)
-        out["share_min"], out["decision"] = ctx.d["share_min"], criteria.budget_decision(out["projected_min"], ctx.d["share_min"])
+        out["share_min"], out["cap_min"], out["decision"] = ctx.d["share_min"], ctx.d["cap_min"], criteria.budget_decision(out["projected_min"], ctx.d["share_min"], ctx.d["cap_min"])
         return out
     sc = ctx.scale
     if not os.path.exists(ctx.path("probe.npy")):
@@ -693,10 +693,10 @@ def measure_stage(ctx, ev, guard):
     out = {
         "rates": rates, "spin_wait": best_spin, "sps": per_arm, "machine": machine(), "eval_pool": sc.pool,
         "projected_train_min": round(train_min, 3), "projected_min": round(projected, 1),
-        "share_min": ctx.d["share_min"], "decision": criteria.budget_decision(projected, ctx.d["share_min"]),
+        "share_min": ctx.d["share_min"], "cap_min": ctx.d["cap_min"], "decision": criteria.budget_decision(projected, ctx.d["share_min"], ctx.d["cap_min"]),
     }
     progress.write_json(path, out)
-    ctx.log("measure: %s; projected %.0f min (evaluator pool %d) against the share %d: %s" % (json.dumps(per_arm), projected, sc.pool, ctx.d["share_min"], out["decision"]))
+    ctx.log("measure: %s; projected %.0f min (evaluator pool %d) against the share %d and the cap %d: %s" % (json.dumps(per_arm), projected, sc.pool, ctx.d["share_min"], ctx.d["cap_min"], out["decision"]))
     return out
 
 

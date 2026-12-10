@@ -101,9 +101,11 @@ def criterion_text(claim):
     return VERDICTS[claim].__doc__.split(": ", 1)[1].replace("\n   ", "").replace("    ", " ")
 
 
-def budget_decision(projected_min, share_min):
-    """The measure stage's rule: over 1.5 times the run's share stops before the pilot
-    ("blocked"); between 1 and 1.5 times goes on and is reported ("over"); else "ok"."""
-    if not math.isfinite(projected_min) or projected_min > 1.5 * share_min:
+def budget_decision(projected_min, share_min, cap_min):
+    """The measure stage's rule (plan.md, "Plan changes", 2026-12-10): over the cap the user
+    set (8,460 min) stops before the pilot ("blocked"); between the run's share (4,100 min)
+    and the cap goes on and is reported ("over"); else "ok". Before that change the cap was
+    1.5 times the share."""
+    if not math.isfinite(projected_min) or projected_min > cap_min:
         return "blocked"
     return "over" if projected_min > share_min else "ok"

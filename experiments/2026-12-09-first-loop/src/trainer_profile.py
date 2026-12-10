@@ -56,7 +56,7 @@ def parse(argv):
     p.add_argument("--rom-dir")
     p.add_argument("--smoke", action="store_true", help="the test core at smoke scale")
     p.add_argument("--testcore")
-    p.add_argument("--ram-cap-gb", type=float, default=16.0)
+    p.add_argument("--ram-cap-gb", type=float, default=26.0)
     p.add_argument("--iters", type=int, default=8, help="iterations per case (the first is warm-up)")
     p.add_argument("--arms", default=",".join(ARMS))
     p.add_argument("--evaluator", default="idle,busy")

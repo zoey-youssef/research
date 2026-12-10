@@ -6,7 +6,7 @@ level: `ProcessVecEnv` and the evaluator's processes are spawned and import it a
 ``__mp_main__`` (lib/gthrl's README, "Spawned processes"), so torch is imported only inside
 functions. The stages are in `pipeline`, the criteria in `criteria`, the results in `report`.
 
-    run.sh --device cuda --data-dir <harness data> --rom-dir <ROMs> --ram-cap-gb 16 --exploratory [--resume]
+    run.sh --device cuda --data-dir <harness data> --rom-dir <ROMs> --ram-cap-gb 26 --exploratory [--resume]
     run.sh --smoke --device cpu --testcore <libgth_testcore> --ram-cap-gb 4
 """
 
@@ -31,6 +31,9 @@ SCAFFOLD = False
 SEEDS = [1, 2, 3]
 EXPECTED_WALL_S = 4100 * 60  # plan.md, "Budget": the run's share
 SHARE_MIN = 4100
+CAP_MIN = 8460
+"""plan.md, "Plan changes" (2026-12-10): the most the run may take (141 h), the measure
+stage's stop line."""
 
 SMOKE_GAME = "first-loop-testcore"
 
@@ -58,7 +61,7 @@ def make_ctx(run, args, *, state, progress_dir, gate_override=None, through_gate
     return {
         "id": run.id, "commit": git_head(run.exp_dir), "scale": "smoke" if run.smoke else "full",
         "spec": spec, "state": state, "progress": progress_dir, "device": args.device,
-        "ram_cap_gb": args.ram_cap_gb, "share_min": SHARE_MIN, "eval_pool": args.eval_pool,
+        "ram_cap_gb": args.ram_cap_gb, "share_min": SHARE_MIN, "cap_min": CAP_MIN, "eval_pool": args.eval_pool,
         "gate_override": gate_override, "through_gate": through_gate, "hooks": hooks or {},
     }
 
@@ -224,13 +227,13 @@ def smoke(run, args):
     # reproduction's route (b): training only to the gate.
     gate = make_ctx(run, args, state=os.path.join(work, "state-gate"), progress_dir=os.path.join(work, "progress-gate"), gate_override="go")
     # --eval-pool: the blocked child's random baseline on 3 processes, not the scale's 2.
-    smoke_child(dict(gate, share_min=1, eval_pool=3), "blocked", 6, work)
+    smoke_child(dict(gate, share_min=1, cap_min=1, eval_pool=3), "blocked", 6, work)
     smoke_child(dict(gate, through_gate=True), "through-gate", 0, work)
     import pipeline
 
     gctx = pipeline.Ctx(dict(gate, through_gate=True), logger(os.path.join(work, "state-gate", "log.txt")), run.invocations.total_s)
     glog = open(gctx.path("log.txt"), encoding="utf-8").read()
-    for needle in ("against the share 1: blocked", "outcome blocked (exit 6)", "3 items on a pool of 3 (torch-free)", "(evaluator pool 3) against", "gate: go", "outcome through-gate (exit 0)"):
+    for needle in ("against the share 1 and the cap 1: blocked", "outcome blocked (exit 6)", "3 items on a pool of 3 (torch-free)", "(evaluator pool 3) against", "gate: go", "outcome through-gate (exit 0)"):
         if needle not in glog:
             raise SystemExit("smoke: the blocked/through-gate log lacks %r" % needle)
     with open(gctx.path("measure.json"), encoding="utf-8") as f:
@@ -284,7 +287,7 @@ def smoke(run, args):
 def main():
     p = entry.parser("plan.md's first loop: three PPO arms on Gunbird (run.sh's header lists the modes).")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="the trainer's device (required)")
-    p.add_argument("--ram-cap-gb", type=float, help="the memory guard's cap on the process tree's private memory (required; plan: 16 on TheaterPC, 4 for the Mac smoke)")
+    p.add_argument("--ram-cap-gb", type=float, help="the memory guard's cap on the process tree's private memory (required; plan: 26 on TheaterPC since plan.md's 2026-12-10 plan change, 4 for the Mac smoke)")
     p.add_argument("--data-dir", help="the harness's data directory (full run)")
     p.add_argument("--rom-dir", help="the ROM directory, D:\\research\\roms on TheaterPC (full run)")
     p.add_argument("--eval-pool", type=int, help="the evaluator pool's processes for the random baseline, the gate and the final evaluations (default: the scale's, 8 as plan.md says; 2 in the smoke)")
@@ -320,7 +323,7 @@ def main():
         deviations=out["deviations"], extra={"run_settings": out["run_settings"]},
         other_commits=[harness_commit()],
         reproduce_extra=[
-            "The reproduction (route (b), plan.md \"Budget\") runs through the pilot gate only: `GTHRUN_PYTHON=<CPython 3.12 python.exe> ./run.sh --device cuda --data-dir <harness data> --rom-dir D:\\research\\roms --ram-cap-gb 16 --exploratory --through-gate`, about 280 minutes; it checks the pipeline and the gate's decision, and judges no claim.",
+            "The reproduction (route (b), plan.md \"Budget\") runs through the pilot gate only: `GTHRUN_PYTHON=<CPython 3.12 python.exe> ./run.sh --device cuda --data-dir <harness data> --rom-dir D:\\research\\roms --ram-cap-gb 26 --exploratory --through-gate`, about 280 minutes; it checks the pipeline and the gate's decision, and judges no claim.",
             "On Windows, lib/gthrl/check.sh --setup (which run.sh runs) needs `GTHRUN_PYTHON` set to a CPython 3.12 `python.exe`. A resume through the PC launcher repeats every argument, `--exploratory` (and `--through-gate`) included, plus `--resume`.",
         ],
     )

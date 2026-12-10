@@ -15,7 +15,7 @@ as the guard computes it. ``<out>/commit-per-process.json`` is rewritten at each
 guard trip (exit 3) still leaves the numbers.
 
     <run.sh's venv python> -I -B -u -X utf8 src/measure_probe.py --out <dir outside the clone> \\
-        --device cuda --data-dir <harness data> --rom-dir <ROMs> --ram-cap-gb 16 [--eval-pool N] [--gate-burst]
+        --device cuda --data-dir <harness data> --rom-dir <ROMs> --ram-cap-gb 26 [--eval-pool N] [--gate-burst]
     ... --smoke --testcore <libgth_testcore> --device cpu --ram-cap-gb 4   (the test core, to try it)
 
 Run it from a clean clone at the commit under test; ``--out`` holds the state and must be
@@ -108,7 +108,7 @@ def run(argv):
     t0 = time.time()
     r = types.SimpleNamespace(id=os.path.basename(exp), smoke=a.smoke, exp_dir=exp)
     d = main.make_ctx(r, a, state=os.path.join(out, "state"), progress_dir=os.path.join(out, "progress"))
-    d["share_min"] = 1
+    d["share_min"] = d["cap_min"] = 1
     main.entry.seed_all(main.SEEDS[0])
     burst = None
     try:

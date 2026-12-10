@@ -54,8 +54,9 @@ def run(smoke):
     eq((cm["depth_u"], cm["history_u"], cm["stack_learned"], cm["lstm_learned"], cm["nature_learned"], cm["learned_runs"]), (9.0, 4.5, 3, 3, 0, 6), "criterion metrics from tables")
     eq(criteria.verdict_impala(cm), "supports", "C10 from tables")
     eq(criteria.verdict_drqn(cm), "supports", "C4 from tables")
-    eq(criteria.budget_decision(4100, 4100), "ok", "budget at the share")
-    eq(criteria.budget_decision(6150, 4100), "over", "budget at 1.5x")
-    eq(criteria.budget_decision(6151, 4100), "blocked", "budget past 1.5x")
-    eq(criteria.budget_decision(float("inf"), 4100), "blocked", "budget unmeasurable")
+    eq(criteria.budget_decision(4100, 4100, 8460), "ok", "budget at the share")
+    eq(criteria.budget_decision(4101, 4100, 8460), "over", "budget past the share")
+    eq(criteria.budget_decision(8460, 4100, 8460), "over", "budget at the cap")
+    eq(criteria.budget_decision(8461, 4100, 8460), "blocked", "budget past the cap")
+    eq(criteria.budget_decision(float("inf"), 4100, 8460), "blocked", "budget unmeasurable")
     return "%d cases" % cases
