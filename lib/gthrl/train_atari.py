@@ -28,18 +28,10 @@ import platform  # noqa: E402
 import random  # noqa: E402
 import time  # noqa: E402
 
-import numpy as np  # noqa: E402
-import torch  # noqa: E402
-from gtharness.rewards import score_delta  # noqa: E402
-from gtharness.vecenv import ProcessVecEnv  # noqa: E402
-from gthrun import memguard  # noqa: E402
-from gthrun.jsonio import save_json  # noqa: E402
-
-from gthrl import device as devices  # noqa: E402
-from gthrl import envs as genvs  # noqa: E402
-from gthrl.encoders import ENCODERS, make_encoder  # noqa: E402
-from gthrl.policy import ActorCritic, Head  # noqa: E402
-from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig, Trainer  # noqa: E402
+# Torch and the modules that import it are imported in parse() and main(), not here: the vector
+# env spawns its environment processes, and spawn imports this file in each of them (as
+# __mp_main__). A module-level torch import loaded torch and its CUDA libraries into each of
+# them: 511 MB resident per environment process against 45 MB, on TheaterPC (README.md, "Memory").
 
 
 def recurrent_arg(s):
@@ -85,6 +77,10 @@ def truncate_jsonl(path, key, last):
 
 
 def parse(argv):
+    from gthrl import device as devices
+    from gthrl.encoders import ENCODERS
+    from gthrl.ppo import CLEANRL_ATARI_PPO
+
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--game", required=True, help="a harness Atari game id, e.g. atari-pong")
     p.add_argument("--out", required=True)
@@ -107,6 +103,19 @@ def parse(argv):
 
 
 def main(argv=None):
+    import numpy as np
+    import torch
+    from gtharness.rewards import score_delta
+    from gtharness.vecenv import ProcessVecEnv
+    from gthrun import memguard
+    from gthrun.jsonio import save_json
+
+    from gthrl import device as devices
+    from gthrl import envs as genvs
+    from gthrl.encoders import make_encoder
+    from gthrl.policy import ActorCritic, Head
+    from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig, Trainer
+
     a = parse(argv)
     os.makedirs(a.out, exist_ok=True)
     ckpt = os.path.join(a.out, "checkpoint.pt")

@@ -150,8 +150,11 @@ export PYTHONDONTWRITEBYTECODE=1 GTHRL_TESTCORE="$TESTCORE"
 if [ "$MODE" = mps ] || [ "$MODE" = cuda ]; then
   : "${GTHRL_DATA_DIR:?set GTHRL_DATA_DIR to the harness data directory (its cores/)}"
   : "${GTH_ROM_DIR:?set GTH_ROM_DIR to a directory holding pong.bin (ale-py 0.12.1)}"
+  # The guard counts private memory: commit charge on Windows, where CUDA torch alone commits
+  # about 6.5 GB at start (README.md, "Memory").
+  if [ "$WINDOWS" = 1 ]; then SMOKE_CAP_GB=10; else SMOKE_CAP_GB=4; fi
   "$PY" -I "$HERE/train_atari.py" --game atari-pong --out "$(native "$RUNS")/pong-smoke-$MODE-$(date +%Y%m%dT%H%M%S)" \
     --data-dir "$(native "$GTHRL_DATA_DIR")" --rom-dir "$(native "$GTH_ROM_DIR")" \
     --device "$MODE" --encoder nature --recurrent none --num-envs 8 --spin-wait 0.002 \
-    --total-steps 4096 --seed 1 --ram-cap-gb 4 --checkpoint-every 2
+    --total-steps 4096 --seed 1 --ram-cap-gb "$SMOKE_CAP_GB" --checkpoint-every 2
 fi

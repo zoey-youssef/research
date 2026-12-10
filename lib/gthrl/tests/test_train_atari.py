@@ -1,6 +1,10 @@
 """train_atari.py's arguments (the Pong run itself is check.sh --mps / --cuda: it needs the ALE
 core and Pong's ROM)."""
 
+import os
+import subprocess
+import sys
+
 import pytest
 
 from gthrl import train_atari
@@ -49,3 +53,19 @@ def test_resume_drops_a_torn_last_line(tmp_path):
     path.write_text('{"global_step": 1}\n{"glob\n{"global_step": 2}\n')
     with pytest.raises(ValueError):  # not the last line: not a torn write
         train_atari.truncate_jsonl(str(path), "global_step", 5)
+
+
+TRAIN_ATARI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "train_atari.py")
+
+
+def test_environment_processes_stay_free_of_torch():
+    """Spawn imports the main script in each environment process as __mp_main__: its module-level
+    imports must not load torch (README.md, "Memory": 511 MB per process against 45 MB). A fresh
+    interpreter, since this one has torch loaded already."""
+    probe = (
+        "import runpy, sys\n"
+        "runpy.run_path(sys.argv[1], run_name='__mp_main__')\n"
+        "print(sorted(m for m in ('torch', 'numpy', 'gthrl.ppo', 'gthrl.policy', 'gthrl.encoders') if m in sys.modules))\n"
+    )
+    out = subprocess.run([sys.executable, "-I", "-c", probe, TRAIN_ATARI], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"

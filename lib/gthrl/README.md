@@ -232,10 +232,25 @@ Mac (M-series, 16 GB, MPS), 8 Pong environments, 4096 steps:
 
 | Arm | Peak private (tree) | Peak resident (tree) | Steps/s |
 |---|---|---|---|
-| Nature CNN, 4 frames | 2.85 GB | 2.00 GB | 479 |
-| IMPALA CNN, LSTM 128, 1 frame | 2.93 GB | 2.15 GB | 246 |
+| Nature CNN, 4 frames | 1.84 GB | 0.89 GB | 973 |
+| IMPALA CNN, LSTM 128, 1 frame | 1.91 GB | 0.92 GB | 429 |
 
-(Short runs: the first iteration's start-up is in the rate.)
+(Short runs: the first iteration's start-up is in the rate. While every environment process
+still imported torch (below), the rows read 2.85 GB, 2.00 GB, 479 steps/s and 2.93 GB, 2.15 GB,
+246 steps/s.)
+
+On Windows (TheaterPC, RTX 3080, CUDA) the guard's private memory is the commit charge, which
+CUDA torch inflates: the main process alone commits about 6.5 GB at start while 1.1 GB is
+resident. Nature CNN, 8 Pong environments, 8192 steps: peak private 7.74 GB, peak resident
+2.08 GB, 1193 steps/s. So `check.sh --cuda`'s smoke caps at 10 GB, not 4.
+
+**Keep torch out of the environment processes.** `ProcessVecEnv` spawns them, and spawn
+imports the parent's main script in each (as `__mp_main__`), so a script's module-level imports
+load into every environment. `train_atari.py` imports torch and the gthrl modules that use it
+inside `parse()` and `main()`: with them at module level, each environment process held 511 MB
+resident instead of 45 MB, and the run above peaked at 14.77 GB private and 5.83 GB resident.
+A script that drives `ProcessVecEnv` should do the same; `test_environment_processes_stay_free_of_torch`
+runs `train_atari.py` as `__mp_main__` and fails if it loads torch.
 
 ## MPS
 
@@ -272,7 +287,8 @@ the same game whatever ran before it and in a spawned process; recordings; the s
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
-steps under CleanRL's protocol, a 4 GB cap, the summary in `runs/gthrl/pong-smoke-*`. It needs
+steps under CleanRL's protocol, a 4 GB cap (10 GB on Windows: "Memory"), the summary in
+`runs/gthrl/pong-smoke-*`. It needs
 `GTHRL_DATA_DIR` (the harness's data directory, with `cores/ale_libretro.<ext>`) and
 `GTH_ROM_DIR` (a directory holding `pong.bin`: ale-py 0.12.1's `ale_py/roms`, installed in a
 venv; the harness's docs/roms.md, "Atari ROMs").
