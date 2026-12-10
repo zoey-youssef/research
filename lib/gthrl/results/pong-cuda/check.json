@@ -1,0 +1,53 @@
+{
+ "global_step": 9999360,
+ "episodes": 5400,
+ "last100_mean": 20.88,
+ "last100_std": 0.32496153618543844,
+ "last100_min": 20.0,
+ "mean_return_per_million": [
+  -14.78,
+  6.93,
+  10.85,
+  16.55,
+  19.2,
+  19.85,
+  20.1,
+  20.44,
+  20.63,
+  20.89
+ ],
+ "invocations": [
+  {
+   "to_step": 9999360,
+   "steps": 9999360,
+   "sps": 1356,
+   "seconds": 7374,
+   "peak_private_gb": 7.75,
+   "peak_resident_gb": 2.08
+  }
+ ],
+ "seconds": 7374,
+ "rollout_s": 6005.319459676743,
+ "update_s": 1357.8655831813812,
+ "rollout_sps": 1665.0837756661576,
+ "update_sps": 7364.027871280322,
+ "update_share": 0.18441280169896512,
+ "env_process_peak_rss_mb": [
+  45.0,
+  44.9,
+  45.0,
+  44.9,
+  45.0,
+  44.9,
+  44.9,
+  44.8
+ ],
+ "peak_vram_gb": 0.2106752,
+ "device": {
+  "device": "cuda",
+  "torch": "2.10.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 3080"
+ },
+ "platform": "Windows-11-10.0.26200-SP0",
+ "exit_code": 0
+}

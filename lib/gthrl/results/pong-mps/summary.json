@@ -1,0 +1,140 @@
+{
+ "game": "atari-pong",
+ "argv": [
+  "lib/gthrl/train_atari.py",
+  "--game",
+  "atari-pong",
+  "--out",
+  "~/code/.supervisor/worktrees/research/gthrl-pong-check/runs/gthrl/pong-mps-s1",
+  "--data-dir",
+  "~/code/game-transformer-harness/data",
+  "--rom-dir",
+  "~/code/.supervisor/tmp/ale-py-venv/lib/python3.12/site-packages/ale_py/roms",
+  "--device",
+  "mps",
+  "--encoder",
+  "nature",
+  "--recurrent",
+  "none",
+  "--num-envs",
+  "8",
+  "--spin-wait",
+  "0.002",
+  "--total-steps",
+  "10000000",
+  "--seed",
+  "1",
+  "--ram-cap-gb",
+  "6",
+  "--checkpoint-every",
+  "50",
+  "--resume"
+ ],
+ "seed": 1,
+ "device": {
+  "device": "mps",
+  "torch": "2.10.0",
+  "gpu": "Apple arm64 (MPS)"
+ },
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "protocol": {
+  "frameskip": 4,
+  "maxpool": true,
+  "sticky_prob": 0.0,
+  "noop_max": 30,
+  "obs_size": [
+   84,
+   84
+  ],
+  "grayscale": true,
+  "interpolation": "area",
+  "max_episode_frames": 400000,
+  "later_episodes": "chain",
+  "credits": 1,
+  "fire_on_reset": true
+ },
+ "ppo": {
+  "num_steps": 128,
+  "num_minibatches": 4,
+  "update_epochs": 4,
+  "learning_rate": 0.00025,
+  "anneal_lr": true,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_coef": 0.1,
+  "clip_vloss": true,
+  "ent_coef": 0.01,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "norm_adv": true,
+  "target_kl": null,
+  "adam_eps": 1e-05,
+  "frame_stack": 4,
+  "life_loss_ends_episode": true,
+  "reward_clip": "sign"
+ },
+ "encoder": "nature",
+ "recurrent_hidden": null,
+ "num_envs": 8,
+ "spin_wait": 0.002,
+ "iteration": 9765,
+ "global_step": 9999360,
+ "invocations": [
+  {
+   "start_iteration": 0,
+   "env_seed": 1000003
+  },
+  {
+   "start_iteration": 4292,
+   "env_seed": 1034339
+  },
+  {
+   "start_iteration": 8583,
+   "env_seed": 1068667
+  }
+ ],
+ "this_invocation": {
+  "steps": 1210368,
+  "seconds": 1074.6591429710388,
+  "sps": 1126.2808378978434
+ },
+ "memory": {
+  "ram_cap_bytes": 6000000000,
+  "hard_ceiling_bytes": 9000000000,
+  "private_measure": "physical footprint (proc_pid_rusage)",
+  "peak_private_bytes": 2983762184,
+  "peak_rss_bytes": 1274789888,
+  "stages": {
+   "start": {
+    "peak_private_bytes": 1663554816,
+    "peak_rss_bytes": 698679296,
+    "peak_vram_bytes": null
+   },
+   "train": {
+    "peak_private_bytes": 2983762184,
+    "peak_rss_bytes": 1274789888,
+    "peak_vram_bytes": null
+   }
+  },
+  "caps": {
+   "ram_total_bytes": 17179869184,
+   "ram_available_at_start_bytes": 6899613696,
+   "ram_cap_bytes": 6000000000,
+   "ram_cap_source": "--ram-cap-gb",
+   "vram_total_bytes": null,
+   "vram_cap_bytes": null,
+   "vram_cap_source": null
+  },
+  "env_process_peak_rss_bytes": [
+   47153152,
+   47235072,
+   47628288,
+   47431680,
+   47480832,
+   47316992,
+   47218688,
+   47480832
+  ]
+ },
+ "exit_code": 0
+}

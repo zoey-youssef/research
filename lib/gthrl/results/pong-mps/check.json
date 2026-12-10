@@ -1,0 +1,69 @@
+{
+ "global_step": 9999360,
+ "episodes": 4653,
+ "last100_mean": 18.63,
+ "last100_std": 3.1389647975088857,
+ "last100_min": 3.0,
+ "mean_return_per_million": [
+  -14.49,
+  6.81,
+  10.96,
+  11.51,
+  11.11,
+  11.21,
+  11.98,
+  13.18,
+  15.5,
+  18.32
+ ],
+ "invocations": [
+  {
+   "to_step": 4395008,
+   "steps": 4395008,
+   "sps": 1132,
+   "seconds": 3883,
+   "peak_private_gb": 6.0,
+   "peak_resident_gb": 1.22
+  },
+  {
+   "to_step": 8788992,
+   "steps": 4393984,
+   "sps": 1090,
+   "seconds": 4031,
+   "peak_private_gb": 6.0,
+   "peak_resident_gb": 1.16
+  },
+  {
+   "to_step": 9999360,
+   "steps": 1210368,
+   "sps": 1126,
+   "seconds": 1075,
+   "peak_private_gb": 2.98,
+   "peak_resident_gb": 1.27
+  }
+ ],
+ "seconds": 8989,
+ "rollout_s": 6225.130431652069,
+ "update_s": 2743.4554047584534,
+ "rollout_sps": 1606.289235187366,
+ "update_sps": 3644.8050085510285,
+ "update_share": 0.30589609719969635,
+ "env_process_peak_rss_mb": [
+  47.2,
+  47.2,
+  47.6,
+  47.4,
+  47.5,
+  47.3,
+  47.2,
+  47.5
+ ],
+ "peak_vram_gb": 0.0,
+ "device": {
+  "device": "mps",
+  "torch": "2.10.0",
+  "gpu": "Apple arm64 (MPS)"
+ },
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "exit_code": 0
+}

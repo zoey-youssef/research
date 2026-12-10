@@ -303,4 +303,66 @@ max over the last 2 frames, no sticky actions, up to 30 no-op starts, fire on re
 as an episode end (for this check only: the shmup experiments treat a lost life as a penalty,
 plan D13), rewards clipped to their sign, 84x84 grey through the harness's resize (area
 interpolation), 4 stacked frames, 8 environments, and ppo_atari.py's hyperparameters
-(`CLEANRL_ATARI_PPO`). Not run yet.
+(`CLEANRL_ATARI_PPO`).
+
+**The reference.** CleanRL's PPO page gives `ppo_atari.py` on PongNoFrameskip-v4
+**20.36 ± 0.20** (3 seeds; openai/baselines' PPO 20.512 ± 0.50):
+<https://docs.cleanrl.dev/rl-algorithms/ppo/#experiment-results_1>. The page says "average
+episodic returns" without saying over which episodes, and doesn't state the steps; 10M is
+`ppo_atari.py`'s `total_timesteps` default
+(<https://github.com/vwxyzjn/cleanrl/blob/master/cleanrl/ppo_atari.py>). Our measure is the
+mean return of the last 100 finished games (Pong has no lives, so a game is an episode), and a
+run passes when it falls in or above the range, 20.16 to 20.56. One seed against a 3-seed
+spread is a weak test: a seed that passes is evidence, one that falls short is a curve to
+read, not a verdict.
+
+**Results** (December 2026, seed 1, harness `a9d071a`). Both runs used gthrl at the commit
+"lib/gthrl: keep torch out of the environment processes; Windows smoke cap" as it was when they
+ran (`773a357`, the TheaterPC run directory's name, `run-773a357`); the review folded a test and
+README text into it since, and the commits after it change only docs and `results/`. Each run's
+`summary.json`, `episodes.jsonl` and `log.txt`, every tenth curve row, and `check.json` (every
+number below) are in `results/pong-cuda/` and `results/pong-mps/`, written by
+`results/summarize.py` (its docstring defines each number):
+
+| | TheaterPC, CUDA (RTX 3080, Windows 11) | Mac, MPS (Apple silicon, 16 GB, macOS 26) |
+|---|---|---|
+| Last-100 mean return | **20.88** (± 0.32, min 20): pass | **18.63** (± 3.14, min 3): short |
+| Mean return per 1M steps | −14.8, 6.9, 10.9, 16.6, 19.2, 19.8, 20.1, 20.4, 20.6, 20.9 | −14.5, 6.8, 11.0, 11.5, 11.1, 11.2, 12.0, 13.2, 15.5, 18.3 |
+| Steps/s | 1356 | 1132, 1090, 1126 (three invocations) |
+| Wall clock | 2 h 3 min (7374 s), one invocation | 2 h 30 min running (about 8990 s) over three invocations |
+| Rollout / update time | 6005 s / 1358 s (update 18%) | 6225 s / 2743 s (update 31%) |
+| Peak memory | 7.75 GB private (commit charge), 2.08 GB resident, 0.21 GB VRAM; 45 MB per environment process | 6.00 GB footprint (the cap) in the first two invocations, 2.98 GB in the 1.2M-step last; 1.27 GB resident |
+
+(The CUDA `log.txt` opens with two lines from an earlier attempt in the same directory that
+stopped at start on a 6 GB cap, before the Windows cap was raised: "Memory".)
+
+The Mac run falls short. It rose with the CUDA run to 3M steps, then held at about 11 until
+7M before climbing again, and was still climbing at 10M (96 of its last 500 games scored below
+15; the CUDA run's none). Its PPO statistics track the CUDA run's (approximate KL and clip fraction per 1M
+steps within 0.01, explained variance within 0.1; entropy lower from 4M, 1.02 to 1.19 against
+1.22 to 1.33), so nothing points at the update: what differs is the device's kernels
+(MPS against cuDNN, so a different trajectory from the same seed) and the two resumes at 4.39M
+and 8.79M steps (a resume reseeds the environments, `invocations` in its summary). One seed
+can't tell a plateau of this seed's trajectory from a device effect: that needs more seeds on
+the Mac (and on CUDA), not tuning.
+
+**MPS footprint grows.** On MPS the process's physical footprint grows about 1 MB per
+iteration (1024 steps) while `torch.mps.current_allocated_memory()` and
+`driver_allocated_memory()` stay flat; on the CPU device it doesn't. From 1.6 GB at start it
+reaches a 6 GB cap after about 4.3M steps, which is what stopped the first two invocations
+(the guard writes a checkpoint, and `--resume` continues). Policy forward, sampling and the
+`.cpu()` of the action account for a fraction of it (about 1.7 KB a call); the rest is in the
+update. A Mac run longer than about 4M steps needs a higher cap or resumes.
+
+**What it means for throughput.** The curve splits each iteration into the rollout (the
+environments' steps plus the policy's inference, a device round trip every step) and the
+update. On CUDA the rollout ran at 1665 steps/s and the Nature CNN's update at about 7400 steps/s
+of experience (MPS: 1606 and 3650), and a run's rate is about `1 / (1/rollout + 1/update)`: with
+this encoder a game reaches 1000 steps/s on CUDA when its rollout runs at about 1160 steps/s or
+faster. The environments alone are much faster than the rollout: `results/envrate.py` (the same
+8 environments and protocol, random actions, no policy) stepped Pong at 11,900 steps/s on the
+Mac, so there about 86% of the rollout's time is the policy's per-step inference and its
+synchronisation, not emulation. A slower emulator adds its own time per step to that: a game
+whose 8 environments alone step at E steps/s rolls out at about `1 / (1/E + 1/R)`, with R the
+inference-only rate (about 1860 steps/s on the Mac, from these two). The split on TheaterPC
+comes from first-loop's measure stage, on Gunbird itself.
