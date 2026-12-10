@@ -45,7 +45,7 @@ def run(smoke):
                 f.write('{"snapshot_id": "s%d"}' % step)
             return {"kind": kind, "run": "r", "nominal_step": step, "snapshot_id": "s%d" % step, "seeds": seeds}
 
-        ev = pipeline.Evaluator(ctx, executor=lambda n: cf.ThreadPoolExecutor(n), run_fn=stub)
+        ev = pipeline.Evaluator(ctx, executor=lambda n, torch_free=False: cf.ThreadPoolExecutor(n), run_fn=stub)
         try:
             # Backlog: 1 runs (held by the gate), then 2, 3 and 4 wait: 2 and 3 are stale.
             gate.clear()
@@ -104,6 +104,22 @@ def run(smoke):
             gate.set()
             ev.close()
 
+        # run_now hands torch_free to the executor (the random baseline's torch-free pool;
+        # check_spawn checks that pool's workers); the background executor is the torch one.
+        asked = []
+
+        def rec(n, torch_free=False):
+            asked.append(torch_free)
+            return cf.ThreadPoolExecutor(n)
+
+        ev = pipeline.Evaluator(ctx, executor=rec, run_fn=stub)
+        try:
+            assert ev.run_now(lambda x: x + 1, [1, 2], torch_free=True) == [2, 3]
+            assert ev.run_now(lambda x: x, [1]) == [1]
+        finally:
+            ev.close()
+        assert asked == [False, True, False], "the executors' torch_free: %s" % asked
+
     # The load check itself: a snapshot whose reference logits were perturbed fails it.
     torch.manual_seed(0)
     policy = model.make_policy("nature-stack4", (36, 48, 1), (True,) * 6, "first-loop-testcore")
@@ -118,4 +134,4 @@ def run(smoke):
         pass
     else:
         raise AssertionError("a perturbed reference passed the load check")
-    return "backlog skip, retry, failure record, held 5-seed final split over 3 workers, LoadCheckFailed from pump and drain, perturbed reference"
+    return "backlog skip, retry, failure record, held 5-seed final split over 3 workers, LoadCheckFailed from pump and drain, run_now's torch-free pool, perturbed reference"

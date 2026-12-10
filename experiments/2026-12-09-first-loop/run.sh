@@ -99,6 +99,13 @@ export FIRST_LOOP_TESTCORE
 EXTRA=()
 if [ "$MODE" = smoke ]; then EXTRA=(--testcore "$FIRST_LOOP_TESTCORE"); fi
 
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, so on
+# TheaterPC each process that imports numpy committed 0.56 GB (0.06 GB with one thread), and the
+# memory guard counts commit charge across the 16 environment processes and the evaluator pool.
+# src/main.py sets the same default for invocations outside run.sh.
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
+
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
 export HYPOTHESIS_STORAGE_DIRECTORY

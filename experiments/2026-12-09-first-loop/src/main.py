@@ -16,6 +16,7 @@ import sys
 
 if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # gthrun.resume.CUBLAS_WORKSPACE
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # as run.sh sets it: numpy's commit per process (run.sh)
 _SRC = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
 
@@ -57,7 +58,7 @@ def make_ctx(run, args, *, state, progress_dir, gate_override=None, through_gate
     return {
         "id": run.id, "commit": git_head(run.exp_dir), "scale": "smoke" if run.smoke else "full",
         "spec": spec, "state": state, "progress": progress_dir, "device": args.device,
-        "ram_cap_gb": args.ram_cap_gb, "share_min": SHARE_MIN,
+        "ram_cap_gb": args.ram_cap_gb, "share_min": SHARE_MIN, "eval_pool": args.eval_pool,
         "gate_override": gate_override, "through_gate": through_gate, "hooks": hooks or {},
     }
 
@@ -191,16 +192,18 @@ def measure(run, args):
         run.invocations.end()
         sys.exit(code)
     verdicts, metrics, sections, notes = report.assemble(ctx, outcome, run.claims)
-    return finish(metrics, mem, gpu, verdicts, sections, notes)
+    return finish(ctx, metrics, mem, gpu, verdicts, sections, notes)
 
 
-def finish(metrics, mem, gpu, verdicts, sections, notes):
+def finish(ctx, metrics, mem, gpu, verdicts, sections, notes):
+    import report
+
     from gthrun import results as RES
 
     metrics["peak_private_gb"] = RES.metric(mem["peak_private_bytes"] / 1e9, "GB", 1)
     if gpu is not None:
         metrics["peak_gpu_gb"] = RES.metric(gpu / 1e9, "GB", 1)
-    return dict(verdicts=verdicts, metrics=metrics, sections=sections, notes=notes, memory=mem)
+    return dict(verdicts=verdicts, metrics=metrics, sections=sections, notes=notes, memory=mem, deviations=report.deviations(ctx), run_settings=report.run_settings(ctx))
 
 
 def smoke(run, args):
@@ -220,15 +223,28 @@ def smoke(run, args):
     # The budget block, then (on the same measured rates, with the real share) the
     # reproduction's route (b): training only to the gate.
     gate = make_ctx(run, args, state=os.path.join(work, "state-gate"), progress_dir=os.path.join(work, "progress-gate"), gate_override="go")
-    smoke_child(dict(gate, share_min=1), "blocked", 6, work)
+    # --eval-pool: the blocked child's random baseline on 3 processes, not the scale's 2.
+    smoke_child(dict(gate, share_min=1, eval_pool=3), "blocked", 6, work)
     smoke_child(dict(gate, through_gate=True), "through-gate", 0, work)
     import pipeline
 
     gctx = pipeline.Ctx(dict(gate, through_gate=True), logger(os.path.join(work, "state-gate", "log.txt")), run.invocations.total_s)
     glog = open(gctx.path("log.txt"), encoding="utf-8").read()
-    for needle in ("against the share 1: blocked", "outcome blocked (exit 6)", "gate: go", "outcome through-gate (exit 0)"):
+    for needle in ("against the share 1: blocked", "outcome blocked (exit 6)", "3 items on a pool of 3 (torch-free)", "(evaluator pool 3) against", "gate: go", "outcome through-gate (exit 0)"):
         if needle not in glog:
             raise SystemExit("smoke: the blocked/through-gate log lacks %r" % needle)
+    with open(gctx.path("measure.json"), encoding="utf-8") as f:
+        gm = json.load(f)
+    if gm["eval_pool"] != 3 or gm["projected_min"] != round(1.05 * gm["projected_train_min"] + pipeline.fixed_min(3), 1):
+        raise SystemExit("smoke: measure.json doesn't record --eval-pool 3 or project with it: %r" % gm)
+    # Both invocations' pools are reported; a full run's off-plan pool is a deviation.
+    import types
+
+    if report.pools_used(gctx) != [3, 2] or report.deviations(gctx):
+        raise SystemExit("smoke: the pools used are %r, deviations %r" % (report.pools_used(gctx), report.deviations(gctx)))
+    dev = report.deviations(types.SimpleNamespace(d={"scale": "full"}, path=gctx.path))
+    if len(dev) != 1 or "ran 3, 2 process(es)" not in dev[0]:
+        raise SystemExit("smoke: a full run's pools 3 and 2 give the deviations %r" % dev)
     if os.listdir(os.path.join(gctx.state, "runs")) != [pipeline.run_name(*pipeline.PILOT)]:
         raise SystemExit("smoke: the through-gate run trained past the pilot: %s" % os.listdir(os.path.join(gctx.state, "runs")))
     g_verdicts, g_metrics, _, _ = report.assemble(gctx, "through-gate", run.claims)
@@ -262,7 +278,7 @@ def smoke(run, args):
     with open(os.path.join(work, "stopped-results-sections.json"), "w", encoding="utf-8") as f:
         json.dump({"verdicts": s_verdicts, "metrics": s_metrics, "sections": s_sections}, f, indent=1)
     notes.append("smoke: go path %s; budget block (exit 6) and through-gate stop; stop path stopped at the gate with placeholder metrics" % outcome_note)
-    return finish(metrics, mem, gpu, verdicts, sections, notes)
+    return finish(ctx, metrics, mem, gpu, verdicts, sections, notes)
 
 
 def main():
@@ -271,6 +287,7 @@ def main():
     p.add_argument("--ram-cap-gb", type=float, help="the memory guard's cap on the process tree's private memory (required; plan: 16 on TheaterPC, 4 for the Mac smoke)")
     p.add_argument("--data-dir", help="the harness's data directory (full run)")
     p.add_argument("--rom-dir", help="the ROM directory, D:\\research\\roms on TheaterPC (full run)")
+    p.add_argument("--eval-pool", type=int, help="the evaluator pool's processes for the random baseline, the gate and the final evaluations (default: the scale's, 8 as plan.md says; 2 in the smoke)")
     p.add_argument("--testcore", help="the harness's test core library (smoke; run.sh passes it)")
     p.add_argument("--through-gate", action="store_true", help="stop after the pilot gate: the reproduction run, route (b)")
     p.add_argument("--stage-ctx", help=argparse_suppress())
@@ -282,6 +299,10 @@ def main():
     missing += [o for o, v in (("--data-dir", args.data_dir), ("--rom-dir", args.rom_dir)) if not args.smoke and not v]
     if missing:
         p.error("required: %s" % ", ".join(missing))
+    if args.eval_pool is not None and args.eval_pool < 1:
+        p.error("--eval-pool must be at least 1")
+    if args.smoke and args.eval_pool is not None:
+        p.error("--eval-pool is for the full run: the smoke sets its own pools (2, and 3 for the budget block)")
     if not args.smoke and not args.exploratory:
         p.error("the full run needs --exploratory: the approved route (b) records it as exploratory (plan.md, \"Budget\")")
     run = entry.Run(__file__, args)
@@ -296,6 +317,7 @@ def main():
     res = run.write(
         verdicts=out["verdicts"], metrics=out["metrics"], seeds=seeds, device=args.device, checks=checks,
         expected_wall_s=EXPECTED_WALL_S, memory=out["memory"], notes=out["notes"], sections=out["sections"],
+        deviations=out["deviations"], extra={"run_settings": out["run_settings"]},
         other_commits=[harness_commit()],
         reproduce_extra=[
             "The reproduction (route (b), plan.md \"Budget\") runs through the pilot gate only: `GTHRUN_PYTHON=<CPython 3.12 python.exe> ./run.sh --device cuda --data-dir <harness data> --rom-dir D:\\research\\roms --ram-cap-gb 16 --exploratory --through-gate`, about 280 minutes; it checks the pipeline and the gate's decision, and judges no claim.",

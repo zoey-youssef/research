@@ -12,6 +12,7 @@ readouts), never the observation (P7).
 from __future__ import annotations
 
 import dataclasses
+import os
 from pathlib import Path
 
 import numpy as np
@@ -171,6 +172,13 @@ def action_mask(config):
     return genvs.distinct_actions_mask(config)
 
 
+def init_torch_free_worker():
+    """The initializer of the evaluator's pool for torch-free work (the random baseline;
+    `pipeline.pool_initializer`): as `evaljob.init_worker`, no GPU, but without importing
+    torch, which commits about 1.4 GB per process on Windows (review 3, L3). check_spawn runs it."""
+    os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
+
 def shot_of_action(config, slot):
     """bool [n_actions]: whether each flat action holds the shot slot."""
     bit = config.slots.index(slot)
@@ -181,7 +189,7 @@ def random_games(spec, mask, seeds):
     """The random policy (plan.md, "Measure stage"): one game per seed under the evaluation
     protocol, uniform over the masked actions, each game's actions drawn from
     ``numpy.random.default_rng(seed)``. Returns each game's `gthrl.readouts.readout` with its
-    seed. Torch-free (the gate pool runs it)."""
+    seed. Torch-free: it runs on the evaluator's torch-free pool (`init_torch_free_worker`)."""
     from gthrl.readouts import readout
 
     allowed = np.flatnonzero(np.asarray(mask))

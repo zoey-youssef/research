@@ -84,6 +84,27 @@ def diagnosis(ctx, arm, seed):
     return L
 
 
+def pools_used(ctx):
+    """The evaluator pool sizes this run's invocations used (`pipeline.note_pool`)."""
+    return pipeline._json(ctx.path("eval_pool.json"))["used"]
+
+
+def run_settings(ctx):
+    """results.json's ``run_settings``: the runtime settings that plan.md fixes but the
+    command line can change (review 3, L2)."""
+    return {"eval_pool": pools_used(ctx), "eval_pool_plan": pipeline.FULL.pool}
+
+
+def deviations(ctx):
+    """A full run's deviations from plan.md that the run itself can see: an evaluator pool
+    other than plan.md's 8 processes (plan.md, "Budget"; the projection scales the gate's and
+    the final evaluations' minutes to it)."""
+    other = [n for n in pools_used(ctx) if n != pipeline.FULL.pool]
+    if ctx.d["scale"] != "full" or not other:
+        return []
+    return ["the evaluator pool ran %s process(es) (--eval-pool), not plan.md's %d (\"Budget\": \"8 CPU processes\"); the results don't depend on it (games are merged by seed), the wall clock does" % (", ".join(map(str, other)), pipeline.FULL.pool)]
+
+
 def assemble(ctx, outcome, claims):
     """(verdicts, metrics, sections, notes) for `Run.write`."""
     sc = ctx.scale
@@ -110,7 +131,7 @@ def assemble(ctx, outcome, claims):
         ]))
     sections.append(("Measure stage", [
         "- %s: %s steps/s at spin_wait %g (rollout %s s, update %s s over %d steps)" % (r["arm"], _fmt(r["sps"], 4), r["spin_wait"], _fmt(r["rollout_s"]), _fmt(r["update_s"]), r["steps"]) for r in m["rates"].values()
-    ] + ["- chosen spin_wait %g; machine: %s" % (m["spin_wait"], m["machine"]), "- projected wall clock %s min (%s) against the share %s min: %s (blocked past 1.5x the share)" % (_fmt(m["projected_min"], 5), pipeline_projection(), m["share_min"], m["decision"])]))
+    ] + ["- chosen spin_wait %g; machine: %s" % (m["spin_wait"], m["machine"]), "- evaluator pool: %s (plan.md: %d)" % (", ".join(str(n) for n in pools_used(ctx)), pipeline.FULL.pool), "- projected wall clock %s min (%s) against the share %s min: %s (blocked past 1.5x the share)" % (_fmt(m["projected_min"], 5), pipeline_projection(), m["share_min"], m["decision"])]))
 
     if outcome != "done":
         why = {"stopped": "the pilot gate stopped the run (it didn't learn)", "through-gate": "the run was told to stop after the pilot gate (the reproduction, route b)"}[outcome]

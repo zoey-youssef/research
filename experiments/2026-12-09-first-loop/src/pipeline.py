@@ -101,9 +101,40 @@ FIXED_MIN = 30 + 20 + 30 + 60
 """The share's fixed minutes beside training (plan.md, "Budget"): the measure stage, the gate,
 the final evaluation and setup. The evaluator's margin (5% of training) is the 1.05 factor in
 `measure_stage`'s projection, so it isn't counted here again (review 1, M2)."""
-PROJECTION = "1.05 x (sum over the 9 runs of 25M steps / the arm's measured steps/s) + 140 min"
+POOL_FIXED_MIN = 20 + 30
+"""FIXED_MIN's part that runs on the evaluator pool (the gate and the final evaluations), at
+plan.md's 8 processes: `fixed_min` scales it by 8 / the pool's size (review 3, L2)."""
+PROJECTION = "1.05 x (sum over the 9 runs of 25M steps / the arm's measured steps/s) + 90 min + 50 min x 8 / the evaluator pool's size (140 min at plan.md's 8)"
 """The budget projection the measure stage compares against 1.5 x the share, as results.md
 names it."""
+
+
+def fixed_min(pool):
+    """FIXED_MIN with its pool part (POOL_FIXED_MIN) scaled to a pool of ``pool`` processes."""
+    return FIXED_MIN - POOL_FIXED_MIN + POOL_FIXED_MIN * FULL.pool / pool
+
+
+def note_pool(ctx):
+    """Adds this invocation's pool size to state/eval_pool.json's sizes (a resume may differ):
+    the results report every size used, and a full run's other than plan.md's 8 as a deviation."""
+    path = ctx.path("eval_pool.json")
+    used = _json(path)["used"] if os.path.exists(path) else []
+    if ctx.scale.pool not in used:
+        progress.write_json(path, {"used": used + [ctx.scale.pool]})
+
+
+def pool_initializer(threads, torch_free):
+    """(initializer, initargs) of the evaluator's spawned pools: `evaljob.init_worker` (torch,
+    no GPU) for evaluation jobs, `games.init_torch_free_worker` for work that needs no torch
+    (the random baseline), so that pool's workers don't each commit torch's ~1.4 GB on
+    Windows (review 3, L3). check_spawn runs the torch-free one in a spawned interpreter."""
+    return (games.init_torch_free_worker, ()) if torch_free else (evaljob.init_worker, (int(threads),))
+
+
+def random_fn(spec, mask):
+    """The random baseline's job on the torch-free pool: `games.random_games` over a chunk of
+    seeds (check_spawn pickles the same function)."""
+    return functools.partial(games.random_games, spec, mask)
 
 
 def order(scale):
@@ -154,6 +185,10 @@ class Ctx:
     def __init__(self, d, log, wall_fn):
         self.d = d
         self.scale = SCALES[d["scale"]]
+        if d.get("eval_pool") is not None:  # --eval-pool: the evaluator pool's size (plan.md: 8)
+            if int(d["eval_pool"]) < 1:
+                raise ValueError("eval_pool must be at least 1, not %r" % d["eval_pool"])
+            self.scale = dataclasses.replace(self.scale, pool=int(d["eval_pool"]))
         self.spec = games.EnvSpec.of(**d["spec"])
         self.state = d["state"]
         self.progress = d["progress"]
@@ -200,7 +235,7 @@ class Evaluator:
     `valid_result` doesn't count, so a resume retries it) and the run goes on; a failed load
     check (`model.LoadCheckFailed`) is never caught: it stops the run, as plan.md says.
 
-    ``executor(n)`` and ``run_fn`` are for src/checks/check_evaluator.py, which drives this
+    ``executor(n, torch_free=False)`` and ``run_fn`` are for src/checks/check_evaluator.py, which drives this
     class with threads and stub jobs."""
 
     def __init__(self, ctx, executor=None, run_fn=None):
@@ -212,9 +247,10 @@ class Evaluator:
         self.inflight = None
         self.busy = None  # the measure stage's job factory
 
-    def _processes(self, n):
+    def _processes(self, n, torch_free=False):
         mp = multiprocessing.get_context("spawn")
-        return cf.ProcessPoolExecutor(n, mp_context=mp, initializer=evaljob.init_worker, initargs=(self.ctx.scale.eval_threads,))
+        init, initargs = pool_initializer(self.ctx.scale.eval_threads, torch_free)
+        return cf.ProcessPoolExecutor(n, mp_context=mp, initializer=init, initargs=initargs)
 
     def submit(self, job):
         self.pending.append(job)
@@ -284,12 +320,16 @@ class Evaluator:
         if job["kind"] != "busy":
             write_result(self.ctx, job, res)
 
-    def run_now(self, fn, items):
+    def run_now(self, fn, items, torch_free=False):
         """``fn`` over ``items`` on a pool of its own, in order; the background job goes on.
-        Errors propagate (the callers' stages can't go on without every item)."""
+        Errors propagate (the callers' stages can't go on without every item). With
+        ``torch_free`` the pool's workers don't import torch (`pool_initializer`): ``fn`` and
+        what it unpickles must not need it."""
         if not items:
             return []
-        with self.executor(min(self.ctx.scale.pool, len(items))) as pool:
+        n = min(self.ctx.scale.pool, len(items))
+        self.ctx.log("evaluator: %d items on a pool of %d%s" % (len(items), n, " (torch-free)" if torch_free else ""))
+        with self.executor(n, torch_free=torch_free) as pool:
             out = list(pool.map(fn, items))
         self.pump()
         return out
@@ -577,7 +617,7 @@ def write_status(ctx):
         "stage": ctx.stage, "percent": round(100 * done_steps / total, 2),
         "time_left_min": round((total - done_steps) / rates[0] / 60, 1) if rates else None,
         "wall_min": round(wall_min, 1), "share_min": ctx.d["share_min"], "wall_vs_share": round(wall_min / ctx.d["share_min"], 3),
-        "gate": ctx.gate, "runs": runs,
+        "eval_pool": ctx.scale.pool, "gate": ctx.gate, "runs": runs,
     }
     progress.publish_json(os.path.join(ctx.progress, "status.json"), status, ctx.log)
     weights = games.GUNBIRD_WEIGHTS
@@ -616,7 +656,9 @@ def measure_stage(ctx, ev, guard):
     the projection (plan.md, "Measure stage"). Writes measure.json; returns it."""
     path = ctx.path("measure.json")
     if os.path.exists(path):
-        out = _json(path)  # a resume: the measured rates stand, the decision is against this share
+        out = _json(path)  # a resume: the measured rates stand; the projection is for this pool, the decision against this share
+        out["eval_pool"] = ctx.scale.pool
+        out["projected_min"] = round(1.05 * out["projected_train_min"] + fixed_min(ctx.scale.pool), 1)
         out["share_min"], out["decision"] = ctx.d["share_min"], criteria.budget_decision(out["projected_min"], ctx.d["share_min"])
         return out
     sc = ctx.scale
@@ -626,7 +668,7 @@ def measure_stage(ctx, ev, guard):
         os.replace(ctx.path("probe.npy.tmp.npy"), ctx.path("probe.npy"))
     if not os.path.exists(ctx.path("random.json")):
         chunks = [sc.random_seeds[i :: sc.pool] for i in range(sc.pool)]
-        got = ev.run_now(functools.partial(games.random_games, ctx.spec, ctx.mask), [c for c in chunks if c])
+        got = ev.run_now(random_fn(ctx.spec, ctx.mask), [c for c in chunks if c], torch_free=True)
         rnd = [g for c in got for g in c]
         progress.write_json(ctx.path("random.json"), {"games": sorted(rnd, key=lambda g: g["seed"]), **criteria.random_stats(rnd)})
     rates = {}
@@ -638,14 +680,14 @@ def measure_stage(ctx, ev, guard):
     best_spin = max((r for r in rates.values() if r["arm"] == "impala-stack4"), key=lambda r: r["sps"])["spin_wait"]
     per_arm = {arm: rates["%s@%g" % (arm, best_spin)]["sps"] for arm in criteria.ARMS}
     train_min = sum(sc.total_steps / per_arm[arm] / 60 for arm, _ in order(FULL))
-    projected = 1.05 * train_min + FIXED_MIN
+    projected = 1.05 * train_min + fixed_min(sc.pool)
     out = {
-        "rates": rates, "spin_wait": best_spin, "sps": per_arm, "machine": machine(),
-        "projected_train_min": round(train_min, 1), "projected_min": round(projected, 1),
+        "rates": rates, "spin_wait": best_spin, "sps": per_arm, "machine": machine(), "eval_pool": sc.pool,
+        "projected_train_min": round(train_min, 3), "projected_min": round(projected, 1),
         "share_min": ctx.d["share_min"], "decision": criteria.budget_decision(projected, ctx.d["share_min"]),
     }
     progress.write_json(path, out)
-    ctx.log("measure: %s; projected %.0f min against the share %d: %s" % (json.dumps(per_arm), projected, ctx.d["share_min"], out["decision"]))
+    ctx.log("measure: %s; projected %.0f min (evaluator pool %d) against the share %d: %s" % (json.dumps(per_arm), projected, sc.pool, ctx.d["share_min"], out["decision"]))
     return out
 
 
@@ -710,6 +752,7 @@ def run_pipeline(ctx, guard):
     reproduction, route b), ("blocked", BUDGET_EXIT) past the budget, ("guard", 3),
     ("load-check-failed", LOAD_CHECK_EXIT) or ("evaluations-failed", EVAL_EXIT)."""
     sc = ctx.scale
+    note_pool(ctx)
     ev = Evaluator(ctx)
     envs = None
     try:
