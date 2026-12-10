@@ -110,8 +110,13 @@ id, the reader tries these sources in this order, each with
 
 A source answers when it names the venue where this paper (the title matching) was accepted
 or published, and its year; "submitted to" or "under review at" is not an answer. Write down
-only what a source said. Not sources for an agent: **DBLP** and **OpenReview**
-answer curl with a bot challenge or a 403 (a person can use them in a browser), and Semantic
+only what a source said. **OpenReview's API** answers curl and settles venues:
+`https://api.openreview.net/notes/search?term=<title words>&limit=5` returns notes with
+`content.venue` (e.g. `ICLR 2023 poster`) and `content.venueid`; as for Crossref, the
+`content.title` must be the paper's title, and a venue that reads "submitted to" or "under
+review" is not an answer (learned on
+papers-long-horizon, 2026-12). Not a source for an agent: **DBLP** answers curl with a bot
+challenge or a 403 (a person can use it in a browser), and OpenReview's web pages do too. Semantic
 Scholar's API rate-limits without a key and gave `arXiv.org` as the venue of the COLM paper.
 
 The reader's report names the source of each venue (`venue: NeurIPS 2025 (Crossref)`). When
