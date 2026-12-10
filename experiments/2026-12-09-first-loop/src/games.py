@@ -1,0 +1,226 @@
+"""The game, its settings and the environments (plan.md, "Game, observation and actions",
+"Reward (D13 b)"). Torch-free: `ProcessVecEnv` and the evaluator's processes are spawned, and
+each one imports the main script (as ``__mp_main__``) and this module, so neither may pull in
+torch (a CUDA torch import costs every environment process gigabytes on Windows).
+
+One `EnvSpec` object makes every environment of a run, training and evaluation alike
+(`make_env`), so the evaluation protocol is the training one by construction
+(check_protocol). RAM reaches the reward, the episode end and ``info["ram"]`` (evaluation
+readouts), never the observation (P7).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from pathlib import Path
+
+import numpy as np
+
+GUNBIRD = "gunbird"
+TESTCORE = "first-loop-testcore"
+
+GUNBIRD_WEIGHTS = {"stage_clear": 1.0, "life_loss": -1.0, "score": 0.00001}
+"""plan.md's reward table (D13 b), asserted against the loaded `[reward]` table."""
+
+PROTOCOL = dict(
+    frameskip=4,
+    maxpool=True,
+    sticky_prob=0.25,
+    noop_max=30,
+    obs_size=(160, 112),  # (height, width): half of the upright 320x224 screen
+    grayscale=True,
+    interpolation="area",
+    max_episode_frames=288_000,
+    later_episodes="reload",
+    credits=1,
+)
+"""The full run's environment settings, training and evaluation (plan.md)."""
+
+SMOKE_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=300)
+"""The smoke's: the test core at a small size. 48x36, not plan.md's 16x12: the Nature CNN's
+8-4-3 convolutions need at least 36 pixels a side (README, "Smoke")."""
+
+SHOT_SLOT = "shot"
+"""The action slot that fires, by the name the game's [buttons] table gives it (Gunbird: b =
+"shot"; the test core: a = "shot"), for the tapped-against-held diagnosis."""
+
+TESTCORE_LIVES = 3
+
+
+def testcore_toml(weights):
+    """The harness's test core as a game with lives and a `[reward]` table: a point a frame
+    while shot (a) is held, a life a frame while bomb (l) is held; ``stage`` and ``cleared``
+    read bytes the core never writes. lib/gthrl's tests use the same game
+    (tests/rl_support.py, `rewarded_toml`), which an experiment can't import."""
+    table = ", ".join("%s = %r" % kv for kv in weights.items())
+    return f"""
+core = "gth_testcore"
+settle_frames = 0
+orientation = 0
+content = {{ file = "none.gthc", size = 0, sha1 = "{"0" * 40}", crc32 = "00000000" }}
+buttons = {{ a = "shot", l = "bomb" }}
+reset = {{ script = [{{ press = ["select"], frames = {TESTCORE_LIVES} }}, {{ press = [], frames = 1 }}] }}
+episode = {{ terminate = "lives == 0 || cleared" }}
+reward = {{ {table} }}
+[ram]
+score = {{ memory = "system_ram", offset = 0, size = 4, encoding = "bcd" }}
+lives = {{ memory = "system_ram", offset = 8, size = 1, encoding = "le" }}
+stage = {{ memory = "system_ram", offset = 12, size = 1, encoding = "le" }}
+cleared = {{ memory = "system_ram", offset = 13, size = 1, encoding = "le" }}
+"""
+
+
+@dataclasses.dataclass(frozen=True)
+class EnvSpec:
+    """Everything that makes one of the run's environments. ``game``: `GUNBIRD`, or `TESTCORE`
+    for the smoke (``core_path`` then names the test core; ``data_dir`` and ``rom_dir`` are
+    unused). ``protocol``: `PROTOCOL` or `SMOKE_PROTOCOL` as sorted items (hashable, picklable)."""
+
+    game: str
+    data_dir: str | None
+    rom_dir: str | None
+    core_path: str | None
+    protocol: tuple
+
+    @staticmethod
+    def of(game, protocol, *, data_dir=None, rom_dir=None, core_path=None):
+        if game == GUNBIRD and not (data_dir and rom_dir):
+            raise ValueError("Gunbird needs the harness data dir and the ROM dir")
+        if game == TESTCORE and not core_path:
+            raise ValueError("the test core needs its library's path")
+        items = tuple(sorted((k, tuple(v) if isinstance(v, list) else v) for k, v in protocol.items()))
+        return EnvSpec(game, str(data_dir) if data_dir else None, str(rom_dir) if rom_dir else None, str(core_path) if core_path else None, items)
+
+    @property
+    def settings(self):
+        return dict(self.protocol)
+
+    @property
+    def frameskip(self):
+        return self.settings["frameskip"]
+
+
+def factory(spec):
+    """The one environment factory of a run: training's `ProcessVecEnv` and every evaluation
+    take it, so both play under the same settings object (check_protocol)."""
+    import functools
+
+    return functools.partial(make_env, spec)
+
+
+def game_config(spec):
+    from gtharness import _native
+
+    if spec.game == TESTCORE:
+        return _native.GameConfig.parse(testcore_toml(GUNBIRD_WEIGHTS), "first-loop smoke")
+    from gthrl import envs as genvs
+
+    return genvs.game_config(spec.game)
+
+
+def reward_of(config):
+    """The game's own `GameReward`, refusing weights other than plan.md's table."""
+    from gtharness.rewards import GameReward
+
+    reward = GameReward(config)
+    if reward.weights != GUNBIRD_WEIGHTS:
+        raise ValueError("the game's [reward] weights %r aren't plan.md's %r" % (reward.weights, GUNBIRD_WEIGHTS))
+    return reward
+
+
+def make_env(spec, record=None):
+    """One environment of the run: flat actions, the game's `GameReward`, ``spec``'s settings.
+    Module-level, so ``functools.partial(make_env, spec)`` pickles into spawned processes."""
+    s = spec.settings
+    config = game_config(spec)
+    reward = reward_of(config)
+    if spec.game == TESTCORE:
+        from gtharness.env import RetroEnv
+
+        return RetroEnv(
+            config,
+            core_path=spec.core_path,
+            content_path=None,
+            system_dir=Path(spec.core_path).parent,
+            frameskip=s["frameskip"],
+            obs_size=tuple(s["obs_size"]),
+            action_format="flat",
+            reward=reward,
+            reset_state=None,
+            sticky_prob=s["sticky_prob"],
+            max_episode_frames=s["max_episode_frames"],
+            credits=s["credits"],
+            noop_max=s["noop_max"],
+            later_episodes=s["later_episodes"],
+            maxpool=s["maxpool"],
+            grayscale=s["grayscale"],
+            interpolation=s["interpolation"],
+            record=record,
+            game_id=TESTCORE,
+        )
+    from gthrl import envs as genvs
+
+    return genvs.retro_env(spec.game, spec.data_dir, spec.rom_dir, reward=reward, fire_on_reset=False, record=record, **s)
+
+
+def action_mask(config):
+    """The policy's actions: each direction, shot and bomb combination once (36 of Gunbird's
+    144 flat actions; check_actions)."""
+    from gthrl import envs as genvs
+
+    return genvs.distinct_actions_mask(config)
+
+
+def shot_of_action(config, slot):
+    """bool [n_actions]: whether each flat action holds the shot slot."""
+    bit = config.slots.index(slot)
+    return np.array([bool(config.decode(a)[1] >> bit & 1) for a in range(config.n_actions)])
+
+
+def random_games(spec, mask, seeds):
+    """The random policy (plan.md, "Measure stage"): one game per seed under the evaluation
+    protocol, uniform over the masked actions, each game's actions drawn from
+    ``numpy.random.default_rng(seed)``. Returns each game's `gthrl.readouts.readout` with its
+    seed. Torch-free (the gate pool runs it)."""
+    from gthrl.readouts import readout
+
+    allowed = np.flatnonzero(np.asarray(mask))
+    out = []
+    for seed in seeds:
+        env = make_env(spec)
+        try:
+            rng = np.random.default_rng(int(seed))
+            env.reset(seed=int(seed))
+            ret, length, terms = 0.0, 0, {}
+            while True:
+                _, r, terminated, truncated, info = env.step(int(rng.choice(allowed)))
+                ret += float(r)
+                length += 1
+                for k, v in info.get("reward_terms", {}).items():
+                    terms[k] = terms.get(k, 0) + int(v)
+                if terminated or truncated:
+                    out.append({"seed": int(seed), **readout(ret=ret, length=length, terms=terms, final=info, terminated=terminated, truncated=truncated)})
+                    break
+        finally:
+            env.close()
+    return out
+
+
+def probe_frames(spec, mask, *, n, frame_stack_max, seed):
+    """``n + frame_stack_max - 1`` consecutive observations of one random game ([T, H, W, C]
+    uint8), the load check's fixed input (plan.md, "Evaluation"); a game that ends early is
+    followed by the next one."""
+    allowed = np.flatnonzero(np.asarray(mask))
+    rng = np.random.default_rng(seed)
+    env = make_env(spec)
+    try:
+        obs, _ = env.reset(seed=seed)
+        frames = [np.array(obs)]
+        while len(frames) < n + frame_stack_max - 1:
+            obs, _, terminated, truncated, _ = env.step(int(rng.choice(allowed)))
+            if terminated or truncated:
+                obs, _ = env.reset()
+            frames.append(np.array(obs))
+    finally:
+        env.close()
+    return np.stack(frames)

@@ -13,6 +13,11 @@
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
+#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe: lib/gthrl/check.sh --setup (step 2b)
+#                 builds gthrun's venv from it.
+# This experiment's full run (plan.md, route (b)) needs --exploratory, and its reproduction also
+# --through-gate; a resume repeats every argument plus --resume (src/main.py refuses a full run
+# without --exploratory).
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
@@ -76,6 +81,24 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
 fi
 PY="$(venv_python "$VENV")"
 
+# 2b. The harness at lib/gthrl's pinned commit: check.sh --setup fetches and builds it (extension
+#     module and test core) under runs/gthrl/; its abi3 extension sits in the checkout's python/,
+#     which a .pth puts on this venv's path. FIRST_LOOP_TESTCORE names the test core for the smoke
+#     and src/checks/.
+bash "$REPO/lib/gthrl/check.sh" --setup
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+native "$REPO/runs/gthrl/harness/python" > "$SITE/first-loop-harness.pth"
+FIRST_LOOP_TESTCORE=
+for f in "$REPO/runs/gthrl/harness-target/release/libgth_testcore.dylib" \
+         "$REPO/runs/gthrl/harness-target/release/libgth_testcore.so" \
+         "$REPO/runs/gthrl/harness-target/release/gth_testcore.dll"; do
+  if [ -f "$f" ]; then FIRST_LOOP_TESTCORE="$(native "$f")"; fi
+done
+test -n "$FIRST_LOOP_TESTCORE"
+export FIRST_LOOP_TESTCORE
+EXTRA=()
+if [ "$MODE" = smoke ]; then EXTRA=(--testcore "$FIRST_LOOP_TESTCORE"); fi
+
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
 export HYPOTHESIS_STORAGE_DIRECTORY
@@ -83,5 +106,5 @@ export HYPOTHESIS_STORAGE_DIRECTORY
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out (the bootstrap in src/main.py puts
 #    src/ and lib/ on sys.path); -B writes no bytecode into src/; -X utf8 makes text IO UTF-8 on
 #    Windows too; -u keeps the log current.
-"$PY" -I -B -u -X utf8 "$(native "$HERE/src/main.py")" "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
+"$PY" -I -B -u -X utf8 "$(native "$HERE/src/main.py")" ${EXTRA[@]+"${EXTRA[@]}"} "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
 exit "${PIPESTATUS[0]}"
