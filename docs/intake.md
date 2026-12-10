@@ -54,9 +54,16 @@ the **main checkout**, not a worktree, because worktrees are removed after a mer
 <main>/papers/<id>/pages/pN.png  page renders, made on request
 ```
 `<main>` is the main checkout, found from any worktree as the parent of
-`git rev-parse --path-format=absolute --git-common-dir`; tools resolve it that way and never
-hard-code a path. Wherever the docs write `papers/<id>/…` (in `pdf_sha256`, in the fetch tool),
-they mean `<main>/papers/<id>/…`, even when run from a worktree.
+`git rev-parse --path-format=absolute --git-common-dir`; never hard-code a path. Wherever the
+docs write `papers/<id>/…` (in `pdf_sha256`, in a review), they mean `<main>/papers/<id>/…`,
+even when run from a worktree.
+
+**Folder names.** `<id>` is the note id: a new intake uses `papers/<note id>/`. Some older
+folders are named by the note's arXiv id instead (`papers/2402.13236/`, the note's `arxiv`
+field, without version); they stay as they are. To find a note's PDF, look in
+`papers/<note id>/`, then `papers/<arxiv>/`. No tool reads `papers/`: `kb.py` checks only
+that `pdf_sha256` is well formed, and readers and reviewers open the files by hand, so both
+names work and neither needs renaming.
 Supplementary material goes next to it (`supp.pdf`, …). The note's `pdf_sha256` is the SHA-256
 of `paper.pdf` (`shasum -a 256`), so a later reader or reviewer can tell it has the same file;
 when re-fetching gives a different hash, the paper changed version, and the note says which

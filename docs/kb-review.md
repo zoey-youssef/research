@@ -41,7 +41,8 @@ more weakly, is a high finding; a claim missing a condition it needs (item 6) is
    `### Design choices` names its ablation or claim id.
 8. **Frontmatter matches the paper**: `title` as printed on the PDF, `authors` in order,
    `year`, `venue` and the id by "Paper ids", `url`, `arxiv`, `doi`. Run
-   `shasum -a 256 <main>/papers/<id>/paper.pdf` and compare it with `pdf_sha256`. The venue
+   `shasum -a 256 <main>/papers/<id>/paper.pdf` (or `papers/<arxiv>/`, `docs/intake.md`,
+   "Storing PDFs") and compare it with `pdf_sha256`. The venue
    carries its source in the reader's report (`docs/intake.md`, "Venue lookup"): check it,
    and when the report says the lookup was inconclusive, run the lookup again yourself.
 9. **The TL;DR** keeps to "Note format" and says nothing the claims don't.
