@@ -463,6 +463,10 @@ the job log: its `run.sh` refuses any other tree, and the pin is part of its rec
   venv; delete `runs/<id>/.venv` after such a change, or recreate it in place with
   `uv venv --clear <path>`. CI is unaffected, since the cache key
   changes. Fixing the stamps would mean editing `run.sh`, which changes recorded `inputs`.
+- **lib/gthrl's build.** An experiment whose plan's `uses_lib` names `gthrl` and whose
+  `run.sh` runs `lib/gthrl/check.sh --setup` (the harness and gthrun's venv under
+  `runs/gthrl/`) gets `runs/gthrl` cached too, under `lib-gthrl.yml`'s key (the harness pin,
+  uv and gthrun's pins), so a cached run skips the Rust build.
 - **Wall time.** The job writes each smoke's wall time to the run summary and warns, without
   failing, when a cached run takes 60 s or more: fix the smoke, or say why in `plan.md`.
 - A smoke runs only on CPU, so it must not need a GPU, ROMs, shards or private data; a smoke

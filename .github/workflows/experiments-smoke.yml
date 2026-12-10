@@ -93,6 +93,25 @@ jobs:
             runs/${{ matrix.id }}/.boot
             ~/.local/share/uv/python
           key: smoke-venv-${{ matrix.id }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(format('experiments/{0}/requirements.txt', matrix.id), format('experiments/{0}/run.sh', matrix.id)) }}
+      - name: lib/gthrl's build
+        id: gthrl
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          # An experiment whose plan declares uses_lib with gthrl builds the harness and
+          # gthrun's venv through lib/gthrl/check.sh --setup (its run.sh); they are cached under
+          # lib-gthrl.yml's key, so either workflow's build serves the other.
+          # kb.py check (CI) holds uses_lib to an inline list, so one line is all to match.
+          if grep -Eq '^uses_lib:.*\bgthrl\b' "experiments/$ID/plan.md"; then
+            pin() { sed -n "s/^$1=\([0-9a-f.]*\).*/\1/p" lib/gthrl/check.sh; }
+            echo "key=gthrl-${{ runner.os }}-${{ runner.arch }}-$(pin HARNESS_COMMIT)-$(pin UV_VERSION)-${{ hashFiles('lib/gthrun/requirements.txt') }}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Cache lib/gthrl's build
+        if: steps.gthrl.outputs.key != ''
+        uses: actions/cache@v4
+        with:
+          path: runs/gthrl
+          key: ${{ steps.gthrl.outputs.key }}
       - name: run.sh --smoke
         env:
           ID: ${{ matrix.id }}
