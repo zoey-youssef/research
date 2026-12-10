@@ -3,7 +3,7 @@ id: architecture-token-efficiency
 title: What do token reduction, recurrent or attention layers and encoder size cost a game policy?
 areas: [representation-learning, memory, rl-algorithms]
 queries: [gpu inference latency throughput imagenet accuracy, recurrent sequence model linear attention state space efficient inference, impala resnet encoder atari agent network size, mamba throughput inference faster than transformer]
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 # What do token reduction, recurrent or attention layers and encoder size cost a game policy?
@@ -34,7 +34,10 @@ Which backbones fit a frame on which device, and at which precision, is on the q
   costs the length squared ([[vaswani2017attention#C5]]) but beats recurrence below the width
   ([[vaswani2017attention#C6]]). The one phone timing is a 125M language model's 15.6 ms execution
   (iPhone 13, ExecuTorch MPS fp16, batch and sequence length unstated) ([[liu2024mobilellm#C14]]);
-  none is a game policy.
+  none is a game policy. On accuracy, the one recurrent-model comparison is POPGym's small
+  memory tasks under PPO, 15M steps and a state of at most 256: GRU leads (mean MMER 0.349) and the
+  state-space S4D is last (-0.180) ([[morad2023popgym#C3]], [[morad2023popgym#C4]]); it is not a
+  frame-by-frame game policy either.
 - **Bigger game encoders often score higher, depending on data, pretraining and architecture.** A
   deep residual network beats a shallow one on Atari and DMLab ([[espeholt2018impala#C10]]); at 100k
   steps, larger ResNets score below a small CNN without pretraining and above it with
@@ -69,9 +72,12 @@ Which backbones fit a frame on which device, and at which precision, is on the q
 | [[vaswani2017attention#C6]] | Self-attention layers are faster than recurrent ones when the sequence length n is smaller than the representation dimension d, which is most often the case for word-piece and byte-pair sentence representations | [[vaswani2017attention#A6]], [[vaswani2017attention#A18]] | read | - |
 | [[gu2024mamba#C12]] | Inference throughput is 4-5x that of a similar-sized Transformer at prompt length 2048, since without a KV cache much larger batches fit; an untrained Mamba-6.9B is faster than a Transformer-1.3B | [[gu2024mamba#A1]], [[gu2024mamba#A2]] | read | - |
 | [[liu2024mobilellm#C14]] | On an iPhone 13 (iOS 17.2.1, ExecuTorch with MPS, fp16; batch and sequence length not stated; execution time averaged over 50 iterations), load / initialisation / execution: MobileLLM-125M 39.2 / 1361.7 / 15.6 ms; LS-125M 43.6 / 1388.2 / 16.0 ms; a 60-layer unshared model 68.6 / 3347.7 / 29.0 ms. Layer sharing costs 2.2% load-plus-init and 2.6% execution, against 143% and 86% for real extra depth | [[liu2024mobilellm#A5]], [[liu2024mobilellm#A6]] | read | - |
+| [[morad2023popgym#C3]] | POPGym, PPO: mean MMER over all environments GRU 0.349, IndRNN 0.259, LSTM 0.255, Elman 0.249, TCN 0.233, LMU 0.229, frame stack 0.190, FART 0.138, FWP 0.112, MLP 0.067, DNC 0.065, PosMLP 0.064, S4D -0.180; without the Labyrinth tasks GRU 0.326 stays best | [[morad2023popgym#A1]], [[morad2023popgym#A3]], [[morad2023popgym#A4]], [[morad2023popgym#A5]] | read | - |
+| [[morad2023popgym#C4]] | Models that beat LSTM and GRU on supervised sequence tasks (IndRNN, LMU, FART, S4D, DNC, TCN) mostly do not in POPGym; S4D is unstable and often crashed from exploding weights; the authors say the cause is unclear | [[morad2023popgym#A1]], [[morad2023popgym#A3]], [[morad2023popgym#A4]], [[morad2023popgym#A5]] | read | - |
 
 Mamba's figures are on an A100 ([[gu2024mamba#A2]]), MobileLLM's on an iPhone 13
-([[liu2024mobilellm#A6]]); the rest count operations.
+([[liu2024mobilellm#A6]]); POPGym's rows are scores on small memory tasks, with no latency; the rest
+count operations.
 
 ### Networks that play games
 
@@ -154,6 +160,7 @@ guo2014deep status=read tldr=92353d30 related=adaf1615 limitations=a9a63cbb expe
 hochreiter1997long status=read tldr=16366414 related=1375dca8 limitations=f057e95f experiments=d789759b C1=b6874c59 C2=732c2864 C3=bf0483ad C4=8fd99bcc C5=a0060456 C6=f0179ad8 C7=62028da8 C8=b248dc8e C9=0a359016 C10=674d6ca6 C11=80cd82a5 C12=6ef0d1d4 C13=a051a67e C14=11fe75aa C15=a23c8f5d C16=48e03261 C17=e2957354 A1=23dec4d0 A2=590998ba A3=0d051c85 A4=43acebde A5=d7908676
 kumar2023diverse status=read tldr=9338614e related=60af74cf limitations=8a1485f2 experiments=d789759b C1=f648817a C2=d4f01d05 C3=029cfeb9 C4=51e3b14f C5=4d3caad6 C6=3b78e18e C7=1cd7232e C8=193644c2 C9=11a8183a C10=59a73a12 C11=3a3048fd C12=60814270 C13=fcdc3ca8 C14=94d51ee5 C15=0b3278a5 C16=ee2085a0 C17=3777f35c A1=52f738f5 A2=eda4f623 A3=c2705674 A4=b11b2540 A5=43b3bc71 A6=6576714e A7=b37bb743
 liu2024mobilellm status=read tldr=d898aed8 related=d2f781b4 limitations=0a565114 experiments=d789759b C1=8d1942b1 C2=940798e3 C3=33b00626 C4=8542f58d C5=0a8f2dbf C6=36044a4d C7=7b19de52 C8=675df026 C9=12531ead C10=91cdfc05 C11=064f1a85 C12=4bdf9684 C13=22f1ba4d C14=8bae9053 C15=5a9e1d5b C16=9f60523c C17=d8de6b55 A1=41b63821 A2=5cf4163d A3=d8ace8ae A4=e9f15283 A5=756830f1 A6=4186e8ba A7=3e4a2601 A8=c4805e77 A9=9538adbd A10=22412ca8 A11=cfbe88c4
+morad2023popgym status=read tldr=65707669 related=114b7a15 limitations=ba393da9 experiments=d789759b C1=18b5937e C2=a8e5c1e3 C3=a21a176f C4=29ea8ea3 C5=df027406 C6=863dee15 C7=ed009a4c C8=acca67d7 C9=58cf8ea0 C10=46eeb1da A1=d5a56e07 A2=51276d4f A3=fb231497 A4=97393bfe A5=5eee002e A6=8b7a6d19 A7=1aebf63e
 ryoo2021tokenlearner status=read tldr=5d723500 related=cfec67cd limitations=90dc2a57 experiments=d789759b C1=4bcc4ac9 C2=d569e0ed C3=e0a8cb83 C4=0dd963d6 C5=63681731 C6=91b14590 C7=3bab799b C8=2018dd2b C9=783a3c68 C10=dda3b0df C11=cd250b65 C12=b5a1e7f4 C13=f038944b C14=8b2e7cb4 C15=db57865d C16=3713eaf7 C17=9cf9201c C18=f75620c2 C19=15fdbbb4 C20=a8a9a7a8 C21=5607abda A1=d47354d8 A2=2364c272 A3=cb7961e3 A4=bdc67d21 A5=fc722b2a A6=737d11c5
 schwarzer2021pretraining status=read tldr=0350398b related=37fc2900 limitations=1ba88fbf experiments=d789759b C1=61cce867 C2=210d8232 C3=c582fe3f C4=0223c8da C5=9d9cb59c C6=feb5c950 C7=2f9c4d7e C8=40f626f6 C9=e68f3edf C10=cd96b98c C11=436ee5b7 A1=499d9712 A2=71b96e07 A3=7e58781e A4=85b0e019 A5=a027412f A6=7a71d26b A7=72c68d91
 tuyls2024scaling status=read tldr=87f82421 related=03659842 limitations=2df3d192 experiments=d789759b C1=2f39da09 C2=76e71456 C3=a39ca27f C4=b3b8e917 C5=85928f6e C6=620963c2 C7=463e683e C8=1102d66f C9=c37d6328 C10=576bb21c C11=3bd4ebfd C12=fe0af4f5 C13=f2fff795 C14=a8349ad6 C15=f2805b64 C16=3b3d6d37 C17=81fe33f5 A1=629cb4f0 A2=b5d36412 A3=eb52f07d A4=0d12683d A5=6bbedf32 A6=e2746a6c A7=2ea216bc A8=2b1b30aa
@@ -161,6 +168,6 @@ vasu2023mobileone status=read tldr=5969cbdf related=01a3fa33 limitations=a43cf27
 vaswani2017attention status=read tldr=e1320333 related=bd5a386d limitations=34be06b8 experiments=d789759b C1=99a95dd5 C2=8aa31347 C3=e26d0484 C4=a27f73c7 C5=7f8bf092 C6=5ee2dbc4 C7=e17bfe39 C8=5802ddd9 C9=6c0a60d1 C10=d42d8508 C11=2dc9313f C12=e7a25061 C13=040e200a C14=8f181ac7 C15=5c08ac4c C16=f7b56a75 C17=3dca2d01 A1=c95a3ed8 A2=9be30ec1 A3=df179fdb A4=1dd8be88 A5=16580596 A6=da50890c A7=66581977 A8=5e9091cb A9=aec1192f A10=739987a8 A11=c29cbfb4 A12=9f991316 A13=4618d18d A14=594da114 A15=d486a2f9 A16=76c266a2 A17=d74bf2d8 A18=6f411c87
 query "gpu inference latency throughput imagenet accuracy": bolya2023merging choudhury2024runlength dollar2021scaling gu2024mamba jacob2018quantization lee2019gpus li2022efficientformer liu2022convnet qin2024mobilenetv4 reddi2022mlperf tan2021efficientnetv2 vasu2023mobileone wu2019edge yang2018netadapt zhao2026causal
 query "recurrent sequence model linear attention state space efficient inference": bulatov2022recurrent chen2021embeddings choudhury2024runlength delfosse2023continuity godbole2024playbook gu2022efficiently gu2024mamba hochreiter1997long hutchins2022block kapturowski2019recurrent radosavovic2020designing vaswani2017attention
-query "impala resnet encoder atari agent network size": delfosse2025intelligence espeholt2018impala hessel2019popart kapturowski2019recurrent kumar2023diverse lee2022multigame samsami2024mastering schwarzer2021pretraining tuyls2024scaling
+query "impala resnet encoder atari agent network size": delfosse2025intelligence espeholt2018impala hessel2019popart kapturowski2019recurrent kumar2023diverse lee2022multigame pasukonis2023mazes samsami2024mastering schwarzer2021pretraining tuyls2024scaling
 query "mamba throughput inference faster than transformer": bolya2023merging choudhury2024runlength deng2023implicit gu2024mamba lee2019gpus liu2022convnet tan2021efficientnetv2 wang2020minilm
 -->
