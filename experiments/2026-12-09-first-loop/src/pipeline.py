@@ -31,9 +31,8 @@ import uuid
 import numpy as np
 import psutil
 import torch
-from gtharness.vecenv import ProcessVecEnv
 from gthrl import device as devices
-from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig, Trainer
+from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig
 from gthrl.train_atari import truncate_jsonl
 from gthrun import entry, memguard, resume
 
@@ -41,6 +40,7 @@ import criteria
 import evaljob
 import games
 import model
+import overlap
 import progress
 
 BUDGET_EXIT = 6
@@ -74,6 +74,9 @@ class Scale:
     pool: int
     eval_threads: int
     spin_waits: tuple
+    env_groups: int
+    """The environments' groups in the overlapped rollout (`overlap.OverlapTrainer`; plan.md,
+    "Plan changes", 2026-12-10): 2, so one half steps while the policy acts for the other."""
 
 
 FULL = Scale(
@@ -83,7 +86,7 @@ FULL = Scale(
     seeds=(1, 2, 3), eval5_seeds=tuple(range(1000, 1005)), full_seeds=tuple(range(1000, 1030)),
     random_seeds=tuple(range(5000, 5100)), clip_seed=7, probe_n=32,
     checkpoint_every=100, curve_every=100_000, status_every_s=600.0, pool=8, eval_threads=2,
-    spin_waits=(0.0, 0.002),
+    spin_waits=(0.0, 0.002), env_groups=2,
 )
 SMOKE = Scale(
     num_envs=4, num_steps=8, num_minibatches=2,
@@ -92,7 +95,7 @@ SMOKE = Scale(
     seeds=(1,), eval5_seeds=(1000,), full_seeds=(1000, 1001),
     random_seeds=(5000, 5001, 5002, 5003), clip_seed=7, probe_n=4,
     checkpoint_every=1, curve_every=32, status_every_s=0.0, pool=2, eval_threads=1,
-    spin_waits=(0.0, 0.002),
+    spin_waits=(0.0, 0.002), env_groups=2,
 )
 SCALES = {"full": FULL, "smoke": SMOKE}
 PILOT = ("impala-stack4", 1)
@@ -510,7 +513,7 @@ class RunTrainer:
         os.makedirs(self.rd, exist_ok=True)
         self.ckpt = os.path.join(self.rd, "checkpoint.pt")
         self.cfg = ppo_config(ctx.scale, arm)
-        self.trainer = Trainer(envs, build_policy(ctx, arm, seed), self.cfg, device=ctx.device, game_of_env=[0] * ctx.scale.num_envs, teachers=[], total_steps=ctx.scale.total_steps, seed=seed, log=self.on_iteration)
+        self.trainer = make_trainer(ctx, envs, build_policy(ctx, arm, seed), self.cfg, total_steps=ctx.scale.total_steps, seed=seed, log=self.on_iteration)
         self.curve_path = os.path.join(self.rd, "curve.jsonl")
         self.episodes_path = os.path.join(self.rd, "episodes.jsonl")
         self.wall0 = 0.0
@@ -643,7 +646,13 @@ def write_status(ctx):
 
 
 def make_envs(ctx, spin_wait):
-    return ProcessVecEnv([games.factory(ctx.spec)] * ctx.scale.num_envs, autoreset_mode="SameStep", copy=False, spin_wait=spin_wait)
+    """The training environments: ``scale.env_groups`` `ProcessVecEnv`s (`overlap.EnvGroups`)."""
+    return overlap.make_groups(games.factory(ctx.spec), ctx.scale.num_envs, ctx.scale.env_groups, spin_wait)
+
+
+def make_trainer(ctx, envs, policy, cfg, *, total_steps, seed, log):
+    """The trainer every stage uses: `overlap.OverlapTrainer` on `make_envs`' groups."""
+    return overlap.OverlapTrainer(envs, policy, cfg, device=ctx.device, game_of_env=[0] * ctx.scale.num_envs, teachers=[], total_steps=total_steps, seed=seed, log=log)
 
 
 def machine():
@@ -697,7 +706,7 @@ def measure_arm(ctx, ev, guard, arm, spin):
     rows = []
     try:
         policy = build_policy(ctx, arm, MEASURE_SEED)
-        tr = Trainer(envs, policy, ppo_config(sc, arm), device=ctx.device, game_of_env=[0] * sc.num_envs, teachers=[], total_steps=sc.measure_steps, seed=MEASURE_SEED, log=lambda r: (rows.append(dict(r, t=time.time(), episodes=len(r["episodes"]))), ev.pump()))
+        tr = make_trainer(ctx, envs, policy, ppo_config(sc, arm), total_steps=sc.measure_steps, seed=MEASURE_SEED, log=lambda r: (rows.append(dict(r, t=time.time(), episodes=len(r["episodes"]))), ev.pump()))
         # The evaluator plays from the arm's step-0 snapshot the whole time (busy).
         d = os.path.join(ctx.state, "measure", "%s@%g" % (arm, spin))
         os.makedirs(d, exist_ok=True)

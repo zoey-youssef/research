@@ -65,6 +65,27 @@ def run(job):
 
 def init_worker(threads):
     """As `gthrl.evaluate`'s own pool initializer: no GPU in the evaluator by construction
-    (CUDA reads this when it initialises, and nothing here has used it yet)."""
+    (CUDA reads this when it initialises, and nothing here has used it yet), ``threads``
+    torch threads, and a priority below training's (`lower_priority`)."""
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     torch.set_num_threads(int(threads))
+    lower_priority()
+
+
+BELOW_NORMAL_NICE = 10
+"""The POSIX niceness `lower_priority` sets (Windows: BELOW_NORMAL_PRIORITY_CLASS)."""
+
+
+def lower_priority():
+    """Puts this process below normal priority (plan.md, "Plan changes", 2026-12-10), so the
+    evaluator's games take CPU time the training processes (normal priority) leave idle
+    rather than competing with them. Only the scheduling changes: an evaluation computes the
+    same games with the same seeds and thread count, so its results don't depend on it
+    (src/checks/check_overlap.py compares one against a normal-priority run)."""
+    import psutil
+
+    p = psutil.Process()
+    if os.name == "nt":
+        p.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    elif p.nice() < BELOW_NORMAL_NICE:
+        p.nice(BELOW_NORMAL_NICE)

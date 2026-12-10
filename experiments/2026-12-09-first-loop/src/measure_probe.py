@@ -164,7 +164,7 @@ def gate_burst(d, wall_fn):
     try:
         cfg = pipeline.ppo_config(sc, arm)
         policy = pipeline.build_policy(ctx, arm, pipeline.MEASURE_SEED)
-        tr = Trainer(envs, policy, cfg, device=ctx.device, game_of_env=[0] * sc.num_envs, teachers=[], total_steps=2 * sc.num_envs * cfg.num_steps, seed=pipeline.MEASURE_SEED, log=lambda r: ev.pump())
+        tr = pipeline.make_trainer(ctx, envs, policy, cfg, total_steps=2 * sc.num_envs * cfg.num_steps, seed=pipeline.MEASURE_SEED, log=lambda r: ev.pump())
         busy = dict(pipeline.make_job(ctx, arm, pipeline.MEASURE_SEED, 0, "busy", "measure"), run="measure", snapshot=snap)
         ev.busy = lambda: busy
         ev.pump()

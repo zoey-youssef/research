@@ -5,7 +5,8 @@ The measure stage rolled out at 35-38 ms per vector step of 16 envs, the raw Pro
 (env_rate.py) at 18-22 ms with the same resets. For each arm, with the background evaluator
 idle and then busy (the measure stage's busy job: a step-0 snapshot playing games, as
 during training), this trains ``--iters`` iterations of ``pipeline.ppo_config`` at 16 envs
-(spin_wait 0) and records per iteration:
+(spin_wait 0) with ``--env-groups`` groups (2: the run's overlapped rollout, `overlap`; 1: the
+lockstep `gthrl.ppo.Trainer` of the earlier profiles) and records per iteration:
 
 - rollout_s and update_s, from the trainer's log;
 - env_s: the time inside ``envs.step`` (the pipe round trip and the slowest env's step), and
@@ -13,6 +14,9 @@ during training), this trains ``--iters`` iterations of ``pipeline.ppo_config`` 
   boot replay, stalls every env);
 - main_s = rollout_s - env_s: the main process's own work per step (policy forward, the
   copies to and from the device, readouts, frame stack).
+With groups (overlapped), env_s is the time the rollout was blocked waiting on a group
+(`OverlapTrainer.wait_s`), env_reset_s is 0 (resets no longer stall a lockstep step: they show
+in env_s), and the "resets free" figures equal the measured ones.
 
 The summary drops the first iteration (warm-up) and gives, per arm and evaluator mode, the
 per-vector-step split, the update per agent step, the measured steps/s, and the steps/s
@@ -57,9 +61,11 @@ def parse(argv):
     p.add_argument("--arms", default=",".join(ARMS))
     p.add_argument("--evaluator", default="idle,busy")
     p.add_argument("--profile-arm", default="impala-stack4", help="the arm of the cProfile pass ('' for none)")
+    p.add_argument("--env-groups", default="2", help="comma-separated group counts to profile (1: lockstep)")
     a = p.parse_args(argv)
     a.arms = [x for x in a.arms.split(",") if x]
     a.evaluator = [x for x in a.evaluator.split(",") if x]
+    a.env_groups = [int(x) for x in a.env_groups.split(",") if x]
     if a.smoke and not a.testcore:
         p.error("--smoke needs --testcore")
     if not a.smoke and not (a.data_dir and a.rom_dir):
@@ -85,24 +91,38 @@ class TimedEnvs:
         return getattr(self._envs, name)
 
 
-def case(ctx, a, arm, mode, snap, profile=False):
+def case(ctx, a, arm, mode, snap, groups, profile=False):
+    import dataclasses
+
     import pipeline
     from gthrl.ppo import Trainer
+    from gtharness.vecenv import ProcessVecEnv
     from gthrun import memguard
 
+    ctx.scale = dataclasses.replace(ctx.scale, env_groups=groups)
     sc = ctx.scale
     caps = memguard.caps(ctx.device.type, ram_cap_gb=a.ram_cap_gb)
     guard = memguard.MemoryGuard(caps["ram_cap_bytes"], ctx.log, device=ctx.device.type).start()
     ev = pipeline.Evaluator(ctx) if mode == "busy" else None
-    envs = TimedEnvs(pipeline.make_envs(ctx, 0.0))
+    if groups == 1:  # the lockstep trainer of the b88071f and bd2cf18 profiles
+        import games
+
+        envs = TimedEnvs(ProcessVecEnv([games.factory(ctx.spec)] * sc.num_envs, autoreset_mode="SameStep", copy=False, spin_wait=0.0))
+    else:
+        envs = pipeline.make_envs(ctx, 0.0)
+    tr = None
     rows, starts = [], []
     try:
         cfg = pipeline.ppo_config(sc, arm)
         per_iter = sc.num_envs * cfg.num_steps
 
         def on_iteration(r):
-            done = envs.steps[:]
-            envs.steps.clear()
+            if groups == 1:
+                done = envs.steps[:]
+                envs.steps.clear()
+            else:  # overlapped: the time blocked on the groups, no lockstep reset stalls
+                done = [(tr.wait_s, False)] + [(0.0, False)] * (cfg.num_steps - 1)
+                tr.wait_s = 0.0
             env_s = sum(t for t, _ in done)
             rows.append({"iteration": r["iteration"], "rollout_s": r["rollout_s"], "update_s": r["update_s"], "sps": r["sps"],
                          "vsteps": len(done), "env_s": env_s, "env_reset_s": sum(t for t, e in done if e),
@@ -123,7 +143,10 @@ def case(ctx, a, arm, mode, snap, profile=False):
             ev._start = counted
             ev.pump()
         policy = pipeline.build_policy(ctx, arm, pipeline.MEASURE_SEED)
-        tr = Trainer(envs, policy, cfg, device=ctx.device, game_of_env=[0] * sc.num_envs, teachers=[], total_steps=a.iters * per_iter, seed=pipeline.MEASURE_SEED, log=on_iteration)
+        if groups == 1:
+            tr = Trainer(envs, policy, cfg, device=ctx.device, game_of_env=[0] * sc.num_envs, teachers=[], total_steps=a.iters * per_iter, seed=pipeline.MEASURE_SEED, log=on_iteration)
+        else:
+            tr = pipeline.make_trainer(ctx, envs, policy, cfg, total_steps=a.iters * per_iter, seed=pipeline.MEASURE_SEED, log=on_iteration)
         if profile:
             import cProfile
             import io
@@ -135,7 +158,7 @@ def case(ctx, a, arm, mode, snap, profile=False):
             prof.disable()
             buf = io.StringIO()
             pstats.Stats(prof, stream=buf).sort_stats("tottime").print_stats(40)
-            with open(os.path.join(a.out, "profile-%s-%s.txt" % (arm, mode)), "w", encoding="utf-8") as f:
+            with open(os.path.join(a.out, "profile-%s-%s-g%d.txt" % (arm, mode, groups)), "w", encoding="utf-8") as f:
                 f.write(buf.getvalue())
         else:
             tr.train(guard=guard)
@@ -146,7 +169,7 @@ def case(ctx, a, arm, mode, snap, profile=False):
             ev.close()
         envs.close()
         guard.stop()
-    return {"arm": arm, "evaluator": mode, "profiled": profile, "evaluator_jobs_started": len(starts), "per_iteration_steps": per_iter, "rows": rows, "summary": summarize(rows, per_iter, sc.num_envs)}
+    return {"arm": arm, "evaluator": mode, "env_groups": groups, "profiled": profile, "evaluator_jobs_started": len(starts), "per_iteration_steps": per_iter, "rows": rows, "summary": summarize(rows, per_iter, sc.num_envs)}
 
 
 def summarize(rows, per_iter, n_envs):
@@ -210,15 +233,15 @@ def run(argv):
             json.dump(res, f, indent=1)
         os.replace(path + ".tmp", path)
 
-    plan = [(arm, mode, False) for mode in a.evaluator for arm in a.arms]
+    plan = [(arm, mode, g, False) for g in a.env_groups for mode in a.evaluator for arm in a.arms]
     if a.profile_arm:
-        plan.append((a.profile_arm, a.evaluator[0], True))
-    for arm, mode, prof in plan:
+        plan.append((a.profile_arm, a.evaluator[0], a.env_groups[0], True))
+    for arm, mode, groups, prof in plan:
         t0 = time.time()
-        c = case(ctx, a, arm, mode, snap, profile=prof)
+        c = case(ctx, a, arm, mode, snap, groups, profile=prof)
         c["seconds"] = round(time.time() - t0, 1)
         res["cases"].append(c)
-        print("trainer_profile: %s evaluator %s%s (%d busy jobs started): %s" % (arm, mode, " (cProfile)" if prof else "", c["evaluator_jobs_started"], json.dumps(c["summary"])), flush=True)
+        print("trainer_profile: %s evaluator %s groups %d%s (%d busy jobs started): %s" % (arm, mode, groups, " (cProfile)" if prof else "", c["evaluator_jobs_started"], json.dumps(c["summary"])), flush=True)
         save()
     return 0
 

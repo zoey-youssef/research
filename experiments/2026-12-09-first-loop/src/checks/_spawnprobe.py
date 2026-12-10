@@ -8,3 +8,10 @@ import sys
 def loaded(names):
     """(the given modules this process has loaded, OPENBLAS_NUM_THREADS, CUDA_VISIBLE_DEVICES)."""
     return sorted(n for n in names if n in sys.modules), os.environ.get("OPENBLAS_NUM_THREADS"), os.environ.get("CUDA_VISIBLE_DEVICES")
+
+
+def priority():
+    """This process's priority as psutil gives it (POSIX: the niceness; Windows: the class)."""
+    import psutil
+
+    return psutil.Process().nice()
