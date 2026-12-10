@@ -64,8 +64,8 @@ def run(smoke):
     C = {"seconds": 120.0, "games": 1}
     SK = {"skipped": True}
 
-    def st(eval5, backlog=(0, 0), clips=(C,), wall_s=3600.0, steps=1000, snap_after=500):
-        return criteria.pilot_eval_stats(list(eval5), list(clips), list(backlog), wall_s, steps, snap_after)
+    def st(eval5, backlog=(0, 0), clips=(C,), wall_s=3600.0, steps=1000, snap_after=500, total_steps=2500):
+        return criteria.pilot_eval_stats(list(eval5), list(clips), list(backlog), wall_s, steps, snap_after, total_steps, 6.0)
 
     nine = lambda k: [SK] * k + [E] * (9 - k)  # noqa: E731
     eq(criteria.eval_priority(st(nine(2))), "low", "2 of 9 skipped")
@@ -78,9 +78,11 @@ def run(smoke):
     eq(criteria.eval_priority(st(nine(0), backlog=(2, 2))), "low", "a backlog that stays")
     x = st([E, E, SK, None], clips=(C, C), wall_s=1200.0, steps=1000, snap_after=500)
     eq((x["eval5_done"], x["eval5_skipped"], x["eval5_pending"], x["busy_s"], x["busy_fraction"], x["games_per_busy_min"]), (2, 1, 1, 360.0, 0.3, 12 / 6), "pilot stats")
-    eq(round(x["busy_fraction_full"], 6), 0.3, "full-run busy fraction: (60 + 120) s per 500 steps of 1.2 s/step")
-    at = lambda sec: st([{"seconds": sec, "games": 5}], clips=(), wall_s=100.0, steps=1000, snap_after=1000)  # noqa: E731
-    eq(criteria.env_groups_for_full(at(34.0)), 2, "groups at the breakeven busy fraction (34 s of 100)")
-    eq(criteria.env_groups_for_full(at(33.99)), 1, "groups just below the breakeven")
-    eq(criteria.env_groups_for_full(at(90.0)), 2, "groups when the evaluator is busy")
+    # A run of 5 snapshots: 4 x 60 s (5-game) + 5 x 120 s (clips) + 6 x 60 s (the 30-game
+    # final) = 1,200 s over 2,500 steps of 1.2 s/step; without the final it would be 0.28.
+    eq(round(x["busy_fraction_full"], 6), 0.4, "full-run busy fraction, the final counted")
+    at = lambda sec: st([{"seconds": sec, "games": 5}], clips=(), wall_s=100.0, steps=1000, snap_after=1000, total_steps=5000)  # noqa: E731
+    eq(criteria.env_groups_for_full(at(17.0)), 2, "groups at the breakeven busy fraction ((4 + 6) x 17 s of 500)")
+    eq(criteria.env_groups_for_full(at(16.99)), 1, "groups just below the breakeven")
+    eq(criteria.env_groups_for_full(at(25.0)), 2, "groups when the evaluator is busy")
     return "%d cases" % cases

@@ -813,7 +813,7 @@ def pilot_eval(ctx, rt, gate):
             clips.append({"seconds": got["clip"]["seconds"], "games": len(got["clip"]["games"])})
     rows = progress.read_jsonl(rt.curve_path)
     wall_s = max((r["wall_s"] for r in rows), default=0.0)
-    stats = criteria.pilot_eval_stats(eval5, clips, backlog, wall_s, rt.trainer.global_step, sc.snap_after)
+    stats = criteria.pilot_eval_stats(eval5, clips, backlog, wall_s, rt.trainer.global_step, sc.snap_after, sc.total_steps, len(sc.full_seeds) / len(sc.eval5_seeds))
     priority, groups = criteria.eval_priority(stats), criteria.env_groups_for_full(stats)
     override = ctx.hooks.get("pilot_eval")
     pe = {"gate_snapshot_id": gate["snapshot_id"], **stats, "priority": priority, "env_groups": groups, "override": override}

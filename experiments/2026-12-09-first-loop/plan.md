@@ -585,10 +585,15 @@ tolerances and metrics are unchanged.
     the evaluator busy about 34% of the time for the impala arms (13% for nature-stack4), so
     at the pilot's ~30% duty cycle they are about neutral; the gain is the busy case's. The
     pilot run keeps two groups throughout; the runs after it use two groups if the evaluator's
-    busy fraction measured over the pilot and projected onto the cadence after it (5-game
-    evaluation and clip every 5M steps) is at least 0.34, one group otherwise
-    (`criteria.env_groups_for_full`, applied at the pilot gate and recorded in
-    pilot-eval.json). One group is the lockstep rollout (check_overlap shows it equal).
+    busy fraction measured over the pilot and projected onto a run after it (a clip every 5M
+    steps, a 5-game evaluation at each snapshot but the last, and at 25M the 30-game final,
+    which runs on the background process while the next run trains) is at least 0.34, one
+    group otherwise (`criteria.env_groups_for_full`, applied at the pilot gate and recorded
+    in pilot-eval.json). One group gives the lockstep rollout's results (check_overlap shows
+    them equal). Its speed is unmeasured as the run runs it: the idle-case rates above
+    timed the lockstep `gthrl.ppo.Trainer` at spin_wait 0, while the run uses
+    `overlap.OverlapTrainer` with one group at the measured spin_wait. Each run's curve
+    (`progress/curves/<run>.csv`, `sps`) records the steps per second it actually ran at.
   - *Evaluator priority*: the evaluator's pool workers run below normal priority (Windows
     BELOW_NORMAL_PRIORITY_CLASS, POSIX niceness 10), with the same 2 torch threads, so
     checkpoint grading takes the CPU time training leaves idle. How a checkpoint is graded is

@@ -123,25 +123,30 @@ profile (impala-stack4 +6.8% busy, -3.5% idle: 0.34; impala-lstm +5.1%, -2.6%: 0
 nature-stack4 +16.5%, -2.5%: 0.13), the largest of the arms' (plan.md, "Plan changes")."""
 
 
-def pilot_eval_stats(eval5, clips, backlog, wall_s, steps, snap_after):
+def pilot_eval_stats(eval5, clips, backlog, wall_s, steps, snap_after, total_steps, final_ratio):
     """The pilot's evaluator log (plan.md, "Plan changes", 2026-12-10). ``eval5``: one entry
     per 5-game snapshot before the gate, None while it hasn't finished, {"skipped": True}, or
     {"seconds", "games"}; ``clips``: the finished clips' {"seconds", "games"}; ``backlog``:
     the jobs queued or running at each pilot snapshot, before its own jobs, in step order;
     ``wall_s``: the pilot's training wall clock over ``steps`` steps; ``snap_after``: the steps
-    between snapshots after the pilot.
+    between snapshots after the pilot; ``total_steps``: a run's steps; ``final_ratio``: a
+    final evaluation's games over a 5-game evaluation's (30 / 5).
 
     ``busy_fraction`` is the background evaluator's share of the pilot's training time;
-    ``busy_fraction_full`` projects it onto the full run's cadence: one 5-game evaluation and
-    one clip (their mean seconds in the pilot) every ``snap_after`` steps at the pilot's
-    steps per second."""
+    ``busy_fraction_full`` projects it onto a run after the pilot, at the pilot's steps per
+    second and its jobs' mean seconds: a clip at each of the run's ``total_steps /
+    snap_after`` snapshots, a 5-game evaluation at each but the last, and at the last the
+    final evaluation, ``final_ratio`` times a 5-game one, which runs on the background
+    process while the next run trains (code review 6, L1; the last run's final waits for
+    the drain, so this slightly overstates the busy time)."""
     done = [e for e in eval5 if e and not e.get("skipped")]
     skipped = sum(1 for e in eval5 if e and e.get("skipped"))
     busy = sum(e["seconds"] for e in done) + sum(c["seconds"] for c in clips)
     games = sum(e["games"] for e in done) + sum(c["games"] for c in clips)
     mean = lambda xs: sum(xs) / len(xs) if xs else 0.0  # noqa: E731
-    per_snapshot = mean([e["seconds"] for e in done]) + mean([c["seconds"] for c in clips])
-    interval = snap_after * wall_s / steps if steps > 0 else math.inf
+    e5, clip, n = mean([e["seconds"] for e in done]), mean([c["seconds"] for c in clips]), total_steps // snap_after
+    per_run = (n - 1) * e5 + n * clip + final_ratio * e5
+    run_wall = total_steps * wall_s / steps if steps > 0 else math.inf
     return {
         "eval5_snapshots": len(eval5), "eval5_done": len(done), "eval5_skipped": skipped,
         "eval5_pending": sum(1 for e in eval5 if not e), "clips_done": len(clips),
@@ -149,7 +154,7 @@ def pilot_eval_stats(eval5, clips, backlog, wall_s, steps, snap_after):
         "busy_s": busy, "wall_s": wall_s, "busy_fraction": busy / wall_s if wall_s > 0 else 0.0,
         "games_per_busy_min": games / (busy / 60) if busy > 0 else 0.0,
         "backlog": list(backlog),
-        "busy_fraction_full": per_snapshot / interval if interval > 0 else math.inf,
+        "busy_fraction_full": per_run / run_wall if run_wall > 0 else math.inf,
     }
 
 
