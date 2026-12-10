@@ -16,10 +16,11 @@ from pc import launch
 class FakeRemote:
     """Records calls; scp snapshots what it would copy, since the temp dir is gone after."""
 
-    def __init__(self, stdout="", ps_codes=(), launcher_code=0):
+    def __init__(self, stdout="", ps_codes=(), launcher_code=0, launcher_stdout=None):
         self.calls = []
         self.copied = {}
         self.stdout = stdout
+        self.launcher_stdout = stdout if launcher_stdout is None else launcher_stdout
         self.ps_codes = list(ps_codes)  # return codes of the first ps calls, then 0
         self.launcher_code = launcher_code
         self.scp_from_fails = False
@@ -31,7 +32,7 @@ class FakeRemote:
 
     def launcher(self, *args, check=True, capture=True):
         self.calls.append(("launcher",) + args)
-        return subprocess.CompletedProcess([], self.launcher_code, stdout=self.stdout)
+        return subprocess.CompletedProcess([], self.launcher_code, stdout=self.launcher_stdout)
 
     def scp_from(self, src, dest, recursive=False):
         self.calls.append(("scp_from", src, dest, recursive))
@@ -187,11 +188,47 @@ class CommandsTest(unittest.TestCase):
 
     def test_cancel_runs_the_request_mode(self):
         jid = "20261130T090507Z-x"
-        r = FakeRemote(json.dumps({"request": "req.json", "folder": "running"}))
+        for where in ({"folder": "queue", "status": "queued"},
+                      {"folder": "running", "status": "running"}):
+            r = FakeRemote(json.dumps(where),
+                           launcher_stdout=json.dumps({"request": "req.json", "folder": "running"}))
+            code, out = self.run_main(["cancel", jid], r)
+            self.assertEqual(code, 0)
+            self.assertEqual([c[0] for c in r.calls], ["ps", "launcher"])
+            self.assertIn(jid, r.calls[0][1])  # locate looks the job up first
+            self.assertEqual(r.calls[1], ("launcher", "-Cancel", jid))
+            self.assertIn("req.json", out)
+
+    def test_cancel_of_an_ended_job_prints_its_end_and_sends_no_request(self):
+        # 20261210T040554Z-gthrl-envrate: cancelled after it had failed to start.
+        jid = "20261210T040554Z-gthrl-envrate"
+        for folder in ("done", "running"):  # running\: settled but not yet moved to done\
+            where = {"folder": folder, "status": "failed", "cwd": None, "output": None,
+                     "ended": "2026-12-10T04:08:50Z", "exit_code": None,
+                     "error": "did not start (The system cannot find the file specified)"}
+            r = FakeRemote(json.dumps(where), launcher_stdout="")
+            code, out = self.run_main(["cancel", jid], r)
+            self.assertEqual(code, 0)
+            self.assertEqual([c[0] for c in r.calls], ["ps"])
+            self.assertEqual(out.strip(),
+                             jid + " has already ended, nothing to cancel: failed  ended "
+                             "2026-12-10T04:08:50Z  (did not start (The system cannot find the "
+                             "file specified))")
+        r = FakeRemote(json.dumps({"folder": "done", "status": "succeeded", "exit_code": 0,
+                                   "ended": "2026-12-10T05:00:00Z"}))
         code, out = self.run_main(["cancel", jid], r)
         self.assertEqual(code, 0)
-        self.assertEqual(r.calls, [("launcher", "-Cancel", jid)])
-        self.assertIn("req.json", out)
+        self.assertIn("nothing to cancel: succeeded  exit 0  ended 2026-12-10T05:00:00Z", out)
+
+    def test_cancel_of_a_missing_job_and_non_json_launcher_output(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(["cancel", "x"], FakeRemote(ps_codes=[2]))
+        self.assertIn("no job x", str(cm.exception.code))
+        r = FakeRemote(json.dumps({"folder": "running", "status": "running"}),
+                       launcher_stdout="not json")
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(["cancel", "x"], r)
+        self.assertIn("printed no JSON", str(cm.exception.code))
 
     def test_cancel_rejects_bad_id_and_passes_launcher_errors(self):
         r = FakeRemote()
@@ -199,7 +236,8 @@ class CommandsTest(unittest.TestCase):
             self.run_main(["cancel", "x y"], r)
         self.assertEqual(r.calls, [])
         with self.assertRaises(SystemExit) as cm:
-            self.run_main(["cancel", "x"], FakeRemote(launcher_code=2))
+            queued = json.dumps({"folder": "queue", "status": "queued"})
+            self.run_main(["cancel", "x"], FakeRemote(queued, launcher_code=2))
         self.assertEqual(cm.exception.code, 2)
 
     def test_prune(self):

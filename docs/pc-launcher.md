@@ -45,7 +45,8 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
 - `cancel` stops a queued or running job: it ends `cancelled` and is never resumed. The
   launcher acts on it within about a minute (at once if it is waiting on a job). Until then
   `status` shows the job `running` with the request pending, then `cancelling` until the kill
-  is done.
+  is done. On a job that has already ended (a final status, in `done\` or still in `running\`)
+  it sends no request: it prints how the job ended and exits 0.
 - `prune --older-than DAYS` deletes the job folders in `done\` whose `ended` is more than DAYS
   days old (at least 1), and handled requests as old. It prints the folders first; `--dry-run`
   only prints them. Folders without an `ended`, and links, are never pruned. A job run without
@@ -88,7 +89,8 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
   `cancelled`.
 - **Requests.** `cancel` and `prune` run `launcher.ps1 -Cancel <id>` and
   `-Prune <days>`, which only check their argument and write a request file to `requests\`
-  (`-Prune -DryRun` only lists). The launcher holding the lock acts on requests at the top of
+  (`-Prune -DryRun` only lists). `cancel` first looks the job up (the lookup `fetch` uses) and
+  skips `-Cancel` for a job that has already ended. The launcher holding the lock acts on requests at the top of
   its loop and every 2 s while it waits on a job, and moves each to `requests\done\` with
   its result; a bad request is recorded there, never fatal. No deletion or kill runs over ssh:
   the launcher builds and checks every path itself.

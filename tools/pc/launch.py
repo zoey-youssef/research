@@ -255,7 +255,8 @@ def log(remote, jid, stderr=False, attempt=None, tail=None):
 
 
 def locate(remote, jid):
-    """Where the job is on TheaterPC: {folder, status, cwd, output}, or SystemExit."""
+    """Where the job is on TheaterPC: {folder, status, cwd, output, ended, exit_code, error},
+    or SystemExit."""
     script = (
         "foreach ($f in 'done','running','queue') {\n"
         "  $d = Join-Path (Join-Path %s $f) %s\n"
@@ -264,7 +265,8 @@ def locate(remote, jid):
         "  $s = Get-Content -Raw -LiteralPath (Join-Path $d 'state.json') -ErrorAction SilentlyContinue"
         " | ConvertFrom-Json\n"
         "  $o = [pscustomobject]@{ folder = $f; status = $(if ($s) { $s.status } else { 'queued' });"
-        " cwd = $j.cwd; output = $j.output }\n"
+        " cwd = $j.cwd; output = $j.output; ended = $s.ended; exit_code = $s.exit_code;"
+        " error = $s.error }\n"
         "  [Console]::Out.Write((ConvertTo-Json -Compress -InputObject $o)); exit 0\n"
         "}\n"
         "exit 2"
@@ -314,11 +316,38 @@ def launcher_json(remote, *args):
         raise SystemExit(2)  # launcher.ps1 printed why on stderr
     if res.returncode != 0:
         raise SystemExit("launch.py: launcher.ps1 %s failed (exit %d)" % (args[0], res.returncode))
-    return json.loads(res.stdout)
+    try:
+        return json.loads(res.stdout)
+    except ValueError:
+        raise SystemExit("launch.py: launcher.ps1 %s printed no JSON: %r"
+                         % (args[0], (res.stdout or "")[:500]))
+
+
+# launcher.ps1's $Final: a job with one of these statuses has ended.
+FINAL = ("succeeded", "failed", "interrupted", "invalid", "cancelled")
+
+
+def describe_end(where):
+    """One line for a job that has ended: its status, exit code, end time and error."""
+    bits = [where.get("status")]
+    if where.get("exit_code") is not None:
+        bits.append("exit %s" % where["exit_code"])
+    if where.get("ended"):
+        bits.append("ended " + where["ended"])
+    if where.get("error"):
+        bits.append("(%s)" % where["error"])
+    return "  ".join(bits)
 
 
 def cancel(remote, jid, out=None):
     check_id(jid)
+    # A job that has already ended (in done\, or settled in running\ but not yet moved) has
+    # nothing to cancel: say how it ended rather than send a request.
+    where = locate(remote, jid)
+    if where.get("status") in FINAL:
+        print("%s has already ended, nothing to cancel: %s" % (jid, describe_end(where)),
+              file=out or sys.stdout)
+        return 0
     data = launcher_json(remote, "-Cancel", jid)
     print("cancel of %s (%s) requested as %s. The launcher kills it within about a minute; "
           "`status` then shows it cancelled." % (jid, data["folder"], data["request"]),
