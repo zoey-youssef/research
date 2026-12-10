@@ -10,6 +10,7 @@ first, then terms of art.
 <!-- Abbreviations. -->
 - CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
+- DNC: Differentiable Neural Computer: a recurrent controller that reads and writes an external memory matrix by differentiable operations
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
   actions and rewards
 - ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
@@ -19,6 +20,7 @@ first, then terms of art.
   context
 - MCP [notes: hu2026memory, wang2025gametars]: Model Context Protocol: an open standard through which agents discover and call external tools and data
 - RAG: retrieval-augmented generation: fetching relevant text and giving it to a language model as context for its answer
+- S4D: Diagonal State Space Model: a sequence layer that treats memory as a linear state space model with a diagonal state matrix, computable as a convolution or a recurrence
 - SNPE: Snapdragon Neural Processing Engine: Qualcomm's software kit for running neural networks on its phone chips
 - TDC [notes: aytar2018youtube]: temporal distance classification: predicting how far apart in time
   two frames of one video are
