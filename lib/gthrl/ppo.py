@@ -33,6 +33,7 @@ from gthrun.memguard import MemoryCapExceeded
 from torch import nn
 
 from . import device as devices
+from .readouts import VecReadouts
 
 REWARD_CLIPS = (None, "sign")
 
@@ -188,7 +189,11 @@ class Trainer:
         total_steps: the run's length in agent steps (all environments), for the learning
             rate's annealing and the iteration count.
         seed: the run's seed: torch's, numpy's and the environments' resets derive from it.
-        log: called with one dict per iteration (`Trainer.train`).
+        log: called with one dict per iteration (`Trainer.train`): the update's statistics,
+            ``episodes`` (each game that ended in the rollout: its environment, its head
+            and its `gthrl.readouts.readout`) and ``reward_terms`` (per head, each reward
+            term's unweighted count summed over the rollout: ``{head: {term: count}}``,
+            empty without a `GameReward`).
     """
 
     def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log):
@@ -281,8 +286,7 @@ class Trainer:
         self.lives = self._lives(infos) if self.cfg.life_loss_ends_episode else None
         self.state = self.policy.initial_state(self.n, self.device)
         self.teacher_state = [t.policy.initial_state(self.n, self.device) for t in self.teachers]
-        self.ep_return = np.zeros(self.n)
-        self.ep_length = np.zeros(self.n, dtype=np.int64)
+        self.readouts = VecReadouts(self.game_np)
         return env_seed
 
     def _lives(self, infos):
@@ -294,13 +298,7 @@ class Trainer:
     def _step_envs(self, action_np):
         obs, reward, terminated, truncated, infos = self.envs.step(action_np)
         ended = np.logical_or(terminated, truncated)
-        self.ep_return += reward
-        self.ep_length += 1
-        finished = []
-        for i in np.flatnonzero(ended):
-            finished.append({"env": int(i), "game": int(self.game_np[i]), "return": float(self.ep_return[i]), "length": int(self.ep_length[i])})
-            self.ep_return[i] = 0.0
-            self.ep_length[i] = 0
+        finished = [{"env": int(i), "game": int(self.game_np[i]), **r} for i, r in self.readouts.step(reward, terminated, truncated, infos)]
         done = ended
         if self.lives is not None:
             lives = self._lives(infos)
@@ -467,6 +465,7 @@ class Trainer:
                     rollout_s=t_upd - t_roll,
                     update_s=now - t_upd,
                     episodes=finished,
+                    reward_terms=self.readouts.take_term_sums(),
                     **stats,
                 )
             )

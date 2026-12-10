@@ -45,6 +45,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)` |
 | `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask) |
 | `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
+| `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -71,7 +72,7 @@ flowchart LR
   game's mapped slots (`distinct_actions_mask`: the rest repeat one of them). `game_of_env`
   gives each environment's head. Masked logits are -1e9, not -inf, so the entropy stays finite.
 - **No RAM in the policy's input.** Game RAM reaches the trainer only as `info["ram"]`, read
-  for life loss; observations are frames only.
+  for life loss and the readouts; observations are frames only.
 - **What runs where.** The harness does frameskip, the max over the last two frames, no-op
   starts, sticky actions, grey and resizing (`retro_env`'s arguments). `FireOnReset` is the
   only wrapper, applied as CleanRL does: where the minimal action set starts NOOP, FIRE
@@ -101,6 +102,30 @@ flowchart LR
 | one policy, one game | heads per game, masks over 144 actions | multi-game training; Pong's mask is its minimal set, so the Pong policy has CleanRL's 6 actions |
 | statistics `.item()` per minibatch | summed on the device, read once per update | each `.item()` synchronises the GPU |
 | truncation treated as termination | the same | kept |
+
+## Readouts
+
+Each game that ends in a rollout reaches `log` in the iteration's `episodes` as a dict:
+`env`, `game` (its head) and `gthrl.readouts.readout`'s fields, and the iteration's dict has
+`reward_terms`, per head, each reward term's unweighted count summed over the rollout
+(`{head: {term: count}}`; a term's share of that game's reward is its count times its weight
+over the game's weighted total, so games with different `[reward]` weights stay apart). An experiment logs its
+curves from these; nothing in them names a game.
+
+| Field | From |
+|---|---|
+| `return`, `length` | the raw rewards the environment returned (before `reward_clip`), agent steps |
+| `frames` | `info["episode_frame"]` at the end: emulated frames, the reset's included |
+| `terminated`, `truncated` | how the game ended (`truncated`: `max_episode_frames`) |
+| `score`, `stage` | RAM `score` and `stage` (stages cleared) at the end; None where the game lacks them |
+| `cleared` | RAM `cleared` at the end, as a bool; None where the game lacks it |
+| `lives_lost` | the `life_loss` term's sum (the harness's `lost_a_life` rule); None without it |
+| `terms` | each `GameReward` term's summed count; empty with another reward (`score_delta`) |
+
+With same-step autoreset, the step that ends a game already returns the next game's reset
+info, so the end's RAM and terms come from `infos["final_info"]` (gymnasium-batched, with
+`_key` masks: `readouts.unbatch`); `VecReadouts` raises if an ended environment has none. The
+weighted term sums equal the return: `tests/test_readouts.py` checks it across resets.
 
 ## Resuming
 
@@ -161,7 +186,9 @@ test core under `runs/gthrl/`, then runs `tests/`: the encoders and the policy (
 routing, the LSTM's resets), GAE against its definition, the distillation KL, life loss, the
 frame stack, and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a
-teacher; checkpoint and resume). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
+teacher; checkpoint and resume), and the readouts on a test-core game with lives and a
+`[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
+return, across same-step resets and in the trainer's log). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
 steps under CleanRL's protocol, a 4 GB cap, the summary in `runs/gthrl/pong-smoke-*`. It needs

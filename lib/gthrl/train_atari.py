@@ -7,7 +7,8 @@
 
 Writes to ``--out``: ``curve.jsonl`` (one line per iteration, appended across resumes, which
 first drop the lines past the checkpoint),
-``episodes.jsonl`` (every finished game's raw return and length), ``checkpoint.pt``, and
+``episodes.jsonl`` (every finished game's readout: raw return, length, frames and,
+where the game has them, score, stage, cleared, lives lost and reward terms), ``checkpoint.pt``, and
 ``summary.json`` (steps, SPS, the memory guard's peaks and caps, the device, the seed and the
 command line). A memory-cap trip writes a checkpoint and exits with gthrun's GUARD_EXIT (3);
 rerun with ``--resume``. Every choice that changes the result is a required argument.

@@ -276,8 +276,13 @@ class LivesVecEnv:
     def step(self, actions):
         self.t += 1
         terminated = np.array([self.t[0] == 6, False])
+        final_t = self.t.copy()
         self.t[terminated] = 0
         obs, infos = self._out()
+        if terminated.any():
+            # Same-step autoreset: the ended game's last info.
+            infos["final_info"] = {"episode_frame": final_t, "_episode_frame": terminated, "ram": {"lives": np.array([2, 3]), "_lives": terminated}, "_ram": terminated}
+            infos["_final_info"] = terminated
         return obs, np.ones(2, np.float32), terminated, np.zeros(2, bool), infos
 
     def close(self):
