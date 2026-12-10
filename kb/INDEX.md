@@ -246,13 +246,14 @@ Area page: [areas/hierarchical-rl.md](areas/hierarchical-rl.md)
 
 Scope: Exploration strategies, intrinsic motivation and task curricula.
 
-Notes: 7 (0 skimmed, 7 read, 0 verified)
+Notes: 8 (0 skimmed, 8 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
 Questions: [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
+- badia2020never (2020): Never Give Up: Learning Directed Exploration Strategies
 - burda2019exploration (2019): Exploration by Random Network Distillation
 - ecoffet2021return (2021): First return, then explore
 - jiang2023importance (2023): On the Importance of Exploration for Generalization in Reinforcement Learning
