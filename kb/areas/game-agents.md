@@ -39,4 +39,4 @@ Primer: none yet.
 - [2026-11-24-nitrogen-mac-smoke](../../experiments/2026-11-24-nitrogen-mac-smoke/results.md): magne2026nitrogen#C8 inconclusive
 - [2026-11-24-uitars-mac-smoke](../../experiments/2026-11-24-uitars-mac-smoke/results.md): wang2025gametars#C8 inconclusive
 - [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/results.md): tan2025cradle#C4 supports
-- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (proposed): tests espeholt2018impala#C10
+- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (approved): tests espeholt2018impala#C10

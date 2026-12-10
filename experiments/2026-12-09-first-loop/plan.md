@@ -3,13 +3,13 @@ id: 2026-12-09-first-loop
 title: first-loop - can PPO from pixels learn Gunbird on one credit, and do encoder depth and history matter
 claims: [espeholt2018impala#C10, hausknecht2015deep#C4]
 assumptions: [espeholt2018impala#A3, espeholt2018impala#A4, espeholt2018impala#A5, espeholt2018impala#A6, espeholt2018impala#A7, hausknecht2015deep#A1, hausknecht2015deep#A2, hausknecht2015deep#A3, hausknecht2015deep#A4, hausknecht2015deep#A5, hausknecht2015deep#A6, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, cobbe2020procedural#A1, cobbe2020procedural#A2, cobbe2020procedural#A3, cobbe2020procedural#A7]
-status: proposed
+status: approved
 gpu: yes
-budget_wall_min: 8200
+budget_wall_min: 4380
 budget_downloads_mb: 300
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-09
 ---
 
 # first-loop - can PPO from pixels learn Gunbird on one credit, and do encoder depth and history matter
@@ -165,17 +165,18 @@ expected to get there. The run asserts that the loaded config's weights equal th
 Each term's sum per iteration is logged, so point farming (the score term dominating the
 return while stages cleared stay at 0) shows in the curves.
 
-**What the policy actually feels of this reward.** At gamma 0.99 and frameskip 4 the effective
-horizon is about 1/(1 - 0.99) = 100 agent steps: 400 frames, about 7 seconds. A stage is
-thousands of agent steps long, and the stage bonus comes when the next stage starts, a few
-hundred frames after the boss falls (Gunbird's `game.toml`, `[ram.stage]`). So the bonus
-barely reaches the policy except in the last seconds of a boss fight: in practice the learning
-signal is the life penalty (each death is felt about 7 seconds ahead) plus a little score.
-Progress still follows survival, because the stage scrolls on its own, but killing a boss is
-rewarded mainly by its points, and "progress first" (D13 b) is close to nominal at this gamma.
-This bears on question 4 (past stage 1). The plan keeps gamma 0.99, CleanRL's validated value
-(P9); 0.995 or 0.999 (horizons of 200 and 1,000 steps) would let the bonus reach further but
-depart from the validated setup. That choice is the user's, at approval.
+**What the policy actually feels of this reward.** Gamma is **0.995** (the user's choice at
+approval). At frameskip 4 the effective horizon is about 1/(1 - 0.995) = 200 agent steps:
+800 frames, about 13 seconds. A stage is thousands of agent steps long, and the stage bonus
+comes when the next stage starts, a few hundred frames after the boss falls (Gunbird's
+`game.toml`, `[ram.stage]`). So the bonus reaches the policy mainly during a boss fight: in
+practice the learning signal is the life penalty (each death is felt about 13 seconds ahead)
+plus a little score. Progress still follows survival, because the stage scrolls on its own,
+but killing a boss is rewarded mainly by its points, and "progress first" (D13 b) is only
+partly felt at this gamma. This bears on question 4 (past stage 1). **0.995 departs from
+CleanRL's 0.99, the value P9's Pong check validates**: the longer horizon lets the bonus and
+the death penalty reach further back, at the cost of noisier value targets, and P9 doesn't
+cover it. 0.999 (1,000 steps) was not chosen.
 
 ### Arms and training
 
@@ -186,18 +187,19 @@ depart from the validated setup. That choice is the user's, at approval.
 | `impala-lstm` | `ImpalaCNN` | 1 | LSTM, 256 hidden |
 
 Everything else is equal across arms: `gthrl.ppo.Trainer` with `CLEANRL_ATARI_PPO`'s values
-(128 steps per rollout, 4 minibatches, 4 epochs, learning rate 2.5e-4 annealed to 0, gamma
-0.99, GAE lambda 0.95, clip 0.1, entropy 0.01, value 0.5, gradient norm 0.5), except
-`life_loss_ends_episode=False` and `reward_clip=None`; 16 environments in `ProcessVecEnv`
+(128 steps per rollout, 4 minibatches, 4 epochs, learning rate 2.5e-4 annealed to 0, GAE
+lambda 0.95, clip 0.1, entropy 0.01, value 0.5, gradient norm 0.5), except
+`life_loss_ends_episode=False`, `reward_clip=None` and gamma 0.995 ("Reward"); 16 environments in `ProcessVecEnv`
 (same-step autoreset, `spin_wait` set by the measure stage from its two candidates, 0 and
 0.002 s, by steps per second; it changes speed, not results); 25,000,000 agent steps per run;
 seeds 1, 2, 3 per arm. Runs go in this order: `impala-stack4` seed 1 (the pilot run), then
 seed 1 of the other two arms, then seed 2 of each arm, then seed 3 of each arm, so a run cut
 short by the budget leaves every arm with the same number of finished seeds.
 
-Three settings depart from the Pong setup P9 validates: 16 environments instead of 8 (the
-batch doubles, so there are half as many updates per step), sticky actions, and the no-op
-starts. None changes the algorithm, but P9's check doesn't cover them; the pilot's curves
+Four settings depart from the Pong setup P9 validates: gamma 0.995 instead of 0.99,
+16 environments instead of 8 (the batch doubles, so there are half as many updates per step),
+sticky actions, and the no-op starts. None changes the algorithm, but P9's check doesn't cover
+them; the pilot's curves
 (entropy, explained variance) are where a problem would show first.
 
 ### Measure stage
@@ -329,10 +331,10 @@ first. Two things are outside this experiment and are the supervisor's to wire:
   clips, each with one poster frame (a PNG from the MP4) and its file name on the Mac mirror.
   The script belongs in `tools/`, not in this experiment's `src/`: a change to it mid-run
   would otherwise change the `inputs` fingerprint and void the results.
-- **Its cost.** About 2 refreshes an hour over the run and its reproduction (about 136 hours):
-  up to 270 short Haiku turns of a few thousand tokens each, fewer when nothing changed. If
-  that isn't "cheap" by the user's measure, refreshing at clips only (53 per full run) is the
-  cheaper setting.
+- **Its cost.** The user chose a refresh **every 30 minutes** (a Haiku helper, never an Opus
+  session) at approval: about 2 refreshes an hour over the run and its pilot-gate reproduction
+  (about 73 hours), up to about 150 short Haiku turns of a few thousand tokens each, fewer
+  when nothing changed.
 
 ### Outputs for later experiments
 
@@ -451,7 +453,7 @@ Nothing is vendored.
 
 | | Run | Reproduction | Total |
 |---|---|---|---|
-| Wall clock | 4,100 min (68 h) | 4,100 min (68 h) | 8,200 min (137 h) |
+| Wall clock | 4,100 min (68 h) | 280 min (4.6 h, through the pilot gate: route (b)) | 4,380 min (73 h) |
 | Downloads | 200 MB | 100 MB | 300 MB |
 | GPU | TheaterPC's, whole run | the same | |
 
@@ -488,6 +490,12 @@ a recorded `supports` is **likely not to reproduce**. The same goes for the hist
 near its edges. This plan budgets the full reproduction, as the process asks, and states the
 expected outcome: a fair chance that 7a fails after 137 hours, which the process gives no
 route past. The ways out are a process exception, the user's to choose at approval.
+
+**Chosen at approval: route (b)**, below. The reproduction runs through the pilot gate only
+(about 280 minutes); the results are recorded with `exploratory: true` and both verdicts
+`inconclusive`, and `results.md` reports what each criterion would have given. The budget
+table above counts that reproduction, not the full one. The other routes are kept below as
+the options the user chose between.
 
 The KB has no "supports, not yet reproduced" state. A `supports` in any `results.json` with
 `exploratory: false` makes the note `verified` (`docs/knowledge-base.md`, "Statuses"), and

@@ -74,4 +74,4 @@ Primer: none yet.
 
 ## Experiments
 
-- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (proposed): tests espeholt2018impala#C10, hausknecht2015deep#C4
+- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (approved): tests espeholt2018impala#C10, hausknecht2015deep#C4

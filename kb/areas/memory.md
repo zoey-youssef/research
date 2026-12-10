@@ -96,4 +96,4 @@ Primer: none yet.
 ## Experiments
 
 - [2026-11-27-memory-token-toys](../../experiments/2026-11-27-memory-token-toys/results.md): cherepanov2026recurrent#C1 inconclusive, cherepanov2026recurrent#C8 inconclusive, cherepanov2026recurrent#C12 supports
-- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (proposed): tests hausknecht2015deep#C4
+- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (approved): tests hausknecht2015deep#C4

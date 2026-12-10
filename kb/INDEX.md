@@ -597,4 +597,4 @@ Area page: [areas/graphics.md](areas/graphics.md)
 | 2026-11-30-jowa-8bit-tokenizer-fit | done |  |  |
 | 2026-11-30-object-encoder-x4c | done | didolkar2025transfer#C16, jia2023improving#C12, locatello2020slot#C10, seitzer2023bridging#C1, zadaianchuk2023videosaur#C12 | didolkar2025transfer#C16 inconclusive, jia2023improving#C12 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C1 contradicts, zadaianchuk2023videosaur#C12 inconclusive |
 | 2026-12-01-object-encoder-x4c-stage2 | done | didolkar2025transfer#C16, jia2023improving#C12 | didolkar2025transfer#C16 contradicts, jia2023improving#C12 contradicts |
-| 2026-12-09-first-loop | proposed | espeholt2018impala#C10, hausknecht2015deep#C4 |  |
+| 2026-12-09-first-loop | approved | espeholt2018impala#C10, hausknecht2015deep#C4 |  |
