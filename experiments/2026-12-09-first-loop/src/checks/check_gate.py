@@ -59,4 +59,28 @@ def run(smoke):
     eq(criteria.budget_decision(8460, 4100, 8460), "over", "budget at the cap")
     eq(criteria.budget_decision(8461, 4100, 8460), "blocked", "budget past the cap")
     eq(criteria.budget_decision(float("inf"), 4100, 8460), "blocked", "budget unmeasurable")
+    # The pilot evaluator rules (plan.md, "Plan changes", 2026-12-10): skip fraction, backlog, groups.
+    E = {"seconds": 60.0, "games": 5}
+    C = {"seconds": 120.0, "games": 1}
+    SK = {"skipped": True}
+
+    def st(eval5, backlog=(0, 0), clips=(C,), wall_s=3600.0, steps=1000, snap_after=500):
+        return criteria.pilot_eval_stats(list(eval5), list(clips), list(backlog), wall_s, steps, snap_after)
+
+    nine = lambda k: [SK] * k + [E] * (9 - k)  # noqa: E731
+    eq(criteria.eval_priority(st(nine(2))), "low", "2 of 9 skipped")
+    eq(criteria.eval_priority(st(nine(3))), "normal", "3 of 9 skipped")
+    eq(criteria.eval_priority(st([SK] + [E] * 3)), "low", "exactly a quarter skipped")
+    eq(criteria.eval_priority(st([SK, SK] + [E] * 6)), "low", "2 of 8 skipped (a quarter)")
+    eq(criteria.eval_priority(st([E, None, None])), "low", "unfinished evaluations aren't skips")
+    eq(criteria.eval_priority(st(nine(0), backlog=(0, 1, 0))), "low", "a backlog that empties again")
+    eq(criteria.eval_priority(st(nine(0), backlog=(0, 0, 1))), "normal", "a backlog grown by one")
+    eq(criteria.eval_priority(st(nine(0), backlog=(2, 2))), "low", "a backlog that stays")
+    x = st([E, E, SK, None], clips=(C, C), wall_s=1200.0, steps=1000, snap_after=500)
+    eq((x["eval5_done"], x["eval5_skipped"], x["eval5_pending"], x["busy_s"], x["busy_fraction"], x["games_per_busy_min"]), (2, 1, 1, 360.0, 0.3, 12 / 6), "pilot stats")
+    eq(round(x["busy_fraction_full"], 6), 0.3, "full-run busy fraction: (60 + 120) s per 500 steps of 1.2 s/step")
+    at = lambda sec: st([{"seconds": sec, "games": 5}], clips=(), wall_s=100.0, steps=1000, snap_after=1000)  # noqa: E731
+    eq(criteria.env_groups_for_full(at(34.0)), 2, "groups at the breakeven busy fraction (34 s of 100)")
+    eq(criteria.env_groups_for_full(at(33.99)), 1, "groups just below the breakeven")
+    eq(criteria.env_groups_for_full(at(90.0)), 2, "groups when the evaluator is busy")
     return "%d cases" % cases

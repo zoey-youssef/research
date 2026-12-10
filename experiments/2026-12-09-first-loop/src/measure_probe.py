@@ -157,8 +157,8 @@ def gate_burst(d, wall_fn):
         raise SystemExit("no measure-stage snapshot %s" % snap)
     caps = memguard.caps(ctx.device.type, ram_cap_gb=d["ram_cap_gb"])
     guard = memguard.MemoryGuard(caps["ram_cap_bytes"], log, device=ctx.device.type).start()
-    ev = pipeline.Evaluator(ctx)
-    envs = pipeline.make_envs(ctx, spin)
+    ev = pipeline.Evaluator(ctx, low_priority=True)
+    envs = pipeline.make_envs(ctx, spin, ctx.scale.env_groups)
     t0 = time.time()
     parts, got = [], []
     try:

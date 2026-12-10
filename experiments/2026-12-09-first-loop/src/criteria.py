@@ -109,3 +109,61 @@ def budget_decision(projected_min, share_min, cap_min):
     if not math.isfinite(projected_min) or projected_min > cap_min:
         return "blocked"
     return "over" if projected_min > share_min else "ok"
+
+
+EVAL5_SKIP_MAX = 0.25
+"""The pilot evaluator rule (plan.md, "Plan changes", 2026-12-10, code review 5 M1): more than
+this fraction of the pilot's 5-game evaluations skipped sends the evaluator back to normal
+priority for the rest of the run."""
+
+GROUPS_BREAKEVEN = 0.34
+"""The evaluator busy fraction below which the overlapped rollout (2 groups) is slower than
+the lockstep one (1 group): f with f x busy gain = (1 - f) x idle loss, from 769fb0c's trainer
+profile (impala-stack4 +6.8% busy, -3.5% idle: 0.34; impala-lstm +5.1%, -2.6%: 0.34;
+nature-stack4 +16.5%, -2.5%: 0.13), the largest of the arms' (plan.md, "Plan changes")."""
+
+
+def pilot_eval_stats(eval5, clips, backlog, wall_s, steps, snap_after):
+    """The pilot's evaluator log (plan.md, "Plan changes", 2026-12-10). ``eval5``: one entry
+    per 5-game snapshot before the gate, None while it hasn't finished, {"skipped": True}, or
+    {"seconds", "games"}; ``clips``: the finished clips' {"seconds", "games"}; ``backlog``:
+    the jobs queued or running at each pilot snapshot, before its own jobs, in step order;
+    ``wall_s``: the pilot's training wall clock over ``steps`` steps; ``snap_after``: the steps
+    between snapshots after the pilot.
+
+    ``busy_fraction`` is the background evaluator's share of the pilot's training time;
+    ``busy_fraction_full`` projects it onto the full run's cadence: one 5-game evaluation and
+    one clip (their mean seconds in the pilot) every ``snap_after`` steps at the pilot's
+    steps per second."""
+    done = [e for e in eval5 if e and not e.get("skipped")]
+    skipped = sum(1 for e in eval5 if e and e.get("skipped"))
+    busy = sum(e["seconds"] for e in done) + sum(c["seconds"] for c in clips)
+    games = sum(e["games"] for e in done) + sum(c["games"] for c in clips)
+    mean = lambda xs: sum(xs) / len(xs) if xs else 0.0  # noqa: E731
+    per_snapshot = mean([e["seconds"] for e in done]) + mean([c["seconds"] for c in clips])
+    interval = snap_after * wall_s / steps if steps > 0 else math.inf
+    return {
+        "eval5_snapshots": len(eval5), "eval5_done": len(done), "eval5_skipped": skipped,
+        "eval5_pending": sum(1 for e in eval5 if not e), "clips_done": len(clips),
+        "skip_fraction": skipped / len(eval5) if eval5 else 0.0,
+        "busy_s": busy, "wall_s": wall_s, "busy_fraction": busy / wall_s if wall_s > 0 else 0.0,
+        "games_per_busy_min": games / (busy / 60) if busy > 0 else 0.0,
+        "backlog": list(backlog),
+        "busy_fraction_full": per_snapshot / interval if interval > 0 else math.inf,
+    }
+
+
+def eval_priority(stats):
+    """"normal" when more than EVAL5_SKIP_MAX of the pilot's 5-game evaluations were skipped
+    or the evaluator's backlog grew across the pilot (more jobs waiting at its last snapshot
+    than at its first), else "low" (plan.md, "Plan changes", 2026-12-10)."""
+    b = stats["backlog"]
+    grew = len(b) >= 2 and b[-1] > b[0]
+    return "normal" if stats["skip_fraction"] > EVAL5_SKIP_MAX or grew else "low"
+
+
+def env_groups_for_full(stats):
+    """The rollout's groups after the pilot run: 2 (overlapped) unless the evaluator's
+    projected busy fraction at the full run's cadence is below GROUPS_BREAKEVEN, where the
+    lockstep rollout is faster (plan.md, "Plan changes", 2026-12-10)."""
+    return 2 if stats["busy_fraction_full"] >= GROUPS_BREAKEVEN else 1

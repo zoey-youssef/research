@@ -81,7 +81,7 @@ def run(smoke):
     mask = tuple(bool(x) for x in games.action_mask(games.game_config(spec)))
     work = {
         "env_factory": games.factory(spec),
-        "pool_init": pipeline.pool_initializer(2, torch_free=True),
+        "pool_init": pipeline.pool_initializer(2, torch_free=True, low_priority=True),
         "pool_fn": pipeline.random_fn(spec, mask),
         "pool_item": [7],
     }
@@ -98,7 +98,7 @@ def run(smoke):
 
     from checks import _spawnprobe
 
-    me = types.SimpleNamespace(ctx=types.SimpleNamespace(scale=pipeline.SMOKE))
+    me = types.SimpleNamespace(ctx=types.SimpleNamespace(scale=pipeline.SMOKE), low_priority=True)
     with pipeline.Evaluator._processes(me, 1, torch_free=True) as pool:
         mods, blas, cuda = pool.submit(_spawnprobe.loaded, HEAVY).result(timeout=300)
     assert mods == [] and blas == "1" and cuda == "", "the evaluator's torch-free pool worker: modules %s, OPENBLAS_NUM_THREADS %r, CUDA_VISIBLE_DEVICES %r" % (mods, blas, cuda)

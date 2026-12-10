@@ -126,12 +126,13 @@ def note_pool(ctx):
         progress.write_json(path, {"used": used + [ctx.scale.pool]})
 
 
-def pool_initializer(threads, torch_free):
+def pool_initializer(threads, torch_free, low_priority):
     """(initializer, initargs) of the evaluator's spawned pools: `evaljob.init_worker` (torch,
-    no GPU) for evaluation jobs, `games.init_torch_free_worker` for work that needs no torch
-    (the random baseline), so that pool's workers don't each commit torch's ~1.4 GB on
-    Windows (review 3, L3). check_spawn runs the torch-free one in a spawned interpreter."""
-    return (games.init_torch_free_worker, ()) if torch_free else (evaljob.init_worker, (int(threads),))
+    no GPU, below normal priority when ``low_priority``) for evaluation jobs,
+    `games.init_torch_free_worker` for work that needs no torch (the random baseline), so that
+    pool's workers don't each commit torch's ~1.4 GB on Windows (review 3, L3). check_spawn
+    runs the torch-free one in a spawned interpreter."""
+    return (games.init_torch_free_worker, ()) if torch_free else (evaljob.init_worker, (int(threads), bool(low_priority)))
 
 
 def random_fn(spec, mask):
@@ -206,6 +207,7 @@ class Ctx:
         self.live = {}  # run name -> its status entry while it trains
         self.last_status = 0.0
         self.gate = None
+        self.pilot_eval = None  # pilot-eval.json once the pilot's evaluator rule has run
         os.makedirs(os.path.join(self.state, "runs"), exist_ok=True)
 
     def path(self, *p):
@@ -238,11 +240,18 @@ class Evaluator:
     `valid_result` doesn't count, so a resume retries it) and the run goes on; a failed load
     check (`model.LoadCheckFailed`) is never caught: it stops the run, as plan.md says.
 
+    Priority (plan.md, "Plan changes", 2026-12-10): the evaluation processes start below
+    normal priority (``low_priority``) until the pilot's evaluator rule (`pilot_eval`) says
+    otherwise; `set_priority` changes it for the pools made after it and replaces the
+    background process once its job is done.
+
     ``executor(n, torch_free=False)`` and ``run_fn`` are for src/checks/check_evaluator.py, which drives this
     class with threads and stub jobs."""
 
-    def __init__(self, ctx, executor=None, run_fn=None):
+    def __init__(self, ctx, executor=None, run_fn=None, *, low_priority):
         self.ctx = ctx
+        self.low_priority = bool(low_priority)
+        self.renew_bg = False
         self.executor = executor or self._processes
         self.run_fn = run_fn or evaljob.run
         self.bg = self.executor(1)
@@ -252,12 +261,25 @@ class Evaluator:
 
     def _processes(self, n, torch_free=False):
         mp = multiprocessing.get_context("spawn")
-        init, initargs = pool_initializer(self.ctx.scale.eval_threads, torch_free)
+        init, initargs = pool_initializer(self.ctx.scale.eval_threads, torch_free, self.low_priority)
         return cf.ProcessPoolExecutor(n, mp_context=mp, initializer=init, initargs=initargs)
 
     def submit(self, job):
         self.pending.append(job)
         self.pump()
+
+    def set_priority(self, low):
+        """Below normal (``low``) or normal priority for the evaluation processes from now on."""
+        if bool(low) != self.low_priority:
+            self.low_priority = bool(low)
+            self.renew_bg = True
+            self.pump()
+
+    def backlog(self):
+        """The evaluation jobs queued or running in the background (the measure stage's busy
+        filler not counted)."""
+        running = self.inflight is not None and self.inflight[1]["kind"] != "busy"
+        return len(self.pending) + int(running)
 
     def pump(self):
         if self.inflight is not None:
@@ -266,6 +288,11 @@ class Evaluator:
                 return
             self.inflight = None
             self._collect(job, fut)
+        if self.renew_bg:
+            self.renew_bg = False
+            self.bg.shutdown(wait=True)
+            self.bg = self.executor(1)
+            self.ctx.log("evaluator: background process restarted at %s priority" % ("below normal" if self.low_priority else "normal"))
         for job in list(self.pending):
             if job.get("hold"):
                 continue  # for `drain`'s pool
@@ -470,9 +497,10 @@ def queue_missing(ctx, ev, arm, seed, upto):
 # --- snapshots ----------------------------------------------------------------------------------
 
 
-def take_snapshot(ctx, trainer, arm, seed, nominal):
+def take_snapshot(ctx, trainer, arm, seed, nominal, backlog):
     """The policy's weights on the CPU, the CPU reference logits on the fixed probe batch, and
-    a new snapshot id; logs the training device's largest difference from the reference."""
+    a new snapshot id; logs the training device's largest difference from the reference. The
+    sidecar records ``backlog``, the evaluator's jobs waiting before this snapshot's own."""
     rd = ctx.run_dir(arm, seed)
     os.makedirs(os.path.join(rd, "snapshots"), exist_ok=True)
     fs = model.ARMS[arm]["frame_stack"]
@@ -481,7 +509,7 @@ def take_snapshot(ctx, trainer, arm, seed, nominal):
     state, ref, gap = model.reference(trainer.policy, make_cpu, batch, ctx.device)
     sid = uuid.uuid4().hex
     resume.save_ckpt(os.path.join(rd, "snapshots", "%d.pt" % nominal), {"policy": state, "ref_logits": ref, "snapshot_id": sid, "step": trainer.global_step, "nominal": nominal, "arm": arm})
-    side = {"snapshot_id": sid, "step": trainer.global_step, "nominal": nominal, "train_device_gap": gap, "device": str(ctx.device), **model.tf32_flags()}
+    side = {"snapshot_id": sid, "step": trainer.global_step, "nominal": nominal, "train_device_gap": gap, "device": str(ctx.device), "eval_backlog": int(backlog), **model.tf32_flags()}
     progress.write_json(os.path.join(rd, "snapshots", "%d.json" % nominal), side)
     ctx.log("snapshot %s at %d (step %d): training device's logits within %.3g of the CPU reference" % (run_name(arm, seed), nominal, trainer.global_step, gap))
     return sid
@@ -563,7 +591,7 @@ class RunTrainer:
         snapped = False
         for b in list(self.pending):
             if row["global_step"] >= b or (b == ctx.scale.total_steps and tr.iteration == tr.num_iterations):
-                sid = take_snapshot(ctx, tr, self.arm, self.seed, b)
+                sid = take_snapshot(ctx, tr, self.arm, self.seed, b, self.ev.backlog())
                 last = b == ctx.scale.total_steps and (self.arm, self.seed) == tuple(order(ctx.scale)[-1])
                 for kind in self.bounds[b]:
                     self.ev.submit(dict(make_job(ctx, self.arm, self.seed, b, kind, sid), hold=last and kind == "final"))
@@ -645,9 +673,10 @@ def write_status(ctx):
 # --- stages -------------------------------------------------------------------------------------
 
 
-def make_envs(ctx, spin_wait):
-    """The training environments: ``scale.env_groups`` `ProcessVecEnv`s (`overlap.EnvGroups`)."""
-    return overlap.make_groups(games.factory(ctx.spec), ctx.scale.num_envs, ctx.scale.env_groups, spin_wait)
+def make_envs(ctx, spin_wait, groups):
+    """The training environments: ``groups`` `ProcessVecEnv`s (`overlap.EnvGroups`;
+    ``scale.env_groups`` unless the pilot's evaluator rule chose 1, `pilot_eval`)."""
+    return overlap.make_groups(games.factory(ctx.spec), ctx.scale.num_envs, groups, spin_wait)
 
 
 def make_trainer(ctx, envs, policy, cfg, *, total_steps, seed, log):
@@ -702,7 +731,7 @@ def measure_stage(ctx, ev, guard):
 
 def measure_arm(ctx, ev, guard, arm, spin):
     sc = ctx.scale
-    envs = make_envs(ctx, spin)
+    envs = make_envs(ctx, spin, sc.env_groups)
     rows = []
     try:
         policy = build_policy(ctx, arm, MEASURE_SEED)
@@ -755,6 +784,47 @@ def run_gate(ctx, ev, rt):
     return g
 
 
+def pilot_eval(ctx, rt, gate):
+    """The pilot's evaluator log and its two rules (plan.md, "Plan changes", 2026-12-10):
+    whether the evaluator goes back to normal priority (`criteria.eval_priority`) and the
+    rollout's groups after the pilot run (`criteria.env_groups_for_full`). Computed once, at the
+    gate, from the pilot's results and snapshot sidecars before the gate's step; writes
+    pilot-eval.json (a resume reads it back). The smoke's ``pilot_eval`` hook forces both
+    decisions, recorded as an override."""
+    path = ctx.path("pilot-eval.json")
+    if os.path.exists(path):
+        pe = _json(path)
+        if pe["gate_snapshot_id"] == gate["snapshot_id"]:
+            return pe
+    sc = ctx.scale
+    eval5, clips, backlog = [], [], []
+    for b, kinds in boundaries(sc, rt.arm, rt.seed).items():
+        if b > sc.pilot_steps:
+            continue
+        side = os.path.join(rt.rd, "snapshots", "%d.json" % b)
+        backlog.append(_json(side).get("eval_backlog", 0) if os.path.exists(side) else 0)
+        if b == sc.pilot_steps:
+            continue  # its clip runs beside the gate
+        got = {k: valid_result(ctx, rt.name, b, k) for k in kinds}
+        if "eval5" in kinds:
+            r = got["eval5"]
+            eval5.append(None if r is None else {"skipped": True} if r.get("skipped") else {"seconds": r["seconds"], "games": len(r["games"])})
+        if got.get("clip") is not None:
+            clips.append({"seconds": got["clip"]["seconds"], "games": len(got["clip"]["games"])})
+    rows = progress.read_jsonl(rt.curve_path)
+    wall_s = max((r["wall_s"] for r in rows), default=0.0)
+    stats = criteria.pilot_eval_stats(eval5, clips, backlog, wall_s, rt.trainer.global_step, sc.snap_after)
+    priority, groups = criteria.eval_priority(stats), criteria.env_groups_for_full(stats)
+    override = ctx.hooks.get("pilot_eval")
+    pe = {"gate_snapshot_id": gate["snapshot_id"], **stats, "priority": priority, "env_groups": groups, "override": override}
+    if override:
+        pe["priority"], pe["env_groups"] = override["priority"], override["env_groups"]
+    progress.write_json(path, pe)
+    ctx.log("pilot evaluator: 5-game evaluations %d done, %d skipped, %d unfinished of %d (skip fraction %.2f); clips %d; busy %.0f s of %.0f s (%.2f), %.1f games per busy minute; backlog at the snapshots %s; projected busy fraction after the pilot %.3f -> priority %s, %d environment group(s) after the pilot run%s" % (
+        stats["eval5_done"], stats["eval5_skipped"], stats["eval5_pending"], stats["eval5_snapshots"], stats["skip_fraction"], stats["clips_done"], stats["busy_s"], stats["wall_s"], stats["busy_fraction"], stats["games_per_busy_min"], stats["backlog"], stats["busy_fraction_full"], pe["priority"], pe["env_groups"], " (smoke override)" if override else ""))
+    return pe
+
+
 def run_pipeline(ctx, guard):
     """Every stage to the end, or to the first stop. Returns (outcome, code): ("done", 0),
     ("stopped", 0) at a gate stop, ("through-gate", 0) when told to stop after the gate (the
@@ -762,7 +832,9 @@ def run_pipeline(ctx, guard):
     ("load-check-failed", LOAD_CHECK_EXIT) or ("evaluations-failed", EVAL_EXIT)."""
     sc = ctx.scale
     note_pool(ctx)
-    ev = Evaluator(ctx)
+    pe_path = ctx.path("pilot-eval.json")
+    ctx.pilot_eval = _json(pe_path) if os.path.exists(pe_path) else None  # a resume past the gate
+    ev = Evaluator(ctx, low_priority=ctx.pilot_eval is None or ctx.pilot_eval["priority"] == "low")
     envs = None
     try:
         with guard.stage("setup"):
@@ -774,8 +846,14 @@ def run_pipeline(ctx, guard):
         if m["decision"] == "blocked":
             write_status(ctx)
             return "blocked", BUDGET_EXIT
-        envs = make_envs(ctx, m["spin_wait"])
         for arm, seed in order(sc):
+            groups = sc.env_groups if (arm, seed) == PILOT or ctx.pilot_eval is None else ctx.pilot_eval["env_groups"]
+            if envs is None or len(envs.groups) != groups:
+                if envs is not None:
+                    envs.close()
+                    envs = None
+                envs = make_envs(ctx, m["spin_wait"], groups)
+                ctx.log("environments: %d group(s) for %s" % (groups, run_name(arm, seed)))
             rt = RunTrainer(ctx, envs, ev, arm, seed, guard)
             if (arm, seed) == PILOT:
                 ctx.stage = "pilot"
@@ -785,6 +863,8 @@ def run_pipeline(ctx, guard):
                 write_status(ctx)
                 with guard.stage("gate"):
                     ctx.gate = run_gate(ctx, ev, rt)
+                ctx.pilot_eval = pilot_eval(ctx, rt, ctx.gate)
+                ev.set_priority(ctx.pilot_eval["priority"] == "low")
                 if not ctx.gate["go"] or ctx.d.get("through_gate"):
                     ev.drain()
                     ctx.stage = "stopped" if not ctx.gate["go"] else "through-gate"

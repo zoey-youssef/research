@@ -23,7 +23,7 @@ import os
 import tempfile
 
 KIND = "assertion"
-WHAT = "on the test core, the overlapped rollout (2 groups) fills the same buffers, LSTM states, finished games and term sums as the lockstep Trainer over 3 rollouts with a deterministic stub policy (stack 4 and recurrent); with each arm's real policy every buffer entry is written and the update's forward returns the stored log-probs and values; the evaluator's pool workers run below normal priority and play the same games as at normal priority; planted mutants (group seeds, LSTM state, stack restart, swapped observations, no lower priority) fail"
+WHAT = "on the test core, the overlapped rollout (2 groups, and 1) fills the same buffers, LSTM states, finished games and term sums as the lockstep Trainer over 3 rollouts with a deterministic stub policy (stack 4 and recurrent); with each arm's real policy every buffer entry is written and the update's forward returns the stored log-probs and values; the evaluator's pool workers run below normal priority (at the trainer's once set to normal) and play the same games as at normal priority; planted mutants (group seeds, LSTM state, stack restart, swapped observations, no lower priority) fail"
 
 ROLLOUTS = 3
 ON_POLICY_TOL = {"cpu": 1e-4, "cuda": 1e-3}
@@ -170,7 +170,7 @@ def _differences(a, b):
     return bad
 
 
-def _equality(spec, stub_cls, recurrent, trainer_cls, device="cpu"):
+def _equality(spec, stub_cls, recurrent, trainer_cls, device="cpu", groups=2):
     """(differences between lockstep and ``trainer_cls`` on 2 groups, games finished)."""
     import games
     import overlap
@@ -184,7 +184,7 @@ def _equality(spec, stub_cls, recurrent, trainer_cls, device="cpu"):
         ref = _collect(Trainer(lock, stub_cls(lock.single_action_space.n, recurrent).to(device), cfg, **kw))
     finally:
         lock.close()
-    grp = overlap.make_groups(games.factory(spec), ENVS, 2, 0.0)
+    grp = overlap.make_groups(games.factory(spec), ENVS, groups, 0.0)
     try:
         got = _collect(trainer_cls(grp, stub_cls(grp.single_action_space.n, recurrent).to(device), cfg, **kw))
     finally:
@@ -246,7 +246,7 @@ def _priority_and_games(spec, smoke):
     import pipeline
     from checks import _spawnprobe
 
-    me = types.SimpleNamespace(ctx=types.SimpleNamespace(scale=pipeline.SMOKE))
+    me = types.SimpleNamespace(ctx=types.SimpleNamespace(scale=pipeline.SMOKE), low_priority=True)
     mask = tuple(bool(x) for x in games.action_mask(games.game_config(spec)))
     env = games.make_env(spec)
     obs_hwc = tuple(env.observation_space.shape)
@@ -269,13 +269,16 @@ def _priority_and_games(spec, smoke):
         with pipeline.Evaluator._processes(me, 1) as pool:
             worker = pool.submit(_spawnprobe.priority).result(timeout=300)
             there = pool.submit(evaljob.run, job).result(timeout=600)
+        me.low_priority = False  # after the pilot's evaluator rule chose normal priority
+        with pipeline.Evaluator._processes(me, 1) as pool:
+            normal = pool.submit(_spawnprobe.priority).result(timeout=300)
         import concurrent.futures as cf
         import multiprocessing
 
         with cf.ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as plain:  # the mutant: no initializer
             mutant = plain.submit(_spawnprobe.priority).result(timeout=300)
     strip = lambda r: [{k: v for k, v in g.items() if k != "recording"} for g in r["games"]]  # noqa: E731
-    return _spawnprobe.priority(), worker, mutant, strip(here) == strip(there) and here["summary"] == there["summary"]
+    return _spawnprobe.priority(), worker, normal, mutant, strip(here) == strip(there) and here["summary"] == there["summary"]
 
 
 def _lower(a, b):
@@ -309,6 +312,11 @@ def run(smoke):
             assert not diff, "the overlapped rollout differs from the lockstep one (%s stub, %s): %s" % ("recurrent" if recurrent else "stack-4", device, diff[:6])
             assert ended > 0, "no game ended in the compared rollouts: the autoreset path went untested"
             out.append("%s stub on %s: equal over %d rollouts, %d games ended" % ("recurrent" if recurrent else "stack-4", device, ROLLOUTS, ended))
+        # One group: the full run's setting when the pilot's evaluator rule picks it.
+        for recurrent in (False, True):
+            diff, _ = _equality(spec, stub, recurrent, overlap.OverlapTrainer, device, groups=1)
+            assert not diff, "the 1-group rollout differs from the lockstep one (%s stub, %s): %s" % ("recurrent" if recurrent else "stack-4", device, diff[:6])
+        out.append("1 group on %s: equal" % device)
     for name, recurrent in (("group seeds", False), ("stale LSTM state", True), ("no stack restart", False)):
         diff, _ = _equality(spec, stub, recurrent, mut[name])
         assert diff, "the equality test missed the planted mutant %r" % name
@@ -326,10 +334,11 @@ def run(smoke):
         assert gap >= ON_POLICY_TOL["cuda"], "the on-policy test missed the planted mutant %r (gap %.3g)" % (name, gap)
     out.append("every arm on-policy, every transition written (%s)" % ", ".join(devices))
 
-    parent, worker, mutant, same = _priority_and_games(spec, smoke)
+    parent, worker, normal, mutant, same = _priority_and_games(spec, smoke)
     assert _lower(worker, parent), "the evaluator's pool worker runs at priority %r, not below the trainer's %r" % (worker, parent)
+    assert normal == parent, "at normal priority the evaluator's pool worker runs at %r, not the trainer's %r" % (normal, parent)
     assert not _lower(mutant, parent), "the priority test can't tell a plain pool worker (%r) from the evaluator's (parent %r)" % (mutant, parent)
     assert same, "a 2-game evaluation at the evaluator's lower priority differs from one at normal priority"
-    out.append("evaluator worker priority %r below %r, same games" % (worker, parent))
+    out.append("evaluator worker priority %r below %r (back at %r when set to normal), same games" % (worker, parent, normal))
     return "; ".join(out) + "; planted mutants fail"
 

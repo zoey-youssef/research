@@ -129,6 +129,14 @@ def assemble(ctx, outcome, claims):
                 " (the smoke overrode the decision to %s)" % gate["override"] if gate.get("override") else ""),
             "Largest load-check difference: %s." % _fmt(gate["load_gap"]),
         ]))
+    pe_path = ctx.path("pilot-eval.json")
+    if os.path.exists(pe_path):
+        pe = pipeline._json(pe_path)
+        sections.append(("Pilot evaluator", [
+            "The evaluator over the pilot (plan.md, \"Plan changes\", 2026-12-10): 5-game evaluations at %d snapshots, %d done, %d skipped (backlog rule), %d unfinished at the gate; skip fraction %s (normal priority above %s). Clips done: %d." % (pe["eval5_snapshots"], pe["eval5_done"], pe["eval5_skipped"], pe["eval5_pending"], _fmt(pe["skip_fraction"]), criteria.EVAL5_SKIP_MAX, pe["clips_done"]),
+            "Busy %s s of the pilot's %s s (fraction %s), %s games per busy minute; evaluation queue at each snapshot: %s (normal priority if it grows)." % (_fmt(pe["busy_s"], 5), _fmt(pe["wall_s"], 5), _fmt(pe["busy_fraction"]), _fmt(pe["games_per_busy_min"]), pe["backlog"]),
+            "Projected busy fraction after the pilot: %s (2 environment groups at or above %s). Chosen: **%s** priority, **%d** environment group(s) after the pilot run%s." % (_fmt(pe["busy_fraction_full"]), criteria.GROUPS_BREAKEVEN, pe["priority"], pe["env_groups"], " (the smoke overrode them: %s)" % pe["override"] if pe.get("override") else ""),
+        ]))
     sections.append(("Measure stage", [
         "- %s: %s steps/s at spin_wait %g (rollout %s s, update %s s over %d steps)" % (r["arm"], _fmt(r["sps"], 4), r["spin_wait"], _fmt(r["rollout_s"]), _fmt(r["update_s"]), r["steps"]) for r in m["rates"].values()
     ] + ["- chosen spin_wait %g; machine: %s" % (m["spin_wait"], m["machine"]), "- evaluator pool: %s (plan.md: %d)" % (", ".join(str(n) for n in pools_used(ctx)), pipeline.FULL.pool), "- projected wall clock %s min (%s) against the share %s min and the cap %s min: %s (blocked past the cap)" % (_fmt(m["projected_min"], 5), pipeline_projection(), m["share_min"], m.get("cap_min", "1.5x the share"), m["decision"])]))

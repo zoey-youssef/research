@@ -63,13 +63,15 @@ def run(job):
     return out
 
 
-def init_worker(threads):
+def init_worker(threads, low_priority):
     """As `gthrl.evaluate`'s own pool initializer: no GPU in the evaluator by construction
     (CUDA reads this when it initialises, and nothing here has used it yet), ``threads``
-    torch threads, and a priority below training's (`lower_priority`)."""
+    torch threads, and with ``low_priority`` a priority below training's (`lower_priority`;
+    normal once the pilot's evaluator rule says so, `pipeline.pilot_eval`)."""
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     torch.set_num_threads(int(threads))
-    lower_priority()
+    if low_priority:
+        lower_priority()
 
 
 BELOW_NORMAL_NICE = 10

@@ -222,7 +222,8 @@ Before the pilot, on the GPU with nothing else on it:
   2026-12-10 the stop line is the 8,460-minute cap: "Plan changes".)
 - if task N9's CUDA Pong measurement (steps per second and memory on TheaterPC) has landed
   before the run, its numbers go into the report beside P10's estimate, and a projection from
-  them over 1.5 times the share is raised with the supervisor before the run starts. The
+  them over 1.5 times the share is raised with the supervisor before the run starts (since
+  2026-12-10, a projection over the 8,460-minute cap: "Plan changes"). The
   measure stage's own Gunbird numbers still decide.
 
 ### Pilot and stop rule
@@ -577,8 +578,30 @@ tolerances and metrics are unchanged.
     different draws from the same distributions), and the GPU's forward runs on batches of 8,
     not 16. `src/checks/check_overlap.py` shows the buffers equal to the lockstep trainer's
     with a deterministic policy, and on-policy with each arm's real one.
+    Why two groups, and when one: the profile at 769fb0c (TheaterPC, CUDA) measured two
+    groups faster than one with the evaluator busy (impala-stack4 503 against 471 steps/s,
+    nature-stack4 941 against 808, impala-lstm 395 against 376) and about 3% slower with it
+    idle (530 against 549, 1,011 against 1,037, 413 against 424). Two groups break even at
+    the evaluator busy about 34% of the time for the impala arms (13% for nature-stack4), so
+    at the pilot's ~30% duty cycle they are about neutral; the gain is the busy case's. The
+    pilot run keeps two groups throughout; the runs after it use two groups if the evaluator's
+    busy fraction measured over the pilot and projected onto the cadence after it (5-game
+    evaluation and clip every 5M steps) is at least 0.34, one group otherwise
+    (`criteria.env_groups_for_full`, applied at the pilot gate and recorded in
+    pilot-eval.json). One group is the lockstep rollout (check_overlap shows it equal).
   - *Evaluator priority*: the evaluator's pool workers run below normal priority (Windows
     BELOW_NORMAL_PRIORITY_CLASS, POSIX niceness 10), with the same 2 torch threads, so
-    checkpoint grading takes the CPU time training leaves idle. Which checkpoints are graded,
-    and how, is unchanged; a game's result doesn't depend on the scheduling
-    (check_overlap compares an evaluation at both priorities).
+    checkpoint grading takes the CPU time training leaves idle. How a checkpoint is graded is
+    unchanged, and a game's result doesn't depend on the scheduling (check_overlap compares
+    an evaluation at both priorities). Which checkpoints get their 5-game evaluation may
+    change: at lower priority a 5-game evaluation can still be queued when the next snapshot
+    arrives, and the backlog rule then skips it, so 5-game evaluations may be skipped more
+    often (the gate, clip and final evaluations are never skipped). The pilot logs, per
+    snapshot and in pilot-eval.json and results.md "Pilot evaluator": the 5-game evaluations
+    queued, done, skipped and unfinished, the evaluator's games per busy minute and busy
+    fraction, and the evaluation queue's length at each snapshot. **Rule**, applied at the
+    pilot gate (`criteria.eval_priority`, boundaries tested in `src/checks/check_gate.py`):
+    if more than 25% of the pilot's 5-game evaluation snapshots were skipped (3 of 9; 2 of 9
+    is within), or the queue was longer at the pilot's last snapshot than at its first, the
+    rest of the run evaluates at normal priority. The measure stage timed the arms with the
+    evaluator at the lower priority, so after a switch to normal the projection is optimistic.

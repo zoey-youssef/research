@@ -29,7 +29,6 @@ from gthrun import entry  # noqa: E402
 
 SCAFFOLD = False
 SEEDS = [1, 2, 3]
-EXPECTED_WALL_S = 4100 * 60  # plan.md, "Budget": the run's share
 SHARE_MIN = 4100
 CAP_MIN = 8460
 """plan.md, "Plan changes" (2026-12-10): the most the run may take (141 h), the measure
@@ -173,9 +172,12 @@ def smoke_asserts(ctx):
         if any(v is not None for v in shares.values()) and not filled:
             raise SystemExit("smoke: the %s curve's reward-term shares are empty" % pipeline.run_name(arm, seed))
     log = open(ctx.path("log.txt"), encoding="utf-8").read()
-    for needle in ("smoke hook: killing", "smoke hook: tripping", "resumed at iteration", "gate: go"):
+    for needle in ("smoke hook: killing", "smoke hook: tripping", "resumed at iteration", "gate: go", "pilot evaluator: 5-game evaluations", "-> priority normal, 1 environment group(s) after the pilot run (smoke override)", "evaluator: background process restarted at normal priority", "environments: 2 group(s) for impala-stack4-seed1", "environments: 1 group(s) for nature-stack4-seed1"):
         if needle not in log:
             raise SystemExit("smoke: the log lacks %r" % needle)
+    pe = pipeline._json(ctx.path("pilot-eval.json"))
+    if (pe["priority"], pe["env_groups"]) != ("normal", 1) or pe["eval5_snapshots"] < 1 or len(pe["backlog"]) != pe["eval5_snapshots"] + 1:
+        raise SystemExit("smoke: pilot-eval.json is %r" % pe)
     return "%d runs, %d clips, kill and guard trip resumed" % (len(pipeline.order(sc)), len(index))
 
 
@@ -206,7 +208,9 @@ def finish(ctx, metrics, mem, gpu, verdicts, sections, notes):
     metrics["peak_private_gb"] = RES.metric(mem["peak_private_bytes"] / 1e9, "GB", 1)
     if gpu is not None:
         metrics["peak_gpu_gb"] = RES.metric(gpu / 1e9, "GB", 1)
-    return dict(verdicts=verdicts, metrics=metrics, sections=sections, notes=notes, memory=mem, deviations=report.deviations(ctx), run_settings=report.run_settings(ctx))
+    with open(ctx.path("measure.json"), encoding="utf-8") as f:
+        projected_min = json.load(f)["projected_min"]  # the measure stage's projection (review 5, L1)
+    return dict(verdicts=verdicts, metrics=metrics, sections=sections, notes=notes, memory=mem, deviations=report.deviations(ctx), run_settings=report.run_settings(ctx), projected_min=projected_min)
 
 
 def smoke(run, args):
@@ -219,9 +223,11 @@ def smoke(run, args):
             if os.path.isdir(p):
                 shutil.rmtree(p)
     state, prog = os.path.join(work, "state"), os.path.join(work, "progress")
-    go = make_ctx(run, args, state=state, progress_dir=prog, gate_override="go")
-    smoke_child(dict(go, hooks={"kill_at": ["nature-stack4-seed1", 2]}), "kill", "killed", work)
-    smoke_child(dict(go, hooks={"trip_at": ["impala-lstm-seed1", 2]}), "trip", 3, work)
+    # The pilot's evaluator rule forced to its other branch on the go path (normal priority,
+    # 1 group after the pilot run); the gate contexts below apply the rule as computed.
+    go = make_ctx(run, args, state=state, progress_dir=prog, gate_override="go", hooks={"pilot_eval": {"priority": "normal", "env_groups": 1}})
+    smoke_child(dict(go, hooks=dict(go["hooks"], kill_at=["nature-stack4-seed1", 2])), "kill", "killed", work)
+    smoke_child(dict(go, hooks=dict(go["hooks"], trip_at=["impala-lstm-seed1", 2])), "trip", 3, work)
     smoke_child(go, "resume", 0, work)
     # The budget block, then (on the same measured rates, with the real share) the
     # reproduction's route (b): training only to the gate.
@@ -233,7 +239,7 @@ def smoke(run, args):
 
     gctx = pipeline.Ctx(dict(gate, through_gate=True), logger(os.path.join(work, "state-gate", "log.txt")), run.invocations.total_s)
     glog = open(gctx.path("log.txt"), encoding="utf-8").read()
-    for needle in ("against the share 1 and the cap 1: blocked", "outcome blocked (exit 6)", "3 items on a pool of 3 (torch-free)", "(evaluator pool 3) against", "gate: go", "outcome through-gate (exit 0)"):
+    for needle in ("pilot evaluator: 5-game evaluations", "against the share 1 and the cap 1: blocked", "outcome blocked (exit 6)", "3 items on a pool of 3 (torch-free)", "(evaluator pool 3) against", "gate: go", "outcome through-gate (exit 0)"):
         if needle not in glog:
             raise SystemExit("smoke: the blocked/through-gate log lacks %r" % needle)
     with open(gctx.path("measure.json"), encoding="utf-8") as f:
@@ -319,10 +325,11 @@ def main():
     seeds = list(pipeline.SMOKE.seeds) if run.smoke else SEEDS
     res = run.write(
         verdicts=out["verdicts"], metrics=out["metrics"], seeds=seeds, device=args.device, checks=checks,
-        expected_wall_s=EXPECTED_WALL_S, memory=out["memory"], notes=out["notes"], sections=out["sections"],
+        expected_wall_s=out["projected_min"] * 60, memory=out["memory"], notes=out["notes"], sections=out["sections"],
         deviations=out["deviations"], extra={"run_settings": out["run_settings"]},
         other_commits=[harness_commit()],
         reproduce_extra=[
+            "The expected wall clock above is the measure stage's projection for this run (%.0f min, measure.json `projected_min`); the run may take up to the %d-minute cap (plan.md, \"Plan changes\", 2026-12-10), past which the measure stage blocks it." % (out["projected_min"], CAP_MIN),
             "The reproduction (route (b), plan.md \"Budget\") runs through the pilot gate only: `GTHRUN_PYTHON=<CPython 3.12 python.exe> ./run.sh --device cuda --data-dir <harness data> --rom-dir D:\\research\\roms --ram-cap-gb 26 --exploratory --through-gate`, about 280 minutes; it checks the pipeline and the gate's decision, and judges no claim.",
             "On Windows, lib/gthrl/check.sh --setup (which run.sh runs) needs `GTHRUN_PYTHON` set to a CPython 3.12 `python.exe`. A resume through the PC launcher repeats every argument, `--exploratory` (and `--through-gate`) included, plus `--resume`.",
         ],

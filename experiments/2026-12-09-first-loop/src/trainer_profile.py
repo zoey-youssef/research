@@ -103,13 +103,13 @@ def case(ctx, a, arm, mode, snap, groups, profile=False):
     sc = ctx.scale
     caps = memguard.caps(ctx.device.type, ram_cap_gb=a.ram_cap_gb)
     guard = memguard.MemoryGuard(caps["ram_cap_bytes"], ctx.log, device=ctx.device.type).start()
-    ev = pipeline.Evaluator(ctx) if mode == "busy" else None
+    ev = pipeline.Evaluator(ctx, low_priority=True) if mode == "busy" else None
     if groups == 1:  # the lockstep trainer of the b88071f and bd2cf18 profiles
         import games
 
         envs = TimedEnvs(ProcessVecEnv([games.factory(ctx.spec)] * sc.num_envs, autoreset_mode="SameStep", copy=False, spin_wait=0.0))
     else:
-        envs = pipeline.make_envs(ctx, 0.0)
+        envs = pipeline.make_envs(ctx, 0.0, groups)
     tr = None
     rows, starts = [], []
     try:

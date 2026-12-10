@@ -9,7 +9,7 @@ import threading
 import types
 
 KIND = "assertion"
-WHAT = "a queued 5-game evaluation is skipped when a newer one waits and clip/final/gate jobs never are; a job failing once is retried, twice is recorded as failed and not valid; the last run's held final job waits for the drain, which splits it by seed and merges it in seed order; a perturbed reference logit fails the load check, and LoadCheckFailed escapes pump and drain"
+WHAT = "a queued 5-game evaluation is skipped when a newer one waits and clip/final/gate jobs never are; a job failing once is retried, twice is recorded as failed and not valid; the last run's held final job waits for the drain, which splits it by seed and merges it in seed order; a perturbed reference logit fails the load check, and LoadCheckFailed escapes pump and drain; set_priority replaces the background process only once its job is done"
 
 GAME = dict(stage=0, score=1, frames=10, cleared=0, lives_lost=3, truncated=0)
 
@@ -45,7 +45,7 @@ def run(smoke):
                 f.write('{"snapshot_id": "s%d"}' % step)
             return {"kind": kind, "run": "r", "nominal_step": step, "snapshot_id": "s%d" % step, "seeds": seeds}
 
-        ev = pipeline.Evaluator(ctx, executor=lambda n, torch_free=False: cf.ThreadPoolExecutor(n), run_fn=stub)
+        ev = pipeline.Evaluator(ctx, executor=lambda n, torch_free=False: cf.ThreadPoolExecutor(n), run_fn=stub, low_priority=True)
         try:
             # Backlog: 1 runs (held by the gate), then 2, 3 and 4 wait: 2 and 3 are stale.
             gate.clear()
@@ -112,13 +112,43 @@ def run(smoke):
             asked.append(torch_free)
             return cf.ThreadPoolExecutor(n)
 
-        ev = pipeline.Evaluator(ctx, executor=rec, run_fn=stub)
+        ev = pipeline.Evaluator(ctx, executor=rec, run_fn=stub, low_priority=True)
         try:
             assert ev.run_now(lambda x: x + 1, [1, 2], torch_free=True) == [2, 3]
             assert ev.run_now(lambda x: x, [1]) == [1]
         finally:
             ev.close()
         assert asked == [False, True, False], "the executors' torch_free: %s" % asked
+
+        # set_priority (the pilot's evaluator rule): the background process is replaced, at
+        # the new priority, only once its running job is done; the backlog counts it.
+        made = []
+
+        def rec2(n, torch_free=False):
+            made.append(ev2.low_priority if made else None)
+            return cf.ThreadPoolExecutor(n)
+
+        ev2 = None
+        ev2 = pipeline.Evaluator(ctx, executor=rec2, run_fn=stub, low_priority=True)
+        try:
+            gate.clear()
+            ev2.submit(job("eval5", 7))
+            ev2.submit(job("clip", 7))
+            assert ev2.backlog() == 2, "backlog %d with one job running and one queued" % ev2.backlog()
+            ev2.set_priority(False)
+            assert len(made) == 1, "the background process was replaced while its job ran"
+            gate.set()
+            ev2.inflight[0].result(5)
+            ev2.pump()
+            assert made == [None, False] and not ev2.low_priority, "after the job: executors made %s" % made
+            ev2.set_priority(False)
+            ev2.drain()
+            assert made == [None, False], "an unchanged priority replaced the process: %s" % made
+            assert ev2.backlog() == 0
+            assert any("restarted at normal priority" in x for x in lines), lines[-3:]
+        finally:
+            gate.set()
+            ev2.close()
 
     # The load check itself: a snapshot whose reference logits were perturbed fails it.
     torch.manual_seed(0)
@@ -134,4 +164,4 @@ def run(smoke):
         pass
     else:
         raise AssertionError("a perturbed reference passed the load check")
-    return "backlog skip, retry, failure record, held 5-seed final split over 3 workers, LoadCheckFailed from pump and drain, run_now's torch-free pool, perturbed reference"
+    return "backlog skip, retry, failure record, held 5-seed final split over 3 workers, LoadCheckFailed from pump and drain, run_now's torch-free pool, priority switch after the running job, perturbed reference"
