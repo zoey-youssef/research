@@ -3,13 +3,13 @@ id: 2026-12-12-first-loop-continue
 title: first-loop-continue - train first-loop's Gunbird pilot on from 10M to 25M steps, unchanged
 claims: []
 assumptions: [schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 580
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-12
 ---
 
 # first-loop-continue - train first-loop's Gunbird pilot on from 10M to 25M steps, unchanged
