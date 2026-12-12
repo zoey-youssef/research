@@ -3,7 +3,7 @@ id: 2026-12-09-first-loop
 title: first-loop - can PPO from pixels learn Gunbird on one credit, and do encoder depth and history matter
 claims: [espeholt2018impala#C10, hausknecht2015deep#C4]
 assumptions: [espeholt2018impala#A3, espeholt2018impala#A4, espeholt2018impala#A5, espeholt2018impala#A6, espeholt2018impala#A7, hausknecht2015deep#A1, hausknecht2015deep#A2, hausknecht2015deep#A3, hausknecht2015deep#A4, hausknecht2015deep#A5, hausknecht2015deep#A6, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, cobbe2020procedural#A1, cobbe2020procedural#A2, cobbe2020procedural#A3, cobbe2020procedural#A7]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 8740
 budget_downloads_mb: 300

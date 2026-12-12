@@ -174,5 +174,5 @@ The paper's design:
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (approved): tests C4
+- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/results.md): C4 inconclusive
 <!-- kb:end experiments -->

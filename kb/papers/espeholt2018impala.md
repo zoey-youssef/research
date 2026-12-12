@@ -124,5 +124,5 @@ off-policy (Sec. 1-2, pp. 1-2).
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/plan.md) (approved): tests C10
+- [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/results.md): C10 inconclusive
 <!-- kb:end experiments -->
