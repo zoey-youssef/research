@@ -1,5 +1,6 @@
 # Runs lib/gthrl's CPU tests (lib/gthrl/check.sh, no flags) when a push or pull request changes
-# the library, lib/gthrun (whose modules and pinned requirements it uses) or this workflow.
+# the library, lib/gthrun (whose modules and pinned requirements it uses), first-loop's
+# games.py (the environment the demo tests export for) or this workflow.
 # check.sh builds gthrun's pinned venv and the harness at HARNESS_COMMIT (Rust, through maturin)
 # under runs/gthrl, cached between runs. The MPS and CUDA Pong smokes (`--mps`, `--cuda`) need a
 # GPU, the ALE core and Pong's ROM, and stay local (README.md, "Testing").
@@ -10,11 +11,13 @@ on:
     paths:
       - "lib/gthrl/**"
       - "lib/gthrun/**"
+      - "experiments/2026-12-09-first-loop/src/games.py" # test_export_demos.py exports for its environment
       - ".github/workflows/lib-gthrl.yml"
   pull_request:
     paths:
       - "lib/gthrl/**"
       - "lib/gthrun/**"
+      - "experiments/2026-12-09-first-loop/src/games.py" # test_export_demos.py exports for its environment
       - ".github/workflows/lib-gthrl.yml"
 
 permissions:

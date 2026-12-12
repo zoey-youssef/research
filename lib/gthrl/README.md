@@ -48,6 +48,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required; `record=` records each episode), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
 | `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
+| `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -206,6 +207,93 @@ info = write_game_clip(result["games"][0]["recording"], "runs/<exp>/clips/run-st
   the dump's framing core options, so the clip shows the frames as recorded. It takes no
   `core_path` override: for a core outside the data directory, call `write_clip`.
 
+## Demonstrations
+
+`export_demos.py` turns a person's `.gthrec` recordings into a **demo set** that a policy trained
+in an experiment's environment can load: observations byte-identical to the environment's,
+its flat actions, its reward, one-credit episodes, and savestates to start training from.
+
+```sh
+runs/gthrl/.venv/bin/python -I lib/gthrl/export_demos.py <recordings>/*.gthrec --out runs/gunbird-demos \
+    --env experiments/2026-12-09-first-loop/src/games.py --game gunbird \
+    --data-dir <harness data> --rom-dir <ROMs> \
+    --start-every-s 10 --boss-lead-s 2 --chunk-samples 256 --jobs 3
+```
+
+```python
+from gthrl.demos import DemoSet
+
+demos = DemoSet("runs/gunbird-demos")
+for batch in demos.batches(256, frame_stack=4, rng=rng, recordings_in_memory=4, scenes=False, characters=["Marion"]):
+    batch["obs"], batch["action"]       # uint8 [n, 4, 160, 112]; the flat action, int64
+point = demos.start_points(safe_only=True, kinds=["pre_boss"])[0]
+env.reset(options={"state": demos.state(point)})
+```
+
+The set is for **kickstarting** (Zoey, 2026-12-12: her play isn't optimal): imitation pretraining
+or start points, and any term that pulls toward her actions decays to zero. Nothing in it
+assumes a lasting one.
+
+Sets hold ROM output (frames, savestates): keep them under `runs/`, never in git. The
+recordings are only read. Gunbird's are the user's own play, not third-party data; their player and
+licence (CC-BY-NC-4.0) are in the manifest.
+
+| In the set | Holds |
+|---|---|
+| `manifest.json` | the environment's protocol, the action mask, each recording (exported, or the reason it isn't; characters, stages, score, ships lost, continues, where play begins, how often the action was ambiguous), the episodes, the game events, the start points, totals by character and stage |
+| `shards/<recording>.npz` | the harness's training shard (`gtharness.shards`): the frames |
+| `labels/<recording>.npz` | one row per sample of the shard: `gthrl.demos.LABELS` |
+| `starts/<recording>-f<frame>.state.zst` | savestates |
+
+**Use `labels/`, not the shard's own labels.** The shard's action is the first frame's, and its RAM
+columns come from the `game.toml` stored in the recording, which for recordings made before a
+RAM map was corrected reads the wrong bytes (Gunbird's `stage` before December 2026).
+The exporter reads RAM again with today's. As everywhere, RAM is for labels, never a
+policy's input.
+
+- **Observations.** The harness's exporter renders them; the environment's own core then replays
+  the same inputs and every one must match byte for byte, or the recording is refused.
+- **Actions.** One action is held for a whole step (4 frames), and a person's input changes
+  inside it. The direction is the one held longest (the latest of equals) and a bomb
+  on any frame counts. The shot follows *fresh presses*: a step with a new press shoots if the
+  previous action didn't hold the shot, and lets go if it did, so the next press is fresh
+  again. Gunbird fires on fresh presses, and Zoey mostly plays with a 2-on 2-off autofire, for
+  which "the first frame" or "most frames" gives whatever the phase is and "any frame" a
+  button held for ever. Measured by playing each shot rule's actions from 298 of her states for
+  75 steps (5 s), mean points scored, hers being 3208:
+
+  | Shot rule | Fresh press | Most frames | First frame | Last frame | Any frame |
+  |---|---|---|---|---|---|
+  | Points | 2985 | 2147 | 1945 | 1927 | 1241 |
+
+  That comparison used another direction rule (the net displacement per axis) for all five. The
+  rule shipped here, fresh presses with the longest-held direction, scored **2965**; the
+  direction rules were within noise of each other. The states come from 6 of the 16
+  recordings, in windows where she lost no ship; the shipped actions lost one in 8.4% of them.
+  The labels are a re-timing, not a copy: a 4-frame step allows half her autofire's presses.
+
+  `varies` says which parts changed inside each step, `firing` whether the shot was held at all,
+  and `window` keeps every frame's input, so another rule needs no new export.
+- **Steps.** `valid` marks those to learn from. Coin and Start are no actions: a step that
+  holds one is not valid (or not in the shard). `scene` marks the scenes between stages, which the
+  environment plays through too and where her presses mean nothing (3.8% of the Gunbird set's
+  valid steps): `batches` and `Demo.steps` make the caller choose, with `scenes=`. Steps while
+  a hit ship flies back in (3.1%) are kept either way; `ram`'s `y` tells them.
+- **Episodes** are single credits, as the environment's are: from the frame the ship answers the
+  stick (after the select screen, or a continue) to GAME OVER. One can span recordings: the
+  recorder cuts a sitting every five minutes, and recordings that join (equal RAM) are
+  labelled as one. Credits after the first begin mid-game.
+- **Rewards** are the game's own, over the frames each step covers (`covers`): normally 4, more
+  where observations are missing. Start skips the scenes after a boss just as `stage` goes
+  up, so eight of 29 stage clears would otherwise be lost. The export fails unless each
+  episode's terms sum to its RAM's.
+- **Start points**: each stage's start, every `--start-every-s` of play, and `--boss-lead-s` before
+  each boss. `RetroEnv.reset(options={"state": ...})` takes them as they are; with
+  `credits=1` the game starts on credit 1 wherever she was. The environment's no-op start
+  runs first, and `survives_noops` is false where the longest one loses the ship.
+- **Another game** needs an entry in `gthrl.demos.GAMES`: where its RAM says the character and the
+  boss, and how long its starts take.
+
 ## Resuming
 
 `Trainer.save` writes (through `gthrun.resume.save_ckpt`, atomically) the policy, the
@@ -284,7 +372,8 @@ teacher; checkpoint and resume), and the readouts on a test-core game with lives
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
 return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
 the same game whatever ran before it and in a spawned process; recordings; the summary), and
-clips (a recording to MP4 and back: frame count, size, rate and which frames it shows). CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
+clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
+demo set's rules and a whole export of test-core recordings. CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
 steps under CleanRL's protocol, a 4 GB cap (10 GB on Windows: "Memory"), the summary in
@@ -292,6 +381,11 @@ steps under CleanRL's protocol, a 4 GB cap (10 GB on Windows: "Memory"), the sum
 `GTHRL_DATA_DIR` (the harness's data directory, with `cores/ale_libretro.<ext>`) and
 `GTH_ROM_DIR` (a directory holding `pong.bin`: ale-py 0.12.1's `ale_py/roms`, installed in a
 venv; the harness's docs/roms.md, "Atari ROMs").
+
+With `GTHRL_DEMOS=<an exported Gunbird set>`, `GTHRL_DATA_DIR` and `GTH_ROM_DIR` (here holding
+`gunbird.zip`) set, `check.sh` also runs `tests/test_demos_gunbird.py`, which holds the set against
+first-loop's environment and networks; without them those tests are skipped, so run them after
+each export.
 
 `GTHRL_HARNESS_DIR=<a harness checkout>` builds that checkout as it stands instead of the pin,
 for work against harness branches not yet on main; the committed pin is always a main commit.
