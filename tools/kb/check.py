@@ -10,7 +10,7 @@ import re
 
 from . import index
 from .model import (
-    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_OPTIONAL_KEY,
+    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_OPTIONAL_KEY, PLAN_SMOKE_ARGS_KEY,
     PLAN_OPTIONAL_SECTION, PLAN_SECTIONS,
     PLAN_STATUSES, SKIMMABLE, STATUSES, TOPIC_ID_RE, TOPIC_KEYS, Issue, Note,
     join_items, related_line_issue, split_full_id, top_level_items, valid_date,
@@ -46,6 +46,8 @@ def lib_packages(root):
 
 # A run.sh line that pins a lib/ package's tree, e.g. `LIB_TREE=<40 hex>  # git rev-parse HEAD:lib/x`.
 LIB_TREE_PIN_RE = re.compile(r"^LIB_TREE=[0-9a-f]{40}\b", re.M)
+# A plan's ci_smoke_args (tools/ci/smoke_matrix.py's SMOKE_ARGS_RE): words no shell expands.
+SMOKE_ARGS_RE = re.compile(r"^--?[A-Za-z0-9._=/:+-]+( [A-Za-z0-9._=/:+-]+)*\Z")
 
 
 def _text_or_empty(path):
@@ -444,6 +446,9 @@ class Checker:
         keys = PLAN_KEYS
         if plan.fm.end and PLAN_OPTIONAL_KEY in plan.fm.values:
             keys = PLAN_KEYS[:-1] + (PLAN_OPTIONAL_KEY,) + PLAN_KEYS[-1:]
+        if plan.fm.end and PLAN_SMOKE_ARGS_KEY in plan.fm.values:
+            i = keys.index("ci_smoke") + 1
+            keys = keys[:i] + (PLAN_SMOKE_ARGS_KEY,) + keys[i:]
         plan.check_keys(keys)
         sections = PLAN_SECTIONS
         if plan.section(PLAN_OPTIONAL_SECTION) is not None:
@@ -503,6 +508,13 @@ class Checker:
                 self.error(p, line(key), "%s must be a non-negative number" % key)
         if fm.get("ci_smoke") not in ("true", "false"):
             self.error(p, line("ci_smoke"), "ci_smoke must be true or false")
+        if PLAN_SMOKE_ARGS_KEY in fm.values:
+            value = fm.get(PLAN_SMOKE_ARGS_KEY)
+            if not isinstance(value, str) or not SMOKE_ARGS_RE.match(value):
+                self.error(p, line(PLAN_SMOKE_ARGS_KEY), "ci_smoke_args must be plain words (letters, digits and "
+                           "._=/:+-) separated by single spaces, the first an option (or left out)")
+            elif fm.get("ci_smoke") != "true":
+                self.error(p, line(PLAN_SMOKE_ARGS_KEY), "ci_smoke_args needs ci_smoke: true")
         self._check_uses_lib(exp, live)
         approved = fm.get("approved")
         if isinstance(approved, str) and approved:

@@ -14,7 +14,10 @@ tree at HEAD is left out, with a notice on stderr: its run.sh refuses any other 
 pin is part of its record, so its smoke can't pass at HEAD.
 
 Usage: smoke_matrix.py --base <rev | none>
-Prints the chosen ids as a JSON list on one line. Stdlib only, Python 3.9.
+Prints the chosen ids as a JSON list on one line.
+       smoke_matrix.py --args <experiment id>
+Prints the arguments its plan's `ci_smoke_args` adds after `run.sh --smoke` (an empty line when
+it has none), separated by spaces. Stdlib only, Python 3.9.
 """
 
 import argparse
@@ -35,6 +38,9 @@ SELF_PATHS = (".github/workflows/experiments-smoke.yml", "tools/ci/", "tools/kb/
 ZERO_SHA = "0" * 40
 # A run.sh line pinning a lib/ package's tree (as tools/kb/check.py's LIB_TREE_PIN_RE).
 LIB_TREE_PIN_RE = re.compile(r"^LIB_TREE=([0-9a-f]{40})\b", re.M)
+# A plan's ci_smoke_args (as tools/kb/check.py's SMOKE_ARGS_RE): words no shell would expand or
+# split, so the workflow can read the printed line into an array.
+SMOKE_ARGS_RE = re.compile(r"^--?[A-Za-z0-9._=/:+-]+( [A-Za-z0-9._=/:+-]+)*\Z")
 
 
 def _is_self(path):
@@ -67,6 +73,19 @@ def _flagged_libs(repo):
             libs = fm.get("uses_lib")
             ids[name] = set(libs) if isinstance(libs, list) else set()
     return ids
+
+
+def smoke_args(repo, name):
+    """The `ci_smoke_args` line of experiment `name`'s plan.md, "" when it has none. Raises
+    ValueError for one `kb.py check` rejects."""
+    with open(os.path.join(repo, "experiments", name, "plan.md"), encoding="utf-8") as f:
+        fm, _ = parse(f.read().splitlines())
+    value = fm.get("ci_smoke_args")
+    if value is None:
+        return ""
+    if not isinstance(value, str) or not SMOKE_ARGS_RE.match(value):
+        raise ValueError("experiments/%s/plan.md: bad ci_smoke_args: %r" % (name, value))
+    return value
 
 
 def _head_lib_trees(repo):
@@ -159,10 +178,15 @@ def changed_or_all(repo, base):
 
 def main(argv=None, repo=None, out=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--base", required=True, help="a git revision, or `none` for every flagged experiment")
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--base", help="a git revision, or `none` for every flagged experiment")
+    mode.add_argument("--args", metavar="ID", help="print this experiment's ci_smoke_args instead")
     args = ap.parse_args(argv)
     if repo is None:
         repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if args.args is not None:
+        print(smoke_args(repo, args.args), file=out or sys.stdout)
+        return 0
     print(json.dumps(choose(repo, changed_or_all(repo, args.base))), file=out or sys.stdout)
     return 0
 

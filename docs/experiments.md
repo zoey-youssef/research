@@ -109,6 +109,7 @@ CUDA starts. The plan declares the packages it imports from `lib/` in `uses_lib`
 | `budget_wall_min` | Wall-clock budget in minutes for all runs, smoke runs included. |
 | `budget_downloads_mb` | Download budget in MB: datasets, models and packages all count. |
 | `ci_smoke` | `true` or `false`: whether CI runs `./run.sh --smoke` ("CI smoke" below). Set it only when the smoke needs no GPU, ROM, private data or download beyond the pinned requirements. |
+| `ci_smoke_args` | Optional, right after `ci_smoke: true`: the arguments CI passes after `./run.sh --smoke`, for an entry point that requires some (`ci_smoke_args: --device cpu --ram-cap-gb 1.2`). Plain words separated by single spaces, the first an option, no quotes or shell characters (`kb.py check`). |
 | `uses_lib` | Optional, before `approved`: an inline list of the packages under `lib/` the experiment's `src/` imports (`uses_lib: [gthrun]`). `results.json` then fingerprints them (`inputs.lib`), and the CI smoke reruns the experiment when they change. `kb.py check` requires it on a plan whose `src/` imports from `lib/`, except a `done` plan whose `run.sh` pins the package's tree (`LIB_TREE=<40 hex>`, as the JOWA experiments do), and leaves it out otherwise. |
 | `approved` | Empty until approved, then `<user> <YYYY-MM-DD>` (`zoey-youssef 2026-11-03`). |
 
@@ -467,6 +468,12 @@ the job log: its `run.sh` refuses any other tree, and the pin is part of its rec
   `run.sh` runs `lib/gthrl/check.sh --setup` (the harness and gthrun's venv under
   `runs/gthrl/`) gets `runs/gthrl` cached too, under `lib-gthrl.yml`'s key (the harness pin,
   uv and gthrun's pins), so a cached run skips the Rust build.
+- **Arguments.** CI runs `./run.sh --smoke` followed by the plan's `ci_smoke_args`, if it has
+  them. A smoke under a memory guard (`lib/gthrun`'s `memguard`) needs an explicit
+  `--ram-cap-gb` there: the runners have had only about 1.3 GB available, less than the guard's
+  default cap leaves free. Set it just above the smoke's measured peak private memory and
+  below what is available; if the smoke can't fit, make it smaller, don't raise the cap past
+  the runner. Like `ci_smoke`, a change to it alone in `plan.md` smokes nothing.
 - **Wall time.** The job writes each smoke's wall time to the run summary and warns, without
   failing, when a cached run takes 60 s or more: fix the smoke, or say why in `plan.md`.
 - A smoke runs only on CPU, so it must not need a GPU, ROMs, shards or private data; a smoke

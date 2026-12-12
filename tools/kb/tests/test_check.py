@@ -325,6 +325,21 @@ class ExperimentTest(RepoTest):
                 self.add_experiment(plan=fixtures.plan().replace(old, new, 1))
                 self.assertError(fragment)
 
+    def test_ci_smoke_args(self):
+        flagged = "ci_smoke: true\nci_smoke_args: --device cpu --ram-cap-gb 1.2"
+        self.add_experiment(plan=fixtures.plan().replace("ci_smoke: false", flagged, 1))
+        self.assertClean()
+        for new, fragment in (
+            (flagged.replace("true", "false", 1), "ci_smoke_args needs ci_smoke: true"),
+            ("ci_smoke: true\nci_smoke_args: --x $(id)", "ci_smoke_args must be plain words"),
+            ("ci_smoke: true\nci_smoke_args:", "ci_smoke_args must be plain words"),
+            ("ci_smoke_args: --x\nci_smoke: true", "ci_smoke"),  # out of order
+        ):
+            with self.subTest(new=new):
+                self.setUp()
+                self.add_experiment(plan=fixtures.plan().replace("ci_smoke: false", new, 1))
+                self.assertError(fragment)
+
     def test_tolerance_per_criterion_metric(self):
         no_tolerance = fixtures.plan().replace("- tolerance time_slope: 5%\n", "", 1)
         self.add_experiment(plan=no_tolerance, results=False)

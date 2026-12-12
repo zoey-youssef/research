@@ -84,6 +84,9 @@ PLAN_KEYS = (
 # An optional plan key, placed before `approved` when present: the packages under lib/ the
 # experiment imports (docs/experiments.md, "plan.md").
 PLAN_OPTIONAL_KEY = "uses_lib"
+# Another, right after `ci_smoke`: the arguments CI's smoke passes to run.sh after `--smoke`
+# (docs/experiments.md, "CI smoke").
+PLAN_SMOKE_ARGS_KEY = "ci_smoke_args"
 PLAN_SECTIONS = ("Hypothesis", "Success criteria", "Method", "Budget")
 # An optional plan section, right after `## Hypothesis` when present: what the plan takes as
 # given (docs/experiments.md, "Premises").

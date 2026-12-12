@@ -117,8 +117,13 @@ jobs:
           ID: ${{ matrix.id }}
           CACHED: ${{ steps.venv.outputs.cache-hit == 'true' }}
         run: |
+          # The plan's ci_smoke_args, plain words (smoke_matrix.py refuses anything a shell would
+          # expand). ${a[@]+...}: bash 3.2 fails on an empty array under set -u.
+          line="$(/usr/bin/python3 tools/ci/smoke_matrix.py --args "$ID")"
+          read -r -a args <<< "$line"
+          echo "run.sh --smoke $line"
           start=$(date +%s)
-          "$(cd "experiments/$ID" && pwd -P)/run.sh" --smoke
+          "$(cd "experiments/$ID" && pwd -P)/run.sh" --smoke ${args[@]+"${args[@]}"}
           wall=$(( $(date +%s) - start ))
           echo "$ID: run.sh --smoke took ${wall}s (venv cached: $CACHED)" | tee -a "$GITHUB_STEP_SUMMARY"
           # docs/experiments.md promises under a minute; with a cold venv the time includes the

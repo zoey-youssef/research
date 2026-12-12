@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from ci.smoke_matrix import ZERO_SHA, changed_since, choose, flagged, main
+from ci.smoke_matrix import ZERO_SHA, changed_since, choose, flagged, main, smoke_args
 
 PLAN = "---\nid: {id}\nci_smoke: {flag}\n---\n\n# x\n"
 A, B, C = "2026-01-01-a", "2026-01-02-b", "2026-01-03-c"
@@ -80,6 +80,37 @@ class ChooseTest(unittest.TestCase):
                   "tools/kb/frontmatter.py", "tools/kb/__init__.py",
                   ".github/workflows/experiments-smoke.yml"):
             self.assertEqual(choose(self.repo, [p]), [A, C], p)
+
+
+class SmokeArgsTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.repo)
+
+    def plan(self, line):
+        write(self.repo, "experiments/%s/plan.md" % A, "---\nid: %s\nci_smoke: true\n%s---\n\n# x\n" % (A, line))
+
+    def test_args(self):
+        self.plan("")
+        self.assertEqual(smoke_args(self.repo, A), "")
+        self.plan("ci_smoke_args: --device cpu --ram-cap-gb 1.2\n")
+        self.assertEqual(smoke_args(self.repo, A), "--device cpu --ram-cap-gb 1.2")
+        out = io.StringIO()
+        self.assertEqual(main(["--args", A], repo=self.repo, out=out), 0)
+        self.assertEqual(out.getvalue(), "--device cpu --ram-cap-gb 1.2\n")
+
+    def test_bad_args(self):
+        # Anything a shell would expand or split, a list, an empty value and a first word that
+        # isn't an option are refused.
+        for bad in ("--x $(id)", "--x *", "--x `id`", "--x ;id", "--x  y", "'--x'", "[--x, y]", "", "cpu"):
+            self.plan("ci_smoke_args: %s\n" % bad)
+            with self.assertRaises(ValueError, msg=bad):
+                smoke_args(self.repo, A)
+
+    def test_one_mode(self):
+        for argv in ([], ["--base", "none", "--args", A]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(argv, repo=self.repo)
 
 
 def git_free_env(base=None):
