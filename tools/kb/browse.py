@@ -14,7 +14,7 @@ the same bytes.
 import html
 import re
 
-from . import compat, glossary
+from . import compat, glossary, stamp as stamp_mod
 from .index import UNKNOWN_AREA, has_results, plan_claims, tldr_text, verdict_of
 from .model import AREAS, AREA_SLUGS, LINK_TARGET_RE, NONE, NOT_READ, STATUSES, join_items
 
@@ -67,18 +67,6 @@ def question_anchor(question_id):
 def area_anchor(slug):
     """An area's group of papers (the unknown-area group has no slug and no anchor)."""
     return "area-" + slug
-
-
-def table_cells(row):
-    """A table row's cells, split as compat.split_row does (on an unescaped `|`, code spans
-    included; the outer pipes may be left out), then with `\\|` turned into `|` in every cell,
-    code spans included, as GFM does: a `kb.py claims` table escapes every `|` of a claim."""
-    s = row.strip()
-    if not s.startswith("|"):
-        s = "|" + s
-    if not s.endswith("|") or s.endswith("\\|"):
-        s += "|"
-    return [c.replace("\\|", "|") for c in compat.split_row(s)]
 
 
 class Page:
@@ -151,28 +139,23 @@ class Page:
         out.append(self.gloss(text[pos:], matcher, seen))
         return "".join(out)
 
-    # Primers ---------------------------------------------------------------------------
+    # Primers and question pages ------------------------------------------------------
 
-    def prose_blocks(self, page, tables=False):
+    def prose_blocks(self, page):
         """[(kind, text)] of a primer's or question page's prose: kind is "h" for a `##`
-        heading (and, without `tables`, any deeper one), "sub" for a `###` or deeper heading,
-        "li" for a list item (indented lines continue it), "p" for a paragraph, and with
-        `tables` "tr" for a table row (a line starting with `|`). The title heading, HTML
-        comments and the written-against block are left out."""
-        end = (page.basis_lines[0] - 1) if page.basis_lines else len(page.lines)
-        blocks, comment = [], False
-        for raw in page.lines[page.fm.end:end]:
+        heading, "sub" for a `###` or deeper one, "li" for a list item (indented lines continue
+        it), "p" for a paragraph and "tr" for a table row (a line starting with `|`). The title
+        heading, HTML comments and the written-against block are left out."""
+        blocks = []
+        for _, raw in compat.without_comments(stamp_mod.prose(page)):
             text = raw.strip()
-            if comment or text.startswith("<!--"):
-                comment = "-->" not in text
-                continue
             if not text or text.startswith("# "):
                 blocks.append(None)
-            elif tables and text.startswith("###"):
+            elif text.startswith("###"):
                 blocks.append(("sub", text.lstrip("#").strip()))
             elif text.startswith("#"):
                 blocks.append(("h", text.lstrip("#").strip()))
-            elif tables and text.startswith("|"):
+            elif text.startswith("|"):
                 blocks.append(("tr", text))
             elif text.startswith("- "):
                 blocks.append(("li", text[2:]))
@@ -194,29 +177,12 @@ class Page:
 
     def primer_html(self, primer):
         """The primer as a collapsed block in the start section, with its area's name."""
-        matcher, seen = self.matcher(), set()
-        out, items = [], []
-
-        def flush():
-            if items:
-                out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % i for i in items))
-                del items[:]
-
-        for kind, text in self.prose_blocks(primer):
-            if kind == "li":
-                items.append(self.inline(text, matcher, seen))
-                continue
-            flush()
-            tag = "h3" if kind == "h" else "p"
-            out.append("<%s>%s</%s>" % (tag, self.inline(text, matcher, seen), tag))
-        flush()
         title = primer.title or primer.id
         return ('<details class="primer" id="primer-%s"><summary><span class="title">%s</span>'
                 '<span class="sub">The area in plain language; read it first.</span>%s</summary>'
                 '<div class="body">%s</div></details>' % (
-                    esc(primer.id), esc(title), self.areas_line([primer.id]), "".join(out)))
-
-    # Question pages --------------------------------------------------------------------
+                    esc(primer.id), esc(title), self.areas_line([primer.id]),
+                    self.body_html(primer, self.inline, "h3")))
 
     def strong(self, text, matcher, seen):
         """inline(), with `**text**` rendered as <strong> (question pages only)."""
@@ -230,10 +196,11 @@ class Page:
         out.append(self.inline(text[pos:], matcher, seen))
         return "".join(out)
 
-    def table_html(self, rows, label, matcher, seen):
+    def table_html(self, rows, label, text):
         """A markdown table: its first row is the header when a rule row (`|---|`) follows it.
-        The table sits in a focusable region that scrolls sideways on a narrow screen."""
-        rows = [table_cells(r) for r in rows]
+        The table sits in a focusable region that scrolls sideways on a narrow screen.
+        `text` renders a cell's markdown."""
+        rows = [compat.table_cells(r) for r in rows]
         head = []
         if len(rows) > 1 and _TABLE_RULE_RE.match("|".join(rows[1])):
             head, rows = rows[0], rows[2:]
@@ -241,8 +208,7 @@ class Page:
         wide = [max([len(r[i]) for r in [head] + rows if i < len(r)] + [0]) > WIDE_CELL for i in range(width)]
 
         def cells(row, tag):
-            return "".join("<%s%s>%s</%s>" % (tag, ' class="w"' if wide[i] else "",
-                                              self.strong(c, matcher, seen), tag)
+            return "".join("<%s%s>%s</%s>" % (tag, ' class="w"' if wide[i] else "", text(c), tag)
                            for i, c in enumerate(row))
 
         out = ['<div class="table" role="region" tabindex="0" aria-label="%s"><table>' % esc(label)]
@@ -251,22 +217,26 @@ class Page:
         out.append("<tbody>%s</tbody></table></div>" % "".join("<tr>%s</tr>" % cells(r, "td") for r in rows))
         return "".join(out)
 
-    def question_html(self, question):
-        """A question page as a collapsed block in the start section, with its areas' names:
-        its `##` headings as h3, `###` as h4, lists, paragraphs and tables."""
+    def body_html(self, page, inline, sub_tag):
+        """The body of a primer or question page: its `##` headings as h3, deeper ones as
+        `sub_tag`, lists, paragraphs and tables. `inline(text, matcher, seen)` renders the text
+        in them."""
         matcher, seen = self.matcher(), set()
         out, items, rows = [], [], []
-        heading = [question.title or question.id]
+        heading = page.title or page.id
+
+        def text_html(text):
+            return inline(text, matcher, seen)
 
         def flush():
             if items:
                 out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % i for i in items))
                 del items[:]
             if rows:
-                out.append(self.table_html(rows, "Table: " + heading[0], matcher, seen))
+                out.append(self.table_html(rows, "Table: " + heading, text_html))
                 del rows[:]
 
-        for kind, text in self.prose_blocks(question, tables=True):
+        for kind, text in self.prose_blocks(page):
             if kind == "tr":
                 if items:
                     flush()
@@ -275,20 +245,25 @@ class Page:
             if kind == "li":
                 if rows:
                     flush()
-                items.append(self.strong(text, matcher, seen))
+                items.append(text_html(text))
                 continue
             flush()
             if kind in ("h", "sub"):
-                heading[0] = text
-            tag = {"h": "h3", "sub": "h4"}.get(kind, "p")
-            out.append("<%s>%s</%s>" % (tag, self.strong(text, matcher, seen), tag))
+                heading = text
+            tag = {"h": "h3", "sub": sub_tag}.get(kind, "p")
+            out.append("<%s>%s</%s>" % (tag, text_html(text), tag))
         flush()
+        return "".join(out)
+
+    def question_html(self, question):
+        """A question page as a collapsed block in the start section, with its areas' names."""
         title = _str(question.fm.get("title")) or question.title or question.id
         return ('<details class="question" id="%s"><summary><span class="title">%s</span>'
                 '<span class="sub">A research question, answered from the claims.</span>%s</summary>'
                 '<div class="body">%s</div></details>' % (
                     esc(question_anchor(question.id)), esc(title),
-                    self.areas_line(question.list_value("areas")), "".join(out)))
+                    self.areas_line(question.list_value("areas")),
+                    self.body_html(question, self.strong, "h4")))
 
     def start_html(self):
         """Every primer (in AREAS order, then any other by id) and every question page (by

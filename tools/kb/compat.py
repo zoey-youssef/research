@@ -1,4 +1,5 @@
-"""Topics' `### Compatibility:` blocks (docs/knowledge-base.md, "Combining claims")."""
+"""Topics' `### Compatibility:` blocks (docs/knowledge-base.md, "Combining claims"), and the
+markdown tables they, question pages and primers hold."""
 
 import re
 
@@ -12,6 +13,9 @@ CLOSING_KINDS = ("experiment:", "paper:", "assume:")
 ASSUME_RE = re.compile(r"^- (S[0-9]+): \S")
 LINK_CELL_RE = re.compile(r"^\[\[([a-z0-9_]+#[CA][0-9]+)\]\]$")
 ASSUME_CLOSE_RE = re.compile(r"^assume: (S[0-9]+)\b")
+# A table of a question page or primer wider than this gets a warning: the pages are read on a
+# phone. `kb.py claims` prints five columns, a compatibility table two or four.
+MAX_TABLE_COLUMNS = 5
 
 
 def split_row(text):
@@ -21,6 +25,18 @@ def split_row(text):
         return None
     cells = re.split(r"(?<!\\)\|", s[1:-1])
     return [c.strip() for c in cells]
+
+
+def table_cells(row):
+    """A table row's cells, split as split_row does (on an unescaped `|`, code spans
+    included; the outer pipes may be left out), then with `\\|` turned into `|` in every cell,
+    code spans included, as GFM does: a `kb.py claims` table escapes every `|` of a claim."""
+    s = row.strip()
+    if not s.startswith("|"):
+        s = "|" + s
+    if not s.endswith("|") or s.endswith("\\|"):
+        s += "|"
+    return [c.replace("\\|", "|") for c in split_row(s)]
 
 
 def _is_separator(cells):
@@ -63,6 +79,35 @@ def _tables(lines):
             continue
         i += 1
     return tables
+
+
+def without_comments(lines):
+    """The (line number, text) pairs of `lines` outside HTML comments (a comment starts its line
+    and ends with the line holding `-->`)."""
+    comment = False
+    for n, text in lines:
+        if comment or text.strip().startswith("<!--"):
+            comment = "-->" not in text
+            continue
+        yield n, text
+
+
+def check_widths(checker, path, lines, rule):
+    """Warns on each table in `lines` ([(line number, text)]) over MAX_TABLE_COLUMNS wide, at
+    its first widest row; `rule` names the docs section. A table is what `kb.py browse` shows
+    as one, looser than _tables: any run of lines starting with `|`, with or without a rule
+    row or closing pipes, as wide as its widest row."""
+    run = []  # (cells, line number) of each row of the current table
+    for n, text in list(without_comments(lines)) + [(0, "")]:
+        if text.strip().startswith("|"):
+            run.append((len(table_cells(text)), n))
+            continue
+        if run:
+            width, line = max(run, key=lambda r: r[0])
+            if width > MAX_TABLE_COLUMNS:
+                checker.warn(path, line, "a table of %d columns; keep tables within %d, the pages are read "
+                             "on a phone (%s)" % (width, MAX_TABLE_COLUMNS, rule))
+            run = []
 
 
 def _member(text):

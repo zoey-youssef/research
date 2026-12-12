@@ -5,7 +5,7 @@ import tempfile
 import shutil
 from contextlib import redirect_stderr
 
-from kb import browse, claims, cli, corpus
+from kb import browse, claims, cli, compat, corpus
 from kb.repo import Repo
 from kb.tests import fixtures
 from kb.tests.helpers import RepoTest
@@ -145,6 +145,40 @@ fast ([[example2000jittered#C1]]) with `cells`.
             self.assertNotIn(absent, primer)
         # Areas without a primer render no block.
         self.assertEqual(page.count('<details class="primer"'), 1)
+
+    def test_tables_in_a_primer(self):
+        self.write("kb/primers/graphics.md", """---
+id: graphics
+title: "Graphics: a primer"
+updated: 2026-01-05
+---
+
+# Graphics: a primer
+
+## Key ideas
+
+### Samplers
+
+- A list before the table.
+| Sampler | Claim |
+|---|---|
+| `a\\|b` grid | [[example2000jittered#C1]] |
+| **plain** | a much longer cell, so that its column gets the wider class |
+
+After the table.
+""")
+        self.assertEqual(cli.main(["stamp", "graphics"], root=self.root, out=io.StringIO()), 0)
+        page = self.browse()
+        primer = page.split('id="primer-graphics">', 1)[1].split("</details>", 1)[0]
+        # The link is the one prose gets; `**` stays text, as in the rest of a primer.
+        self.assertIn('<h3>Key ideas</h3><h3>Samplers</h3><ul><li>A list before the table.</li></ul>'
+                      '<div class="table" role="region" tabindex="0" aria-label="Table: Samplers"><table>'
+                      '<thead><tr><th>Sampler</th><th class="w">Claim</th></tr></thead><tbody>'
+                      '<tr><td><code>a|b</code> grid</td><td class="w"><a href="#c-example2000jittered-C1">'
+                      'example2000jittered#C1</a></td></tr><tr><td>**plain**</td><td class="w">a much longer cell, '
+                      'so that its column gets the wider class</td></tr></tbody></table></div>'
+                      '<p>After the table.</p>', primer)
+        self.assertHas('id="c-example2000jittered-C1"', page)
 
     def test_reading_first_layout(self):
         self.edit("kb/papers/sample1999grid.md", "area: graphics\n", "area: memory\n")
@@ -381,8 +415,8 @@ class QuestionBrowseTest(BrowseBase):
 class TableCellsTest(RepoTest):
     def test_cells(self):
         # Split on an unescaped `|` as compat.split_row does, code spans included; then `\|` is `|`.
-        self.assertEqual(browse.table_cells("| a | `x|y` | b\\|c |"), ["a", "`x", "y`", "b|c"])
-        self.assertEqual(browse.table_cells("| `x\\|y` | b |"), ["`x|y`", "b"])
-        self.assertEqual(browse.table_cells("| a | b\\|"), ["a", "b|"])
-        self.assertEqual(browse.table_cells("a | b"), ["a", "b"])
-        self.assertEqual(browse.table_cells("| a | |"), ["a", ""])
+        self.assertEqual(compat.table_cells("| a | `x|y` | b\\|c |"), ["a", "`x", "y`", "b|c"])
+        self.assertEqual(compat.table_cells("| `x\\|y` | b |"), ["`x|y`", "b"])
+        self.assertEqual(compat.table_cells("| a | b\\|"), ["a", "b|"])
+        self.assertEqual(compat.table_cells("a | b"), ["a", "b"])
+        self.assertEqual(compat.table_cells("| a | |"), ["a", ""])

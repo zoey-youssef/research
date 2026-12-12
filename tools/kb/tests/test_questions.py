@@ -198,6 +198,11 @@ class QuestionValidationTest(RepoTest):
         self.assertClean()
         self.assertWarning(":35: warning: a table of 6 columns; keep tables within 5")
 
+    def test_a_wide_row_without_closing_pipe_warns(self):
+        self.edit(PAGE, "Use a grid.", "Use a grid.\n\n| a | b |\n|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6")
+        self.assertClean()
+        self.assertWarning(":37: warning: a table of 6 columns; keep tables within 5")
+
     def test_text_after_the_block_warns(self):
         self.write(PAGE, self.read(PAGE) + "\nLate text.\n")
         self.assertClean()

@@ -170,12 +170,53 @@ class PrimerTest(RepoTest):
         self.assertEqual(self.warnings(), [])
 
     def test_markup_and_trailing_text_warn(self):
-        self.write(PRIMER, BODY + "\n| a | b |\n\nSome **bold** and a [link](x.md), `**fine**`.\n")
+        self.write(PRIMER, BODY + "\nSome **bold** and a [link](x.md), `**fine**`.\n\n"
+                   "| a | b |\n|---|---|\n| __c__ | d |\n")
         self.run_cli("stamp", "graphics")
         self.write(PRIMER, self.read(PRIMER) + "\nAfter the block.\n")
         warnings = self.warnings()
         self.assertEqual(len([w for w in warnings if "markup kb.py browse doesn't render" in w]), 2, warnings)
         self.assertTrue([w for w in warnings if "text after the written-against block is ignored" in w], warnings)
+
+    def test_tables_within_five_columns(self):
+        five = ("| Memory | Cost | Reach | Parallel | Claim |\n|---|---|---|---|---|\n"
+                "| `grid` | low | 1 | yes | [[example2000jittered#C1]] |\n")
+        self.write(PRIMER, BODY + "\n" + five)
+        self.run_cli("stamp", "graphics")
+        self.index()
+        self.assertClean()
+        self.assertEqual(self.warnings(), [])
+        self.edit(PRIMER, five, "| a | b | c | d | e | f |\n|---|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6 |\n")
+        self.assertClean()
+        warnings = self.warnings()
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn(PRIMER + ":13: warning: a table of 6 columns; keep tables within 5", warnings[0])
+        self.assertIn("(KB Primers)", warnings[0])
+
+    def test_loose_tables_warn_at_the_width_browse_shows(self):
+        rule = "|---|---|---|---|---|---|\n"
+        for table, line, width in (
+                ("| a | b | c | d | e | f\n|---|---|---|---|---|---\n| 1 | 2 | 3 | 4 | 5 | 6\n", 13, 6),
+                ("| a | b | c | d | e | f |\n| 1 | 2 | 3 | 4 | 5 | 6 |\n", 13, 6),  # no rule row
+                ("| a | b |\n|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n", 15, 7),
+                ("| a | b |\n<!-- note -->\n| 1 | 2 | 3 | 4 | 5 | 6 |\n", 15, 6)):
+            with self.subTest(table=table):
+                self.write(PRIMER, BODY + "\n" + table)
+                self.run_cli("stamp", "graphics")
+                self.index()
+                warnings = self.warnings()
+                self.assertEqual(len(warnings), 1, warnings)
+                self.assertIn("%s:%d: warning: a table of %d columns" % (PRIMER, line, width), warnings[0])
+        # Not a sixth column: an escaped pipe. Not shown: a table in a comment.
+        self.write(PRIMER, BODY + "\n| a | b | c | d | `e\\|f` |\n\n<!--\n| a | b | c | d | e | f |\n" + rule + "-->\n")
+        self.run_cli("stamp", "graphics")
+        self.index()
+        self.assertEqual(self.warnings(), [])
+
+    def test_a_broken_link_in_a_table_is_an_error(self):
+        self.write(PRIMER, BODY + "\n| a | b |\n|---|---|\n| 1 | [[example2000jittered#C9]] |\n")
+        self.run_cli("stamp", "graphics")
+        self.assertError("C9", path=PRIMER)
 
     def test_bare_experiment_id_warns(self):
         self.write("experiments/%s/plan.md" % fixtures.EXP, fixtures.plan())

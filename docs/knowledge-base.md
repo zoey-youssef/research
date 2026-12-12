@@ -396,9 +396,11 @@ on (`[[id#C2]]`), and the notes stay the source of truth.
   heading.
 - **Body:** plain language, in the sections `## Key ideas`, `## How the papers relate`,
   `## Open problems` and `## Where our experiments sit` (`templates/primer.md`). Use the markdown
-  `kb.py browse` renders: `##` and `###` headings, paragraphs, `- ` lists, `` `code` `` and
-  `[[...]]` links; no tables, figures, emphasis or other links (name an experiment by its id in
-  `` `code` ``); `kb.py check` warns on a table row, `**`/`__` emphasis or a markdown link.
+  `kb.py browse` renders: `##` and `###` headings, paragraphs, `- ` lists, tables, `` `code` ``
+  and `[[...]]` links (in table cells too); no figures, emphasis or other links (name an
+  experiment by its id in `` `code` ``). A table's rows start and end with `|`, and
+  it has at most five columns, as on a question page. `kb.py check` warns on a wider table (its
+  widest row counts), `**`/`__` emphasis or a markdown link.
   Paraphrase; the repository is public. `kb/primers/object-centric.md` is the pilot.
 - **Length:** at most 120 lines of prose (everything between the frontmatter and the
   written-against block, `MAX_PRIMER_LINES` in `tools/kb/primers.py`); `kb.py check` warns above
@@ -459,8 +461,7 @@ evidence says, where the papers conflict, what is missing, and what it means for
 is the first thing to read before planning on that question (`docs/kb-use.md`, "Question
 pages first"). Like a primer it adds no knowledge of its own: every statement about a result
 links the claim it rests on, and the notes stay the source of truth. A primer introduces one
-area in plain prose; a question page cuts across areas and may hold tables. The existing topic
-stays a topic.
+area in plain language; a question page cuts across areas. The existing topic stays a topic.
 
 - **Id:** the file name, lowercase kebab-case
   (`policy-distillation-per-game-student`). Never an area slug, so `kb.py stamp <x>` names one
@@ -525,9 +526,10 @@ stays a topic.
 `kb.py search` and `kb.py show` include question pages (search hits, backlinks, and `kb.py show
 <id>` for a page's outline). `kb.py browse` shows each page once, collapsed, in its "Start
 here" section after the primers (pages by id), naming its areas in `AREAS` order whether or not
-they hold notes, at the anchor `#q-<id>`; with the primer's markdown plus `###` headings,
-`**strong**` text and tables (scrolling sideways within a phone's width, with a shadow on each
-side that has more to scroll to); the written-against block and HTML comments are left out.
+they hold notes, at the anchor `#q-<id>`; with the primer's markdown plus `**strong**`
+text, and `###` headings a level below the `##` ones. Its tables, like a primer's, scroll
+sideways within a phone's width, with a shadow on each side that has more to scroll to. The
+written-against block and HTML comments are left out.
 `INDEX.md` and the area pages list each page under its areas.
 
 ## Topics

@@ -22,9 +22,6 @@ JOINED = "was linked or named"
 LEFT = "is no longer linked or named"
 # A page's prose (between its frontmatter and its block) over this many lines gets a warning.
 MAX_QUESTION_LINES = 200
-# A table wider than this gets a warning: the pages are read on a phone. `kb.py claims` prints
-# five columns, a compatibility table two or four.
-MAX_TABLE_COLUMNS = 5
 
 
 def query_problem(query):
@@ -262,15 +259,12 @@ def _check_gaps(checker, page, content):
 
 
 def _check_prose(checker, page):
-    """Warnings: the length, tables wider than MAX_TABLE_COLUMNS, text after the block."""
+    """Warnings: the length, tables wider than compat.MAX_TABLE_COLUMNS, text after the block."""
     p = page.path
     if page.prose_lines() > MAX_QUESTION_LINES:
         checker.warn(p, 0, "question page has %d lines of prose; keep it within %d (KB Questions)"
                      % (page.prose_lines(), MAX_QUESTION_LINES))
-    for header, line, _ in compat._tables(stamp_mod.prose(page)):
-        if len(header) > MAX_TABLE_COLUMNS:
-            checker.warn(p, line, "a table of %d columns; keep tables within %d, the pages are read "
-                         "on a phone (KB Questions)" % (len(header), MAX_TABLE_COLUMNS))
+    compat.check_widths(checker, p, stamp_mod.prose(page), "KB Questions")
     if page.basis_lines is not None:
         for i in range(page.basis_lines[1], len(page.lines)):
             if page.lines[i].strip():

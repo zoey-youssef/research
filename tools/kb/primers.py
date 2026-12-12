@@ -4,7 +4,7 @@ area's notes, the other notes it links and the experiments it names), the stalen
 
 import re
 
-from . import index, stamp as stamp_mod
+from . import compat, index, stamp as stamp_mod
 from .model import AREA_SLUGS, PRIMER_KEYS
 
 _CODE_RE = stamp_mod.CODE_RE
@@ -41,16 +41,17 @@ def pending(repo, primer):
 
 
 def _check_markup(checker, primer):
-    """Warnings for what kb.py browse wouldn't render, and for text after the block."""
+    """Warnings for what kb.py browse wouldn't render, too wide a table and text after the block."""
     for n, text in prose(primer):
         bare = _CODE_RE.sub("", text)
-        if bare.lstrip().startswith("|") or "**" in bare or "__" in bare or "](" in bare:
-            checker.warn(primer.path, n, "markup kb.py browse doesn't render (a table, `**`/`__` "
-                         "emphasis or a markdown link); use plain text, `code` or [[links]] (KB Primers)")
+        if "**" in bare or "__" in bare or "](" in bare:
+            checker.warn(primer.path, n, "markup kb.py browse doesn't render (`**`/`__` emphasis "
+                         "or a markdown link); use plain text, `code` or [[links]] (KB Primers)")
         for m in re.finditer(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+", bare):
             if m.group(0) in checker.repo.experiments:
                 checker.warn(primer.path, n, "experiment %s is named outside `code`, so its results "
                              "are not tracked; put it in a code span (KB Primers)" % m.group(0))
+    compat.check_widths(checker, primer.path, prose(primer), "KB Primers")
     if primer.basis_lines is not None:
         for i in range(primer.basis_lines[1], len(primer.lines)):
             if primer.lines[i].strip():
