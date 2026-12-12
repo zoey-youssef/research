@@ -3,7 +3,7 @@
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Primer: none yet.
+Primer: [primers/memory.md](../primers/memory.md), the area in plain language; read it first.
 
 ## Questions
 

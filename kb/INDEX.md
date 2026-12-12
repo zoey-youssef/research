@@ -149,7 +149,7 @@ Scope: Memory in agents and models, long context and its compression, sequence m
 
 Notes: 55 (0 skimmed, 54 read, 1 verified)
 
-Area page: [areas/memory.md](areas/memory.md)
+Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
 Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md)
 

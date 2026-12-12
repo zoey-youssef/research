@@ -823,8 +823,8 @@ first, then terms of art.
   spectrograms
 - SSL: Self-Supervised Learning: learning representations from unlabelled data with self-made
   targets
-- SSM: State-Space Model: a sequence model with a linear recurrent state that can be computed in
-  parallel
+- SSM | state-space model: State-Space Model: a sequence model with a linear recurrent state that
+  can be computed in parallel
 - SST-2: Sentiment treebank: a movie-review sentiment classification dataset
 - ST: Spatiotemporal: a transformer that attends over space within frames and over time across
   frames
@@ -855,8 +855,8 @@ first, then terms of art.
 - SWS: Success When Silent: audio-goal navigation success when the sound source has stopped making
   noise
 - TB: Terabyte: a unit of data storage
-- TBTT: Truncated Backpropagation Through Time: training recurrent models by backpropagating over
-  limited sequence windows
+- TBTT | truncated BPTT: Truncated Backpropagation Through Time: training recurrent models by
+  backpropagating over limited sequence windows
 - TCC: Temporal Cycle-Consistency: learns per-frame video embeddings by matching frames between two
   videos of the same action
 - TCN: Time-Contrastive Network: a self-supervised video embedding that uses closeness in time as
@@ -959,6 +959,25 @@ first, then terms of art.
 
 <!-- Terms of art. -->
 
+- burn-in: replaying the first steps of a stored sequence only to warm up a recurrent state, without
+  training on them
+- DMLab | DMLab-30: DeepMind Lab, a set of 3D first-person tasks (DMLab-30 is a 30-task suite), used to
+  test reinforcement-learning agents
+- episodic memory: a store of what was seen in the current episode, emptied when it ends
+- external memory: a store outside a network's own state that it reads from, and sometimes writes to
+- GTrXL: Gated Transformer-XL: Transformer-XL with gated blocks and moved layer norm, so that it can be
+  trained as an RL agent's memory
+- linear attention: attention without the softmax, which can be kept as a running fixed-size sum
+- Mamba: a state-space model whose update depends on the current input, so the input decides what is kept
+- Markov state | Markov: a state is Markov when nothing earlier would help predict what happens next
+- memory token: an extra learned vector a transformer writes to and reads from, to carry information
+  across segments
+- partial observability | partially observable: the observation doesn't show everything that matters,
+  so the past can help
+- POPGym: Partially Observable Process Gym: a set of small memory puzzles for testing RL agents
+- R2D2: Recurrent Replay Distributed DQN: a distributed Q-learning agent with an LSTM, trained on
+  replayed sequences
+- Transformer-XL | TrXL: a transformer that keeps earlier segments' activations and attends to them too
 - transformer: a neural network built from attention layers, which let every part of the input look
   at every other part; the standard architecture for sequences
 - ablation: an experiment that removes or swaps one component of a system to measure how much that
@@ -968,6 +987,7 @@ first, then terms of art.
   usually with a smaller learning rate
 - pretraining | pre-training: training a model first on a large general dataset or objective so it
   can later be adapted to specific tasks
+- vanishing gradient: the training signal shrinking away over many steps, so long links are not learned
 - zero-shot: evaluated on new tasks or environments with no further training or task-specific
   examples
 - held-out: kept aside during training, so it can test how well the model handles data it has not
