@@ -29,6 +29,8 @@ import time  # noqa: E402
 from gthrun import entry  # noqa: E402
 
 SCAFFOLD = False
+RUNS = os.path.normpath(os.path.join(_SRC, "..", "..", "..", "runs", os.path.basename(os.path.dirname(_SRC))))
+"""The full run's folder, `entry.Run`'s ``runs``, known before that is made (`refuse_restart`)."""
 SEED = 1
 BUDGET_MIN = 580
 WALL_CAP_MIN = 2 * BUDGET_MIN
@@ -164,6 +166,15 @@ def smoke_asserts(ctx):
     return "%d clips; a failed start check, the wall-clock stop, a kill, a guard trip, a NaN weight, a failed load check and failed evaluations, each resumed" % len(index)
 
 
+def refuse_restart(runs, resume):
+    """Stops a full run started without ``--resume`` where one already started. `main` calls it
+    before `entry.Run`, which begins a fresh run by deleting the invocations ledger, and with it
+    the hours that the twice-the-budget stop and ``wall_clock_s`` count."""
+    found = [f for f in ("invocations.jsonl", "state") if os.path.exists(os.path.join(runs, f))]
+    if found and not resume:
+        raise SystemExit("%s already has a run's %s: pass --resume, or start in a fresh clone (nothing was changed)" % (runs, " and ".join(found)))
+
+
 def measure(run, args):
     """The full run, or with --smoke the small one. Returns `Run.write`'s keyword arguments."""
     import report
@@ -171,8 +182,6 @@ def measure(run, args):
     if run.smoke:
         return smoke(run, args)
     d = full_ctx(run, args)
-    if not args.resume and os.path.exists(os.path.join(d["state"], "log.txt")):
-        raise SystemExit("%s has a run's state: pass --resume, or start in a fresh clone" % d["state"])
     ctx, _, code, mem, gpu = run_stages(d, run.invocations.total_s, run.invocations.beat)
     if code:
         run.invocations.end()
@@ -281,6 +290,8 @@ def main():
         p.error("--eval-pool and --pilot-dir are for the full run: the smoke makes its own pilot and sets its own pool")
     if not args.smoke and not args.exploratory:
         p.error("the full run needs --exploratory: without a reproduction its results are recorded as exploratory (plan.md, \"Budget\")")
+    if not args.smoke:
+        refuse_restart(RUNS, args.resume)
     run = entry.Run(__file__, args)
     checks = entry.run_checks(run)
     if not checks:
