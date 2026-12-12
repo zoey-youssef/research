@@ -171,7 +171,7 @@ After the table.
         page = self.browse()
         primer = page.split('id="primer-graphics">', 1)[1].split("</details>", 1)[0]
         # The link is the one prose gets; `**` stays text, as in the rest of a primer.
-        self.assertIn('<h3>Key ideas</h3><h3>Samplers</h3><ul><li>A list before the table.</li></ul>'
+        self.assertIn('<h3>Key ideas</h3><h4>Samplers</h4><ul><li>A list before the table.</li></ul>'
                       '<div class="table" role="region" tabindex="0" aria-label="Table: Samplers"><table>'
                       '<thead><tr><th>Sampler</th><th class="w">Claim</th></tr></thead><tbody>'
                       '<tr><td><code>a|b</code> grid</td><td class="w"><a href="#c-example2000jittered-C1">'
@@ -179,6 +179,14 @@ After the table.
                       'so that its column gets the wider class</td></tr></tbody></table></div>'
                       '<p>After the table.</p>', primer)
         self.assertHas('id="c-example2000jittered-C1"', page)
+
+    def test_subheadings_in_a_primer(self):
+        self.write("kb/primers/graphics.md", "---\nid: graphics\ntitle: Graphics\nupdated: 2026-01-05\n---\n\n"
+                                             "# Graphics\n\n## Key ideas\n\n### Samplers\n\nGrids.\n")
+        page = self.browse()
+        self.assertHas("<h3>Key ideas</h3><h4>Samplers</h4><p>Grids.</p>", page)
+        # Styled as a heading, as on a question page, not as a note's small section label.
+        self.assertHas("details.primer .body h4,details.question .body h4{text-transform:none;", page)
 
     def test_reading_first_layout(self):
         self.edit("kb/papers/sample1999grid.md", "area: graphics\n", "area: memory\n")

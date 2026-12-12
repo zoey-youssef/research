@@ -182,7 +182,7 @@ class Page:
                 '<span class="sub">The area in plain language; read it first.</span>%s</summary>'
                 '<div class="body">%s</div></details>' % (
                     esc(primer.id), esc(title), self.areas_line([primer.id]),
-                    self.body_html(primer, self.inline, "h3")))
+                    self.body_html(primer, self.inline)))
 
     def strong(self, text, matcher, seen):
         """inline(), with `**text**` rendered as <strong> (question pages only)."""
@@ -217,10 +217,10 @@ class Page:
         out.append("<tbody>%s</tbody></table></div>" % "".join("<tr>%s</tr>" % cells(r, "td") for r in rows))
         return "".join(out)
 
-    def body_html(self, page, inline, sub_tag):
+    def body_html(self, page, inline):
         """The body of a primer or question page: its `##` headings as h3, deeper ones as
-        `sub_tag`, lists, paragraphs and tables. `inline(text, matcher, seen)` renders the text
-        in them."""
+        h4, lists, paragraphs and tables. `inline(text, matcher, seen)` renders the text in
+        them."""
         matcher, seen = self.matcher(), set()
         out, items, rows = [], [], []
         heading = page.title or page.id
@@ -250,7 +250,7 @@ class Page:
             flush()
             if kind in ("h", "sub"):
                 heading = text
-            tag = {"h": "h3", "sub": sub_tag}.get(kind, "p")
+            tag = {"h": "h3", "sub": "h4"}.get(kind, "p")
             out.append("<%s>%s</%s>" % (tag, text_html(text), tag))
         flush()
         return "".join(out)
@@ -263,7 +263,7 @@ class Page:
                 '<div class="body">%s</div></details>' % (
                     esc(question_anchor(question.id)), esc(title),
                     self.areas_line(question.list_value("areas")),
-                    self.body_html(question, self.strong, "h4")))
+                    self.body_html(question, self.strong)))
 
     def start_html(self):
         """Every primer (in AREAS order, then any other by id) and every question page (by
@@ -554,7 +554,7 @@ details[open]>summary{border-bottom:1px solid var(--line)}
 .body h3{font-size:1.02rem;margin:1.3em 0 .35em}
 .body h4{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
 color:var(--muted);margin:1.3em 0 .35em}
-details.question .body h4{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--fg)}
+details.primer .body h4,details.question .body h4{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--fg)}
 .body ul{margin:.3em 0;padding-left:1.2em}
 .body li{margin:.35em 0}
 .meta{font-size:.88rem;margin:.25em 0}

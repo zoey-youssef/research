@@ -527,8 +527,8 @@ area in plain language; a question page cuts across areas. The existing topic st
 <id>` for a page's outline). `kb.py browse` shows each page once, collapsed, in its "Start
 here" section after the primers (pages by id), naming its areas in `AREAS` order whether or not
 they hold notes, at the anchor `#q-<id>`; with the primer's markdown plus `**strong**`
-text, and `###` headings a level below the `##` ones. Its tables, like a primer's, scroll
-sideways within a phone's width, with a shadow on each side that has more to scroll to. The
+text. On both, `###` headings show a level below the `##` ones, and tables scroll sideways
+within a phone's width, with a shadow on each side that has more to scroll to. The
 written-against block and HTML comments are left out.
 `INDEX.md` and the area pages list each page under its areas.
 
