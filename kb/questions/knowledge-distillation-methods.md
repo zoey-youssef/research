@@ -223,7 +223,7 @@ wang2020minilm status=read tldr=ed312d33 related=cf06a95b limitations=9f4cfdd0 e
 zagoruyko2017paying status=read tldr=7ab71d43 related=21554205 limitations=d5d282c7 experiments=d789759b C1=5e734ddc C2=6c6ed573 C3=bb8ee222 C4=6e00b124 C5=ca78bc4f C6=7919e104 C7=9a5ea312 C8=e264b26d C9=e52afbe4 C10=1dd9079e C11=80829505 A1=a106710d A2=1824de21 A3=72e303ba A4=0d7ca0aa A5=2d42f3b5
 query "knowledge distillation student teacher soft targets": czarnecki2019distilling green2019distillation hinton2014distilling jiao2020tinybert romero2015fitnets rusu2016policy schmitt2018kickstarting sun2019realtime turc2019well wang2020minilm zagoruyko2017paying zhao2026causal
 query "distilled student smaller retains accuracy of teacher": green2019distillation hinton2014distilling jiao2020tinybert kipf2022conditional rusu2016policy schmitt2018kickstarting sun2019realtime sun2020mobilebert turc2019well wang2020minilm zagoruyko2017paying zhang2026balanced
-query "intermediate features attention transfer hint student": jiao2020tinybert kipf2022conditional romero2015fitnets sun2020mobilebert turc2019well wang2020minilm zagoruyko2017paying
+query "intermediate features attention transfer hint student": katharopoulos2020transformers kipf2022conditional romero2015fitnets sun2020mobilebert turc2019well wang2020minilm zagoruyko2017paying
 query "pre-trained student task distillation bert smaller faster": jiao2020tinybert sanh2019distilbert sun2020mobilebert turc2019well wang2020minilm
 query "policy distillation loss kl mse student-driven sampling": czarnecki2019distilling green2019distillation rusu2016policy schmitt2018kickstarting sun2019realtime turc2019well wang2020minilm
 -->
