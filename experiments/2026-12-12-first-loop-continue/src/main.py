@@ -143,16 +143,20 @@ def smoke_asserts(ctx):
         if not (e["mp4_bytes"] > 0 and os.path.exists(os.path.join(ctx.progress, "clips", e["mp4"]))):
             raise SystemExit("smoke: clip %s missing or empty" % e["mp4"])
     status = pipeline._json(os.path.join(ctx.progress, "status.json"))
-    if status["stage"] != "done" or status["percent"] != 100 or [r["state"] for r in status["runs"]] != ["done"]:
+    batch = sc.num_envs * sc.num_steps
+    end = sc.total_steps // batch * batch
+    if status["stage"] != "done" or status["percent"] != round(100 * end / sc.total_steps, 2) or [r["state"] for r in status["runs"]] != ["done"]:
         raise SystemExit("smoke: status.json says %r" % status)
     # The logs run from 0 to the end without a gap or a repeat, through every stop and resume.
-    batch = sc.num_envs * sc.num_steps
     rows = progress.read_jsonl(os.path.join(ctx.run_dir(*pipeline.RUN), "curve.jsonl"))
     if [r["global_step"] for r in rows] != list(range(batch, sc.total_steps + 1, batch)) or [r["iteration"] for r in rows] != list(range(1, len(rows) + 1)):
         raise SystemExit("smoke: curve.jsonl's steps are %s" % [r["global_step"] for r in rows])
-    csv = open(os.path.join(ctx.progress, "curves", "%s.csv" % name), encoding="utf-8").read().splitlines()
-    if csv[0].split(",") != list(progress.CURVE_COLUMNS) or len(csv) != 1 + len(rows):
-        raise SystemExit("smoke: the curve CSV has %d lines for %d iterations" % (len(csv), len(rows)))
+    # The page's curve reaches the last iteration, short of the nominal total, and shows the final evaluation there.
+    csv = [r.split(",") for r in open(os.path.join(ctx.progress, "curves", "%s.csv" % name), encoding="utf-8").read().splitlines()]
+    tail = dict(zip(csv[0], csv[-1]))
+    final = pipeline.valid_result(ctx, name, sc.total_steps, "final")["summary"]
+    if csv[0] != list(progress.CURVE_COLUMNS) or end == sc.total_steps or tail["step"] != str(end) or tail["eval_frames_mean"] != str(final["frames_mean"]):
+        raise SystemExit("smoke: the curve CSV ends with %r, not step %d and the final evaluation" % (tail, end))
     log = open(ctx.path("log.txt"), encoding="utf-8").read()
     for needle in ("outcome start-check-failed (exit 10)", "difference(s) from first-loop", "start: copied first-loop's 7 files", "all as in first-loop", "outcome wall-clock (exit 9)", "smoke hook: killing", "smoke hook: tripping", "outcome guard (exit 3)", "smoke hook: a weight set to NaN", "outcome non-finite (exit 5)", "outcome load-check-failed (exit 7)", "recorded as failed, a resume retries it", "outcome evaluations-failed (exit 8)", "resumed at iteration 2, step 64", "resumed at iteration 3, step 96", "resumed at iteration 4, step 128"):
         if needle not in log:

@@ -6,7 +6,7 @@ import os
 import tempfile
 
 KIND = "assertion"
-WHAT = "on the test core, a run saved part-way and resumed through install_pilot and RunTrainer has the saved run's iteration, step, weights, Adam state, settings, random states and next learning rate, and on the CPU its next iteration is bit-identical; a wrong hash, a missing file, no checkpoint, another seed, schedule or setting are refused; the source files are unchanged; a later checkpoint isn't overwritten; every kind of start-check difference is reported; a non-finite loss or weight is seen"
+WHAT = "on the test core, a run saved part-way and resumed through install_pilot and RunTrainer has the saved run's iteration, step, weights, Adam state, settings, random states and next learning rate, and on the CPU its next two iterations are bit-identical; a wrong hash, a missing file, no checkpoint, another seed, schedule or setting are refused; the source files are unchanged; a later checkpoint isn't overwritten; every kind of start-check difference is reported; a non-finite loss or weight is seen"
 
 
 def _tree_equal(a, b):
@@ -79,25 +79,25 @@ def _continue(core, device):
             assert device != "cuda" or len(file["rng"]["cuda"]) > 0, "the checkpoint has no CUDA random state"
             assert got.pending == sorted(pipeline.boundaries(sc)), got.pending
 
-            # The next iteration of each, from the checkpoint's random states.
+            # The next two iterations of each, the second with a snapshot, from the checkpoint's random states.
             def step(rt):
                 resume.set_rng_state(file["rng"])
                 devices.set_rng_state(rt.trainer.device, file["device_rng"])
-                rt.train(until_step=sc.start_steps + 1)
-                return progress.read_jsonl(rt.curve_path)[-1]
+                rt.train(until_step=2 * sc.start_steps)
+                return progress.read_jsonl(rt.curve_path)[2:]
 
-            ra, rb = step(saved), step(got)
+            (ra, ra2), (rb, rb2) = step(saved), step(got)
             lr = a.cfg.learning_rate * (1 - 2 / a.num_iterations)
             assert ra["iteration"] == rb["iteration"] == 3 and ra["lr"] == rb["lr"] and abs(rb["lr"] - lr) < 1e-15, (ra["lr"], rb["lr"], lr)
             if device == "cpu":
-                assert _tree_equal(a.policy.state_dict(), b.policy.state_dict()) and _tree_equal(a.optimizer.state_dict(), b.optimizer.state_dict()), "the next iteration differs"
-                assert all(ra[k] == rb[k] for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "reward_terms", "shot_steps"))
-            assert [j["kind"] for j in got.ev.jobs] == ["eval5", "clip"] and len(progress.read_jsonl(got.curve_path)) == 3
+                assert _tree_equal(a.policy.state_dict(), b.policy.state_dict()) and _tree_equal(a.optimizer.state_dict(), b.optimizer.state_dict()), "the next iterations differ"
+                assert all(x[k] == y[k] for x, y in ((ra, rb), (ra2, rb2)) for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "reward_terms", "shot_steps"))
+            assert [j["kind"] for j in got.ev.jobs] == ["eval5", "clip"] and len(progress.read_jsonl(got.curve_path)) == 4
 
             # A checkpoint of the run's own is never replaced by the pilot's, and is resumed.
             assert pipeline.install_pilot(c) is False
             again = pipeline.RunTrainer(c, envs, testpilot.NoEvaluator(), *pipeline.RUN, None)
-            assert again.trainer.iteration == 3 and _tree_equal(again.trainer.policy.state_dict(), b.policy.state_dict())
+            assert again.trainer.iteration == 4 and _tree_equal(again.trainer.policy.state_dict(), b.policy.state_dict())
 
             # Refusals.
             rel = "impala-stack4-seed1/checkpoint.pt"
@@ -158,4 +158,4 @@ def run(smoke):
     for device in devices:
         _continue(core, device)
     _differences()
-    return "resumed exactly on %s (next iteration bit-identical on the CPU); 6 refusals; source unchanged; each start-check difference and non-finite value seen" % ", ".join(devices)
+    return "resumed exactly on %s (next two iterations bit-identical on the CPU); 6 refusals; source unchanged; each start-check difference and non-finite value seen" % ", ".join(devices)

@@ -127,21 +127,24 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
-def curve_rows(iterations, episodes, evals, *, every, frameskip, weights):
+def curve_rows(iterations, episodes, evals, *, every, frameskip, weights, finished):
     """One row per ``every`` steps from a run's logs: ``iterations`` (curve.jsonl rows),
     ``episodes`` (episodes.jsonl: each training game's readout and ``global_step``) and
     ``evals`` ({nominal step: 5-game evaluation result or {"skipped": True}}), each eval
-    joined to the first row at or past its step."""
+    joined to the first row at or past its step. A ``finished`` run also gets a row at its last
+    iteration, which takes the evaluations still waiting: training ends on a whole rollout, so
+    the final evaluation's nominal step (25,000,000) is past the last logged one (24,999,936)."""
     rows, ep_i, last100, window = [], 0, [], []
     next_row = every
     pending_evals = sorted(evals.items())
-    for it in iterations:
+    for i, it in enumerate(iterations):
+        end = finished and i == len(iterations) - 1
         window.append(it)
         while ep_i < len(episodes) and episodes[ep_i]["global_step"] <= it["global_step"]:
             last100.append(episodes[ep_i])
             ep_i += 1
         last100 = last100[-100:]
-        if it["global_step"] < next_row:
+        if it["global_step"] < next_row and not end:
             continue
         next_row = (it["global_step"] // every + 1) * every
         _, shares = weighted_terms(window, weights)
@@ -164,7 +167,7 @@ def curve_rows(iterations, episodes, evals, *, every, frameskip, weights):
         }
         for t in TERMS:
             row["share_" + t] = shares[t]
-        while pending_evals and pending_evals[0][0] <= it["global_step"]:
+        while pending_evals and (end or pending_evals[0][0] <= it["global_step"]):
             _, ev = pending_evals.pop(0)
             if ev.get("skipped"):
                 row["eval_skipped"] = 1

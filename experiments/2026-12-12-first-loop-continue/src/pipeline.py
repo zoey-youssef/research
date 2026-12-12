@@ -5,8 +5,8 @@ unfinished item, so a kill or a reboot loses at most the steps since the last ch
 
 Adapted from 2026-12-09-first-loop's pipeline.py: the evaluator, the snapshots, the trainer and
 the logs are its code; the measure stage, the pilot's gate and rules and the other runs are
-gone, and the start stage is new. `games`, `model`, `overlap`, `evaljob` and `progress` are
-byte-for-byte copies of first-loop's.
+gone, and the start stage is new. `games`, `model`, `overlap` and `evaljob` are byte-for-byte
+copies of first-loop's; `progress` differs only in `curve_rows`' ``finished``.
 
 State lives under ``ctx["state"]``:
 
@@ -110,10 +110,10 @@ FULL = Scale(
 )
 SMOKE = Scale(
     num_envs=4, num_steps=8, num_minibatches=2,
-    total_steps=160, start_steps=64, snap_every=32,
+    total_steps=230, start_steps=64, snap_every=64,  # 7 rollouts end at 224, short of the total, as 25M's do
     eval5_seeds=(1000,), full_seeds=(1000, 1001),
     random_seeds=(5000, 5001, 5002, 5003), clip_seed=7, probe_n=4,
-    checkpoint_every=1, curve_every=32, status_every_s=0.0, pool=2, eval_threads=1,
+    checkpoint_every=1, curve_every=48, status_every_s=0.0, pool=2, eval_threads=1,
     spin_wait=0.0, env_groups=2,
 )
 SCALES = {"full": FULL, "smoke": SMOKE}
@@ -688,7 +688,7 @@ def write_status(ctx):
                 r = valid_result(ctx, name, b, kind)
                 if r is not None:
                     evals[b] = r
-        out = progress.curve_rows(rows, progress.read_jsonl(os.path.join(rd, "episodes.jsonl")), evals, every=sc.curve_every, frameskip=ctx.spec.frameskip, weights=games.GUNBIRD_WEIGHTS)
+        out = progress.curve_rows(rows, progress.read_jsonl(os.path.join(rd, "episodes.jsonl")), evals, every=sc.curve_every, frameskip=ctx.spec.frameskip, weights=games.GUNBIRD_WEIGHTS, finished=last)
         progress.write_curve(os.path.join(ctx.progress, "curves", "%s.csv" % name), out, ctx.log)
     ctx.last_status = time.time()
 
