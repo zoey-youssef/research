@@ -20,8 +20,8 @@ read: 2026-12-12
 ## TL;DR
 
 Replaces softmax attention with a kernel feature-map dot product, linear in sequence length; with
-causal masking each layer is an RNN with a fixed-size state. Image generation reaches 4,462x the
-throughput of uncached softmax at similar bits/dim; speech error is worse (8.08 vs 5.12).
+causal masking each layer is an RNN with a fixed-size state. On CIFAR-10, 4,462x the throughput of
+uncached softmax (over 50x cached) at similar bits/dim; speech error is worse (8.08 vs 5.12).
 
 ## Problem
 
@@ -66,6 +66,8 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
 - Speech: WSJ, 80 hours, 40 mel filterbanks, 800 frames per sequence on average, 2,400 at most;
   RAdam 1e-4, halved when validation error stops improving; trained to convergence
   (p. 8, p. 12).
+- Speech Bi-LSTM baseline: 3 layers of hidden size 320, Adam at 1e-3, reduced when validation
+  error stops decreasing (Sec. 4.3, p. 8). The RAdam settings above are the transformers'.
 - Copy task: length up to 128, 10 symbols, batch 64, RAdam 1e-3, then 1e-4 after 3,000 updates
   (p. 5, p. 6).
 - The constant-memory gradient is about 200 lines of CUDA; the rest is PyTorch (p. 5).
@@ -113,11 +115,11 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
   previous value in constant time, so it stays linear in N [A1, A2] (Eq. 9-12, Sec. 3.3, p. 4)
 - C3: A causally masked linear-attention layer is an RNN over time with two hidden states, an
   attention memory and a normaliser, updated by one input at a time; the authors say the same
-  rewriting applies to any causal transformer, in theory also softmax [A1] (Sec. 3.4, Eq. 16-20,
+  rewriting applies to any causal transformer, in theory also softmax [A1, A2] (Sec. 3.4, Eq. 16-20,
   p. 5)
 - C4: At inference the linear transformer's time and memory per prediction are constant, while the
   paper gives a transformer's cost per step as growing with the square of the current length,
-  because attention is computed for all previous steps [A1, A2] (Sec. 3.3.2, p. 4)
+  because attention is computed for all previous steps [A1, A2, A4] (Sec. 3.3.2, p. 4)
 - C5: A softmax transformer that caches keys and values is also a recurrent model, but its state
   grows in proportion to the length and its complexity stays quadratic in it; the linear model's
   state has fixed dimensions and computing state i costs the same for every i [A1, A2]
@@ -133,7 +135,7 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
   Reformer (1, 4, 8 hash rounds) in every configuration. Softmax fits up to length 4,096, Reformer
   with 4 or 8 rounds up to 16,384 [A2, A3, A10] (Sec. 4.1.2, Fig. 1, p. 6)
 - C9: On the copy task linear attention converges smoothly and reaches the same loss as softmax,
-  lower than Reformer's [A2, A9] (Sec. 4.1.1, Fig. 2, p. 6)
+  lower than Reformer's [A2, A3, A9] (Sec. 4.1.1, Fig. 2, p. 6)
 - C10: MNIST generation (bits/dim; images per second): softmax 0.621; 0.45, LSH-1 0.745; 0.68,
   LSH-4 0.676; 0.27, linear 0.644; 142.8, which is 317x softmax [A2, A3, A4, A5, A6]
   (Table 1, p. 7)
@@ -149,17 +151,17 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
   settings [A2, A3, A4, A5] (App. C.2, Table 5, p. 13)
 - C14: At batch size 1 linear is the only method faster on CPU than on GPU on both datasets; the
   authors attribute it to attention being so cheap that the loop over the sequence becomes the
-  bottleneck [A2, A5] (App. C.2, p. 13)
+  bottleneck [A2, A3, A4, A5] (App. C.2, p. 13)
 - C15: On MNIST only the states s_i and z_i are kept between pixels, so generation memory is
   constant in the length and 10,000 images can be generated at once on one GPU; softmax and
-  Reformer need memory that grows with the length [A1, A2, A4, A5] (Sec. 4.2.1, p. 7)
+  Reformer need memory that grows with the length [A1, A2, A3, A4, A5] (Sec. 4.2.1, p. 7)
 - C16: WSJ speech recognition (validation phoneme error rate; seconds per epoch): Bi-LSTM 10.94;
   1,047, softmax 5.12; 2,711, LSH-4 9.33; 2,250, linear 8.08; 824. Linear beats the Bi-LSTM and
   Reformer on both and is over 3x faster per epoch than softmax, which has lower error
   [A2, A3, A8] (Table 3, Sec. 4.3, p. 8)
 - C17: In training curves linear converges faster than Reformer and, in the autoregressive image
   experiments, on par with softmax; on speech softmax converges significantly better than both
-  [A2, A5, A7, A8] (App. B, Fig. 5, p. 12)
+  [A2, A3, A5, A7, A8] (App. B, Fig. 5, p. 12)
 
 ## Implementation notes
 
@@ -170,8 +172,10 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
 - A new sequence or episode starts from s = 0 and z = 0 (source: Eq. 16-17, p. 5)
 - No epsilon in the denominator and no numeric precision for the sums are given; elu + 1 is
   positive, so add a small epsilon only against underflow (source: assumption)
-- Positional encoding, dropout and the feed-forward activation of the experiments are not stated
-  (source: assumption that the authors' code settles them)
+- The paper states no positional encoding; POPGym found one necessary when it used the model as
+  its FART baseline (source: [[morad2023popgym]])
+- Dropout and the feed-forward activation of the experiments are not stated (source: assumption
+  that the authors' code settles them)
 - Code: https://linear-transformers.com/ (source: p. 5); not read
 - Venue: ICML 2020 (source: arXiv comment and the footer on p. 1). Copy read: arXiv v3,
   under arXiv's non-exclusive licence (source: arXiv abstract page, 2026-12-12)
@@ -184,8 +188,17 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
   better score than softmax comes at equal wall-clock time, with more epochs and a larger batch,
   and LSH-1 is slightly better still (C11).
 - The headline speed-ups compare against softmax without a key/value cache at large parallel batch.
-  Against cached softmax at batch 1 on GPU the gain in C13 is 1.42x (MNIST) and 1.14x (CIFAR-10),
-  at these lengths.
+  Against cached softmax at batch 1 the gain in C13 is 1.42x (MNIST) and 1.14x (CIFAR-10) on GPU,
+  and 1.3x and 1.6x on CPU, at these lengths.
+- Reader's reading of the costs in C4 and C5: without a cache softmax attention costs on the order
+  of the length squared at one step and cubed over a sequence; with cached keys and values, linear
+  in the length at one step and quadratic over a sequence. C5's "quadratic" is the latter total.
+- Reader's approximate reading of Fig. 2 (log scale, p. 6): softmax is roughly ten times or more
+  below linear from about step 3,000 to 6,000, then rises; the two come together only late in
+  training. The only Reformer plotted is LSH-4.
+- Reader's reading of Fig. 5b (CIFAR-10, p. 12): per epoch, softmax is well ahead of linear until
+  it stops near epoch 20, and linear is not visibly ahead of LSH-1 or LSH-4. This sits uneasily
+  with the caption's "on par with softmax" and "consistently faster than Reformer".
 - Internal inconsistency: Table 2's caption says 4,000x faster than "the baselines"; the table's
   4,462x is against softmax, and against LSH-1 it is about 1,190x (reader's arithmetic).
 - Internal inconsistency: App. C.2 says almost 6.6x faster than softmax for one CIFAR-10 image;
@@ -197,8 +210,9 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
   models, whose 256 does not divide by 6 (p. 8).
 - Open question: s and z only accumulate, with no forgetting or gating. What an old input still
   contributes after very many steps, and the numerics of the growing sums, are not studied.
-- Open question: no reinforcement-learning, control or recall-over-long-gaps experiment; the
-  longest real sequences are 3,072 steps.
+- Open question: the paper has no reinforcement-learning, control or recall-over-long-gaps
+  experiment; its longest real sequences are 3,072 steps. POPGym tests the model in RL, with poor
+  results ([[morad2023popgym#C3]], [[morad2023popgym#C4]]).
 
 ## Related
 
@@ -210,6 +224,9 @@ per-frame phonemes for speech, which is not autoregressive (p. 7); cross-entropy
   speed and lower on memory ([[gu2022efficiently#C4]]); both can run as a fixed-state recurrence.
 - related [[gu2024mamba]]: a later fixed-state recurrence in which each token also sets how much
   of the state is kept, which these running sums cannot do.
+- related [[morad2023popgym]]: runs this model as its FART baseline, with an added positional
+  encoding, as a memory under PPO: mean MMER 0.138 against GRU's 0.349
+  ([[morad2023popgym#C3]]), among "the worst contenders" ([[morad2023popgym#C4]]).
 
 ## Experiments
 
