@@ -8,6 +8,9 @@ the logs are its code; the measure stage, the pilot's gate and rules and the oth
 gone, and the start stage is new. `games`, `model`, `overlap` and `evaljob` are byte-for-byte
 copies of first-loop's; `progress` differs only in `curve_rows`' ``finished``.
 
+Where the copied code and checks cite plan.md's "Evaluation", "Eval clips", "Arms and training",
+"Plan changes" or another section this experiment's plan.md lacks, they mean first-loop's.
+
 State lives under ``ctx["state"]``:
 
 - ``pilot/gate.json``, ``pilot/random.json``: first-loop's, copied from ``--pilot-dir``;
