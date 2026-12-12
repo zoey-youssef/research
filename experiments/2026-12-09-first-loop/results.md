@@ -158,9 +158,12 @@ either way, so the gate's decision doesn't change.
 - "What the logs suggest", this section, the stop rule's paragraph under "Pilot diagnosis", the
   two 362-minute figures under "Reproduce" and "Notes" were written after the run, from its fetched logs
   and recordings. The rest is as the run wrote it, and results.json is unchanged.
-- The pilot's checkpoint, snapshots and recordings have not been copied to
-  `D:\research\checkpoints\first-loop\`. They are in the run's clone,
-  `D:\research\first-loop\run-446d2d9\runs\2026-12-09-first-loop\state\`, which must be kept until they are.
+- The run's files were copied by hand after the run, on TheaterPC, to
+  `D:\research\checkpoints\first-loop\`; every copy's size and SHA-256 equals its source's. `impala-stack4-seed1\`
+  has the checkpoint, the 10 snapshots and the 10 recordings the plan names, and also the clips, the
+  evaluations, `curve.jsonl` and `episodes.jsonl`. Beside it are `gate.json`, `random.json`,
+  `measure.json`, `pilot-eval.json`, the progress files and the logs. The clips and recordings hold
+  ROM output and are never committed. Paths under `runs/` elsewhere on this page are the run's own clone.
 
 ## Figures
 
