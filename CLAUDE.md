@@ -28,6 +28,9 @@ Read the docs for the area you touch:
   reboots: queueing a job, resumable jobs, status and logs, the user's one-time setup.
 - [docs/data-sources.md](docs/data-sources.md): before downloading or using third-party data
   (replays, videos, datasets). Each source's licence and terms, and its verdict.
+- [docs/style-pairs.md](docs/style-pairs.md): before choosing games for the input-arms
+  experiment or any look-invariance work. Candidate pairs of the same game in different looks
+  (ports, regional versions), whether the gameplay is identical, and each side's harness config.
 - [lib/gthbaselines/README.md](lib/gthbaselines/README.md): before changing the baseline
   policies for the harness's evaluation runner (GPL adapters such as JOWA), their pinned venv or
   `check.sh`, the check every commit touching them runs.
