@@ -3,7 +3,7 @@ id: 2026-12-12-reward-sign-smoke
 title: reward-sign-smoke - 3M steps of Gunbird with a reward of +1 per score rise, -1 per ship lost, +1 per stage
 claims: []
 assumptions: [schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 200
 budget_downloads_mb: 100
@@ -290,7 +290,7 @@ No custom loss or gradient is written, so no finite-difference check applies.
 
 **Smoke:** on the CPU with the harness's test core and no ROM, a tiny run goes through every stage
 above, including a failed baseline check, a kill and `--resume`, a memory-guard trip and a
-non-finite loss. Its entry point will need arguments in CI (`--device cpu --ram-cap-gb 1.2`).
+non-finite weight. Its entry point will need arguments in CI (`--device cpu --ram-cap-gb 1.2`).
 `ci_smoke_args` is added to this file with the code, because the untouched scaffold takes none.
 Before the full run, the checks, the smoke and `lib/gthrl/check.sh --cuda` run on TheaterPC's GPU.
 

@@ -1,0 +1,894 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-12-reward-sign-smoke",
+ "date": "2026-12-12",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "5eb1a1902f7952da699610f04726b23d7f704521",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "67031fe28f7c6b32db44d508e6f9b9b1707502f3",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "dc8bb0aef0c5b93d7635b7751b0cef9c41bc2533",
+  "run.sh": "64fd9dfd0e68844dc11850fe0e3fce8057adb517",
+  "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+  "lib": {
+   "gthrl": "c163b3d329bc54aa6cd37f6bc601f7ab08072e5f",
+   "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+  }
+ },
+ "exploratory": true,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "score_mean": {
+   "value": 33125.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 31712.0,
+    "high": 34559.0,
+    "level": 0.95
+   }
+  },
+  "pilot_score_mean": {
+   "value": 18665.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 17585.9,
+    "high": 19821.074999999997,
+    "level": 0.95
+   }
+  },
+  "random_score_mean": {
+   "value": 20846.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 19793.975,
+    "high": 21951.025,
+    "level": 0.95
+   }
+  },
+  "minus_random_score_mean": {
+   "value": 12279.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 10535.95,
+    "high": 14102.0,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_score_mean": {
+   "value": 14460.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 12634.0,
+    "high": 16295.025,
+    "level": 0.95
+   }
+  },
+  "frames_mean": {
+   "value": 5241.54,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5135.498,
+    "high": 5351.1905,
+    "level": 0.95
+   }
+  },
+  "pilot_frames_mean": {
+   "value": 5214.14,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5066.4595,
+    "high": 5355.68475,
+    "level": 0.95
+   }
+  },
+  "random_frames_mean": {
+   "value": 4438.21,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 4299.02975,
+    "high": 4565.56375,
+    "level": 0.95
+   }
+  },
+  "minus_random_frames_mean": {
+   "value": 803.3299999999999,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 637.6907499999999,
+    "high": 979.6629999999998,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_frames_mean": {
+   "value": 27.399999999999636,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": -149.60375000000033,
+    "high": 207.7724999999995,
+    "level": 0.95
+   }
+  },
+  "stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "pilot_stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "random_stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "minus_random_stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "pilot_past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "random_past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "minus_random_past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lives_lost_per_10k_steps": {
+   "value": 27.69034806767521,
+   "unit": "lives",
+   "n": 100,
+   "ci": {
+    "low": 27.007543882675055,
+    "high": 28.384388965519037,
+    "level": 0.95
+   }
+  },
+  "pilot_lives_lost_per_10k_steps": {
+   "value": 27.86653786133611,
+   "unit": "lives",
+   "n": 100,
+   "ci": {
+    "low": 26.980340101155853,
+    "high": 28.854206666877605,
+    "level": 0.95
+   }
+  },
+  "random_lives_lost_per_10k_steps": {
+   "value": 34.00473799349376,
+   "unit": "lives",
+   "n": 100,
+   "ci": {
+    "low": 32.818421418382165,
+    "high": 35.40079900035921,
+    "level": 0.95
+   }
+  },
+  "minus_random_lives_lost_per_10k_steps": {
+   "value": -6.314389925818553,
+   "unit": "lives",
+   "n": 100,
+   "ci": {
+    "low": -7.881991636077052,
+    "high": -4.939161055123254,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_lives_lost_per_10k_steps": {
+   "value": -0.1761897936608996,
+   "unit": "lives",
+   "n": 100,
+   "ci": {
+    "low": -1.3535634774342322,
+    "high": 0.9549413410801427,
+    "level": 0.95
+   }
+  },
+  "points_per_1k_steps": {
+   "value": 30574.759324724713,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 29425.879595292306,
+    "high": 31750.014602703803,
+    "level": 0.95
+   }
+  },
+  "pilot_points_per_1k_steps": {
+   "value": 17337.630972727948,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 16349.77672875243,
+    "high": 18414.529800191165,
+    "level": 0.95
+   }
+  },
+  "random_points_per_1k_steps": {
+   "value": 23628.758940412365,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 22604.751819922465,
+    "high": 24708.221967483798,
+    "level": 0.95
+   }
+  },
+  "minus_random_points_per_1k_steps": {
+   "value": 6946.000384312349,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 5377.510199518548,
+    "high": 8505.62289376303,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_points_per_1k_steps": {
+   "value": 13237.128351996766,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 11688.752037516691,
+    "high": 14775.552463339332,
+    "level": 0.95
+   }
+  },
+  "bomb_presses_mean": {
+   "value": 248.12,
+   "unit": "presses",
+   "n": 100,
+   "ci": {
+    "low": 241.46975,
+    "high": 254.77025,
+    "level": 0.95
+   }
+  },
+  "pilot_bomb_presses_mean": {
+   "value": 225.3,
+   "unit": "presses",
+   "n": 100,
+   "ci": {
+    "low": 217.36,
+    "high": 232.94,
+    "level": 0.95
+   }
+  },
+  "random_bomb_presses_mean": {
+   "value": 220.71,
+   "unit": "presses",
+   "n": 100,
+   "ci": {
+    "low": 212.16975,
+    "high": 228.56,
+    "level": 0.95
+   }
+  },
+  "minus_random_bomb_presses_mean": {
+   "value": 27.409999999999997,
+   "unit": "presses",
+   "n": 100,
+   "ci": {
+    "low": 17.109749999999988,
+    "high": 38.35024999999999,
+    "level": 0.95
+   }
+  },
+  "minus_pilot_bomb_presses_mean": {
+   "value": 22.819999999999993,
+   "unit": "presses",
+   "n": 100,
+   "ci": {
+    "low": 12.580000000000013,
+    "high": 32.89025000000001,
+    "level": 0.95
+   }
+  },
+  "training_sps": {
+   "value": 522.2502897942313,
+   "unit": "steps/s",
+   "n": 1
+  },
+  "peak_private_gb": {
+   "value": 18.80848384,
+   "unit": "GB",
+   "n": 1
+  },
+  "last_stage_peak_gpu_gb": {
+   "value": 0.255574016,
+   "unit": "GB",
+   "n": 1
+  }
+ },
+ "seeds": [
+  1
+ ],
+ "wall_clock_s": 6687.9,
+ "env": {
+  "python": "3.12.16",
+  "os": "Windows 10.0.26200 AMD64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "colorama==0.4.6",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0+cu128",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128",
+  "memory": {
+   "ram_cap_bytes": 26000000000,
+   "hard_ceiling_bytes": 34000000000,
+   "private_measure": "commit charge (memory_info().private)",
+   "peak_private_bytes": 18808483840,
+   "peak_rss_bytes": 7956099072,
+   "stages": {
+    "start": {
+     "peak_private_bytes": 9179017216,
+     "peak_rss_bytes": 3047010304,
+     "peak_vram_bytes": null
+    },
+    "setup": {
+     "peak_private_bytes": 2231812096,
+     "peak_rss_bytes": 1451745280,
+     "peak_vram_bytes": 34603008
+    },
+    "baselines": {
+     "peak_private_bytes": 13014355968,
+     "peak_rss_bytes": 7455629312,
+     "peak_vram_bytes": 34603008
+    },
+    "train": {
+     "peak_private_bytes": 12877582336,
+     "peak_rss_bytes": 4261335040,
+     "peak_vram_bytes": 3192905728
+    },
+    "final-eval": {
+     "peak_private_bytes": 18808483840,
+     "peak_rss_bytes": 7956099072,
+     "peak_vram_bytes": 255574016
+    }
+   }
+  }
+ },
+ "invocations": [
+  {
+   "start": "2026-12-13T00:49:04Z",
+   "wall_s": 134.5,
+   "sha": "5eb1a1902f7952da699610f04726b23d7f704521",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-13T00:59:03Z",
+   "wall_s": 6553.4,
+   "sha": "5eb1a1902f7952da699610f04726b23d7f704521",
+   "dirty": false
+  }
+ ],
+ "run_settings": {
+  "eval_pool": [
+   8
+  ],
+  "eval_pool_plan": 8
+ },
+ "rule": {
+  "outcome": "carry",
+  "rule": "carry: past_stage1_rate >= 0.05, or score_mean >= 26,058 and frames_mean >= 4,438; drop: score_mean < 20,846 or frames_mean < 3,994; unclear: otherwise",
+  "follows": "Propose the 2x2 with this reward"
+ },
+ "training": {
+  "run": [
+   {
+    "from": 0,
+    "to": 500000,
+    "steps": 499712,
+    "games": 539,
+    "score_mean": 19946.753246753247,
+    "frames_mean": 4573.905380333952,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 32.69883452868852,
+    "points_per_1k_steps": 21830.37429559426,
+    "entropy": 3.366840705519817,
+    "explained_variance": 0.8642138247607184,
+    "approx_kl": 0.0017927216422769382,
+    "clipfrac": 0.10340456102715163,
+    "shot_share": 0.494780993852459,
+    "shot_held_share": 0.4953002653206497,
+    "presses_per_1k_steps": 249.7158363217213,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1634,
+     "score": 10908900,
+     "score_rise": 20734,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.07305078683834049,
+     "score": 0.0,
+     "score_rise": 0.9269492131616596,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 500000,
+    "to": 1000000,
+    "steps": 499712,
+    "games": 548,
+    "score_mean": 24511.861313868612,
+    "frames_mean": 4560.363138686132,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 32.85892674180328,
+    "points_per_1k_steps": 26883.084656762294,
+    "entropy": 3.285855809196097,
+    "explained_variance": 0.9667990456839077,
+    "approx_kl": 0.0023265592944731964,
+    "clipfrac": 0.13916816086065573,
+    "shot_share": 0.5427886462602459,
+    "shot_held_share": 0.5419889543500542,
+    "presses_per_1k_steps": 248.60319544057376,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1642,
+     "score": 13433800,
+     "score_rise": 24198,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.06354489164086688,
+     "score": 0.0,
+     "score_rise": 0.9364551083591331,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 1000000,
+    "to": 1500000,
+    "steps": 499712,
+    "games": 513,
+    "score_mean": 28707.797270955165,
+    "frames_mean": 4775.253411306043,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 30.83776255122951,
+    "points_per_1k_steps": 29671.690893954918,
+    "entropy": 3.1740597310613414,
+    "explained_variance": 0.9783989017615553,
+    "approx_kl": 0.002752877843421197,
+    "clipfrac": 0.1628232862128586,
+    "shot_share": 0.5148605596823771,
+    "shot_held_share": 0.5192201553159568,
+    "presses_per_1k_steps": 247.5345799180328,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1541,
+     "score": 14827300,
+     "score_rise": 26289,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.05537190082644628,
+     "score": 0.0,
+     "score_rise": 0.9446280991735537,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 1500000,
+    "to": 2000000,
+    "steps": 499712,
+    "games": 486,
+    "score_mean": 31233.539094650205,
+    "frames_mean": 5032.185185185185,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 29.23684042008197,
+    "points_per_1k_steps": 30375.29617059426,
+    "entropy": 3.0039369522548114,
+    "explained_variance": 0.9827171996480129,
+    "approx_kl": 0.003123487706570962,
+    "clipfrac": 0.18155907802894466,
+    "shot_share": 0.4973324634989754,
+    "shot_held_share": 0.511791665157752,
+    "presses_per_1k_steps": 242.80185386782787,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1461,
+     "score": 15178900,
+     "score_rise": 26694,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.05189131592967501,
+     "score": 0.0,
+     "score_rise": 0.948108684070325,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 2000000,
+    "to": 2500000,
+    "steps": 499712,
+    "games": 476,
+    "score_mean": 32026.26050420168,
+    "frames_mean": 5104.392857142857,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 28.55644851434426,
+    "points_per_1k_steps": 30486.16002817623,
+    "entropy": 2.8974440361632676,
+    "explained_variance": 0.9848132448606803,
+    "approx_kl": 0.0033882015096558045,
+    "clipfrac": 0.19314825339395492,
+    "shot_share": 0.500640368852459,
+    "shot_held_share": 0.514937484011256,
+    "presses_per_1k_steps": 242.84187692110655,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1427,
+     "score": 15234300,
+     "score_rise": 27247,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.04976633884355165,
+     "score": 0.0,
+     "score_rise": 0.9502336611564484,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 2500000,
+    "to": 3000000,
+    "steps": 501760,
+    "games": 472,
+    "score_mean": 32083.474576271186,
+    "frames_mean": 5177.245762711865,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 28.121014030612244,
+    "points_per_1k_steps": 30114.995216836734,
+    "entropy": 2.8342213747452716,
+    "explained_variance": 0.9864427992275783,
+    "approx_kl": 0.003759692126542938,
+    "clipfrac": 0.20310855787627552,
+    "shot_share": 0.53525390625,
+    "shot_held_share": 0.5559949212306707,
+    "presses_per_1k_steps": 237.65545280612244,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1411,
+     "score": 15110500,
+     "score_rise": 27448,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.048892893031636575,
+     "score": 0.0,
+     "score_rise": 0.9511071069683634,
+     "stage_bonus": 0.0
+    }
+   }
+  ],
+  "pilot": [
+   {
+    "from": 0,
+    "to": 500000,
+    "steps": 499712,
+    "games": 535,
+    "score_mean": 19327.10280373832,
+    "frames_mean": 4600.461682242991,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 32.41867315573771,
+    "points_per_1k_steps": 20987.889024077867,
+    "entropy": 3.2474318322588185,
+    "explained_variance": 0.6951760476241347,
+    "approx_kl": 0.004382714968817366,
+    "clipfrac": 0.19304069143826844,
+    "shot_share": 0.5196673283811475,
+    "shot_held_share": 0.5276066295959705,
+    "presses_per_1k_steps": 245.48740074282787,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1620,
+     "score": 10487900,
+     "score_rise": 0,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.9391963146400415,
+     "score": 0.06080368535995859,
+     "score_rise": 0.0,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 500000,
+    "to": 1000000,
+    "steps": 499712,
+    "games": 514,
+    "score_mean": 18707.003891050583,
+    "frames_mean": 4778.583657587548,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 30.93782018442623,
+    "points_per_1k_steps": 19262.495197233606,
+    "entropy": 2.7508467074300422,
+    "explained_variance": 0.7634834078003149,
+    "approx_kl": 0.011800520070523146,
+    "clipfrac": 0.3294832823706455,
+    "shot_share": 0.5065597784323771,
+    "shot_held_share": 0.5352066494425877,
+    "presses_per_1k_steps": 235.44561667520492,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1546,
+     "score": 9625700,
+     "score_rise": 0,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.941387371160543,
+     "score": 0.058612628839456886,
+     "score_rise": 0.0,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 1000000,
+    "to": 1500000,
+    "steps": 499712,
+    "games": 505,
+    "score_mean": 18136.435643564357,
+    "frames_mean": 4872.144554455445,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 30.257428278688526,
+    "points_per_1k_steps": 18274.926357581968,
+    "entropy": 2.6655495098379793,
+    "explained_variance": 0.7311199588365243,
+    "approx_kl": 0.017957848095961036,
+    "clipfrac": 0.3647430920210041,
+    "shot_share": 0.5115006243596312,
+    "shot_held_share": 0.5520905466680751,
+    "presses_per_1k_steps": 229.10596503586066,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1512,
+     "score": 9132200,
+     "score_rise": 0,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.943042009028754,
+     "score": 0.056957990971245986,
+     "score_rise": 0.0,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 1500000,
+    "to": 2000000,
+    "steps": 499712,
+    "games": 471,
+    "score_mean": 17917.622080679404,
+    "frames_mean": 5136.552016985138,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 28.276287141393443,
+    "points_per_1k_steps": 16897.532978995903,
+    "entropy": 2.472570761305387,
+    "explained_variance": 0.711911458461011,
+    "approx_kl": 0.0243823355651598,
+    "clipfrac": 0.3810214683657787,
+    "shot_share": 0.5129454565829918,
+    "shot_held_share": 0.5734048571149908,
+    "presses_per_1k_steps": 218.8200403432377,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1413,
+     "score": 8443900,
+     "score_rise": 0,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.9436110586140737,
+     "score": 0.05638894138592625,
+     "score_rise": 0.0,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 2000000,
+    "to": 2500000,
+    "steps": 499712,
+    "games": 473,
+    "score_mean": 17810.993657505285,
+    "frames_mean": 5137.541226215645,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 28.376344774590162,
+    "points_per_1k_steps": 16888.527792008197,
+    "entropy": 2.4876957692083765,
+    "explained_variance": 0.7085080945589504,
+    "approx_kl": 0.026332067371514,
+    "clipfrac": 0.3738953637295082,
+    "shot_share": 0.5444015753073771,
+    "shot_held_share": 0.5993478996044758,
+    "presses_per_1k_steps": 218.1156346055328,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1418,
+     "score": 8439400,
+     "score_rise": 0,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.9438269854645319,
+     "score": 0.05617301453546811,
+     "score_rise": 0.0,
+     "stage_bonus": 0.0
+    }
+   },
+   {
+    "from": 2500000,
+    "to": 3000000,
+    "steps": 501760,
+    "games": 472,
+    "score_mean": 19474.57627118644,
+    "frames_mean": 5146.841101694915,
+    "stage_mean": 0.0,
+    "past_stage1_rate": 0.0,
+    "lives_lost_per_10k_steps": 28.2405931122449,
+    "points_per_1k_steps": 18383.09151785714,
+    "entropy": 2.5083918746636837,
+    "explained_variance": 0.7069313360720265,
+    "approx_kl": 0.025081514726792063,
+    "clipfrac": 0.3693917410714286,
+    "shot_share": 0.5154017857142857,
+    "shot_held_share": 0.5749551444657551,
+    "presses_per_1k_steps": 219.06887755102042,
+    "counts": {
+     "stage_clear": 0,
+     "life_loss": 1417,
+     "score": 9223900,
+     "score_rise": 0,
+     "stage_bonus": 0
+    },
+    "shares": {
+     "stage_clear": 0.0,
+     "life_loss": 0.9388837685747585,
+     "score": 0.06111623142524142,
+     "score_rise": 0.0,
+     "stage_bonus": 0.0
+    }
+   }
+  ]
+ }
+}
