@@ -1,0 +1,408 @@
+---
+id: 2026-12-12-gunbird-2x2
+title: gunbird-2x2 - four stacked frames or an LSTM, with or without a kickstart from recorded play, 3 seeds of 10M steps each
+claims: []
+assumptions: [schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2, schmitt2018kickstarting#A3, schmitt2018kickstarting#A4, schmitt2018kickstarting#A6, schmitt2018kickstarting#A7]
+status: proposed
+gpu: yes
+budget_wall_min: 5000
+budget_downloads_mb: 100
+ci_smoke: true
+uses_lib: [gthrl, gthrun]
+approved:
+---
+
+# gunbird-2x2 - four stacked frames or an LSTM, with or without a kickstart from recorded play, 3 seeds of 10M steps each
+
+Which setup should we train further on Gunbird? This experiment trains four and picks the one
+that gets farthest:
+
+| | No kickstart | Kickstart from the user's recorded play |
+|---|---|---|
+| **4 stacked frames** | `stack` | `stack-kick` |
+| **LSTM, 1 frame at a time** | `lstm` | `lstm-kick` |
+
+Each cell gets 3 runs (seeds 1, 2 and 3) of 10M agent steps, so 12 runs, all new. They differ
+only in the cell and the seed. The image encoder is the IMPALA CNN throughout.
+
+**Settled by the user before this plan:** the 2x2 itself; 10M steps a run with the kickstart's
+pretraining counted inside them; the reward; 3 seeds a cell; TheaterPC only; an early first seed of
+all four cells; two runs at once if they fit; judging on distance more than score. Ending training
+games at a lost ship is a separate question and not part of this plan.
+
+**For the user to choose at approval** (the plan is written for the recommended options):
+
+| Choice | Recommended | Alternatives |
+|---|---|---|
+| Distance measure | **How far each ship gets, with boss fights not counted** ("Distance") | Frames survived: simpler, but mostly measures time spent at the first boss |
+| Learning rate | **The earlier runs' 25M-step schedule, stopped at 10M**, so the winner can simply go on | Fall to 0 at 10M: perhaps a better policy at 10M, but the winner would need a new schedule to go on |
+| Kickstart strength | **0.5, falling to 0 at 2.5M steps** | Start at 1.0, the usual value, which trusts the recorded play more |
+| Reproduction | **None**, results marked exploratory | A second run of everything: 83 more hours |
+
+## Hypothesis
+
+- **Memory:** we expect the LSTM to do about as well as 4 stacked frames, and not clearly better.
+  That is what was found for Q-learning on Atari [[hausknecht2015deep#C4]]. R2D2's large gain from an
+  LSTM [[kapturowski2019recurrent#C7]] is the reason to test it.
+- **Kickstart:** we expect it to help early. Whether it still helps at 10M is open: the recorded play is
+  far from expert, and there is only about an hour of it.
+- **Stage 1:** we have no expectation that any cell clears it often. In 28M steps of earlier
+  training, 2 games did.
+
+No paper's claim is under test.
+
+## Premises
+
+- P1: In Q-learning on Atari, recurrence over single frames was a viable alternative to stacking frames, with no systematic benefit [[hausknecht2015deep#C4]]
+- P2: A pull toward a teacher that falls to zero beat a constant one: linear schedules ending at 10% to 20% of training scored 51.5 to 60.8 at 10B frames, against 41.2 and 40.8 for constant weights and 51.9 from scratch [[schmitt2018kickstarting#C5]], [[schmitt2018kickstarting#C6]] (prior: shown on DMLab-30 at 250 times our frames, with a trained teacher, so for us it is a hypothesis)
+- P3: Imitation alone stayed below the demonstrator's best game in all 42 Atari games tried, so the agent must also learn from its own reward [[hester2018demonstrations#C10]]
+- P4: Without a pull toward the pretrained policy, reinforcement learning in Minecraft stalled, which its authors put down to forgetting [[baker2022video#C11]] (prior: assumed to be a risk for our much smaller policies too)
+- P5: A pretrained actor with an untrained critic got worse in Ant Maze, so the critic is pretrained too [[uchendu2023jump#C1]] (prior: shown for IQL, and for SAC with a warmed-up critic, assumed to be a risk for PPO)
+- P6: With 3 runs, bootstrap intervals over runs are too narrow [[agarwal2021deep#C6]], and averages over 5 seeds can still mislead [[henderson2018matters#C6]], so the rule counts run-against-run wins instead
+- P7: Fixed seeds do not make GPU training runs repeat [[agarwal2021deep#C15]] (prior: shown for JAX on Atari 100k, assumed for our PyTorch runs)
+- P8: The reward is good enough to compare cells with: one seed of 3M steps scored 33,125 against random play's 20,846, at the old reward's survival time (prior: our reward smoke test, whose rule gave carry)
+- P9: Within a stage the screen scrolls by itself on a fixed timeline until the boss enters, and a lost ship does not delay it (prior: the boss entered 2,414 or 2,846 or 3,626 frames after play began in the first stage of all six recorded games, whether or not a ship had been lost)
+- P10: The byte that marks a boss is right for the trained agents' games too (prior: it was found in the user's recordings, where it rises once in every stage, and the baseline stage checks it)
+- P11: The user's recorded play is a useful start but not expert play, so its influence must end (prior: the user's judgement of 2026-12-12)
+- P12: A stack run trains at about 520 steps per second on TheaterPC and an LSTM run at about 390 (prior: measured there, the LSTM for 200,000 steps only)
+
+## Success criteria
+
+No claim is tested, so there are no verdict lines. The rule below is fixed now, and `results.md` records
+what it gives. It reads the game's own numbers, never the training reward.
+
+### Distance
+
+**Frames survived can't be the measure.** In the recorded games the first boss enters 2,414 to 3,626
+frames after play begins, depending on the map (P9). Going by game lengths, all 100 games of the
+reward smoke's 3M agent lasted past the latest of those times, and so did 69 of random play's 100.
+During a boss fight the stage stops advancing, so extra frames there are time, not distance.
+
+**Primary: `distance_mean`, how far each ship gets.**
+
+1. A clock counts the frames in which the stage advances. It stops while a boss is up and during
+   the scenes between stages, and goes on in the next stage.
+2. Each of a game's 3 ships scores the clock's value when it was lost. A ship never lost scores the
+   final value.
+3. A game's distance is the mean of its 3 ships, and `distance_mean` is the mean over 100 games.
+
+- *It can move within stage 1.* In the first pilot's ten recorded games the first ship was lost
+  between frames 600 and 1,530 in eight, well before any boss.
+- *It can't be raised by stalling.* Once all 3 ships reach the first boss, only beating it adds more.
+- *Its blind spot:* it can't see damage done to a boss. Boss health isn't mapped in the game's RAM.
+  If cells pile up at the boss, the secondary measures decide.
+
+**Secondary,** in this order: `past_stage1_rate` (share of games that clear stage 1), then
+`score_mean`. Also reported: share of games that reach the boss, ships left on reaching it, stages
+cleared and frames.
+
+### The rule
+
+Every number comes from a run's **final evaluation**: its 10M checkpoint plays 100 games on one credit,
+environment seeds 1000 to 1099, the same for every run. A run's value is its `distance_mean`, and a
+cell's is the mean of its 3 runs.
+
+**1. Does each choice matter?** Compare runs that differ only in that choice's side:
+
+- `history_wins`: of the 18 pairs of an LSTM run and a stack run with the same kickstart setting (9
+  without, 9 with), how many the LSTM run wins.
+- `kickstart_wins`: of the 18 pairs of a kickstarted run and a plain run with the same network, how
+  many the kickstarted run wins.
+
+A tie counts as half.
+
+| Wins out of 18 | Reading |
+|---|---|
+| 16 or more | The LSTM (or the kickstart) gets **clearly farther** |
+| 2 or fewer | It gets **clearly less far** |
+| More than 2, less than 16 | **Not settled** at 3 seeds |
+
+If the choice made no difference, a "clear" reading in one given direction would come up by luck 2%
+of the time, and in either direction 4%.
+
+**2. Which cell wins?** First match:
+
+| Outcome | When | What follows |
+|---|---|---|
+| **no winner** | The best cell's value isn't above random play's 95% interval | Don't train on; rethink with the user |
+| **winner** | The best cell beats the second-best in at least 8 of their 9 run pairs | Propose training it further |
+| **close** | Otherwise | The user chooses. We suggest the one of the two with the higher `past_stage1_rate`, then the higher `score_mean` |
+
+**What 3 seeds can show:** only large differences. A real but moderate one will often come out "not
+settled" or "close" (P6). `results.md` shows all 12 runs, not just averages, and says so if the kickstart
+helps one network and hurts the other.
+
+- tolerance distance_mean: 30%
+- tolerance past_stage1_rate: 0.2
+- tolerance score_mean: 40%
+- tolerance history_wins: 6
+- tolerance kickstart_wins: 6
+
+The tolerances apply only if the user asks for a reproduction, and are wide because of P7.
+
+## Method
+
+### What runs
+
+```mermaid
+flowchart TD
+  C["checks and smoke on TheaterPC"] --> B["baselines: random play and two earlier checkpoints"]
+  B -->|"games differ from the recorded ones"| X["stop: blocked"]
+  B -->|"same"| M["measure: one run alone,<br/>then two at once"]
+  M --> R1["seed 1 of all four cells"]
+  R1 --> V["first look: table and clips<br/>(training goes on)"]
+  R1 --> R2["seed 2 of all four"]
+  R2 --> R3["seed 3 of all four"]
+  R3 --> E["rule, results.json, results.md"]
+```
+
+**Order:** `stack`, `lstm`, `stack-kick`, `lstm-kick` at seed 1, then the same four at seed 2, then
+seed 3. No cell starts its next seed before all four have started the current one. Two at once, the
+next run in line starts whenever one ends.
+
+**The first look changes nothing.** After seed 1 the user gets the four results and clips, marked as
+one seed each. No run is stopped, added or retuned because of them unless the user decides to.
+
+### Settings shared by all 12 runs
+
+These are the reward smoke's, which were the first pilot's:
+
+- **Game:** one credit, frames only, grey 112x160, frameskip 4, sticky actions 0.25, up to 30 no-op
+  frames, 36 actions. Harness commit `67031fe`.
+- **PPO:** 16 environments, 128-step rollouts, 4 minibatches, 4 epochs, learning rate 2.5e-4,
+  gamma 0.995, GAE lambda 0.95, clip 0.1, entropy 0.01.
+- **Networks:** `stack` sees the last 4 frames; `lstm` sees 1 frame and has a 256-unit LSTM.
+- **Reward** (`gthrl.rewards.ScoreRiseReward`): -1 for a step that loses a ship, whatever else
+  happens in it. Otherwise +1 if the score rises by any amount, and +1 for a stage clear.
+- **Learning rate:** it falls in a line that would reach 0 at 25M steps, so at 10M it is 1.5e-4. The
+  first pilot's games got shorter as its rate neared 0, one more reason not to squeeze the fall
+  into 10M. The cause of that was never tested.
+
+### The kickstart
+
+The recordings are 16 exported files of the user's own play (about an hour, 54,139 steps, all five
+characters, stages 1 to 8), already on TheaterPC. They are never committed.
+
+**Phase 1, imitation: steps 0 to 0.5M.** The network learns to predict the recorded actions from the
+frames, with plain cross-entropy. Each recorded step shown to it counts as one agent step, so this is
+about 12 passes over the data. The critic learns the discounted returns of the recorded play under our
+reward at the same time (P5). The hour of play itself isn't counted in the 10M.
+
+**Phase 2, PPO: steps 0.5M to 10M.** PPO runs as in the other cells, plus a pull toward a frozen copy of
+the phase 1 network: 0.5 times the KL divergence from the copy's action probabilities to the agent's.
+The weight falls in a line to exactly 0 at 2.5M steps. After that the agent learns from its own
+reward alone for 7.5M steps.
+
+**Why this doesn't treat the play as expert:**
+
+| Safeguard | Detail |
+|---|---|
+| Filter by outcome | The 30 steps (2 seconds) before each lost ship aren't imitated. They may hold the mistake that lost it |
+| Drop meaningless steps | Scenes between stages, and steps while a new ship flies in |
+| Half strength | The pull starts at 0.5, where the usual value is 1 |
+| It ends | Nothing pulls toward the recorded play after 2.5M steps, or penalises playing differently |
+
+About 45,000 steps are left. One recording, the last one exported (`24107-0012`), is held out to
+measure imitation on unseen play.
+
+- **Why all characters:** the agent always plays Marion, but only 13,454 steps are hers. Dodging is much
+  the same for all five. The risk is learning another character's shot.
+- **Why not weight good play more:** with 6 games there is too little to estimate which steps were good.
+- **The LSTM** imitates runs of 64 consecutive steps, carrying its state along; filtered steps are
+  seen but not learned from. The stack network gets shuffled steps. Both use batches of 256, so both make
+  about 1,950 updates.
+- **A broken phase 1 stops the run:** on the held-out recording, the network must predict better than
+  always guessing by how often each action occurs. Good or bad play in phase 1 stops nothing. The
+  phase 1 network plays 30 games, to show what imitation alone is worth.
+
+### Evaluation
+
+- **Every 1M steps:** 10 games (seeds 1000 to 1009) and one recorded clip game (seed 7), in the
+  background. Too few games to judge by.
+- **At 10M:** the recorded game below, then the final 100 games.
+- **The boss byte** is read from the emulator's RAM by a wrapper around the evaluation environment. It
+  goes into the results only, never to the policy. Training environments don't have it, so training
+  curves show frames, score and stages but not distance. Adding the byte to the harness's
+  `game.toml` would be cleaner, but it would move the harness off the commit the baselines used.
+
+**Baselines,** before any training. Each repeats recorded games, which must match exactly, and
+adds the distance nobody measured then:
+
+| Who | Games |
+|---|---|
+| Random play | 100 (seeds 5000 to 5099) |
+| The reward smoke's 3M checkpoint | 100 (seeds 1000 to 1099) |
+| The first pilot's 10M checkpoint (old reward) | 30 (seeds 1000 to 1029) |
+
+The baselines also check P9 and P10: the boss byte must rise at most once per stage, and in stage 1
+at the same clock value in every game on the same map. If not, the run stops before training, because the
+primary measure would be wrong.
+
+### The recorded game of each run
+
+The user asked to see one game of every run's 10M policy as soon as that run finishes.
+
+- **Which game:** one full game on one credit, until all 3 ships are lost or the game is cleared.
+  Environment seed 7 and action seed 7, the same for all 12 runs and the same as the clip games. Seed 7
+  isn't one of the final 100, and the game is shown as it comes, not picked for being good.
+- **How:** it is the evaluator's first job when a run reaches 10M, ahead of the final 100 games and of
+  anything waiting for another run. The harness records it as a `.gthrec` (start state and
+  inputs), which replays exactly. If the worker dies, the game is retried as under "Dead workers".
+- **Where:** it is made under the run's `recordings/`, then copied at once to
+  `D:\research\checkpoints\gunbird-2x2\games\<cell>-seed<k>-10M.gthrec` and checked by SHA-256. A line
+  in `games\index.jsonl` there gives its cell, seed, path, score, distance, stages and frames.
+- **Delivery:** a watch on `index.jsonl` wakes the experimenter, who sends the supervisor the path, cell
+  and seed after each run. The supervisor renders it for the user.
+
+It is one game, so it shows how a policy plays, not how good it is. It doesn't enter the rule, and it
+shows ROM output, so it is never committed.
+
+### Two runs at once
+
+**As the code stands they don't fit.** One training run's memory commit peaked at 13.0 GB, so two make 26.1 GB
+against the 26 GB cap. Sharing one evaluation worker between them should bring that to about 24.5 GB (our
+estimate: about 1.5 GB a worker). GPU memory should fit: 3.2 GB each of 10 GB.
+
+The measure stage settles it with throwaway runs: `stack-kick` and `lstm-kick` alone, then
+together, 300,000 steps each with the evaluator busy. These two need the most memory. We run two at
+once only if all of these hold:
+
+| Measured | Bar |
+|---|---|
+| Peak memory commit of everything together | 25 GB or less |
+| Peak GPU memory | 8.5 GB or less |
+| Combined speed (each run's speed together over its speed alone, added up) | 1.15 or more |
+
+Otherwise the runs go one at a time. If the memory guard trips later, both runs save and training
+goes on one at a time. Running two at once changes the speed, not what a run computes.
+
+### Dead workers
+
+Two evaluation workers died silently on TheaterPC on 2026-12-12, cause unknown. One ended a run. Here:
+
+- **Retry.** Evaluations are handed out one game at a time, and each finished game is saved. When a
+  worker dies, a new one replays only the unfinished games. A game's seed fixes how it plays, so a retry
+  gives the same game.
+- **Give up slowly.** After 3 tries a game is recorded as failed and training goes on. `--resume` tries
+  it again. The rule isn't applied until all 100 final games of all 12 runs exist.
+- **Leave evidence.** Every worker turns on `faulthandler` with its own log file. A death is logged with
+  the worker's exit code, its game and the memory in use.
+- **Trainers too.** A training process that dies restarts from its last checkpoint, at most 3 times
+  a run.
+
+A wrong checkpoint load is still never retried: it stops everything.
+
+### When it stops early
+
+It stops and reports if a baseline or load check fails, phase 1 is broken, a loss or weight is no longer
+finite, a trainer dies a fourth time, or the wall clock reaches twice the budget. If the measured speeds
+project more than 1.25 times the budget, it reports before the first real run starts. Poor play stops
+nothing.
+
+### Code
+
+- **`lib/gthrl`,** in commits of their own with tests: the kickstart (filter, imitation for both
+  networks, critic targets, falling weight) and the evaluator that survives dead workers. Later
+  experiments need both.
+- **`src/`:** the scheduler that runs one or two trainers and shares the evaluator, the distance
+  wrapper, the rule and the report. Parts that don't change are adapted from
+  `2026-12-12-first-loop-continue` and `2026-12-12-reward-sign-smoke`, which stay frozen.
+- **It needs `gthrl.rewards`** from the reward smoke's branch, which must be merged first. No
+  domain-repo code is needed and nothing is vendored.
+
+### Assumptions
+
+| Assumption | Here |
+|---|---|
+| [[schulman2017proximal#A1]] to [[schulman2017proximal#A6]] on-policy data, a stochastic policy, GAE over fixed segments, minibatch Adam epochs, the clipped objective, parallel actors | **Met** by `gthrl.ppo`. The kickstart adds a loss on the same on-policy data |
+| [[schmitt2018kickstarting#A1]] a trained teacher that can be queried in every state the student visits | **Partly:** it can be queried anywhere, but it is an imitation of non-expert play, and unreliable in states the recordings lack |
+| [[schmitt2018kickstarting#A2]] actor-critic learning, with one action space for teacher and student | **Met** |
+| [[schmitt2018kickstarting#A3]], [[schmitt2018kickstarting#A4]] DMLab-30; IMPALA with tuned settings over billions of frames | **Broken:** one shooter, PPO, 40M frames, nothing tuned |
+| [[schmitt2018kickstarting#A6]], [[schmitt2018kickstarting#A7]] student and teacher are multi-task agents | **Broken:** one game |
+
+The papers behind the other premises used other algorithms or games. No bar is computed from them.
+
+### Correctness checks
+
+In `lib/gthrl/tests`:
+
+- *Filter:* on a small set with known losses, exactly the right steps are dropped, also when a loss falls
+  just after a recording's start or a join.
+- *Imitation:* both networks learn a made-up set; the LSTM's carried state equals one long pass.
+- *Critic targets:* equal to returns worked out by hand, and left out where a recording is cut off.
+- *Falling weight:* 0.5 at 0.5M, 0.25 at 1.5M, exactly 0 from 2.5M, and the same after a resume. With
+  weight 0 an update equals plain PPO's, bit for bit on the CPU.
+- *Evaluator:* a worker killed mid-game gives the same results as one that wasn't; a game that always
+  kills its worker is recorded as failed after 3 tries, and the others finish.
+
+In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
+
+- `check_distance` (Hypothesis): the clock and the ship average against a brute-force count on random
+  timelines of ships, bosses and scenes. Longer boss fights never change a game's distance.
+- `check_rule` (table and exhaustive): every outcome with values on and beside each boundary; the 2% and
+  4% above, by counting all 400 arrangements.
+- `check_cells`: the four cells' settings differ only where the table at the top says.
+- `check_budget`: pretraining is counted inside the 10M, and every run ends at the same step.
+- `check_order`: the queue, one or two at once, starts all four cells before any next seed.
+- `check_game`: on the test core, each finished run's recorded game is played first, replays to the same
+  score, and is in the index before the final 100 games end, also after a kill and `--resume`.
+- `check_pair`: two runs at once give the same weights as each alone (CPU, test core).
+- Kept from the earlier runs: the checks of the reward, actions, protocol, overlapped rollout, restart,
+  spawned processes and progress files.
+
+The kickstart's losses are PyTorch's cross-entropy and the KL already tested in `lib/gthrl`, with no
+hand-written gradient, so no finite-difference check applies.
+
+**Smoke:** on the CPU with the harness's test core and no ROM, all four cells run tiny versions of every
+stage. It also forces a killed worker, a killed trainer, a kill and `--resume` in both phases of the
+kickstart, a memory-guard trip with two runs going, a failed baseline and a non-finite weight. Its
+arguments for CI (`ci_smoke_args`) are added with the code, because the untouched scaffold takes none.
+Before the full run, the checks, the smoke and `lib/gthrl/check.sh --cuda` run on TheaterPC's GPU,
+including saving and resuming mid-kickstart.
+
+### Where it runs
+
+TheaterPC (RTX 3080, 34 GB RAM, 26 GB cap), from a bundle clone, through the launcher with a resume
+command and Windows updates paused. Afterwards the checkpoints, recordings, clips, evaluations and logs
+are copied to `D:\research\checkpoints\gunbird-2x2\` and checked by SHA-256. Clips and recordings show
+ROM output and are never committed.
+
+## Budget
+
+One run at a time, the slowest case:
+
+| Item | Hours |
+|---|---|
+| Setup on TheaterPC, CUDA checks and smoke | 1.0 |
+| Baselines, 230 games | 0.4 |
+| Measuring one and two runs at once | 1.0 |
+| 6 stack runs at 5.3 h (520 steps per second) | 31.9 |
+| 6 LSTM runs at 7.1 h (390 steps per second) | 42.6 |
+| Margin of 5% on training | 3.7 |
+| 12 recorded games and final evaluations at 10 minutes | 2.0 |
+| Results, copying and checking files | 0.7 |
+| **The run's share** | **83.3 (5,000 minutes, 3.5 days)** |
+| The reproduction's share | 0 |
+
+**Timeline,** in hours from the start. Nobody has measured two at once, so those columns only show what a
+given combined speed would mean:
+
+| | One at a time | Two at once, combined speed 1.3 | Two at once, combined speed 1.6 |
+|---|---|---|---|
+| First look (seed 1 of all four) | 29 | 24 | 20 |
+| Seed 2 done | 56 | 44 | 36 |
+| All done | 83 | 64 | 53 |
+
+Phase 1 of the kickstart takes a few minutes and replaces 0.5M slower steps. Those runs are budgeted like
+the others.
+
+**Reproduction: none planned**, so `budget_wall_min` covers the run alone. The results are recorded with
+`exploratory: true`, from a clean tree. No claim is under test, the 3 seeds already repeat each cell, and
+the winner will be trained further. A reproduction would add 5,000 minutes and 100 MB, and would be a new
+sample, not a repeat (P7). The approval should confirm this.
+
+**Downloads:** 100 MB at most, for small wheels and crates if a cache is cold. CUDA PyTorch is already in
+TheaterPC's cache. If it weren't (about 2.9 GB), the run would stop before downloading it.
+
+**GPU:** needed for PPO's updates and the policy's forward passes. TheaterPC's slot is held for the whole
+run, so nothing else can train there for 2 to 3.5 days.
