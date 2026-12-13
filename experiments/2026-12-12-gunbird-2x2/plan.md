@@ -448,11 +448,15 @@ metrics are unchanged.
 - **2026-12-13, the critic can't shape phase 1's features (supervisor, after code review 1).** The value
   loss's gradient in the encoder was over a hundred times the imitation's. Now the encoder and the LSTM learn
   from the recorded actions alone, and the critic learns the returns from their features.
-- **Open: the LSTM's gates (found 2026-12-13, the user decides; not part of the plan yet).** In the pilot of
-  phase 1 the LSTM learned nothing, even on the recordings it trained on. The encoder's output grew
-  about 300 to 500 times, and 97 to 99% of the LSTM's gates saturated. The proposal is a LayerNorm between the
-  encoder and the LSTM, in both LSTM cells. `--lstm-norm yes|no` builds either network, and no LSTM run
-  starts without it. Until the user decides, both LSTM cells are held.
+- **2026-12-13, a LayerNorm before the LSTM, in both LSTM cells (approved by Zoey, 2026-12-13; was "Open: the
+  LSTM's gates").** It sits between the encoder and the LSTM (`--lstm-norm yes`). The stack cells don't have it,
+  so the two networks now also differ in this.
+  - *Why:* in the first pilot of phase 1 the LSTM learned nothing, even on the recordings it trained on.
+    The encoder's output grew about 300 to 500 times, and 97 to 99% of the LSTM's gates saturated (2 seeds
+    looked at). Under PPO alone, 20% were saturated after 300,000 steps (1 seed).
+  - *With it:* all 3 seeds pass phase 1's check, and none of their gates saturate.
+  - *Order:* the LSTM cells joined after stack seed 1 was done. The two-at-once measurement is
+    repeated with them.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
