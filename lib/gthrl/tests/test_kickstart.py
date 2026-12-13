@@ -342,6 +342,40 @@ def test_the_margin_s_interval_and_the_parts():
     assert got["parts"]["low"]["ce"] < got["ce"]
 
 
+@KINDS
+def test_a_network_that_sees_nothing_and_the_best_constant_guess(device, recurrent, stack):
+    steps = data(device, stack, [teachable("a", 90, 1), teachable("b", 70, 2)])
+    unseen = data(device, stack, [teachable("c", 60, 3)])
+    guess = kickstart.action_frequencies(steps, [a < 3 for a in range(144)])
+    own = np.bincount(unseen.action_np[unseen.learn_np]) / unseen.learn_np.sum()
+    frame = steps.obs[0].clone()
+    hidden = steps.blind(frame)
+    assert (hidden.stacked(torch.arange(5, device=steps.device)) == hidden.stacked(torch.zeros(5, dtype=torch.long, device=steps.device))).all()
+    assert not (steps.obs == frame).all()  # the steps themselves are as they were
+    networks = []
+    for d in (steps, hidden):
+        im = imitation(device, recurrent, stack, d, updates=120)
+        while not im.done:
+            im.step()
+        networks.append(im.policy)
+    sees, blind = networks
+    look = functools.partial(kickstart.held_out, frequencies=guess, chunk=16, block=8, mean_return=float(steps.returns[steps.known].mean()))
+    a, b = look(sees, unseen), look(blind, unseen.blind(frame))
+    assert a["ce_constant"] == b["ce_constant"] == pytest.approx(-(own[own > 0] * np.log(own[own > 0])).sum())
+    assert a["ce_constant"] <= a["ce_frequencies"] and a["ce"] < 0.6 * a["ce_constant"] and b["ce"] > 0.9 * b["ce_constant"]
+    lead = kickstart.against_blind(sees, unseen, blind, unseen.blind(frame), chunk=16, block=8)
+    assert lead["margin"] == pytest.approx(b["ce"] - a["ce"], abs=1e-5) and 0 < lead["interval"][0] < lead["margin"] < lead["interval"][1]
+    assert kickstart.against_blind(blind, unseen.blind(frame), blind, unseen.blind(frame), chunk=16, block=8) == {"margin": 0.0, "interval": [0.0, 0.0]}
+    returns = unseen.returns[unseen.learn & unseen.known].cpu().double().numpy()
+    assert a["value_error_constant"] == pytest.approx(((returns - float(steps.returns[steps.known].mean())) ** 2).mean(), rel=1e-4)
+    with torch.no_grad():  # a critic that always says the mean is as good as the constant
+        for q in sees.critics.parameters():
+            q.zero_()
+        list(sees.critics.parameters())[-1].fill_(float(steps.returns[steps.known].mean()))
+    c = look(sees, unseen)
+    assert c["value_error"] == pytest.approx(c["value_error_constant"], rel=1e-4)
+
+
 def test_action_frequencies():
     r = recording("a", 10, start=True, action=([0, 1, 2], 1))
     steps = data("cpu", 1, [r])

@@ -13,6 +13,7 @@ stopped. README.md, "Kickstart".
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 
 import numpy as np
@@ -136,6 +137,13 @@ class Steps:
         """uint8 [n, frame_stack * C, H, W], as `gthrl.ppo.FrameStack` gives them."""
         x = self.obs[self.index[samples]]
         return x.reshape(x.shape[0], -1, *x.shape[3:])
+
+    def blind(self, frame):
+        """The same steps with every frame replaced by ``frame`` (uint8 [C, H, W]): what a network
+        trained on them learns, it learned without seeing anything."""
+        out = copy.copy(self)
+        out.obs = frame.to(self.device)[None].expand(self.n, *frame.shape)
+        return out
 
 
 def _starts(demo, size):
@@ -334,8 +342,7 @@ def block_interval(values, *, block, resamples=10_000, seed=0):
     return tuple(float(q) for q in np.quantile(means, (0.025, 0.975)))
 
 
-@torch.no_grad()
-def held_out(policy, steps, frequencies, *, chunk, block, parts=None):
+def held_out(policy, steps, frequencies, *, chunk, block, parts=None, mean_return=None):
     """How well ``policy`` predicts the learned steps of recordings it wasn't trained on: mean
     cross-entropy (``ce``) and the share of steps whose action is its most likely (``accuracy``),
     beside the cross-entropy of always predicting ``frequencies`` (``ce_frequencies``), and
@@ -344,10 +351,31 @@ def held_out(policy, steps, frequencies, *, chunk, block, parts=None):
 
     ``parts``: {name: int array, each action's class}, such as its direction: the same two
     cross-entropies of predicting the class alone, as ``parts[name]["ce"]`` and
-    ``["ce_frequencies"]``."""
-    parts = parts or {}
+    ``["ce_frequencies"]``.
+
+    ``ce_constant`` is the cross-entropy of the best constant guess there is, these steps' own
+    action frequencies, which nobody could know beforehand: a network that only drifts around the
+    training set's frequencies can beat those by luck, but not this.
+
+    ``mean_return``: the training set's, to also give the critic's mean squared error on the steps
+    whose return is known (``value_error``) beside that of always predicting it
+    (``value_error_constant``)."""
+    return _measure(policy, steps, frequencies, chunk, block, parts or {}, mean_return)[0]
+
+
+def against_blind(policy, steps, blind_policy, blind_steps, *, chunk, block):
+    """How much lower ``policy``'s cross-entropy on ``steps`` is than ``blind_policy``'s on the same
+    steps without their frames (`Steps.blind`), and the `block_interval` of that."""
+    f = np.full(int(steps.action.max()) + 1, 1.0)
+    ours, theirs = (_measure(p, s, f, chunk, block, {}, None)[1] for p, s in ((policy, steps), (blind_policy, blind_steps)))
+    return {"margin": float((theirs - ours).mean()), "interval": list(block_interval(theirs - ours, block=block))}
+
+
+@torch.no_grad()
+def _measure(policy, steps, frequencies, chunk, block, parts, mean_return):
+    """(`held_out`'s dict, each learned step's cross-entropy)."""
     ids = {k: torch.as_tensor(np.asarray(v), dtype=torch.long, device=steps.device) for k, v in parts.items()}
-    per_step, per_part = [], {k: [] for k in parts}
+    per_step, per_part, errors = [], {k: [] for k in parts}, []
     was = policy.training
     policy.eval()
     right = 0
@@ -356,8 +384,11 @@ def held_out(policy, steps, frequencies, *, chunk, block, parts=None):
         for b in range(begin, stop, chunk):
             at = torch.arange(b, min(b + chunk, stop), device=steps.device)
             done = (at == begin).float()
-            logits, _, state = policy(steps.stacked(at), state, done, torch.zeros_like(at))
+            logits, values, state = policy(steps.stacked(at), state, done, torch.zeros_like(at))
             learn = steps.learn[at]
+            if mean_return is not None:
+                got, known = steps.returns[at], learn & steps.known[at]
+                errors.append(torch.stack([(values.float() - got) ** 2, (mean_return - got) ** 2], 1)[known].cpu())
             logp = F.log_softmax(logits.float(), -1)
             per_step.append(-logp.gather(1, steps.action[at][:, None])[learn, 0].cpu())
             for k, c in ids.items():
@@ -370,8 +401,16 @@ def held_out(policy, steps, frequencies, *, chunk, block, parts=None):
         raise ValueError("the held-out recordings have no steps to learn from")
     f, actions = np.asarray(frequencies, np.float64), steps.action_np[steps.learn_np]
     guess = -np.log(f[actions])
-    out = {"ce": float(ours.mean()), "accuracy": right / len(ours), "ce_frequencies": float(guess.mean()), "steps": len(ours), "margin": float((guess - ours).mean()), "margin_interval": list(block_interval(guess - ours, block=block)), "parts": {}}
+    out = {"ce": float(ours.mean()), "accuracy": right / len(ours), "ce_frequencies": float(guess.mean()), "ce_constant": _entropy(actions), "steps": len(ours), "margin": float((guess - ours).mean()), "margin_interval": list(block_interval(guess - ours, block=block)), "parts": {}}
     for k, v in parts.items():
         shares = np.bincount(np.asarray(v), weights=f)
         out["parts"][k] = {"ce": float(torch.cat(per_part[k]).double().mean()), "ce_frequencies": float(-np.log(shares[np.asarray(v)[actions]]).mean())}
-    return out
+    if mean_return is not None:
+        errors = torch.cat(errors).double()
+        out["value_error"], out["value_error_constant"] = errors.mean(0).tolist() if len(errors) else (None, None)
+    return out, ours
+
+
+def _entropy(actions):
+    share = np.bincount(actions) / len(actions)
+    return float(-(share[share > 0] * np.log(share[share > 0])).sum())

@@ -386,6 +386,10 @@ trainer.count_pretraining(imitation.steps)            # whole rollouts; they cou
   `action_frequencies`. A network that doesn't beat that has learned nothing from the frames.
   ``margin_interval`` says how sure that is (a bootstrap over blocks of steps), and ``parts``
   gives the same for a part of the action, such as its direction.
+  Beating those frequencies isn't enough when the best of several looks is kept: on the Gunbird set
+  a network that saw one unchanging frame did so too. Pick on one recording and judge on another,
+  against ``ce_constant`` (no constant guess does better there) and a blind control: the same
+  training on `Steps.blind`, compared by `against_blind`. ``value_error`` is the critic's.
 
 ## Resuming
 
