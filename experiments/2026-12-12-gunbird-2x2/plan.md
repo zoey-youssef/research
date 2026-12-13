@@ -476,7 +476,8 @@ metrics are unchanged.
     the rate doubles that, it starts by about 3,000 and has some 2,800 left to learn in. That is a guess, which
     the pilot tests.
   - *The pilot:* phase 1 and its blind control with these settings, seeds 1 to 3, each twice, on TheaterPC after
-    the other 9 runs. About 110 minutes.
+    the other 9 runs. About 110 minutes. The script is `pilot/pilot3.py`, run on the code of those 9 runs.
+    No phase 1 is trained twice; one cut short by a crash or a reboot stops the pilot for a decision.
   - *The bar, fixed before the pilot:* all 6 pass phase 1's check, which is unchanged. No repeat is run again,
     and no other setting is tried without the user. If one fails, the cell stays held and the user decides.
   - *What the bar shows:* 6 of 6 still fits a true pass rate as low as about 60%. So the cell's own three
