@@ -3,13 +3,13 @@ id: 2026-12-12-reward-sign-smoke
 title: reward-sign-smoke - 3M steps of Gunbird with a reward of +1 per score rise, -1 per ship lost, +1 per stage
 claims: []
 assumptions: [schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 200
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: supervisor-for-Zoey 2026-12-13
 ---
 
 # reward-sign-smoke - 3M steps of Gunbird with a reward of +1 per score rise, -1 per ship lost, +1 per stage
@@ -19,6 +19,10 @@ agent learned to die later, but its 30-game evaluations at 10M and 25M averaged 
 random play. Their reward made one lost ship worth 100,000 points. This plan trains the same agent for 3M steps with one new reward,
 designed by the user, and asks whether it is worth carrying into the next experiment, a 2x2 of
 {4 stacked frames, LSTM} x {no kickstart, imitation kickstart}.
+
+**Approved by the supervisor** on 2026-12-13 under the user's standing OK for this smoke test, with one
+change: a lost ship also wins over a stage clear in the same step ("The reward"). The recommended
+options below were accepted.
 
 **For the user to choose at approval** (the plan is written for the recommended options):
 
@@ -103,17 +107,17 @@ Each agent step (4 emulated frames) gives:
 
 | What happens in the step | Reward |
 |---|---|
-| The score rises, by any amount, and no ship is lost | +1 |
-| A ship is lost, whether or not the score also rises | -1 |
-| A stage is cleared | +1, added to the above |
+| A ship is lost, whatever else happens | -1 |
+| No ship is lost, and the score rises by any amount | +1 |
+| No ship is lost, and a stage is cleared | +1, added to the score rise's |
 | None of these | 0 |
 
-**A lost ship wins over a score rise**: a step with both gives -1, not 0 (the user, 2026-12-13). It
-is rare: 2 of 54,121 steps of the user's recorded play.
+**A lost ship wins over everything else in its step.** With a score rise the step gives -1, not 0
+(the user, 2026-12-13). That is rare: 2 of 54,121 steps of the user's recorded play. With a stage
+clear it also gives -1 (changed at approval). That never happened in the user's play (21 stage
+clears).
 
-Two combinations follow from the table and weren't discussed. A stage clear with a score rise
-gives +2, and a stage clear with a lost ship gives 0. The second never happened in the user's play
-(21 stage clears).
+A stage clear with a score rise and no lost ship gives +2.
 
 There is no bomb term and no larger penalty for a death (P6, P7). The trainer's own reward clipping
 stays off, as in the pilot: it would turn +2 into +1.
@@ -130,10 +134,11 @@ stays off, as in the pilot: it would turn +2 into +1.
 
 **In `lib/gthrl`, as a small subclass of the harness's `GameReward`** (a new
 `lib/gthrl/rewards.py`). The harness keeps deciding what counts as a stage cleared, a ship lost and
-a point gained. The subclass adds one count, `score_rise`: 1 when points were gained and no ship was
-lost, otherwise 0. The reward is then still a weighted sum, with the weights as required arguments:
+a point gained. The subclass adds two counts, both 0 on a step that loses a ship: `score_rise`, 1 when
+points were gained, and `stage_bonus`, the stages cleared. The reward is then still a weighted sum,
+with the weights as required arguments:
 
-| Term | `stage_clear` | `life_loss` | `score_rise` | `score` |
+| Term | `stage_bonus` | `life_loss` | `score_rise` | `stage_clear`, `score` |
 |---|---|---|---|---|
 | Weight | 1 | -1 | 1 | 0 (logged only) |
 
@@ -241,12 +246,13 @@ no kickstart}. With a new reward it can't: every cell must share one reward.
 
 ### Code
 
-`src/` starts as a copy of `2026-12-12-first-loop-continue`'s, changed only for this plan: a start
-from scratch, the new reward, the two baselines, 100 games, bomb presses and the rule. It is a copy
-because finished experiments are frozen, and because the code this run must share with the pilot (the
-overlapped trainer and the evaluator) exists only there. This is its third copy, so it should
-move into `lib/gthrl` before the 2x2, as a task of its own. Nothing is vendored, and no
-domain-repo code is needed.
+`src/` holds only what this plan changes. The overlapped trainer, the policy, the evaluation job and the
+checks that stay the same are imported from `2026-12-12-first-loop-continue`'s `src/`, which is
+frozen. The run refuses to start unless that folder is byte-for-byte the recorded one, so this
+experiment's own fingerprint covers it. Modules that need a change (the environments, the stages,
+the results, the rule, the progress files) are adapted copies. The shared parts should move into
+`lib/gthrl` before the 2x2, as a task of its own. Nothing is vendored, and no domain-repo code is
+needed.
 
 ### Assumptions
 
@@ -265,7 +271,7 @@ In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 
 - `check_reward`, rewritten:
   - *Table:* the 8 combinations of score rise, lost ship and stage clear, written out by hand. **A
-    score rise with a lost ship gives -1.** Rises of 200 and 10,000 points both give +1.
+    score rise with a lost ship gives -1, and so does a stage clear with a lost ship.** Rises of 200 and 10,000 points both give +1.
   - *Hypothesis* (derandomised): on random pairs of RAM readings, the reward equals the table's rule
     applied to the harness's own counts.
   - *Test core:* a played game's rewards equal its weighted terms, and include at least one step
@@ -276,7 +282,7 @@ In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
   right for a tap, a hold and a press repeated by a sticky action.
 - `check_rule`, rewritten (table): each outcome, with values on and just under every boundary.
 - `check_baseline`, new: a changed game, a missing game and a wrong file hash are each refused.
-- Copied: `check_actions`, `check_protocol`, `check_overlap`, `check_evaluator`, `check_progress`,
+- Unchanged from the continuation, or adapted to this run's lengths: `check_actions`, `check_protocol`, `check_overlap`, `check_evaluator`, `check_progress`,
   `check_curve`, `check_restart`, `check_spawn`.
 
 No custom loss or gradient is written, so no finite-difference check applies.
