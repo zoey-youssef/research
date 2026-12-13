@@ -184,6 +184,34 @@ with EvalProcess(threads=2) as proc:
   `lives_lost_mean` and `truncated_rate`, None where a game lacks the RAM variable.
 - Recordings and clips show ROM output: keep them under `runs/`, never in git.
 
+### Workers that die
+
+Evaluation workers have died silently on TheaterPC (2026-12-12, cause unknown), and a
+`ProcessPoolExecutor` never recovers from that. `evalpool.EvalPool` does:
+
+```python
+with EvalPool(workers=1, initializer=init, initargs=(threads,), tries=3, timeout_s=3600,
+              log_dir=logs, memory=private_bytes, out_of_memory=torch_out_of_memory) as pool:
+    for seed in seeds:
+        pool.submit((run, seed), play_one, job(seed), priority=1)   # a module-level function
+    while pool.pending():
+        for key, kind, value in pool.pump(wait_s=1.0):              # "done", "failed" or "raised"
+            save(key, kind, value)
+```
+
+- **One game per task.** A dead worker is replaced and only its unfinished task runs again; the
+  seed fixes the game, so the retry gives the same one. After ``tries`` deaths the task comes
+  back as "failed" and the others go on.
+- **What counts as a death:** the process ending, for whatever reason, the memory running out
+  (a MemoryError, or what ``out_of_memory`` recognises: torch raises a plain RuntimeError), or
+  silence for ``timeout_s`` (it is killed). A task that *raises* is different: it would raise
+  again, so it isn't retried and comes back as "raised" with a `TaskError`. A caller must stop
+  on a wrong checkpoint.
+- **Evidence.** Each worker's `faulthandler` writes to its own file in ``log_dir``, and
+  ``deaths.jsonl`` there gets each death's time, exit code, task, try and the memory in use.
+- `pump` with the default ``wait_s=0`` returns at once, so a training loop can call it between
+  iterations. Saving results is the caller's.
+
 ## Clips
 
 ```python
@@ -422,7 +450,8 @@ to hold the scoring button; recurrent and multi-head runs; distillation pulls to
 teacher; checkpoint and resume), and the readouts on a test-core game with lives and a
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
 return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
-the same game whatever ran before it and in a spawned process; recordings; the summary), and
+the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
+or out of memory lose no game), and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
 demo set's rules and a whole export of test-core recordings. CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
