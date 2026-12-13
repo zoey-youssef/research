@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import os
+import subprocess
 
 import numpy as np
 from gthrun import results as RES
@@ -108,6 +109,8 @@ def assemble(sched, out_dir):
         }[out["outcome"]]),
         "By the plan: %s." % rule.FOLLOWS[out["outcome"]], "",
         *table(["Choice", "Run pairs won", "Reading"], [[label[k], "%g of %d" % (won, of), r] for k, (won, of, r) in choice.items()]), "",
+        "The kickstarted cells differ in phase 1 too, not only in the network: `lstm-kick`'s is %s steps from a learning rate of %g, `stack-kick`'s %s from %g. So `lstm-kick` gets fewer steps of PPO and a shorter pull. That touches %d of the %d pairs behind the first reading, and as many behind the second. If the kickstart does better with one network than with the other, phase 1's length and rate may be why, not the network." % (
+            *(x for c in ("lstm-kick", "stack-kick") for x in (num(sc.pretraining(settings.phase1_steps(sc, c))[1]), settings.phase1_rate(settings.ppo_config(sc, settings.CELLS[c]["network"]), c))), n_runs**2, choice["history_wins"][1]),
         "%d seeds show only large differences. The readings come from %d final games a run; each run is one sample of its cell." % (n_runs, len(sc.final_seeds)),
         "**The kickstart helps one network and hurts the other:** %s." % ", ".join("%s: %s" % kv for kv in kick.items()) if opposite else "The kickstart alone, by network: %s." % ", ".join("%s: %s" % kv for kv in kick.items()),
     ]
@@ -132,7 +135,7 @@ def assemble(sched, out_dir):
     ]
     write_csv(os.path.join(out_dir, "games.csv"), CSV_COLUMNS, csv_rows)
     write_training(ctx, os.path.join(out_dir, "training.csv"))
-    extra = {"rule": {**out, "random_high": random_high, "choices": {k: {"wins": w, "of": of, "reading": r} for k, (w, of, r) in choice.items()}, "kickstart_by_network": kick}, "measure": progress.read_json(ctx.path("measure.json")), "baselines": progress.read_json(ctx.path("baselines.json")), "kernels": progress.read_json(os.path.join(ctx.run_dir(settings.run_name(*ctx.runs[0])), "done.json"))["kernels"]}
+    extra = {"run_code": run_code(ctx), "rule": {**out, "random_high": random_high, "choices": {k: {"wins": w, "of": of, "reading": r} for k, (w, of, r) in choice.items()}, "kickstart_by_network": kick}, "measure": progress.read_json(ctx.path("measure.json")), "baselines": progress.read_json(ctx.path("baselines.json")), "kernels": progress.read_json(os.path.join(ctx.run_dir(settings.run_name(*ctx.runs[0])), "done.json"))["kernels"]}
     return metrics, sections, extra
 
 
@@ -168,7 +171,7 @@ def during(ctx):
     rows = []
     for b in steps:
         got = [context.played(ctx.run_dir(n), b, "eval", sc.eval_seeds) for n in names]
-        rows.append([at(b)] + [num(means(g.values())["distance_mean"]) for g in got])
+        rows.append([at(b)] + [num(means(g.values())["distance_mean"] if g else None) for g in got])
     return table(["Steps"] + ["`%s`" % n for n in names], rows) + ["", "The mean distance of %d games per cell of the table: too few to judge by." % len(sc.eval_seeds)]
 
 
@@ -181,16 +184,38 @@ def phase1(ctx):
             continue
         p = progress.read_json(path)
         recorded, h, b, lead = p["recorded"], p["held_out"], p["blind"], p["against_blind"]
-        played = context.played(ctx.run_dir(name), sc.pretrain_steps, "imitation", sc.imitation_seeds)
+        played = context.played(ctx.run_dir(name), settings.phase1_steps(sc, cell), "imitation", sc.imitation_seeds)
         m = means(played.values()) if len(played) == len(sc.imitation_seeds) else {}
-        rows.append(["`%s`" % name, "passed" if p["passed"] else "**failed**", num(p["picked"]["update"]), num(h["ce"], 3), num(h["ce_constant"], 3), num(b["ce"], 3), num(h["ce_constant"] - h["ce"], 3), num(h["ce_constant"] - b["ce"], 3), "%.3f [%.3f, %.3f]" % (lead["margin"], *lead["interval"])]
+        length = p.get("length", settings.UNRECORDED_LENGTH)
+        rows.append(["`%s`" % name, "passed" if p["passed"] else "**failed**", num(length["steps"]), "%g" % length["learning_rate"], num(p["picked"]["update"]), num(h["ce"], 3), num(h["ce_constant"], 3), num(b["ce"], 3), num(h["ce_constant"] - h["ce"], 3), num(h["ce_constant"] - b["ce"], 3), "%.3f [%.3f, %.3f]" % (lead["margin"], *lead["interval"])]
                     + [num(m.get("distance_mean")), num(m.get("score_mean")), num(m.get("past_stage1_rate"), 2)])
         critics.append(["`%s`" % name, num(h["value_error"], 2), num(h["value_error_constant"], 2)] + ["%.3f / %.3f" % (h["parts"][k]["ce"], h["parts"][k]["ce_frequencies"]) for k in ("direction", "shot")])
-    return table(["Run", "Check", "Best update", "Cross-entropy", "Best constant guess", "Blind control", "Network beats the constant by", "Blind beats the constant by", "Network beats blind by", "Distance", "Score", "Games past stage 1"], rows) + [
+    return table(["Run", "Check", "Steps", "Learning rate at the start", "Best update", "Cross-entropy", "Best constant guess", "Blind control", "Network beats the constant by", "Blind beats the constant by", "Network beats blind by", "Distance", "Score", "Games past stage 1"], rows) + [
         "", "All on the judging recording (`%s`), which neither trained nor picked anything; the update was picked on `%s`. The best constant guess is that recording's own action frequencies. The blind control is the same network, trained from the same start on one unchanging frame. The check: the network beats the constant guess, by more than the control does, with the whole 95%% interval of its lead over the control (a bootstrap over blocks of %d steps) above 0. The games are the network's that had only imitated, %d each. %s of the recordings' %s valid steps could be learned from." % (
             ctx.d["held_out"]["judge"], ctx.d["held_out"]["pick"], settings.KICK["block"], len(sc.imitation_seeds), num(recorded["learned"]) if recorded else "n/a", num(recorded["valid"]) if recorded else "n/a"),
         "", "What phase 1 hands over: the critic's mean squared error beside that of always predicting the training recordings' mean return, and the cross-entropy of the direction and the shot alone beside guessing by the training recordings' frequencies.", "",
         *table(["Run", "Critic's error", "A constant's error", "Direction", "Shot"], critics)]
+
+
+def run_code(ctx, here=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):
+    """{run: {"commit", "inputs"}}: the code each run was trained by, from the commit its trainer
+    was last started at. The runs needn't share one: `settings.LONG_PHASE1` came after nine of
+    them, and an exploratory run's resume doesn't compare the code. ``here``: the experiment's
+    folder, in a clone that has those commits."""
+    known = {}
+
+    def inputs(commit):
+        git = lambda *a: subprocess.run(["git", "-C", here, "rev-parse", *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+        prefix = git("--show-prefix")
+        return {**{p: git("--verify", "%s:%s%s" % (commit, prefix, p)) for p in ("src", "run.sh", "requirements.txt")}, "lib": {n: git("--verify", "%s:lib/%s" % (commit, n)) for n in ("gthrl", "gthrun")}}
+
+    out = {}
+    for r in ctx.runs:
+        commit = progress.read_json(os.path.join(ctx.run_dir(settings.run_name(*r)), "job.json"))["ctx"]["commit"]
+        if commit not in known:
+            known[commit] = inputs(commit)
+        out[settings.run_name(*r)] = {"commit": commit, "inputs": known[commit]}
+    return out
 
 
 def how(sched):
@@ -208,9 +233,10 @@ def how(sched):
     ]
     out += ["  - %s: worker, exit code %s, task %s, memory %s" % (d["time"], d["exit_code"], d["task"], d["memory"]) for d in deaths[:20]]
     out += ["  - %s: %s, exit code %s, memory %s" % (d["utc"], n, d["exit_code"], d["memory"]) for n, d in trainer_deaths]
+    code = run_code(ctx)
     for r in ctx.runs:
         done = progress.read_json(os.path.join(ctx.run_dir(settings.run_name(*r)), "done.json"))
-        out.append("- `%s/checkpoint.pt`: step %d, SHA-256 `%s`" % (settings.run_name(*r), done["step"], done["checkpoint_sha256"]))
+        out.append("- `%s/checkpoint.pt`: step %d, SHA-256 `%s`, trained by the code at `%s`" % (settings.run_name(*r), done["step"], done["checkpoint_sha256"], code[settings.run_name(*r)]["commit"][:7]))
     return out
 
 

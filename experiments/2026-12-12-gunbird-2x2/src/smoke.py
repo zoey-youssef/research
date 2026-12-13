@@ -21,6 +21,7 @@ import context
 import deliver
 import games
 import progress
+import report
 import settings
 
 HELD_OUT = {"pick": "20261202-0000", "judge": "20261203-0000"}
@@ -150,7 +151,7 @@ def run(run, args):
         need(code != 0 and os.path.exists(os.path.join(d["state"], "hooks", hook)), "%s wasn't killed (exit code %d)" % (name, code))
 
     peaks = []
-    pre = settings.SMOKE.pretraining()[0]
+    pre = {c: settings.SMOKE.pretraining(settings.phase1_steps(settings.SMOKE, c))[0] if v["kick"] else 0 for c, v in settings.CELLS.items()}
     scenario("too little memory for even one thing at a time", "guard", ram_cap_gb=0.05)
     scenario("a baseline game unlike the recorded one", "baseline-failed", baselines=bad)
     need(not os.listdir(os.path.join(d["state"], "runs")), "something trained after a failed baseline")
@@ -172,7 +173,7 @@ def run(run, args):
     with open(os.path.join(d["progress"], "finished.md"), encoding="utf-8") as f:
         need("Not trained: `stack-kick-seed1`" in f.read(), "finished.md doesn't say what is missing")
     d["release"] = ["stack-kick"]
-    killed("the cell released, then killed in phase 2", "stack-kick-seed1-kill-all-ppo-%d" % (pre + 2))
+    killed("the cell released, then killed in phase 2", "stack-kick-seed1-kill-all-ppo-%d" % (pre["stack-kick"] + 2))
     scenario("a snapshot that isn't what was trained", "load-check-failed", hooks=("load-check-stack-kick-seed1-final-1000",))
     scenario("a game that always kills its worker", "evaluations-failed", hooks=("worker-always-dies-stack-kick-seed1-final-1002",))
     sched, mem = scenario("the last resume", "done")
@@ -191,24 +192,26 @@ def asserts(sched, d, pre):
     for cell, seed in ctx.runs:
         name = settings.run_name(cell, seed)
         rows = progress.read_jsonl(os.path.join(ctx.run_dir(name), "curve.jsonl"))
-        first = pre if settings.CELLS[cell]["kick"] else 0
+        first, length = pre[cell], settings.phase1_steps(sc, cell)
         # No gap and no repeat through every stop, on the long schedule's learning rate.
         need([r["iteration"] for r in rows] == list(range(first + 1, sc.last_iteration + 1)), "%s: iterations %s" % (name, [r["iteration"] for r in rows]))
         need(rows[-1]["global_step"] == sc.total, "%s ended at step %d" % (name, rows[-1]["global_step"]))
         need(all(abs(r["lr"] - 2.5e-4 * (1 - (r["iteration"] - 1) / (sc.schedule_steps // sc.batch))) < 1e-12 for r in rows), "%s: learning rates %s" % (name, [r["lr"] for r in rows]))
         weights = [r.get("distill_weight_0") for r in rows]
         if first:
-            want = [max(0.0, 0.5 * min(1.0, (sc.fade_end - (r["global_step"] - sc.batch)) / (sc.fade_end - sc.pretrain_steps))) for r in rows]
+            want = [max(0.0, 0.5 * min(1.0, (sc.fade_end - (r["global_step"] - sc.batch)) / (sc.fade_end - length))) for r in rows]
             need(all(abs(a - b) < 1e-12 for a, b in zip(weights, want)) and weights[-1] == 0, "%s: the pull's weights are %s, not %s" % (name, weights, want))
             phase1 = progress.read_jsonl(os.path.join(ctx.run_dir(name), "imitation.jsonl"))
-            need([r["update"] for r in phase1] == list(range(1, sc.pretraining()[2] + 1)), "%s: phase 1's updates %s" % (name, [r["update"] for r in phase1]))
+            need([r["update"] for r in phase1] == list(range(1, sc.pretraining(length)[2] + 1)), "%s: phase 1's updates %s" % (name, [r["update"] for r in phase1]))
         else:
             need(set(weights) == {None}, "%s has a teacher" % name)
+    need({c["commit"] for c in report.run_code(ctx).values()} == {d["commit"]}, "the runs' recorded code is %s" % report.run_code(ctx))
     need(progress.read_json(ctx.path("parallel.json"))["parallel"] == 1, "the guard's trip didn't end two at once")
     status = progress.read_json(os.path.join(ctx.progress, "status.json"))
     need(status["stage"] == "done" and status["percent"] == 100, "status.json says %s" % status)
     clips = progress.read_json(os.path.join(ctx.progress, "clips", "index.json"))
-    need(len(clips) == 2 * len(ctx.runs) and all(c["mp4_bytes"] > 0 for c in clips), "clips/index.json has %d clips" % len(clips))
+    want = sum("clip" in kinds for cell, _ in ctx.runs for kinds in settings.snapshots(sc, cell).values())
+    need(len(clips) == want == 2 * len(ctx.runs) - 1 and all(c["mp4_bytes"] > 0 for c in clips), "clips/index.json has %d clips" % len(clips))
     with open(ctx.path("log.txt"), encoding="utf-8") as f:
         log = f.read()
     for needle in (

@@ -298,7 +298,8 @@ A wrong checkpoint load is still never retried: it stops everything.
 It stops and reports if a baseline or load check fails, a loss or weight is no longer
 finite, a trainer dies a fourth time, or the wall clock reaches twice the budget. If the measured speeds
 project more than the budget, it reports before the first real run starts, and if the projection passes the
-budget later, it starts no new run ("Plan changes"). Poor play stops nothing.
+budget later, it starts no new run ("Plan changes"). It also stops, before anything trains, if a finished
+phase 1 on disk has other settings than its cell's now. Poor play stops nothing.
 
 ### Code
 
@@ -343,6 +344,8 @@ In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 - `check_rule` (table and exhaustive): every outcome with values on and beside each boundary; the 2% and
   4% above, by counting all 400 arrangements.
 - `check_cells`: the four cells' settings differ only where the table at the top says.
+- `check_length`: a finished phase 1 of other settings than its cell's now stops the run.
+- `check_run_code`: the results give each run the inputs of the commit that trained it, not the latest one's.
 - `check_budget`: pretraining is counted inside the 10M, and every run ends at the same step.
 - `check_order`: the queue, one or two at once, starts all four cells before any next seed.
 - `check_game`: on the test core, each finished run's recorded game is played first, replays to the same
