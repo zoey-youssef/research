@@ -4,7 +4,7 @@
 #   run.sh                 the full run; writes results.json and results.md next to plan.md.
 #   run.sh --smoke         the whole run, small, on the CPU; writes only under runs/<id>/smoke/
 #                          (exploratory: verdicts recorded as inconclusive).
-#   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
+#   run.sh --resume        continues an interrupted run (a smoke always starts over).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py.
 # Environment (optional):
@@ -13,6 +13,11 @@
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
+#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe: lib/gthrl/check.sh --setup (step 2b)
+#                 builds gthrun's venv from it.
+# This experiment's full run (plan.md) needs --exploratory, the recordings' demo set and the
+# earlier runs' checkpoints (src/main.py lists its arguments); a resume repeats every argument plus
+# --resume.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
@@ -76,6 +81,31 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
 fi
 PY="$(venv_python "$VENV")"
 
+# 2b. The harness at lib/gthrl's pinned commit: check.sh --setup fetches and builds it (extension
+#     module and test core) under runs/gthrl/; its abi3 extension sits in the checkout's python/,
+#     which a .pth puts on this venv's path. GUNBIRD_2X2_TESTCORE names the test core for the smoke
+#     and src/checks/.
+bash "$REPO/lib/gthrl/check.sh" --setup
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+native "$REPO/runs/gthrl/harness/python" > "$SITE/gunbird-2x2-harness.pth"
+GUNBIRD_2X2_TESTCORE=
+for f in "$REPO/runs/gthrl/harness-target/release/libgth_testcore.dylib" \
+         "$REPO/runs/gthrl/harness-target/release/libgth_testcore.so" \
+         "$REPO/runs/gthrl/harness-target/release/gth_testcore.dll"; do
+  if [ -f "$f" ]; then GUNBIRD_2X2_TESTCORE="$(native "$f")"; fi
+done
+test -n "$GUNBIRD_2X2_TESTCORE"
+export GUNBIRD_2X2_TESTCORE
+EXTRA=()
+if [ "$MODE" = smoke ]; then EXTRA=(--testcore "$GUNBIRD_2X2_TESTCORE"); fi
+
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, so on
+# TheaterPC each process that imports numpy committed 0.56 GB (0.06 GB with one thread), and the
+# memory guard counts commit charge across the 16 environment processes and the evaluator pool.
+# src/main.py sets the same default for invocations outside run.sh.
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
+
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
 export HYPOTHESIS_STORAGE_DIRECTORY
@@ -83,5 +113,5 @@ export HYPOTHESIS_STORAGE_DIRECTORY
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out (the bootstrap in src/main.py puts
 #    src/ and lib/ on sys.path); -B writes no bytecode into src/; -X utf8 makes text IO UTF-8 on
 #    Windows too; -u keeps the log current.
-"$PY" -I -B -u -X utf8 "$(native "$HERE/src/main.py")" "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
+"$PY" -I -B -u -X utf8 "$(native "$HERE/src/main.py")" ${EXTRA[@]+"${EXTRA[@]}"} "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
 exit "${PIPESTATUS[0]}"

@@ -8,6 +8,7 @@ gpu: yes
 budget_wall_min: 5760
 budget_downloads_mb: 100
 ci_smoke: true
+ci_smoke_args: --device cpu --ram-cap-gb 4
 uses_lib: [gthrl, gthrun]
 approved: Zoey 2026-12-12
 ---
