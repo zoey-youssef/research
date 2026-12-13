@@ -1,0 +1,4 @@
+# The experiment's pinned dependencies, installed by run.sh into runs/<id>/.venv (Python 3.12).
+# gthrun.entry and gthrun.results need none, so the scaffold's smoke runs without any. Before
+# importing another gthrun module (torch, numpy, ...), copy the pins it needs from
+# lib/gthrun/requirements.txt (lib/gthrun/README.md, "Use"), then add the experiment's own.
