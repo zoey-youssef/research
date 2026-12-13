@@ -212,6 +212,22 @@ with EvalPool(workers=1, initializer=init, initargs=(threads,), tries=3, timeout
 - `pump` with the default ``wait_s=0`` returns at once, so a training loop can call it between
   iterations. Saving results is the caller's.
 
+### Distance
+
+In a scrolling shooter frames survived isn't distance: the stage stops for a boss fight.
+`distance.StageClock(env, boss=demos.GAMES["gunbird"].boss, ships=3)` wraps an evaluation
+environment and counts the frames in which the stage advances, reading the boss byte from
+the core's RAM (for the results only, never for a policy). After a game, `summary()` gives
+
+- `ships`: the clock's value when each ship was lost, or at the end for those never lost. A
+  ship the game gave on the way is one more;
+- `distance`: their mean;
+- `bosses`: the clock, the stage and the ships left at each boss's entrance.
+
+The clock starts at the reset script's end, so it shows the same point of a stage in every game: 36
+games of random play met Gunbird's first boss at 2,325 to 2,328 frames, one 4-frame observation apart.
+It can't see damage done to a boss.
+
 ## Clips
 
 ```python
@@ -451,7 +467,7 @@ teacher; checkpoint and resume), and the readouts on a test-core game with lives
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
 return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
-or out of memory lose no game), and
+or out of memory lose no game), the distance clock, and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
 demo set's rules and a whole export of test-core recordings. CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
 
