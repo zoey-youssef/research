@@ -211,7 +211,7 @@ measure imitation on unseen play.
 - **The LSTM** imitates runs of 64 consecutive steps, carrying its state along; filtered steps are
   seen but not learned from. The stack network gets shuffled steps. Both use batches of 256, so both make
   about 1,950 updates.
-- **A broken phase 1 stops the run:** on the held-out recording, the network must predict better than
+- **A broken phase 1 holds its cell ("Plan changes"):** on the held-out recording, the network must predict better than
   always guessing by how often each action occurs. Good or bad play in phase 1 stops nothing. The
   phase 1 network plays 30 games, to show what imitation alone is worth.
 
@@ -294,7 +294,7 @@ A wrong checkpoint load is still never retried: it stops everything.
 
 ### When it stops early
 
-It stops and reports if a baseline or load check fails, phase 1 is broken, a loss or weight is no longer
+It stops and reports if a baseline or load check fails, a loss or weight is no longer
 finite, a trainer dies a fourth time, or the wall clock reaches twice the budget. If the measured speeds
 project more than the budget, it reports before the first real run starts, and if the projection passes the
 budget later, it starts no new run ("Plan changes"). Poor play stops nothing.
@@ -420,3 +420,22 @@ metrics are unchanged.
   - The projection is kept up to date from the runs' own speeds. Once it passes 5,760, no new run starts,
     the runs already going finish with their evaluations, and it reports.
   - The hard stop at twice the budget stays.
+- **2026-12-13, phase 1 is judged up front (supervisor, after code review 1).** On the Mac, one stack
+  network passed the held-out check by only 0.009, and did better before its end than at it. A failure
+  would have stopped all 12 runs, days in.
+  - Phase 1 of all six kickstarted runs is trained and judged before the first real run starts.
+  - Each phase 1 keeps the network with the lowest cross-entropy on the held-out recording, looked at every
+    100 updates. The same recording picks and judges, so the check flatters the network a little. The
+    results give the margin with its 95% interval.
+  - A failed check no longer stops everything. The three runs of that cell wait for a decision, the other
+    cells train, and the run reports. `--release <cell>` starts a waiting cell.
+  - The cells, steps, seeds, check and budget are unchanged.
+- **2026-12-13, the critic can't shape phase 1's features (supervisor, after code review 1).** The value
+  loss's gradient in the encoder was over a hundred times the imitation's. Now the encoder and the LSTM learn
+  from the recorded actions alone, and the critic learns the returns from their features.
+- **2026-12-13, wording and checks (code review 1).**
+  - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
+    over all its ships. `games.csv` lists them all.
+  - *Two at once on the GPU:* the smoke compares whole runs bit for bit on the CPU. On the GPU it compares
+    phase 1 only, within 0.001, because GPU runs don't repeat exactly (P7). The kernels stay PyTorch's
+    defaults, and `results.json` records them.
