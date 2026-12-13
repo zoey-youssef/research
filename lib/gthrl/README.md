@@ -303,6 +303,46 @@ policy's input.
 - **Another game** needs an entry in `gthrl.demos.GAMES`: where its RAM says the character and the
   boss, and how long its starts take.
 
+## Kickstart
+
+`kickstart.py` pretrains a policy on a demo set, and PPO then goes on from it with a pull toward a
+frozen copy that fades to nothing. It doesn't treat the play as expert play.
+
+```python
+reward = functools.partial(kickstart.score_rise_rewards, score_rise=1.0, life_loss=-1.0, stage_bonus=1.0)
+chosen = kickstart.select(demos, drop_before_loss=30, reward=reward, gamma=0.995, unknown_weight=0.01)
+steps = kickstart.Steps(demos, training_recordings, chosen, frame_stack=4, device=device)
+imitation = kickstart.Imitation(policy, steps, config, updates=1952, learning_rate=lr_at, seed=1, log=log)
+while not imitation.done:
+    imitation.step()                                  # save(path) and load(path) in between
+
+trainer = OverlapTrainer(envs, policy, ppo, teachers=[Teacher(frozen_copy, LinearDecay(0.5, 500_000, 2_500_000), 1.0, {0: 0})], ...)
+trainer.count_pretraining(imitation.steps)            # whole rollouts; they count in total_steps
+```
+
+- **What is learned from** (`select`). Left out: the ``drop_before_loss`` steps up to each lost
+  ship, counted in frames across the recordings of a sitting, so a ship lost just after a join
+  reaches back into the recording before; scenes; steps while a new ship flies in; and invalid
+  steps. On the Gunbird set 45,428 of 54,139 valid steps are left at 30 steps.
+- **The critic's targets** are the discounted returns of the recorded play under the caller's
+  reward. Where a recording stops inside an episode the rest of the return is unknown: targets
+  in which it would weigh more than ``unknown_weight`` are left out (the actor still learns
+  from those steps).
+- **The critic can't shape the features.** The encoder, the core and the policy heads learn from the
+  actions alone; the critic heads learn the returns from the features as they are, with a gradient
+  clip of their own. Trained together under one clip, the value loss's gradient in the encoder was
+  over a hundred times the imitation's on the Gunbird set, whose returns reach 30.
+- **Batches.** Without a core, shuffled steps. With one, ``batch_size / sequence_length``
+  streams walk whole runs with the core's state carried from batch to batch, so dropped steps
+  are seen and only masked from both losses. A batch is a function of the seed and the update's
+  number, so a resumed run goes on exactly where it stopped.
+- **Memory.** `Steps` keeps every frame on the device as uint8: about 18 KB a step at 112x160
+  grey, 1 GB for the Gunbird set. Drop it before making the environments.
+- **`held_out`** compares the network on unseen recordings with always predicting
+  `action_frequencies`. A network that doesn't beat that has learned nothing from the frames.
+  ``margin_interval`` says how sure that is (a bootstrap over blocks of steps), and ``parts``
+  gives the same for a part of the action, such as its direction.
+
 ## Resuming
 
 `Trainer.save` writes (through `gthrun.resume.save_ckpt`, atomically) the policy, the
@@ -376,7 +416,8 @@ runs `train_atari.py` as `__mp_main__` and fails if it loads torch.
 test core under `runs/gthrl/`, then runs `tests/`: the encoders and the policy (masks, head
 routing, the LSTM's resets), GAE against its definition, the distillation KL, life loss, the
 frame stack, the overlapped rollout (the same buffers as the lockstep one's, with a policy that
-draws nothing at random), a teacher's falling weight, and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
+draws nothing at random), a teacher's falling weight, the kickstart (what is dropped, the critic's targets, both
+networks learning a made-up set, the carried core state, resuming), and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a
 teacher; checkpoint and resume), and the readouts on a test-core game with lives and a
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
