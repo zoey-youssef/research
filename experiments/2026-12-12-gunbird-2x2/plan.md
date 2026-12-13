@@ -462,6 +462,30 @@ metrics are unchanged.
     and the rest barely change. Seed 3 began it late, as in the pilot, and fell just short.
   - *Order:* the LSTM cells joined after stack seed 1 was done. The two-at-once measurement is
     repeated with them.
+- **2026-12-13, a longer, gentler phase 1 for `lstm-kick` (approach approved by Zoey, 2026-12-13; the numbers
+  are the experimenter's).** It is used only if it passes a pilot first. `stack-kick` keeps the phase 1 above.
+
+  | | `stack-kick`, and `lstm-kick` until now | `lstm-kick` |
+  |---|---|---|
+  | Phase 1's steps, counted in the 10M | 499,712 (1,952 updates) | 1,499,136 (5,856 updates) |
+  | Phase 1's learning rate at the start | 2.5e-4 | 1.25e-4 |
+  | PPO's steps | 9.5M | 8.5M |
+  | The pull toward the phase 1 network | from 0.5M, gone at 2.5M | from 1.5M, gone at 2.5M |
+
+  - *Why these numbers:* at the old rate the LSTM started to use the picture after 800 to 1,500 updates. If half
+    the rate doubles that, it starts by about 3,000 and has some 2,800 left to learn in. That is a guess, which
+    the pilot tests.
+  - *The pilot:* phase 1 and its blind control with these settings, seeds 1 to 3, each twice, on TheaterPC after
+    the other 9 runs. About 110 minutes.
+  - *The bar, fixed before the pilot:* all 6 pass phase 1's check, which is unchanged. No repeat is run again,
+    and no other setting is tried without the user. If one fails, the cell stays held and the user decides.
+  - *What the bar shows:* 6 of 6 still fits a true pass rate as low as about 60%. So the cell's own three
+    phase 1s are trained fresh and must pass the same check, or the cell is held again.
+  - *What it costs the comparison:* the two kickstarted cells now differ in phase 1 as well as in the network.
+    `lstm-kick` gets 1M fewer steps of PPO and half as long a pull. `history_wins` compares them in 9 of its 18
+    pairs, and the results must say so beside it.
+  - *Evaluation:* `lstm-kick` has no 1M evaluation or clip, since phase 1 is still going then. Its phase 1
+    network plays its 30 games at 1.5M.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
