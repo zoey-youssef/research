@@ -71,7 +71,7 @@ def run(smoke):
 
         def start(*more):
             argv = sys.argv
-            sys.argv = ["main.py", "--device", "cpu", "--ram-cap-gb", "4", "--data-dir", "d", "--rom-dir", "r", "--demos", "s", "--checkpoints-dir", "c", "--exploratory", *more]
+            sys.argv = ["main.py", "--device", "cpu", "--ram-cap-gb", "4", "--data-dir", "d", "--rom-dir", "r", "--demos", "s", "--checkpoints-dir", "c", "--exploratory", "--lstm-norm", "no", *more]
             try:
                 with contextlib.redirect_stderr(io.StringIO()):
                     m.main()

@@ -111,7 +111,7 @@ def run(smoke):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         ctx = context.Context({
             "id": "check", "commit": "", "scale": "smoke", "spec": dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=core), "state": os.path.join(tmp, "state"), "progress": os.path.join(tmp, "progress"),
-            "device": "cpu", "budget_min": 60, "silence_s": 120.0, "baselines": {}, "hooks": {}, "hold": [], "release": [], "accept_projection": False, "phase1_slack": 0.0,
+            "device": "cpu", "budget_min": 60, "silence_s": 120.0, "baselines": {}, "hooks": {}, "hold": [], "lstm_norm": "no", "release": [], "accept_projection": False, "phase1_slack": 0.0,
         })
         ctx.log = lambda line: None
         guard = memguard.MemoryGuard(10**12, ctx.log, device="cpu").start()

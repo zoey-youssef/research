@@ -48,10 +48,12 @@ class ActorCritic(nn.Module):
     encoder: from `gthrl.encoders.make_encoder`; its ``out_dim`` features feed the core.
     recurrent_hidden: the LSTM's hidden size, or None for no recurrent core (CleanRL's LSTM
         agent uses 128).
+    core_norm: whether the core reads the features through a LayerNorm. Without one the encoder's
+        scale is free to grow until the LSTM's gates saturate (README.md, "Saturated gates").
     heads: one `Head` per game, all over the same number of actions.
     """
 
-    def __init__(self, encoder, *, recurrent_hidden, heads):
+    def __init__(self, encoder, *, recurrent_hidden, heads, core_norm=False):
         super().__init__()
         if not heads:
             raise ValueError("heads is empty: a policy needs at least one game's head")
@@ -62,6 +64,9 @@ class ActorCritic(nn.Module):
         self.head_names = [h.name for h in heads]
         self.encoder = encoder
         features = encoder.out_dim
+        if core_norm and recurrent_hidden is None:
+            raise ValueError("core_norm is for a recurrent core")
+        self.core_norm = nn.LayerNorm(features) if core_norm else None
         if recurrent_hidden is None:
             self.lstm = None
         else:
@@ -112,7 +117,7 @@ class ActorCritic(nn.Module):
         Returns (masked logits [T*B, A], values [T*B], new state)."""
         hidden = self.encoder(obs)
         if self.lstm is not None:
-            hidden, state = self._core(hidden, state, done)
+            hidden, state = self._core(hidden if self.core_norm is None else self.core_norm(hidden), state, done)
         if len(self.actors) == 1:
             logits = self.actors[0](hidden)
             values = self.critics[0](hidden).squeeze(-1)

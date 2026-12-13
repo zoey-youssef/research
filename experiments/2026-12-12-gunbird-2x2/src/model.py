@@ -12,7 +12,9 @@ from gthrl.policy import ActorCritic, Head
 NETWORKS = {
     "stack": dict(encoder="impala", recurrent=None, frame_stack=4),
     "lstm": dict(encoder="impala", recurrent=256, frame_stack=1),
+    "lstm-norm": dict(encoder="impala", recurrent=256, frame_stack=1, core_norm=True),
 }
+"""``lstm-norm`` is not in plan.md: a proposal, off unless ``--lstm-norm yes`` (`settings.network`)."""
 
 LOAD_TOL = 1e-4
 """The evaluator's logits must match the snapshot's CPU reference within this (max abs)."""
@@ -23,7 +25,7 @@ def make_policy(network, obs_hwc, mask, game_name):
     a = NETWORKS[network]
     h, w, c = obs_hwc
     encoder = make_encoder(a["encoder"], in_channels=a["frame_stack"] * c, obs_hw=(h, w))
-    return ActorCritic(encoder, recurrent_hidden=a["recurrent"], heads=[Head.of(game_name, mask)])
+    return ActorCritic(encoder, recurrent_hidden=a["recurrent"], heads=[Head.of(game_name, mask)], core_norm=a.get("core_norm", False))
 
 
 def probe_batch(frames, frame_stack, n):

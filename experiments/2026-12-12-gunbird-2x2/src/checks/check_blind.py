@@ -1,6 +1,6 @@
 """plan.md, "Plan changes": phase 1's check can fail. A network that never sees a frame must not pass it,
-and one that learned from the frames must. Only the stack network is asked to pass: the LSTM learns
-nothing here even with the frames, as in the pilot of phase 1, since its gates saturate."""
+and one that learned from the frames must. The LSTM here has the LayerNorm of
+``--lstm-norm yes``: without it, it learns nothing even from these frames, since its gates saturate."""
 
 import dataclasses
 import functools
@@ -10,7 +10,7 @@ import tempfile
 import games
 
 KIND = "assertion"
-WHAT = "phase 1's own training, picking and judging, both networks, on made-up recordings whose frames show the action and whose held-out action frequencies differ from the training ones: the stack network that sees passes; a blind one from another seed, judged against the blind control, fails; so does it when the judging recording's frequencies are the training ones"
+WHAT = "phase 1's own training, picking and judging, both networks, on made-up recordings whose frames show the action and whose held-out action frequencies differ from the training ones: the network that sees passes; a blind one from another seed, judged against the blind control, fails; so does it when the judging recording's frequencies are the training ones"
 
 
 def recording(n, shares, actions, hw, seed):
@@ -53,7 +53,7 @@ def run(smoke):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         ctx = context.Context({
             "id": "check", "commit": "", "scale": "full", "spec": dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=core), "state": tmp, "progress": tmp,
-            "device": "cpu", "phase1_slack": 0.0, "held_out": settings.HELD_OUT,
+            "device": "cpu", "phase1_slack": 0.0, "lstm_norm": "yes", "held_out": settings.HELD_OUT,
         })
         ctx.scale = dataclasses.replace(settings.FULL, imitation_batch=64, imitation_length=16, imitation_save_every=16, pretrain_steps=10_240)
         actions, hw = np.flatnonzero(ctx.mask)[:5], ctx.obs_hwc[:2]
@@ -78,8 +78,7 @@ def run(smoke):
             control = network(1, True)
             unseeing = network(2, True)
             cases = [("blind", unseeing, False, judge), ("blind, usual frequencies", unseeing, False, usual_judge)]
-            if cell == "stack-kick":
-                cases.append(("sees", network(1, False), True, judge))
+            cases.append(("sees", network(1, False), True, judge))
             for name, policy, passes, where in cases:
                 blind = name != "sees"
                 got = trainer.judged(policy, control, train, where.blind(frame) if blind else where, where.blind(frame), ctx)

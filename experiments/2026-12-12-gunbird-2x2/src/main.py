@@ -64,7 +64,7 @@ def full_context(run, args):
         "state": os.path.join(run.work, "state"), "progress": os.path.join(run.work, "progress"), "games_dir": os.path.join(checkpoints, "gunbird-2x2", "games"),
         "demos": os.path.abspath(args.demos), "demos_sha256": DEMOS_SHA256, "held_out": settings.HELD_OUT, "phase1_slack": 0.0,
         "baselines": baselines.full(checkpoints), "ram_cap_gb": args.ram_cap_gb, "budget_min": settings.BUDGET_MIN, "silence_s": SILENCE_S,
-        "accept_projection": args.accept_projection, "release": args.release, "hold": args.hold, "force_parallel": None, "hooks": {},
+        "accept_projection": args.accept_projection, "release": args.release, "hold": args.hold, "lstm_norm": args.lstm_norm, "force_parallel": None, "hooks": {},
     }
 
 
@@ -131,6 +131,7 @@ def main():
     p.add_argument("--accept-projection", action="store_true", help="go on, and start new runs, although the run is projected to take longer than the budget (the user's call)")
     p.add_argument("--release", action="append", default=[], choices=("stack-kick", "lstm-kick"), help="train this cell although phase 1 of one of its runs failed (the user's call)")
     p.add_argument("--hold", action="append", default=[], choices=("stack", "stack-kick", "lstm", "lstm-kick"), help="don't start this cell's runs, nor its phase 1; a resume without it does")
+    p.add_argument("--lstm-norm", choices=("yes", "no"), help="whether the LSTM reads the encoder through a LayerNorm, the user's call (plan.md, \"Open: the LSTM's gates\"); required unless both LSTM cells are held")
     p.add_argument("--testcore", help="the harness's test core library (smoke; run.sh passes it)")
     p.add_argument("--trainer", help=argparse.SUPPRESS)
     p.add_argument("--checks", help=argparse.SUPPRESS)
@@ -152,6 +153,8 @@ def main():
     missing += [o for o, v in full if not args.smoke and not v]
     if missing:
         p.error("required: %s" % ", ".join(missing))
+    if not args.smoke and args.lstm_norm is None and not {"lstm", "lstm-kick"} <= set(args.hold):
+        p.error("--lstm-norm yes or no is required unless both LSTM cells are held")
     if not args.smoke and not args.exploratory:
         p.error("the full run needs --exploratory: without a reproduction its results are recorded as exploratory (plan.md, \"Budget\")")
     if not args.smoke:

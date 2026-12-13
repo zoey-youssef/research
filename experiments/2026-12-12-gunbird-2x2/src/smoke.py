@@ -126,7 +126,7 @@ def run(run, args):
         "id": run.id, "commit": main.git_head(run.exp_dir), "scale": "smoke", "device": args.device, "spec": spec,
         "state": os.path.join(work, "state"), "progress": os.path.join(work, "progress"), "games_dir": os.path.join(work, "games"),
         "demos": os.path.join(work, "demos", "set"), "held_out": HELD_OUT, "phase1_slack": 5.0,  # four updates teach nothing: let them pass
-        "ram_cap_gb": args.ram_cap_gb, "budget_min": settings.BUDGET_MIN, "silence_s": 120.0, "accept_projection": False, "hold": [], "release": [], "force_parallel": 2, "hooks": {},
+        "ram_cap_gb": args.ram_cap_gb, "budget_min": settings.BUDGET_MIN, "silence_s": 120.0, "accept_projection": False, "hold": [], "lstm_norm": "no", "release": [], "force_parallel": 2, "hooks": {},
     }
     d["demos_sha256"] = make_demos(spec, os.path.join(work, "demos"), jobs=2)
     good, bad = make_baselines(d, os.path.join(work, "stand-ins"))

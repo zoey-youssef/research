@@ -79,7 +79,7 @@ def run(smoke):
     def make(tmp, now, sps, cls=scheduler.Scheduler, accept=False, release=()):
         d = {
             "id": "check", "commit": "", "scale": "full", "spec": dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=core), "state": os.path.join(tmp, "state"), "progress": os.path.join(tmp, "progress"),
-            "device": "cpu", "held_out": settings.HELD_OUT, "budget_min": settings.BUDGET_MIN, "silence_s": 60.0, "baselines": {}, "hooks": {}, "hold": [], "release": list(release), "accept_projection": accept, "force_parallel": None,
+            "device": "cpu", "held_out": settings.HELD_OUT, "budget_min": settings.BUDGET_MIN, "silence_s": 60.0, "baselines": {}, "hooks": {}, "hold": [], "lstm_norm": "no", "release": list(release), "accept_projection": accept, "force_parallel": None,
         }
         ctx = context.Context(d)
         ctx.log = lambda line: None

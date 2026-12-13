@@ -33,7 +33,7 @@ def run(smoke):
         hook = "worker-dies-stack-seed1-record-7"
         d = {
             "id": "check", "commit": "", "scale": "smoke", "spec": dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=core), "state": os.path.join(tmp, "state"), "progress": os.path.join(tmp, "progress"),
-            "games_dir": os.path.join(tmp, "games"), "device": "cpu", "budget_min": settings.BUDGET_MIN, "silence_s": 60.0, "baselines": {}, "hooks": {hook: 1}, "hold": [], "release": [], "accept_projection": False,
+            "games_dir": os.path.join(tmp, "games"), "device": "cpu", "budget_min": settings.BUDGET_MIN, "silence_s": 60.0, "baselines": {}, "hooks": {hook: 1}, "hold": [], "lstm_norm": "no", "release": [], "accept_projection": False,
         }
         lines = []
 

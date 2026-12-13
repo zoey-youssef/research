@@ -13,6 +13,14 @@ CELLS = {
 }
 """In the order each seed's runs start. The cells differ in nothing else (check_cells)."""
 
+
+def network(cell, lstm_norm):
+    """The name in `model.NETWORKS` of ``cell``'s network. ``lstm_norm`` ("yes" or "no"): whether the LSTM reads
+    the encoder through a LayerNorm. NOT IN THE PLAN YET: the user decides (plan.md, "Open: the LSTM's gates")."""
+    name = CELLS[cell]["network"]
+    return name + "-norm" if name == "lstm" and lstm_norm == "yes" else name
+
+
 # Exit codes: gthrun.memguard's 3 (guard) and 5 (non-finite), and these.
 LOAD_CHECK_EXIT = 7
 EVAL_EXIT = 8

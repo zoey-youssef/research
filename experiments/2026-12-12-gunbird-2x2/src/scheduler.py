@@ -551,7 +551,7 @@ class Scheduler:
         die = {"worker-dies-" + hook: self.ctx.path("hooks", "worker-dies-" + hook), "worker-always-dies-" + hook: "always"}
         record = kind in ("record", "clip")
         job = self.policy_job(
-            network=settings.CELLS[run[0]]["network"], snapshot=os.path.join(rd, "snapshots", side["file"]), snapshot_id=side["snapshot_id"], seed=seed,
+            network=settings.network(run[0], self.ctx.d["lstm_norm"]), snapshot=os.path.join(rd, "snapshots", side["file"]), snapshot_id=side["snapshot_id"], seed=seed,
             record_dir=os.path.join(rd, "recordings", "%d-%s-%s" % (nominal, kind, side["snapshot_id"][:8])) if record else None,
             player="gunbird-2x2 %s step %d" % (name, side["step"]),
             clip_out=os.path.join(rd, "clips", "%s-%d.mp4" % (name, nominal)) if kind == "clip" else None,

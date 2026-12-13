@@ -64,7 +64,7 @@ class Run:
         self.ctx, self.job, self.log = ctx, job, log
         self.name, self.seed = job["name"], job["seed"]
         cell = settings.CELLS[job["cell"]]
-        self.network, self.kick = cell["network"], cell["kick"]
+        self.network, self.kick = settings.network(job["cell"], ctx.d["lstm_norm"]), cell["kick"]
         self.rd, self.scale, self.length = ctx.run_dir(job["name"]), ctx.scale, _Scale(ctx.scale, job)
         self.device = devices.resolve(ctx.d["device"])
         self.ppo = settings.ppo_config(self.scale, self.network)

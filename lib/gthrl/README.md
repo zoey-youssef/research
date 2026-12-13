@@ -391,6 +391,13 @@ trainer.count_pretraining(imitation.steps)            # whole rollouts; they cou
   against ``ce_constant`` (no constant guess does better there) and a blind control: the same
   training on `Steps.blind`, compared by `against_blind`. ``value_error`` is the critic's.
 
+### Saturated gates
+
+The encoders end in a ReLU without normalisation, so nothing bounds the size of the features. In
+phase 1 on the Gunbird set the features an LSTM read grew from an RMS of 0.12 to 37 to 58, 97 to 99%
+of its gates saturated, and it learned nothing. ``ActorCritic(core_norm=True)`` puts a LayerNorm
+between the encoder and the core. It is off by default, which is what earlier checkpoints have.
+
 ## Resuming
 
 `Trainer.save` writes (through `gthrun.resume.save_ckpt`, atomically) the policy, the

@@ -448,6 +448,11 @@ metrics are unchanged.
 - **2026-12-13, the critic can't shape phase 1's features (supervisor, after code review 1).** The value
   loss's gradient in the encoder was over a hundred times the imitation's. Now the encoder and the LSTM learn
   from the recorded actions alone, and the critic learns the returns from their features.
+- **Open: the LSTM's gates (found 2026-12-13, the user decides; not part of the plan yet).** In the pilot of
+  phase 1 the LSTM learned nothing, even on the recordings it trained on. The encoder's output grew
+  about 300 to 500 times, and 97 to 99% of the LSTM's gates saturated. The proposal is a LayerNorm between the
+  encoder and the LSTM, in both LSTM cells. `--lstm-norm yes|no` builds either network, and no LSTM run
+  starts without it. Until the user decides, both LSTM cells are held.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.

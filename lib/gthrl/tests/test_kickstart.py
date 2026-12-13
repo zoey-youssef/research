@@ -376,6 +376,23 @@ def test_a_network_that_sees_nothing_and_the_best_constant_guess(device, recurre
     assert c["value_error"] == pytest.approx(c["value_error_constant"], rel=1e-4)
 
 
+def test_the_core_s_layer_norm_bounds_what_the_lstm_reads():
+    make = lambda norm: ActorCritic(make_encoder("impala", in_channels=1, obs_hw=OBS), recurrent_hidden=16, heads=[Head.of("g", [True] * 3)], core_norm=norm)  # noqa: E731
+    x, zero = torch.randint(0, 256, (4, 1, *OBS), dtype=torch.uint8), torch.zeros(4)
+    for norm in (False, True):
+        torch.manual_seed(0)
+        p = make(norm)
+        before = p(x, p.initial_state(4, "cpu"), zero, zero.long())[0]
+        with torch.no_grad():
+            for q in p.encoder.head.parameters():
+                q.mul_(1000)
+        after = p(x, p.initial_state(4, "cpu"), zero, zero.long())[0]
+        assert torch.allclose(before, after, atol=1e-4) == norm
+    assert not any("core_norm" in k for k in make(False).state_dict())  # earlier checkpoints load
+    with pytest.raises(ValueError, match="recurrent"):
+        ActorCritic(make_encoder("impala", in_channels=1, obs_hw=OBS), recurrent_hidden=None, heads=[Head.of("g", [True] * 3)], core_norm=True)
+
+
 def test_action_frequencies():
     r = recording("a", 10, start=True, action=([0, 1, 2], 1))
     steps = data("cpu", 1, [r])
