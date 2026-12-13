@@ -296,8 +296,8 @@ A wrong checkpoint load is still never retried: it stops everything.
 
 It stops and reports if a baseline or load check fails, phase 1 is broken, a loss or weight is no longer
 finite, a trainer dies a fourth time, or the wall clock reaches twice the budget. If the measured speeds
-project more than 1.25 times the budget, it reports before the first real run starts. Poor play stops
-nothing.
+project more than the budget, it reports before the first real run starts, and if the projection passes the
+budget later, it starts no new run ("Plan changes"). Poor play stops nothing.
 
 ### Code
 
@@ -406,3 +406,17 @@ TheaterPC's cache. If it weren't (about 2.9 GB), the run would stop before downl
 
 **GPU:** needed for PPO's updates and the policy's forward passes. TheaterPC's slot is held for the whole
 run, so nothing else can train there for 2 to 3.5 days.
+
+### Plan changes
+
+Changes after approval, each with its date and reason. The hypothesis, claims, criteria, tolerances and
+metrics are unchanged.
+
+- **2026-12-12, budget: 4 full days (user).** `budget_wall_min` is 5,760, not 5,000. The estimate above is
+  unchanged.
+- **2026-12-12, the budget is also the planning ceiling (supervisor's reading of the user's 4 days).**
+  - The check before the first real run reports when the projection is over 5,760 minutes. It was 1.25
+    times the budget.
+  - The projection is kept up to date from the runs' own speeds. Once it passes 5,760, no new run starts,
+    the runs already going finish with their evaluations, and it reports.
+  - The hard stop at twice the budget stays.
