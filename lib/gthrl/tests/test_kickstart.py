@@ -201,6 +201,9 @@ def imitation(device, recurrent, stack, steps, *, updates, log=lambda r: None):
     return kickstart.Imitation(policy(device, recurrent, stack), steps, CFG, updates=updates, learning_rate=lambda shown: 1e-3, seed=4, log=log)
 
 
+GPU_NOISE = 1e-3
+"""How far apart the weights of two identical short trainings may end on a GPU, whose kernels don't repeat
+bit for bit: 1.2e-4 at most in 56 pairs on TheaterPC."""
 KINDS = pytest.mark.parametrize("recurrent,stack", [(None, 4), (64, 1)], ids=["stack", "lstm"])
 
 
@@ -289,7 +292,7 @@ def test_resume_goes_on_exactly(device, recurrent, stack, tmp_path):
     while not b.done:
         b.step()
     for x, y in zip(a.policy.parameters(), b.policy.parameters()):
-        torch.testing.assert_close(x, y, atol=0 if device == "cpu" else 1e-6, rtol=0 if device == "cpu" else 1e-5)
+        torch.testing.assert_close(x, y, atol=0 if device == "cpu" else GPU_NOISE, rtol=0)
     with pytest.raises(ValueError, match="another run"):
         imitation(device, recurrent, stack, steps, updates=13).load(ck)
 
@@ -318,12 +321,14 @@ def test_returns_of_any_size_leave_the_imitation_alone(device, recurrent, stack)
             self.state = None if state is None else tuple(s.detach() for s in state)
             self.update += 1
 
-    def moved(a, b):
-        return {k for k in a if not torch.allclose(a[k], b[k], atol=0 if device == "cpu" else 1e-6, rtol=0 if device == "cpu" else 1e-5)}
+    def moved(a, b, critics):
+        return max(float((a[k] - b[k]).abs().max()) for k in a if k.startswith("critics.") == critics)
 
     small, large = trained(1.0), trained(30.0)
-    assert moved(small, large) and all(k.startswith("critics.") for k in moved(small, large))
-    assert any(not k.startswith("critics.") for k in moved(trained(1.0, Together), trained(30.0, Together)))  # what it was
+    leak = moved(trained(1.0, Together), trained(30.0, Together), critics=False)  # what it was
+    assert leak > 0.01 and moved(small, large, critics=True) > 0.001
+    # Exact on the CPU. On TheaterPC's GPU two identical runs differed by up to 1.2e-4, and so did these.
+    assert moved(small, large, critics=False) <= (0 if device == "cpu" else GPU_NOISE) < leak / 10
 
 
 def test_the_margin_s_interval_and_the_parts():
