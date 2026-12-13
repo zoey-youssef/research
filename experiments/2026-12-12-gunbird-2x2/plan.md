@@ -454,7 +454,12 @@ metrics are unchanged.
   - *Why:* in the first pilot of phase 1 the LSTM learned nothing, even on the recordings it trained on.
     The encoder's output grew about 300 to 500 times, and 97 to 99% of the LSTM's gates saturated (2 seeds
     looked at). Under PPO alone, 20% were saturated after 300,000 steps (1 seed).
-  - *With it:* all 3 seeds pass phase 1's check, and none of their gates saturate.
+  - *With it, in the second pilot:* all 3 seeds passed phase 1's check, and none of their gates saturated.
+  - *With it, in the full run:* only seed 1 passed, so `lstm-kick` waits for a decision. The code, settings,
+    seeds and batches were the pilot's; the two attempts differ by GPU rounding, which grows. The LSTM matches
+    its blind control for 800 to 1,500 of the 1,952 updates before it starts to use the picture, and that
+    start is fragile. Seed 2 began it, then collapsed: 77% of the encoder's outputs are 0 on every frame tried
+    and the rest barely change. Seed 3 began it late, as in the pilot, and fell just short.
   - *Order:* the LSTM cells joined after stack seed 1 was done. The two-at-once measurement is
     repeated with them.
 - **2026-12-13, wording and checks (code review 1).**
