@@ -104,7 +104,8 @@ class Run:
     # Phase 1.
 
     def demo_steps(self):
-        """(training steps, held-out steps, what the filter left) of the recordings."""
+        """(training steps, the steps that pick, the steps that judge, what the filter left) of the
+        recordings."""
         d = self.ctx.d
         got = progress.sha256(os.path.join(d["demos"], demos.MANIFEST))
         if got != d["demos_sha256"]:
@@ -115,46 +116,67 @@ class Run:
         reward = functools.partial(kickstart.score_rise_rewards, **games.WEIGHTS)
         chosen = kickstart.select(demoset, drop_before_loss=KICK["drop_before_loss"], reward=reward, gamma=self.ppo.gamma, unknown_weight=KICK["unknown_weight"])
         entries = demoset.recordings()
-        held = [e for e in entries if e["id"].endswith(d["held_out"])]
-        if len(held) != 1:
-            raise ValueError("%d recordings end in %s, not one" % (len(held), d["held_out"]))
+        held = {k: [e for e in entries if e["id"].endswith(end)] for k, end in d["held_out"].items()}
+        if sorted(len(v) for v in held.values()) != [1, 1] or held["pick"] == held["judge"]:
+            raise ValueError("the recordings ending in %s aren't two" % (d["held_out"],))
         make = lambda es: kickstart.Steps(demoset, es, chosen, frame_stack=self.frame_stack, device=self.device)  # noqa: E731
         valid = 0
         for e in entries:
             with demoset.open(e) as demo:
                 valid += int(demo["valid"].sum())
         counts = {"valid": valid, "learned": int(sum(s["learn"].sum() for s in chosen.values())), "with_return": int(sum((s["learn"] & s["known"]).sum() for s in chosen.values()))}
-        return make([e for e in entries if e is not held[0]]), make(held), counts
+        return make([e for e in entries if e not in held["pick"] + held["judge"]]), make(held["pick"]), make(held["judge"]), counts
 
     def imitate(self, policy):
-        """Phase 1: trains ``policy`` on the recordings, then writes the frozen copy
-        ``teacher.pt``, its snapshot, and ``phase1.json``, whose presence says phase 1 is over."""
-        train, held, counts = self.demo_steps()
-        log_path, ckpt = self.file("imitation.jsonl"), self.file("imitation.pt")
+        """Phase 1: trains ``policy`` on the recordings and a blind control beside it, judges them,
+        then writes the frozen copy ``teacher.pt``, its snapshot, and ``phase1.json``, whose presence
+        says phase 1 is over."""
+        train, pick, judge, counts = self.demo_steps()
+        self.log("%s: phase 1 on %d of %d recorded steps" % (self.name, counts["learned"], counts["valid"]))
+        t0 = time.time()
+        result = {"recorded": counts, "learned_share": float(train.learn_np.mean()), "picked": self.learn(policy, train, pick)}
+        if not self.job["throwaway"]:
+            entry.seed_all(self.seed)  # the control starts from the same weights
+            blind = self.new_policy()
+            frame = train.obs[0].clone()
+            result["blind_picked"] = self.learn(blind, train.blind(frame), pick.blind(frame), "blind")
+            result.update(judged(policy, blind, train, judge, judge.blind(frame), self.ctx))
+            if self.ctx.fire("%s-broken" % self.name):
+                result["passed"] = False
+            h, b = result["held_out"], result["against_blind"]
+            self.log("%s: phase 1 done in %.0f s; the network of update %d beats the best constant guess by %.3f (cross-entropy %.3f), the blind control does by %.3f; the network's lead over it is %.3f (95%% interval %.3f to %.3f); the critic's squared error is %s, a constant's %s: %s" % (
+                self.name, time.time() - t0, result["picked"]["update"], h["ce_constant"] - h["ce"], h["ce"], h["ce_constant"] - result["blind"]["ce"], b["margin"], *b["interval"], h["value_error"], h["value_error_constant"], "passed" if result["passed"] else "PHASE 1 FAILED"))
+        resume.save_ckpt(self.file("teacher.pt"), {"policy": model.cpu_state(policy)})
+        if not self.job["throwaway"]:
+            self.snapshot(policy, self.scale.pretrain_steps, self.length.pre_steps)
+        progress.write_json(self.file("phase1.json"), dict(result, seconds=time.time() - t0))
+        del train, pick, judge
+        gc.collect()
+        if self.device.type == "cuda":
+            torch.cuda.empty_cache()
+
+    def learn(self, policy, train, pick, kind="phase1"):
+        """Trains ``policy`` on ``train`` and leaves it at the update that predicts ``pick`` best,
+        whose `held_out` it returns. Goes on from its files when there are any; the blind
+        control's (``kind`` "blind") have names of their own."""
+        mark = "" if kind == "phase1" else kind + "-"
+        log_path, ckpt, best_path, seen_path = (self.file(mark + f) for f in ("imitation.jsonl", "imitation.pt", "best.pt", "held-out.jsonl"))
         rows = []
         im = kickstart.Imitation(policy, train, settings.imitation_config(self.scale, self.ppo), updates=self.length.updates, learning_rate=functools.partial(settings.learning_rate, self.scale, self.ppo), seed=self.seed, log=rows.append)
         if os.path.exists(ckpt):
             im.load(ckpt)
         truncate_jsonl(log_path, "update", im.update)
-        self.log("%s: phase 1 %s at update %d of %d on %d of %d recorded steps" % (self.name, "goes on" if im.update else "starts", im.update, im.updates, counts["learned"], counts["valid"]))
-        look = functools.partial(held_out, policy, held, train, self.ctx)
-        best_path, seen_path = self.file("best.pt"), self.file("held-out.jsonl")
+        self.log("%s: %s %s at update %d of %d" % (self.name, "phase 1" if kind == "phase1" else "its blind control", "goes on" if im.update else "starts", im.update, im.updates))
         truncate_jsonl(seen_path, "update", im.update)
+        look = functools.partial(held_out, policy, pick, train, self.ctx)
         best = resume.load_ckpt(best_path) if os.path.exists(best_path) else None
-        t0 = time.time()
         if not progress.read_jsonl(seen_path):
             append(seen_path, {"update": 0, **look()})
-
-        def save():
-            append(log_path, *rows)
-            rows.clear()
-            im.save(ckpt)
-
         while not im.done:
             row = im.step()
             if not (math.isfinite(row["ce"]) and math.isfinite(row["v_loss"])):
                 raise NonFinite("phase 1's losses are %r at update %d" % (row, im.update))
-            self.hooks("phase1", im.update)
+            self.hooks(kind, im.update)
             if im.update % self.scale.imitation_save_every == 0 or im.done:
                 if not finite(policy):
                     raise NonFinite("a weight in phase 1, at update %d" % im.update)
@@ -163,25 +185,12 @@ class Run:
                 if best is None or now["ce"] < best["held_out"]["ce"]:
                     best = {"policy": model.cpu_state(policy), "held_out": now}
                     resume.save_ckpt(best_path, best)
-                save()
+                append(log_path, *rows)
+                rows.clear()
+                im.save(ckpt)
                 self.check_stop(lambda: None)
-        last, after = progress.read_jsonl(seen_path)[-1], best["held_out"]
         policy.load_state_dict(best["policy"])
-        limit = after["ce_frequencies"] + self.ctx.d["phase1_slack"]
-        if self.ctx.fire("%s-broken" % self.name):
-            limit = -1.0
-        passed = after["ce"] < limit
-        result = {"passed": passed, "held_out": after, "held_out_at_end": last, "steps": im.steps, "updates": im.updates, "recorded": counts, "seconds": time.time() - t0, "learned_share": float(train.learn_np.mean())}
-        resume.save_ckpt(self.file("teacher.pt"), {"policy": model.cpu_state(policy)})
-        if not self.job["throwaway"]:
-            self.snapshot(policy, self.scale.pretrain_steps, im.steps)
-        progress.write_json(self.file("phase1.json"), result)
-        self.log("%s: phase 1 done in %.0f s; best at update %d, where the held-out cross-entropy is %.3f against %.3f by frequency (lower by %.3f, 95%% interval %.3f to %.3f): %s" % (
-            self.name, result["seconds"], after["update"], after["ce"], after["ce_frequencies"], after["margin"], *after["margin_interval"], "passed" if passed else "a throwaway run isn't judged" if self.job["throwaway"] else "PHASE 1 FAILED"))
-        del im, train, held
-        gc.collect()
-        if self.device.type == "cuda":
-            torch.cuda.empty_cache()
+        return best["held_out"]
 
     # Phase 2.
 
@@ -276,7 +285,19 @@ class Run:
 
 
 def held_out(policy, held, train, ctx):
-    return kickstart.held_out(policy, held, kickstart.action_frequencies(train, ctx.mask), chunk=256, block=KICK["block"], parts=games.action_parts(ctx.config))
+    mean_return = float(train.returns[train.learn & train.known].cpu().double().mean())
+    return kickstart.held_out(policy, held, kickstart.action_frequencies(train, ctx.mask), chunk=256, block=KICK["block"], parts=games.action_parts(ctx.config), mean_return=mean_return)
+
+
+def judged(policy, blind, train, judge, blind_judge, ctx):
+    """Phase 1's check (plan.md, "Plan changes"), on the recording nothing was picked on: the
+    network must beat the best constant guess there, by more than the blind control does, and its
+    lead over the control must be clear (the 95% interval's lower end above 0)."""
+    ours, theirs = held_out(policy, judge, train, ctx), held_out(blind, blind_judge, train, ctx)
+    lead = kickstart.against_blind(policy, judge, blind, blind_judge, chunk=256, block=KICK["block"])
+    slack = ctx.d["phase1_slack"]
+    passed = ours["ce_constant"] - ours["ce"] + slack > 0 and lead["margin"] + slack > 0 and lead["interval"][0] + slack > 0
+    return {"passed": passed, "held_out": ours, "blind": theirs, "against_blind": lead}
 
 
 def append(path, *rows):

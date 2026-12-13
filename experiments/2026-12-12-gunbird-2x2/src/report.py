@@ -173,20 +173,24 @@ def during(ctx):
 
 
 def phase1(ctx):
-    sc, rows, recorded = ctx.scale, [], None
+    sc, rows, critics, recorded = ctx.scale, [], [], None
     for cell, seed in ctx.runs:
         name = settings.run_name(cell, seed)
         path = os.path.join(ctx.run_dir(name), "phase1.json")
         if not os.path.exists(path):
             continue
         p = progress.read_json(path)
-        recorded, h = p["recorded"], p["held_out"]
+        recorded, h, b, lead = p["recorded"], p["held_out"], p["blind"], p["against_blind"]
         played = context.played(ctx.run_dir(name), sc.pretrain_steps, "imitation", sc.imitation_seeds)
         m = means(played.values()) if len(played) == len(sc.imitation_seeds) else {}
-        rows.append(["`%s`" % name, "passed" if p["passed"] else "**failed**", num(h["update"]), num(h["ce"], 3), num(h["ce_frequencies"], 3), "%.3f [%.3f, %.3f]" % (h["margin"], *h["margin_interval"])]
-                    + ["%.3f / %.3f" % (h["parts"][k]["ce"], h["parts"][k]["ce_frequencies"]) for k in ("direction", "shot")] + [num(m.get("distance_mean")), num(m.get("score_mean")), num(m.get("past_stage1_rate"), 2)])
-    return table(["Run", "Check", "Best update", "Held-out cross-entropy", "Guessing by frequency", "Margin", "Direction alone", "Shot alone", "Distance", "Score", "Games past stage 1"], rows) + [
-        "", "Phase 1 keeps the network that did best on the held-out recording, and the check is on the same recording, so it flatters the network a little. The margin's brackets are a 95%% bootstrap interval over blocks of %d steps; \"alone\" is the network's cross-entropy against guessing's. The games are the network's that had only imitated, %d each. %s of the recordings' %s valid steps were learned from." % (settings.KICK["block"], len(sc.imitation_seeds), num(recorded["learned"]) if recorded else "n/a", num(recorded["valid"]) if recorded else "n/a")]
+        rows.append(["`%s`" % name, "passed" if p["passed"] else "**failed**", num(p["picked"]["update"]), num(h["ce"], 3), num(h["ce_constant"], 3), num(b["ce"], 3), num(h["ce_constant"] - h["ce"], 3), num(h["ce_constant"] - b["ce"], 3), "%.3f [%.3f, %.3f]" % (lead["margin"], *lead["interval"])]
+                    + [num(m.get("distance_mean")), num(m.get("score_mean")), num(m.get("past_stage1_rate"), 2)])
+        critics.append(["`%s`" % name, num(h["value_error"], 2), num(h["value_error_constant"], 2)] + ["%.3f / %.3f" % (h["parts"][k]["ce"], h["parts"][k]["ce_frequencies"]) for k in ("direction", "shot")])
+    return table(["Run", "Check", "Best update", "Cross-entropy", "Best constant guess", "Blind control", "Network beats the constant by", "Blind beats the constant by", "Network beats blind by", "Distance", "Score", "Games past stage 1"], rows) + [
+        "", "All on the judging recording (`%s`), which neither trained nor picked anything; the update was picked on `%s`. The best constant guess is that recording's own action frequencies. The blind control is the same network, trained from the same start on one unchanging frame. The check: the network beats the constant guess, by more than the control does, with the whole 95%% interval of its lead over the control (a bootstrap over blocks of %d steps) above 0. The games are the network's that had only imitated, %d each. %s of the recordings' %s valid steps could be learned from." % (
+            ctx.d["held_out"]["judge"], ctx.d["held_out"]["pick"], settings.KICK["block"], len(sc.imitation_seeds), num(recorded["learned"]) if recorded else "n/a", num(recorded["valid"]) if recorded else "n/a"),
+        "", "What phase 1 hands over: the critic's mean squared error beside that of always predicting the training recordings' mean return, and the cross-entropy of the direction and the shot alone beside guessing by the training recordings' frequencies.", "",
+        *table(["Run", "Critic's error", "A constant's error", "Direction", "Shot"], critics)]
 
 
 def how(sched):

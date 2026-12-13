@@ -46,8 +46,9 @@ KICK = {
 }
 """plan.md, "The kickstart". ``unknown_weight``: a recorded step's return teaches the critic unless
 what the recording doesn't show would be over 1% of the weight in it."""
-HELD_OUT = "24107-0012"
-"""The last recording exported, held out of phase 1 (the end of its id)."""
+HELD_OUT = {"pick": "24107-0011", "judge": "24107-0012"}
+"""The last two recordings exported (the ends of their ids), held out of phase 1: the first picks
+which update's network to keep, the second judges it (plan.md, "Plan changes")."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -208,6 +209,19 @@ def two_at_once(commit_gb, gpu_gb, combined):
 
 RUN_GAMES_MIN, RESULTS_MIN = 10.0, 40.0
 """plan.md, "Budget": a run's recorded and final games, and the results."""
+
+
+def measured_pair(hold):
+    """The two runs the measure stage tries side by side, as cells: the heaviest of each network
+    (the kickstarted one) that isn't held, or two of the one network left, if need be of one cell."""
+    free = [c for c in CELLS if c not in hold]
+    if not free:
+        raise ValueError("every cell is held")
+    heaviest = [next((c for c in (n + "-kick", n) if c in free), None) for n in ("stack", "lstm")]
+    if None not in heaviest:
+        return heaviest
+    one = sorted(free, key=lambda c: not CELLS[c]["kick"])
+    return (one * 2)[:2] if len(one) == 1 else one
 
 
 def projected_min(steps_left, sps, parallel, spent_min, unfinished):

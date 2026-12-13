@@ -204,7 +204,7 @@ reward alone for 7.5M steps.
 | It ends | Nothing pulls toward the recorded play after 2.5M steps, or penalises playing differently |
 
 About 45,000 steps are left. One recording, the last one exported (`24107-0012`), is held out to
-measure imitation on unseen play.
+measure imitation on unseen play (now two: "Plan changes").
 
 - **Why all characters:** the agent always plays Marion, but only 13,454 steps are hers. Dodging is much
   the same for all five. The risk is learning another character's shot.
@@ -430,7 +430,21 @@ metrics are unchanged.
     results give the margin with its 95% interval.
   - A failed check no longer stops everything. The three runs of that cell wait for a decision, the other
     cells train, and the run reports. `--release <cell>` starts a waiting cell.
-  - The cells, steps, seeds, check and budget are unchanged.
+  - The cells, steps, seeds and budget are unchanged.
+- **2026-12-13, phase 1's check must be able to fail (supervisor, after code review 2).** A network that
+  sees one unchanging frame passed the check above, 3 seeds of 3: the best of 20 looks at the judging
+  recording dips under the bar by luck. This replaces that check.
+  - Two recordings are held out instead of one. `24107-0011` picks which update's network to keep, and
+    `24107-0012` judges it. Phase 1 learns from the other 14.
+  - The bar is the best constant guess on the judging recording: its own action frequencies, 2.615 nats.
+  - Every phase 1 has a blind control: the same network, seed and settings, trained on one unchanging frame.
+  - A network passes if it beats the best constant guess, and beats its blind control with the whole 95%
+    interval of that lead above 0. The interval is this plan's reading of "clearly".
+  - `check_blind` trains blind networks that must fail, and a stack network that sees and must pass.
+  - Phase 1's table also gives the critic's error when PPO takes over, beside a constant's.
+- **2026-12-13, cells can be held by hand (supervisor).** `--hold <cell>` keeps a cell's runs from
+  starting. The two-at-once measurement uses the heaviest runs not held (two seeds of one cell if only
+  one is left), and is repeated when a heavier cell is let in. The order of the runs doesn't change.
 - **2026-12-13, the critic can't shape phase 1's features (supervisor, after code review 1).** The value
   loss's gradient in the encoder was over a hundred times the imitation's. Now the encoder and the LSTM learn
   from the recorded actions alone, and the critic learns the returns from their features.
@@ -438,5 +452,5 @@ metrics are unchanged.
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
   - *Two at once on the GPU:* the smoke compares whole runs bit for bit on the CPU. On the GPU it compares
-    phase 1 only, within 0.001, because GPU runs don't repeat exactly (P7). The kernels stay PyTorch's
+    phase 1 only, within 0.00005, because GPU runs don't repeat exactly (P7), and a planted run on other recordings must be found. The kernels stay PyTorch's
     defaults, and `results.json` records them.

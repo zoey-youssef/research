@@ -215,31 +215,38 @@ class Scheduler:
         projection of the whole run's time."""
         ctx, path = self.ctx, self.ctx.path("measure.json")
         m = progress.read_json(path) if os.path.exists(path) else {"alone": {}}
-        cells = [c for c in settings.CELLS if settings.CELLS[c]["kick"]]
+        cells = settings.measured_pair(ctx.d["hold"])
+        if "problems" in m and not set(cells) <= set(m["pair"]):
+            # A cell that was held when this was measured may start now, and may be heavier.
+            self.log("measuring again: %s may start now, and %s was measured" % (" and ".join(cells), " and ".join(m["pair"])))
+            if os.path.exists(ctx.path("parallel.json")):
+                os.remove(ctx.path("parallel.json"))
+            m = {"alone": {c: v for c, v in m["alone"].items() if c in cells}}
+            progress.write_json(path, m)
         if "problems" not in m:
             self.make_pool(ctx.scale.workers)
-            for cell in cells:
+            for cell in dict.fromkeys(cells):
                 if cell not in m["alone"]:
                     _, logs = self.throwaway([cell])
                     m["alone"][cell] = {"sps": speed(logs[0]), **self.peaks}
                     progress.write_json(path, m)
                     self.beat_fn()
             failed, logs = self.throwaway(cells)
-            m["together"] = dict(self.peaks)
+            m["pair"], m["together"] = cells, dict(self.peaks)
             if failed:
                 m["problems"] = [failed]
             else:
                 both = speeds_together(logs)
                 if None in both:
                     raise Stop("measure-failed", settings.TRAINER_EXIT, "the two throwaway runs' PPO phases didn't overlap long enough to measure a speed")
-                m["together"].update(sps=dict(zip(cells, both)), combined=sum(s / m["alone"][c]["sps"] for c, s in zip(cells, both)))
+                m["together"].update(sps=both, combined=sum(s / m["alone"][c]["sps"] for c, s in zip(cells, both)))
                 m["problems"] = settings.two_at_once(m["together"]["commit_gb"], m["together"]["gpu_gb"], m["together"]["combined"])
-            m["parallel"] = 1 if m["problems"] else 2
-            m["sps"] = {settings.CELLS[c]["network"]: m["alone"][c]["sps"] * (1.0 if m["problems"] else m["together"]["combined"] / 2) for c in cells}
-            m["projected_min"] = settings.projected_min({r: ctx.scale.total for r in ctx.runs}, m["sps"], m["parallel"], self.wall_fn() / 60, len(ctx.runs))
+            m["parallel"], free = 1 if m["problems"] else 2, [r for r in ctx.runs if r[0] not in ctx.d["hold"]]
+            m["sps"] = {settings.CELLS[c]["network"]: m["alone"][c]["sps"] * (1.0 if m["problems"] else m["together"]["combined"] / 2) for c in reversed(cells)}
+            m["projected_min"] = settings.projected_min({r: ctx.scale.total for r in free}, m["sps"], m["parallel"], self.wall_fn() / 60, len(free))
             progress.write_json(path, m)
             self.log("measured: %s" % m)
-            self.log("two runs at once: %s; the whole run should take %.0f min" % ("no: " + "; ".join(m["problems"]) if m["problems"] else "yes", m["projected_min"]))
+            self.log("two runs at once: %s; the runs not held should take %.0f min in all" % ("no: " + "; ".join(m["problems"]) if m["problems"] else "yes", m["projected_min"]))
         limit = ctx.d["budget_min"]
         if m["projected_min"] > limit and not ctx.d["accept_projection"]:
             raise Stop("over-projection", settings.PROJECTION_EXIT, "the measured speeds project %.0f min, over the budget's %g; --accept-projection goes on" % (m["projected_min"], limit))
@@ -252,11 +259,12 @@ class Scheduler:
         ctx, sc = self.ctx, self.ctx.scale
         for attempt in range(settings.TRAINER_RESTARTS + 1):
             n = 1 + sum(d.startswith("measure-") for d in os.listdir(ctx.path("runs")))
-            names = ["measure-%d-%s" % (n, c) for c in cells]
+            twice = len(set(cells)) < len(cells)  # one cell beside itself: seeds 1 and 2
+            names = ["measure-%d-%s%s" % (n, c, "-seed%d" % (i + 1) if twice else "") for i, c in enumerate(cells)]
             self.guard.window_start()
             self.gpu_peak = None
-            for name, cell in zip(names, cells):
-                self.trainers.start(self.trainer_job(name, cell, 0, stop_steps=sc.measure_steps, pretrain_steps=sc.measure_pretrain_steps, share=len(cells), beside=names))
+            for i, (name, cell) in enumerate(zip(names, cells)):
+                self.trainers.start(self.trainer_job(name, cell, i + 1 if twice else 0, stop_steps=sc.measure_steps, pretrain_steps=sc.measure_pretrain_steps, share=len(cells), beside=names))
             codes, failed = {}, None
             while self.trainers.running and failed is None:
                 if self.guard.tripped is not None and len(cells) > 1:
@@ -321,7 +329,7 @@ class Scheduler:
         """Trains and judges phase 1 of all the kickstarted runs before the first real run starts
         (plan.md, "Plan changes"), so that one that learned nothing costs minutes, not days."""
         ctx = self.ctx
-        todo = [r for r in ctx.runs if settings.CELLS[r[0]]["kick"]]
+        todo = [r for r in ctx.runs if settings.CELLS[r[0]]["kick"] and r[0] not in ctx.d["hold"]]
         while True:
             self.tick()
             if self.guard.tripped is not None:
@@ -341,7 +349,7 @@ class Scheduler:
                 running.append(r)
             time.sleep(0.1)
         for cell in self.held():
-            self.log("%s: PHASE 1 FAILED, so this cell waits for a decision; the others go on (--release %s starts it all the same)" % (cell, cell))
+            self.log("%s: held by hand (--hold)" % cell if cell in ctx.d["hold"] else "%s: PHASE 1 FAILED, so this cell waits for a decision; the others go on (--release %s starts it all the same)" % (cell, cell))
 
     def phase1(self, run):
         """What phase 1 of ``run`` came to, or None before its end."""
@@ -349,8 +357,9 @@ class Scheduler:
         return progress.read_json(path) if os.path.exists(path) else None
 
     def held(self):
-        """The cells that wait: a run's phase 1 failed, and nobody has released the cell."""
-        out = []
+        """The cells that wait: held by hand (``--hold``), or a run's phase 1 failed and nobody has
+        released the cell."""
+        out = [c for c in settings.CELLS if c in self.ctx.d["hold"]]
         for r in self.ctx.runs:
             if r[0] not in out and r[0] not in self.ctx.d["release"] and not (self.phase1(r) or {"passed": True})["passed"]:
                 out.append(r[0])
@@ -370,7 +379,7 @@ class Scheduler:
         if not os.path.exists(ctx.path("parallel.json")):
             return None
         par, m = progress.read_json(ctx.path("parallel.json")), progress.read_json(ctx.path("measure.json"))
-        sps = {net: v if par["parallel"] == m["parallel"] else m["alone"][net + "-kick"]["sps"] for net, v in m["sps"].items()}
+        sps = {net: v if par["parallel"] == m["parallel"] else min(a["sps"] for c, a in m["alone"].items() if settings.CELLS[c]["network"] == net) for net, v in m["sps"].items()}
         left, recent, unfinished, held = {}, {}, 0, self.held()
         for r in ctx.runs:
             if r[0] in held:  # it takes no time until it is released
@@ -458,7 +467,7 @@ class Scheduler:
             table = report.write_finished(self, startable)
             if any(r not in startable and r[0] not in held for r in ctx.runs):
                 raise Stop("over-projection", settings.PROJECTION_EXIT, "%d of the %d runs are done (%s); the rest would take the whole past the budget (hold.json); --accept-projection starts them" % (len(startable), len(ctx.runs), table))
-            raise Stop("phase1-held", settings.PHASE1_EXIT, "%d of the %d runs are done (%s); phase 1 of %s failed, and --release starts a cell all the same" % (len(startable), len(ctx.runs), table, ", ".join(held)))
+            raise Stop("phase1-held", settings.PHASE1_EXIT, "%d of the %d runs are done (%s); held: %s, by hand or since phase 1 failed (--release starts the latter all the same)" % (len(startable), len(ctx.runs), table, ", ".join(held)))
 
     def finished(self, name):
         return os.path.exists(os.path.join(self.ctx.run_dir(name), "done.json"))

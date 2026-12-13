@@ -64,7 +64,7 @@ def full_context(run, args):
         "state": os.path.join(run.work, "state"), "progress": os.path.join(run.work, "progress"), "games_dir": os.path.join(checkpoints, "gunbird-2x2", "games"),
         "demos": os.path.abspath(args.demos), "demos_sha256": DEMOS_SHA256, "held_out": settings.HELD_OUT, "phase1_slack": 0.0,
         "baselines": baselines.full(checkpoints), "ram_cap_gb": args.ram_cap_gb, "budget_min": settings.BUDGET_MIN, "silence_s": SILENCE_S,
-        "accept_projection": args.accept_projection, "release": args.release, "force_parallel": None, "hooks": {},
+        "accept_projection": args.accept_projection, "release": args.release, "hold": args.hold, "force_parallel": None, "hooks": {},
     }
 
 
@@ -130,6 +130,7 @@ def main():
     p.add_argument("--checkpoints-dir", help="the earlier runs' files: first-loop/ and reward-sign-smoke/ are read, and the recorded games go to gunbird-2x2/games/ (full run)")
     p.add_argument("--accept-projection", action="store_true", help="go on, and start new runs, although the run is projected to take longer than the budget (the user's call)")
     p.add_argument("--release", action="append", default=[], choices=("stack-kick", "lstm-kick"), help="train this cell although phase 1 of one of its runs failed (the user's call)")
+    p.add_argument("--hold", action="append", default=[], choices=("stack", "stack-kick", "lstm", "lstm-kick"), help="don't start this cell's runs, nor its phase 1; a resume without it does")
     p.add_argument("--testcore", help="the harness's test core library (smoke; run.sh passes it)")
     p.add_argument("--trainer", help=argparse.SUPPRESS)
     p.add_argument("--checks", help=argparse.SUPPRESS)

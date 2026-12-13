@@ -23,7 +23,7 @@ import games
 import progress
 import settings
 
-HELD_OUT = "20261202-0000"
+HELD_OUT = {"pick": "20261202-0000", "judge": "20261203-0000"}
 
 
 def need(ok, what):
@@ -32,7 +32,7 @@ def need(ok, what):
 
 
 def make_demos(spec_args, out, jobs):
-    """Plays two short "recordings" on the test core, as a person's are recorded (one frame a
+    """Plays three short "recordings" on the test core, as a person's are recorded (one frame a
     step), and exports them as the real ones were. Returns the manifest's SHA-256."""
     from gthrl import demos, export_demos
 
@@ -42,7 +42,7 @@ def make_demos(spec_args, out, jobs):
     core, folder = env._core, os.path.join(out, "recordings")
     os.makedirs(folder)
     play = ([(shot | right, 2), (right, 2)] * 12 + [(shot | left, 2), (left, 2)] * 12) * 2
-    parts = [[(select, 3), (0, 9)] + play + [(bomb, 1), (0, 40)], play + [(bomb, 1), (0, 20)] + play[:40] + [(bomb, 1), (0, 30), (select, 2), (0, 30)] + play[:8] + [(0, 21)]]
+    parts = [[(select, 3), (0, 9)] + play + [(bomb, 1), (0, 40)], play + [(bomb, 1), (0, 20)] + play[:40] + [(bomb, 1), (0, 30), (select, 2), (0, 30)] + play[:8] + [(0, 21)], [(select, 3), (0, 9)] + play[8:40] + [(bomb, 1), (0, 24)]]
     paths = []
     try:
         core.reset()
@@ -126,7 +126,7 @@ def run(run, args):
         "id": run.id, "commit": main.git_head(run.exp_dir), "scale": "smoke", "device": args.device, "spec": spec,
         "state": os.path.join(work, "state"), "progress": os.path.join(work, "progress"), "games_dir": os.path.join(work, "games"),
         "demos": os.path.join(work, "demos", "set"), "held_out": HELD_OUT, "phase1_slack": 5.0,  # four updates teach nothing: let them pass
-        "ram_cap_gb": args.ram_cap_gb, "budget_min": settings.BUDGET_MIN, "silence_s": 120.0, "accept_projection": False, "release": [], "force_parallel": 2, "hooks": {},
+        "ram_cap_gb": args.ram_cap_gb, "budget_min": settings.BUDGET_MIN, "silence_s": 120.0, "accept_projection": False, "hold": [], "release": [], "force_parallel": 2, "hooks": {},
     }
     d["demos_sha256"] = make_demos(spec, os.path.join(work, "demos"), jobs=2)
     good, bad = make_baselines(d, os.path.join(work, "stand-ins"))
@@ -158,12 +158,12 @@ def run(run, args):
     need(not os.path.exists(os.path.join(d["state"], "runs", "stack-seed1")), "a real run started over the projection")
     from checks import check_pair
 
-    print("smoke: %s" % check_pair.compare(os.path.join(d["state"], "runs"), ["stack-kick", "lstm-kick"], args.device), flush=True)
+    print("smoke: %s" % check_pair.compare(context.Context(d), ["stack-kick", "lstm-kick"]), flush=True)
     scenario("no time left", "wall-clock", budget_min=1e-6, accept_projection=True)
     # Two at a time: both phase 1s are killed, then run out of GPU memory, and go on one by one. One
     # is judged broken, so its cell waits.
     killed("killed in phase 1", "stack-kick-seed1-kill-all-phase1-2")
-    scenario("GPU memory running out, a phase 1 that learns nothing, then a weight that isn't a number", "non-finite", hooks=("stack-kick-seed1-gpu-memory-phase1-3", "stack-kick-seed1-broken", "stack-seed1-nan-2"))
+    scenario("GPU memory running out, a phase 1 that learns nothing, then a weight that isn't a number", "non-finite", hooks=("stack-kick-seed1-gpu-memory-blind-3", "stack-kick-seed1-broken", "stack-seed1-nan-2"))
     need(progress.read_json(os.path.join(d["state"], "parallel.json"))["parallel"] == 1, "two runs went on at once without the GPU memory for them")
     os.remove(os.path.join(d["state"], "parallel.json"))  # two at a time again, for what follows
     # The other cells go on to their end, through a guard trip with two runs, a dead trainer and a dead worker.
