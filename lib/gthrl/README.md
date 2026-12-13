@@ -89,6 +89,14 @@ flowchart LR
   observations (with its own LSTM state) and its logits are stored; the update adds `weight *
   KL(softmax(teacher / T) || student)` averaged over the environments of the games it covers.
   The student acts, so PPO's data stays on-policy (as in kickstarting, Schmitt et al. 2018).
+  The weight is a number or a `LinearDecay` over the run's agent steps, read at the start of each
+  iteration and logged (`distill_weight_<k>`); once it is 0 the teacher isn't run, and the
+  update is plain PPO's.
+- **The overlapped rollout** (`overlap.py`). `OverlapTrainer` steps the environments in groups
+  (`make_groups`), so one group steps while the policy acts for another; on TheaterPC that is
+  faster than `Trainer`'s lockstep. The buffers, the update and the checkpoints are `Trainer`'s.
+  torch's generator is drawn from once per group, so the two don't play the same games from
+  the same seed.
 - **Required arguments.** The encoder, the recurrent core (`recurrent_hidden=None` is a
   choice), the number of environments, `spin_wait`, the device, every PPO hyperparameter and
   every environment protocol choice have no defaults. `CLEANRL_ATARI` and `CLEANRL_ATARI_PPO`
@@ -367,7 +375,8 @@ runs `train_atari.py` as `__mp_main__` and fails if it loads torch.
 `check.sh` (no flags) builds the venv (gthrun's pins), the harness at `HARNESS_COMMIT` and its
 test core under `runs/gthrl/`, then runs `tests/`: the encoders and the policy (masks, head
 routing, the LSTM's resets), GAE against its definition, the distillation KL, life loss, the
-frame stack, and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
+frame stack, the overlapped rollout (the same buffers as the lockstep one's, with a policy that
+draws nothing at random), a teacher's falling weight, and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a
 teacher; checkpoint and resume), and the readouts on a test-core game with lives and a
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the

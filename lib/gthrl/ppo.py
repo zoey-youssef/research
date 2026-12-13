@@ -98,18 +98,42 @@ CLEANRL_ATARI_PPO = dict(
 """ppo_atari.py's defaults (CleanRL, total 10M steps, 8 environments) as `PPOConfig` fields."""
 
 
+@dataclass(frozen=True)
+class LinearDecay:
+    """A teacher's weight that falls in a line from ``start`` at ``start_step`` to exactly 0 from
+    ``end_step`` on (agent steps of the whole run, `Trainer.global_step`); ``start`` before
+    ``start_step``."""
+
+    start: float
+    start_step: int
+    end_step: int
+
+    def __post_init__(self):
+        if not (self.start >= 0 and 0 <= self.start_step < self.end_step):
+            raise ValueError("LinearDecay needs start >= 0 and 0 <= start_step < end_step, not %r" % (self,))
+
+    def at(self, step):
+        if step >= self.end_step:
+            return 0.0
+        return self.start * min(1.0, (self.end_step - step) / (self.end_step - self.start_step))
+
+
 @dataclass
 class Teacher:
-    """A frozen policy to distil from. ``heads`` maps a student game index (the values of
-    ``game_of_env``) to the teacher's head for that game; environments of other games get no
-    KL term from this teacher. ``temperature`` divides the teacher's logits before its softmax
+    """A frozen policy to distil from. ``weight`` is a number, or a `LinearDecay` read at the
+    start of each iteration; while it is 0 the teacher isn't run and adds nothing to the loss.
+    ``heads`` maps a student game index (the values of ``game_of_env``) to the teacher's head for
+    that game; environments of other games get no KL term from this teacher. ``temperature`` divides the teacher's logits before its softmax
     (Rusu et al. 2016 sharpen with < 1). The teacher sees the same stacked observations as the
     student."""
 
     policy: nn.Module
-    weight: float
+    weight: float | LinearDecay
     temperature: float
     heads: dict
+
+    def weight_at(self, step):
+        return self.weight.at(step) if isinstance(self.weight, LinearDecay) else self.weight
 
 
 def gae(rewards, values, dones, next_value, next_done, gamma, lam):
@@ -236,6 +260,7 @@ class Trainer:
         self.iteration = 0
         self.global_step = 0
         self.invocations = []
+        self.teacher_weight = [t.weight_at(0) for t in self.teachers]
         self.obs_hwc = (h, w, c)
         t, n, d = config.num_steps, self.n, self.device
         self.obs = torch.zeros((t, n, config.frame_stack * c, h, w), dtype=torch.uint8, device=d)
@@ -253,7 +278,7 @@ class Trainer:
         student games to heads it has: errors here, not inside the first rollout."""
         if t.policy.n_actions != self.policy.n_actions:
             raise ValueError("teacher %d has %d actions and the student %d" % (k, t.policy.n_actions, self.policy.n_actions))
-        if not (t.weight >= 0 and t.temperature > 0):
+        if not (t.weight_at(0) >= 0 and t.temperature > 0):
             raise ValueError("teacher %d: weight must be >= 0 and temperature > 0 (got %r, %r)" % (k, t.weight, t.temperature))
         for game, head in t.heads.items():
             if not 0 <= game < n_heads:
@@ -321,6 +346,8 @@ class Trainer:
             self.dones[step] = self.next_done
             action, logprob, _, value, _, self.state = self.policy.act(self.next_obs, self.state, self.next_done, self.game)
             for k, t in enumerate(self.teachers):
+                if self.teacher_weight[k] == 0:
+                    continue
                 logits, _, self.teacher_state[k] = t.policy(self.next_obs, self.teacher_state[k], self.next_done, self.teacher_game[k])
                 self.teacher_logits[k][step] = logits / t.temperature
             self.values[step] = value
@@ -372,7 +399,7 @@ class Trainer:
         b_tlogits = [t.reshape(-1, p.n_actions) for t in self.teacher_logits]
         b_tvalid = [v.repeat(cfg.num_steps) for v in self.teacher_valid]
         sums = {k: torch.zeros((), device=self.device) for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "old_approx_kl", "clipfrac")}
-        sums.update({"distill_kl_%d" % k: torch.zeros((), device=self.device) for k in range(len(self.teachers))})
+        sums.update({"distill_kl_%d" % k: torch.zeros((), device=self.device) for k, w in enumerate(self.teacher_weight) if w})
         count, epochs = 0, 0
         for _ in range(cfg.update_epochs):
             epochs += 1
@@ -397,12 +424,14 @@ class Trainer:
                     v_loss = 0.5 * ((newvalue - b_ret[mb]) ** 2).mean()
                 entropy_loss = entropy.mean()
                 loss = pg_loss - cfg.ent_coef * entropy_loss + cfg.vf_coef * v_loss
-                for k, t in enumerate(self.teachers):
+                for k, weight in enumerate(self.teacher_weight):
+                    if weight == 0:
+                        continue
                     valid = b_tvalid[k][mb].float()
                     # The recorded logits are already divided by the temperature.
                     kl = distill_kl(b_tlogits[k][mb], logits, 1.0)
                     kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
-                    loss = loss + t.weight * kl
+                    loss = loss + weight * kl
                     sums["distill_kl_%d" % k] += kl.detach()
                 self.optimizer.zero_grad()
                 loss.backward()
@@ -449,6 +478,7 @@ class Trainer:
             if self.cfg.anneal_lr:
                 frac = 1.0 - (self.iteration - 1.0) / self.num_iterations
                 self.optimizer.param_groups[0]["lr"] = frac * self.cfg.learning_rate
+            self.teacher_weight = [t.weight_at(self.global_step) for t in self.teachers]
             t_roll = time.time()
             self.policy.eval()
             adv, ret, finished = self._rollout()
@@ -466,12 +496,23 @@ class Trainer:
                     update_s=now - t_upd,
                     episodes=finished,
                     reward_terms=self.readouts.take_term_sums(),
+                    **{"distill_weight_%d" % k: w for k, w in enumerate(self.teacher_weight)},
                     **stats,
                 )
             )
             if checkpoint_path is not None and (self.iteration % checkpoint_every == 0 or self.iteration == limit):
                 self.save(checkpoint_path)
         return self.global_step
+
+    def count_pretraining(self, steps):
+        """Starts a new run as if its first ``steps`` agent steps (whole rollouts) were done: the
+        policy was pretrained on something else, and those steps count in ``total_steps``, the
+        learning rate's fall and the teachers' weights."""
+        if self.iteration:
+            raise ValueError("count_pretraining is for a run that hasn't started, not one at iteration %d" % self.iteration)
+        if steps % self.batch_size or not 0 <= steps < self.num_iterations * self.batch_size:
+            raise ValueError("%d steps aren't a number of whole rollouts (%d steps) inside the run" % (steps, self.batch_size))
+        self.global_step, self.iteration = steps, steps // self.batch_size
 
     # Checkpoints.
 
