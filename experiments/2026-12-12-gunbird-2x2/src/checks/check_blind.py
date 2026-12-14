@@ -55,14 +55,14 @@ def run(smoke):
             "id": "check", "commit": "", "scale": "full", "spec": dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=core), "state": tmp, "progress": tmp,
             "device": "cpu", "phase1_slack": 0.0, "lstm_norm": "yes", "held_out": settings.HELD_OUT,
         })
-        ctx.scale = dataclasses.replace(settings.FULL, imitation_batch=64, imitation_length=16, imitation_save_every=16, pretrain_steps=10_240)
+        ctx.scale = dataclasses.replace(settings.FULL, imitation_batch=64, imitation_length=16, imitation_save_every=16, pretrain_steps=10_240, long_pretrain_steps=10_240)
         actions, hw = np.flatnonzero(ctx.mask)[:5], ctx.obs_hwc[:2]
         usual, other = [0.4, 0.3, 0.15, 0.1, 0.05], [0.1, 0.2, 0.2, 0.2, 0.3]
         for cell in ("stack-kick", "lstm-kick"):
             def network(seed, blind):
                 r = trainer.Run(ctx, {"name": "%s-seed%d-%s" % (cell, seed, blind), "cell": cell, "seed": seed, "throwaway": False, "stop_steps": None, "pretrain_steps": None, "scheduler": None}, lambda line: None)
                 r.check_stop = lambda save: None
-                r.ppo = dataclasses.replace(r.ppo, learning_rate=1e-3)  # the made-up task is learned in fewer updates
+                r.phase1_rate = 1e-3  # the made-up task is learned in fewer updates
                 os.makedirs(r.rd)
                 entry.seed_all(seed)
                 policy = r.new_policy()

@@ -330,6 +330,7 @@ class Scheduler:
         (plan.md, "Plan changes"), so that one that learned nothing costs minutes, not days."""
         ctx = self.ctx
         todo = [r for r in ctx.runs if settings.CELLS[r[0]]["kick"] and r[0] not in ctx.d["hold"]]
+        self.check_lengths(todo)
         while True:
             self.tick()
             if self.guard.tripped is not None:
@@ -350,6 +351,18 @@ class Scheduler:
             time.sleep(0.1)
         for cell in self.held():
             self.log("%s: held by hand (--hold)" % cell if cell in ctx.d["hold"] else "%s: PHASE 1 FAILED, so this cell waits for a decision; the others go on (--release %s starts it all the same)" % (cell, cell))
+
+    def check_lengths(self, runs):
+        """Stops if a phase 1 finished under other settings (plan.md, "Plan changes") would be taken
+        for the one its cell has now."""
+        for r in runs:
+            found = self.phase1(r)
+            if found is None:
+                continue
+            ran = found.get("length", settings.UNRECORDED_LENGTH)
+            now = settings.phase1_length(self.ctx.scale, settings.ppo_config(self.ctx.scale, settings.CELLS[r[0]]["network"]), r[0])
+            if ran != now:
+                raise Stop("phase1-of-another-length", settings.PHASE1_LENGTH_EXIT, "%s's phase 1 ran %s, not %s: move its folder away to train it again" % (settings.run_name(*r), ran, now))
 
     def phase1(self, run):
         """What phase 1 of ``run`` came to, or None before its end."""

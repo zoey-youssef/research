@@ -3,7 +3,7 @@
 import dataclasses
 
 KIND = "assertion"
-WHAT = "the settings every trainer builds (network, PPO, schedule, environments, evaluations) are equal across the four cells except the encoder's input, the recurrent core and the kickstart, and equal plan.md's values; an altered cell is found"
+WHAT = "the settings every trainer builds (network, PPO, schedule, environments, evaluations) are equal across the four cells except the encoder's input, the recurrent core, the kickstart and lstm-kick's longer phase 1, and equal plan.md's values; an altered cell is found"
 
 
 def built(settings, scale, cell):
@@ -14,6 +14,8 @@ def built(settings, scale, cell):
     out = {"ppo." + k: v for k, v in dataclasses.asdict(settings.ppo_config(scale, c["network"])).items()}
     out.update({"network." + k: v for k, v in model.NETWORKS[c["network"]].items()})
     out.update(kick=c["kick"], schedule=scale.schedule_steps, end=scale.total, envs=scale.num_envs)
+    if c["kick"]:
+        out.update({"phase 1 " + k: v for k, v in settings.phase1_length(scale, settings.ppo_config(scale, c["network"]), cell).items()})
     out.update({"evaluations at %d" % b: [(k, settings.seeds_of(scale, k)) for k in kinds] for b, kinds in settings.snapshots(scale, cell).items()})
     return out
 
@@ -28,8 +30,10 @@ def run(smoke):
     full = settings.FULL
     cells = {c: built(settings, full, c) for c in settings.CELLS}
     history = {"ppo.frame_stack", "network.frame_stack", "network.recurrent"}
-    kick = {"kick", "evaluations at 500000"}
-    for a, b, want in (("stack", "lstm", history), ("stack-kick", "lstm-kick", history), ("stack", "stack-kick", kick), ("lstm", "lstm-kick", kick)):
+    length = {"phase 1 steps", "phase 1 learning_rate"}
+    kick = {"kick", "evaluations at 500000"} | length
+    long = {"evaluations at 1000000", "evaluations at 1500000"}  # its phase 1 is still going at 1M
+    for a, b, want in (("stack", "lstm", history), ("stack-kick", "lstm-kick", history | length | long | {"evaluations at 500000"}), ("stack", "stack-kick", kick), ("lstm", "lstm-kick", {"kick"} | length | long)):
         assert differing(cells[a], cells[b]) == want, (a, b, differing(cells[a], cells[b]))
     plan = {
         "ppo.num_steps": 128, "ppo.num_minibatches": 4, "ppo.update_epochs": 4, "ppo.learning_rate": 2.5e-4, "ppo.gamma": 0.995, "ppo.gae_lambda": 0.95, "ppo.clip_coef": 0.1, "ppo.ent_coef": 0.01,
@@ -39,7 +43,7 @@ def run(smoke):
         assert {k: got[k] for k in plan} == plan, (c, {k: got[k] for k in plan})
         assert (got["network.frame_stack"], got["network.recurrent"]) == ((4, None) if c.startswith("stack") else (1, 256)), c
     k = settings.KICK
-    assert (k["drop_before_loss"], k["batch_size"], k["sequence_length"], k["weight"], k["temperature"], full.pretrain_steps, full.fade_end) == (30, 256, 64, 0.5, 1.0, 500_000, 2_500_000)
+    assert (k["drop_before_loss"], k["batch_size"], k["sequence_length"], k["weight"], k["temperature"], full.pretrain_steps, full.long_pretrain_steps, full.fade_end) == (30, 256, 64, 0.5, 1.0, 500_000, 1_500_000, 2_500_000)
     assert settings.BARS == {"commit_gb": 25.0, "gpu_gb": 8.5, "combined_speed": 1.15} and settings.BUDGET_MIN == 5760
     assert full.final_seeds == tuple(range(1000, 1100)) and full.eval_seeds == tuple(range(1000, 1010)) and full.imitation_seeds == tuple(range(1000, 1030)) and full.clip_seed == 7 not in full.final_seeds
     assert settings.two_at_once(25.0, 8.5, 1.15) == [] and settings.two_at_once(25.0, None, 1.15) == []

@@ -50,14 +50,17 @@ class _Scale:
 
     def __init__(self, scale, job):
         self.stop_steps = job["stop_steps"] or scale.stop_steps
-        self.rollouts, self.pre_steps, self.updates = scale.pretraining(job["pretrain_steps"])
+        nominal = settings.phase1_steps(scale, job["cell"])
+        self.rollouts, self.pre_steps, self.updates = scale.pretraining(nominal if job["pretrain_steps"] is None else job["pretrain_steps"])
+        self.phase1_end = nominal if job["pretrain_steps"] is None else self.pre_steps
+        """Where the pull starts to fade, and the nominal step of phase 1's snapshot."""
         self.last_iteration = -(-self.stop_steps // scale.batch)
 
 
 class Run:
     """``job``: {"name", "cell", "seed", "throwaway" (no snapshots), "phase1_only" (leave after phase 1),
     "stop_steps" and
-    "pretrain_steps" (None: the scale's), "gpu_cap_gb", "beside" (the throwaway runs, this one
+    "pretrain_steps" (None: the cell's), "gpu_cap_gb", "beside" (the throwaway runs, this one
     included, that start PPO together), "scheduler": [pid, create time]}."""
 
     def __init__(self, ctx, job, log):
@@ -68,6 +71,7 @@ class Run:
         self.rd, self.scale, self.length = ctx.run_dir(job["name"]), ctx.scale, _Scale(ctx.scale, job)
         self.device = devices.resolve(ctx.d["device"])
         self.ppo = settings.ppo_config(self.scale, self.network)
+        self.phase1_rate = settings.phase1_rate(self.ppo, job["cell"])
         self.frame_stack = self.ppo.frame_stack
         self.t0 = time.time()
 
@@ -89,7 +93,7 @@ class Run:
             teacher = self.new_policy()
             teacher.load_state_dict(resume.load_ckpt(self.file("teacher.pt"))["policy"])
             policy.load_state_dict(teacher.state_dict())
-            teachers = [Teacher(teacher, LinearDecay(KICK["weight"], self.scale.pretrain_steps if self.job["pretrain_steps"] is None else self.length.pre_steps, self.scale.fade_end), KICK["temperature"], {0: 0})]
+            teachers = [Teacher(teacher, LinearDecay(KICK["weight"], self.length.phase1_end, self.scale.fade_end), KICK["temperature"], {0: 0})]
         entry.seed_all(self.seed)  # so that PPO's first draws don't depend on whether phase 1 ran in this process
         self.reinforce(policy, teachers)
 
@@ -134,7 +138,7 @@ class Run:
         train, pick, judge, counts = self.demo_steps()
         self.log("%s: phase 1 on %d of %d recorded steps" % (self.name, counts["learned"], counts["valid"]))
         t0 = time.time()
-        result = {"recorded": counts, "learned_share": float(train.learn_np.mean()), "picked": self.learn(policy, train, pick)}
+        result = {"length": {"steps": self.length.pre_steps, "learning_rate": self.phase1_rate}, "recorded": counts, "learned_share": float(train.learn_np.mean()), "picked": self.learn(policy, train, pick)}
         if not self.job["throwaway"]:
             entry.seed_all(self.seed)  # the control starts from the same weights
             blind = self.new_policy()
@@ -148,7 +152,7 @@ class Run:
                 self.name, time.time() - t0, result["picked"]["update"], h["ce_constant"] - h["ce"], h["ce"], h["ce_constant"] - result["blind"]["ce"], b["margin"], *b["interval"], h["value_error"], h["value_error_constant"], "passed" if result["passed"] else "PHASE 1 FAILED"))
         resume.save_ckpt(self.file("teacher.pt"), {"policy": model.cpu_state(policy)})
         if not self.job["throwaway"]:
-            self.snapshot(policy, self.scale.pretrain_steps, self.length.pre_steps)
+            self.snapshot(policy, self.length.phase1_end, self.length.pre_steps)
         progress.write_json(self.file("phase1.json"), dict(result, seconds=time.time() - t0))
         del train, pick, judge
         gc.collect()
@@ -162,7 +166,7 @@ class Run:
         mark = "" if kind == "phase1" else kind + "-"
         log_path, ckpt, best_path, seen_path = (self.file(mark + f) for f in ("imitation.jsonl", "imitation.pt", "best.pt", "held-out.jsonl"))
         rows = []
-        im = kickstart.Imitation(policy, train, settings.imitation_config(self.scale, self.ppo), updates=self.length.updates, learning_rate=functools.partial(settings.learning_rate, self.scale, self.ppo), seed=self.seed, log=rows.append)
+        im = kickstart.Imitation(policy, train, settings.imitation_config(self.scale, self.ppo), updates=self.length.updates, learning_rate=functools.partial(settings.learning_rate, self.scale, self.phase1_rate), seed=self.seed, log=rows.append)
         if os.path.exists(ckpt):
             im.load(ckpt)
         truncate_jsonl(log_path, "update", im.update)

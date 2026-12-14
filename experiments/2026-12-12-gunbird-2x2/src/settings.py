@@ -11,7 +11,7 @@ CELLS = {
     "stack-kick": {"network": "stack", "kick": True},
     "lstm-kick": {"network": "lstm", "kick": True},
 }
-"""In the order each seed's runs start. The cells differ in nothing else (check_cells)."""
+"""In the order each seed's runs start. The cells differ in nothing else but phase 1's length (`LONG_PHASE1`; check_cells)."""
 
 
 def network(cell, lstm_norm):
@@ -32,6 +32,8 @@ STOPPED_EXIT = 12
 GPU_MEMORY_EXIT = 13
 TRAINER_EXIT = 14
 PROJECTION_EXIT = 15
+PHASE1_LENGTH_EXIT = 16
+"""A finished phase 1 on disk isn't of the length and rate its cell has now."""
 
 BUDGET_MIN = 5760
 """plan.md's `budget_wall_min`, and also the most the whole run may be projected to take (plan.md, "Plan changes")."""
@@ -54,6 +56,11 @@ KICK = {
 }
 """plan.md, "The kickstart". ``unknown_weight``: a recorded step's return teaches the critic unless
 what the recording doesn't show would be over 1% of the weight in it."""
+LONG_PHASE1 = ("lstm-kick",)
+LONG_PHASE1_RATE = 1.25e-4
+"""plan.md, "Plan changes": the cells whose phase 1 is longer and gentler (`Scale.long_pretrain_steps`)."""
+UNRECORDED_LENGTH = {"steps": 499_712, "learning_rate": 2.5e-4}
+"""What a phase1.json without ``length`` ran: the code before `LONG_PHASE1` had one length for every cell."""
 HELD_OUT = {"pick": "24107-0011", "judge": "24107-0012"}
 """The last two recordings exported (the ends of their ids), held out of phase 1: the first picks
 which update's network to keep, the second judges it (plan.md, "Plan changes")."""
@@ -71,6 +78,8 @@ class Scale:
     """A run ends with the first whole rollout at or past this."""
     pretrain_steps: int
     """Phase 1's nominal length; it runs the whole rollouts' worth of steps that fit in it."""
+    long_pretrain_steps: int
+    """The same for the cells of `LONG_PHASE1`."""
     fade_end: int
     """Where the pull toward the recorded play has faded to 0."""
     imitation_batch: int
@@ -115,9 +124,9 @@ class Scale:
         """The steps of every run, kickstarted or not."""
         return self.last_iteration * self.batch
 
-    def pretraining(self, steps=None):
-        """(whole rollouts phase 1 stands for, its steps, its updates)."""
-        rollouts = (self.pretrain_steps if steps is None else steps) // self.batch
+    def pretraining(self, steps):
+        """(whole rollouts a phase 1 of nominally ``steps`` stands for, its steps, its updates)."""
+        rollouts = steps // self.batch
         steps = rollouts * self.batch
         if steps % self.imitation_batch:
             raise ValueError("phase 1's %d steps aren't a number of batches of %d" % (steps, self.imitation_batch))
@@ -126,7 +135,7 @@ class Scale:
 
 FULL = Scale(
     seeds=(1, 2, 3), num_envs=16, num_steps=128, num_minibatches=4,
-    schedule_steps=25_000_000, stop_steps=10_000_000, pretrain_steps=500_000, fade_end=2_500_000,
+    schedule_steps=25_000_000, stop_steps=10_000_000, pretrain_steps=500_000, long_pretrain_steps=1_500_000, fade_end=2_500_000,
     imitation_batch=KICK["batch_size"], imitation_length=KICK["sequence_length"], imitation_save_every=100,
     snap_every=1_000_000, eval_seeds=tuple(range(1000, 1010)), imitation_seeds=tuple(range(1000, 1030)), final_seeds=tuple(range(1000, 1100)),
     clip_seed=7, random_seeds=tuple(range(5000, 5100)), probe_n=32, checkpoint_every=100,
@@ -135,7 +144,7 @@ FULL = Scale(
 )
 SMOKE = Scale(
     seeds=(1,), num_envs=4, num_steps=4, num_minibatches=2,
-    schedule_steps=320, stop_steps=125, pretrain_steps=35, fade_end=80,
+    schedule_steps=320, stop_steps=125, pretrain_steps=35, long_pretrain_steps=67, fade_end=80,
     imitation_batch=8, imitation_length=4, imitation_save_every=1,
     snap_every=50, eval_seeds=(1000,), imitation_seeds=(1000,), final_seeds=(1000, 1001, 1002),
     clip_seed=7, random_seeds=(5000, 5001, 5002), probe_n=4, checkpoint_every=2,
@@ -164,11 +173,29 @@ def next_run(runs, finished, running):
     return next((r for r in runs if r not in finished and r not in running), None)
 
 
+def phase1_steps(scale, cell):
+    """The nominal length of ``cell``'s phase 1."""
+    return scale.long_pretrain_steps if cell in LONG_PHASE1 else scale.pretrain_steps
+
+
+def phase1_rate(ppo, cell):
+    """The learning rate ``cell``'s phase 1 starts from; PPO's own is the same in every cell."""
+    return LONG_PHASE1_RATE if cell in LONG_PHASE1 else ppo.learning_rate
+
+
+def phase1_length(scale, ppo, cell):
+    """What phase1.json records as ``length``."""
+    return {"steps": scale.pretraining(phase1_steps(scale, cell))[1], "learning_rate": phase1_rate(ppo, cell)}
+
+
 def snapshots(scale, cell):
-    """{nominal step: the evaluation kinds its snapshot gets} of one run."""
+    """{nominal step: the evaluation kinds its snapshot gets} of one run. Phase 1 takes none
+    before its end."""
     out = {b: ("eval", "clip") for b in range(scale.snap_every, scale.stop_steps, scale.snap_every)}
     if CELLS[cell]["kick"]:
-        out[scale.pretrain_steps] = ("imitation",)
+        ends = phase1_steps(scale, cell)
+        out = {b: kinds for b, kinds in out.items() if b > ends}
+        out[ends] = ("imitation",)
     out[scale.stop_steps] = ("record", "final")
     return dict(sorted(out.items()))
 
@@ -196,10 +223,10 @@ def imitation_config(scale, ppo):
     return ImitationConfig(batch_size=scale.imitation_batch, sequence_length=scale.imitation_length, max_grad_norm=ppo.max_grad_norm, adam_eps=ppo.adam_eps)
 
 
-def learning_rate(scale, ppo, step):
-    """`gthrl.ppo.Trainer`'s line at ``step`` agent steps, for phase 1."""
+def learning_rate(scale, start, step):
+    """`gthrl.ppo.Trainer`'s line from the rate ``start``, at ``step`` agent steps, for phase 1."""
     iterations = scale.schedule_steps // scale.batch
-    return ppo.learning_rate * (1.0 - (step // scale.batch) / iterations)
+    return start * (1.0 - (step // scale.batch) / iterations)
 
 
 def two_at_once(commit_gb, gpu_gb, combined):
