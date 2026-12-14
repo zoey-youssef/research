@@ -525,6 +525,11 @@ metrics are unchanged.
 - **2026-12-13, a new order for the runs (Zoey).** After seed 1 of `stack`, `lstm` and `stack-kick` comes the
   pilot above, then `lstm-kick` seed 1 if it may run. Seeds 2 of every cell follow, then seeds 3. Before them the
   user looks at the four seed 1 runs and decides whether to change the rest.
+  - *Decided (Zoey, 2026-12-14, after seeing seed 1 of all four cells): the rest runs as planned.* Every cell
+    keeps its seeds 2 and 3, every run goes to 10M steps, and no extra evaluations are played. Considered and
+    turned down: dropping `stack`, and stopping seeds 2 and 3 at 7M.
+  - *How it starts:* `launch/go-run-0d8a456.sh` resumes the run folder that holds the four seed 1 runs, after
+    the `hold.json` that kept new runs from starting is deleted.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
