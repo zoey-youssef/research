@@ -503,7 +503,18 @@ metrics are unchanged.
     | 2 | 2 | passed | 4,900 | 0.210 | 0.281 [0.187, 0.371] | 4,450 |
     | 2 | 3 | passed | 2,200 | 0.153 | 0.204 [0.134, 0.283] | 1,650 |
 
-    The check doesn't cover the critic: in 4 of the 6 its squared error is above a constant guess's.
+    *The critic after phase 1.* The check doesn't cover it. In 4 of the 6 its squared error on the judging
+    recording is above a constant guess's 52.67 (53.34, 57.30, 55.74 and 52.96; the other two 49.27 and 50.37).
+    The short phase 1 had the same problem in `lstm-kick` (55.01, 51.68, 54.01). `stack-kick`'s three critics
+    are all below the constant (51.75, 39.31, 46.11), seed 1 by only 2%. This is one recording, of a person's
+    play.
+  - *What that means for PPO's start:* `lstm-kick` may start PPO with a critic that knows no more than the mean
+    return. Its first advantages then say little about which states are better, so early updates are noisier
+    until the critic has learned from the agent's own games. A pretrained actor with an untrained critic got
+    worse in another setting (P5). The pull toward the phase 1 network is at its strongest then and should
+    limit the damage. An early dip in `lstm-kick`'s curve could come from this, and it may count against the
+    cell in the comparison with `stack-kick`. Neither has been tested here; the results must report both
+    cells' critics beside `history_wins`.
   - *What the bar shows:* 6 of 6 still fits a true pass rate as low as about 60%. So the cell's own three
     phase 1s are trained fresh and must pass the same check, or the cell is held again.
   - *What it costs the comparison:* the two kickstarted cells now differ in phase 1 as well as in the network.
