@@ -487,6 +487,20 @@ metrics are unchanged.
     (steps 4.70M to 4.74M); nothing else in that run was touched.
   - *The bar, fixed before the pilot:* all 6 pass phase 1's check, which is unchanged. No repeat is run again,
     and no other setting is tried without the user. If one fails, the cell stays held and the user decides.
+  - *The pilot's result (2026-12-13, 22:13 to 00:03 ET, 110 minutes): the bar is met, 6 of 6, exit 0.* Nats of
+    cross-entropy on the held-out steps; the brackets are 95% intervals. "Started" is the update at which the
+    lead in training passed 0.02.
+
+    | Repeat | Seed | Check | Best update | Over the best constant guess | Over the blind control | Started |
+    |---|---|---|---|---|---|---|
+    | 1 | 1 | passed | 1,900 | 0.116 | 0.183 [0.100, 0.284] | 1,400 |
+    | 1 | 2 | passed | 4,900 | 0.265 | 0.335 [0.211, 0.463] | 1,700 |
+    | 1 | 3 | passed | 2,800 | 0.232 | 0.284 [0.204, 0.378] | 1,750 |
+    | 2 | 1 | passed | 1,900 | 0.149 | 0.215 [0.141, 0.278] | 1,400 |
+    | 2 | 2 | passed | 4,900 | 0.210 | 0.281 [0.187, 0.371] | 4,450 |
+    | 2 | 3 | passed | 2,200 | 0.153 | 0.204 [0.134, 0.283] | 1,650 |
+
+    The check doesn't cover the critic: in 4 of the 6 its squared error is above a constant guess's.
   - *What the bar shows:* 6 of 6 still fits a true pass rate as low as about 60%. So the cell's own three
     phase 1s are trained fresh and must pass the same check, or the cell is held again.
   - *What it costs the comparison:* the two kickstarted cells now differ in phase 1 as well as in the network.
