@@ -478,6 +478,13 @@ metrics are unchanged.
   - *The pilot:* phase 1 and its blind control with these settings, seeds 1 to 3, each twice, on TheaterPC after
     the other 9 runs. About 110 minutes. The script is `pilot/pilot3.py`, run on the code of those 9 runs.
     No phase 1 is trained twice; one cut short by a crash or a reboot stops the pilot for a decision.
+  - *A false start, set aside (supervisor, 2026-12-13):* at 19:06 ET the experimenter started the pilot by
+    accident while `stack-kick` seed 1 was training, and stopped it about 2 minutes later, in repeat 1 seed 1.
+    The launch script's check for a live run had failed and let it through. The attempt was cut for that
+    reason, not for its results, and its losses stay unread until the pilot's verdicts are in. It is kept whole
+    in `pilot3-accident-1907`, and all six phase 1s start afresh. `pilot/run-pilot3.sh` now refuses when its
+    check fails. `stack-kick` seed 1 trained at about 310 steps a second instead of 500 for those 2 minutes
+    (steps 4.70M to 4.74M); nothing else in that run was touched.
   - *The bar, fixed before the pilot:* all 6 pass phase 1's check, which is unchanged. No repeat is run again,
     and no other setting is tried without the user. If one fails, the cell stays held and the user decides.
   - *What the bar shows:* 6 of 6 still fits a true pass rate as low as about 60%. So the cell's own three
@@ -487,6 +494,9 @@ metrics are unchanged.
     pairs, and the results must say so beside it.
   - *Evaluation:* `lstm-kick` has no 1M evaluation or clip, since phase 1 is still going then. Its phase 1
     network plays its 30 games at 1.5M.
+- **2026-12-13, a new order for the runs (Zoey).** After seed 1 of `stack`, `lstm` and `stack-kick` comes the
+  pilot above, then `lstm-kick` seed 1 if it may run. Seeds 2 of every cell follow, then seeds 3. Before them the
+  user looks at the four seed 1 runs and decides whether to change the rest.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
