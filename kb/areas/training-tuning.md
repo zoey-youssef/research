@@ -23,4 +23,4 @@ Primer: none yet.
 
 ## Experiments
 
-- none
+- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (proposed): tests andrychowicz2021matters#C21
