@@ -176,5 +176,5 @@ implements more than 50 choices in one framework and measures their effect (Sec.
 ## Experiments
 
 <!-- kb:begin experiments -->
-- none
+- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (proposed): tests C21
 <!-- kb:end experiments -->

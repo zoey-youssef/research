@@ -215,5 +215,5 @@ Montezuma's Revenge (Sec. 1, p. 2).
 ## Experiments
 
 <!-- kb:begin experiments -->
-- none
+- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (proposed): tests C16
 <!-- kb:end experiments -->
