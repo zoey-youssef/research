@@ -1,0 +1,41 @@
+# Runs tools/pods' tests (docs/pods.md, "Tests") on Linux and Windows when a push or pull request
+# changes the tool or this workflow. They use a local stand-in for Runpod: no account, no key and
+# no request to the real service. Windows because TheaterPC runs the tool.
+name: pods
+
+on:
+  push:
+    paths:
+      - "tools/pods/**"
+      - ".github/workflows/pods.yml"
+  pull_request:
+    paths:
+      - "tools/pods/**"
+      - ".github/workflows/pods.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pods-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+        # test_failures.py waits for many pods to reach the end of their timers.
+        tests: ["test_[!f]*.py", "test_failures.py"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      PODS_TEST_SLOW: ${{ matrix.os == 'windows-latest' && 3 || 2 }}  # how much slower than a fast computer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Unit tests
+        run: python -m unittest discover -s tools/pods/tests -t tools -v -p "${{ matrix.tests }}"
