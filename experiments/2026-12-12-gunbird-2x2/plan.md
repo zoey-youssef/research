@@ -558,11 +558,14 @@ metrics are unchanged.
     | It lasts longer but doesn't win | steps a ship lasts at the boss are higher at 25M than at 10M by over 2 standard errors of the difference | Tuning gamma and lambda matters more |
     | No progress | otherwise | More steps alone probably won't help; next would be practice that starts at the boss |
 
-    Clears in the 10-game evaluations or in recorded games are reported, but don't count here.
+    The table needs all three 100-game sets and the replay. If one is missing and can't be made, the outcome is
+    "not finished": no row applies, except that a clear in a set that was played still shows it can clear. Clears
+    in the 10-game evaluations or in recorded games are reported, but don't count here.
 
   - *Time:* about 9 hours: 8.5 of training at 500 steps a second, and the last games and the replay. The 12 runs are
-    projected to end at 4,831 of the 5,760 minutes. The extension stops for good at 900 minutes, so both stay
-    inside the budget. The other stops are the runs' own.
+    projected to end at 4,831 of the 5,760 minutes. The extension's training and evaluations stop
+    for good at 900 minutes. The GPU test, the copy and the replay come on top, about 20 to 30 minutes. So both
+    stay inside the budget, with nothing to spare in the worst case. The other stops are the runs' own.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
