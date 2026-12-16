@@ -1,6 +1,6 @@
-"""Every call that `run` makes to the world (Runpod, ssh, scp, this computer's disk), failing once and
+"""Every call that `run` makes to the world (the provider, ssh, scp, this computer's disk), failing once and
 failing for good: what `run` does, and what is left billing. docs/pods.md, "When something keeps
-failing", is this file in words."""
+failing", is this file in words. The provider under test is support.PROVIDER."""
 
 import errno
 import json
@@ -12,9 +12,10 @@ import time
 import unittest
 from unittest import mock
 
-from pods import cli, copies, joblist, provider, remote, runner
+from pods import cli, copies, joblist, remote, runner
 from pods import state as S
-from pods.tests.support import SLOW, CloudTest, FakeDeps, job, make_folder, a_list, run_args
+from pods.tests.cloud import OPS
+from pods.tests.support import PROVIDER, SLOW, CloudTest, FakeDeps, job, make_folder, a_list, run_args
 
 DRIVE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "drive.py")
 TIMER = 6 * SLOW
@@ -35,9 +36,9 @@ class Failures(CloudTest):
         self.addCleanup(p.stop)
 
     def short(self, jobs=None, **kw):
-        """A list whose pods end by their own timer within seconds, and Runpod's stop soon after."""
+        """A list whose pods end by their own timer within seconds, and their stop time soon after."""
         self.patch(joblist, "STOP_AFTER_TIMER_S", 1)
-        self.patch(provider.find("runpod"), "stop_slack_s", 0.5)
+        self.patch(PROVIDER, "stop_slack_s", 0.5)
         kw = dict({"replacements": 0, "start_minutes": 3 * SLOW / 60, "gpu_wait_minutes": 0}, **kw)
         self.write(jobs or [job(hours=TIMER / 1.5 / 3600)], **kw)
 
@@ -78,15 +79,14 @@ class Failures(CloudTest):
 class TestOnce(Failures):
     def test_every_remote_call(self):
         """One failure costs nothing but time: one pod, one attempt, every result."""
-        api = [(op, what) for op in ("GET /v2/pods", "GET /v2/pods/id", "DELETE /v2/pods/id", "GET /v2/billing/pods", "POST /v2/pods",
-                                     "GET /v2/billing/balance") for what in ("drop before", "drop after", (503, "busy"))]
-        api += [("GET /v2/pods/id", (403, "no")), ("DELETE /v2/pods/id", (403, "no")), ("GET /v2/billing/pods", (403, "no"))]
+        api = [(op, what) for op in OPS for what in ("drop before", "drop after", "busy")]
+        api += [("get", "refused"), ("delete", "refused"), ("billed", "refused")]
         pod = [("ssh", "fail"), ("scp-put", "fail"), ("scp-put", "corrupt"), ("scp-get", "fail"), ("scp-get", "corrupt")]
         pod += [("agent-" + a, w) for a in ("probe", "poll", "have", "accept", "start", "stop", "snapshot") for w in ("fail", "lost answer")]
         for op, what in api + pod:
             with self.alone(op=op, what=what):
                 self.write([job()], unreachable_minutes=1)
-                self.cloud.fault(op, 4 if op.startswith(("GET", "DELETE")) and not isinstance(what, tuple) else 1, what)  # 4: a call's own tries
+                self.cloud.fault(op, self.cloud.TRIES if op in OPS and op != "create" and what != "busy" else 1, what)
                 self.ends(0)
                 self.assertEqual(self.cloud.faults[0][1], 0, "the fault never came")
                 self.assertEqual(self.result("one", "output/attempts.txt").splitlines(), ["1 start from 0"])
@@ -136,56 +136,56 @@ class TestForGood(Failures):
 
     local_fails = TestOnce.local_fails
 
-    # Runpod's API.
+    # The provider's calls.
 
     def test_list(self):
-        for what, code in (((503, "busy"), 2), ((403, "no"), 2)):
+        for what, code in (("busy", 2), ("refused", 2)):
             with self.alone(what=what):
                 self.short()
-                self.cloud.fault("GET /v2/pods", EVER, what)
+                self.cloud.fault("list", EVER, what)
                 self.ends(code, made=0)
 
     def test_list_once_a_pod_is_there(self):
         # It can't be confirmed that the pod is gone, so 4, though the delete went through.
         self.short()
-        self.fail_while(["GET /v2/pods"], self.seen("running"), (503, "busy"))
+        self.fail_while(["list"], self.seen("running"), "busy")
         self.ends(4)
         self.assertEqual(self.state()["jobs"]["one"]["status"], "succeeded")
 
     def test_balance(self):
-        for what in ((503, "busy"), (403, "no")):
+        for what in ("busy", "refused"):
             with self.alone(what=what):
                 self.short()
-                self.cloud.fault("GET /v2/billing/balance", EVER, what)
+                self.cloud.fault("balance", EVER, what)
                 self.ends(3, made=0)
 
     def test_billing(self):
-        for what in ((503, "busy"), (403, "no")):
+        for what in ("busy", "refused"):
             with self.alone(what=what):
                 self.short([job()])
-                self.cloud.fault("GET /v2/billing/pods", EVER, what)
+                self.cloud.fault("billed", EVER, what)
                 self.ends(0)
 
     def test_create(self):
-        for what, code in (((503, "busy"), 4), ((403, "no"), 3), ((400, "no capacity"), 3)):
+        for what, code in (("busy", 4), ("refused", 3), ("no machine", 3)):
             with self.alone(what=what):
                 self.short()
-                self.cloud.fault("POST /v2/pods", EVER, what)
+                self.cloud.fault("create", EVER, what)
                 self.ends(code, made=0)
 
     def test_look_while_starting(self):
-        for what in ((503, "busy"), (403, "no")):
+        for what in ("busy", "refused"):
             with self.alone(what=what):
                 self.short()
-                self.cloud.fault("GET /v2/pods/id", EVER, what)
+                self.cloud.fault("get", EVER, what)
                 self.ends(4)
 
     def test_delete(self):
-        for what in ((503, "busy"), (403, "no"), "ignored"):
+        for what in ("busy", "refused", "ignored"):
             with self.alone(what=what):
                 self.write([job()])
-                self.cloud.fault("DELETE /v2/pods/id", EVER, what)
-                if what == (503, "busy"):  # no refusal: tried until Runpod's own stop
+                self.cloud.fault("delete", EVER, what)
+                if what == "busy":  # no refusal: tried until its stop time
                     self.short()
                     self.ends(0, deletes=0)
                 else:
@@ -193,9 +193,9 @@ class TestForGood(Failures):
                     self.assertIn("PODS MAY STILL BE BILLING: test-one-1", self.out)
                     self.assertEqual(self.state()["jobs"]["one"]["status"], "succeeded")
 
-    def test_everything_at_runpod_while_running(self):
+    def test_everything_at_the_provider_while_running(self):
         self.short()
-        self.fail_while(["GET /v2/pods", "GET /v2/pods/id", "DELETE /v2/pods/id", "GET /v2/billing/pods"], self.seen("running"), "drop before")
+        self.fail_while(["list", "get", "delete", "billed"], self.seen("running"), "drop before")
         self.ends(4, deletes=0)  # the results are here, the pod went by its timer, and nobody can confirm it
         self.assertEqual(self.state()["jobs"]["one"]["status"], "succeeded")
         self.assertTrue(self.safe_now()["one"])
@@ -276,7 +276,7 @@ class TestForGood(Failures):
 
                 def immortal(*a, **k):
                     i = add(*a, **k)
-                    self.cloud.pods[i].update(_timer=1e9, _stop=1e12)
+                    self.cloud.pods[i].update(timer_s=1e9, stop_at=1e12)
                     return i
                 self.cloud.add = immortal
                 self.fail_while([op], self.seen("running"))
@@ -389,13 +389,13 @@ class TestReview1(Failures):
 
     def test_another_runs_pod_is_not_taken_for_a_lost_answer(self):  # H3
         self.write([job()], gpu_wait_minutes=0)
-        self.cloud.fault("POST /v2/pods", 1, "drop before")
-        self.cloud.fault("POST /v2/pods", 1, (400, "no capacity"))
-        self.cloud.fault("POST /v2/pods", EVER, (400, "no capacity"))
+        self.cloud.fault("create", 1, "drop before")
+        self.cloud.fault("create", 1, "no machine")
+        self.cloud.fault("create", EVER, "no machine")
         take = self.cloud.take
 
         def add(op):
-            if op == "POST /v2/pods" and not self.cloud.made:
+            if op == "create" and not self.cloud.made:
                 self.cloud.add("test-one-1")
             return take(op)
         self.cloud.take = add
@@ -477,12 +477,12 @@ class TestReview1(Failures):
         def refused():
             first.append(time.time())
             return time.time() < first[0] + 3  # giving up is after 1.5 s
-        self.fail_while(["DELETE /v2/pods/id"], refused, (403, "no"))
+        self.fail_while(["delete"], refused, "refused")
         self.ends(0, made=2)
 
     def test_a_place_held_by_a_pod_that_stays(self):  # M2: the job that waits for it can't wait forever
         self.write([job(), job("two")], max_pods=1)
-        self.cloud.fault("DELETE /v2/pods/id", EVER, (403, "no"))
+        self.cloud.fault("delete", EVER, "refused")
         self.assertEqual(self.run_list(), 4, self.out)
         self.assertEqual(len(self.cloud.made), 1)
 
@@ -524,7 +524,7 @@ class TestReview1(Failures):
         def down():
             first.append(time.time())
             return time.time() < first[0] + 4 * SLOW
-        self.fail_while(["POST /v2/pods"], down, "drop before")
+        self.fail_while(["create"], down, "drop before")
         self.ends(0, made=2)
         a, b = self.state()["pods"]
         self.assertEqual((a["why"], a["lost"], b["attempt"]), ("made too late", False, 1))
@@ -545,10 +545,10 @@ class TestReview1(Failures):
         self.assertEqual(self.steps(), list(range(100)))
 
     def test_a_stop_time_or_clock_that_is_wrong(self):  # L2
-        for wrong in ({"stopAt": "2036-01-01T00:00:00Z"}, {"stopAt": None}, {"createdAt": "2020-01-01T00:00:00Z"}):
+        for wrong in ("stops at another time", "doesn't say when it stops", "made long ago"):
             with self.alone(wrong=wrong):
                 self.write([job()], replacements=0)
-                self.cloud.answer = wrong
+                self.cloud.answer = self.cloud.WRONG[wrong]
                 self.ends(3)
                 self.assertIn("not what was asked for", self.out)
 
@@ -813,14 +813,14 @@ class TestReview2(Failures):
         for op, code in (("--stop", 3), (None, 0)):
             with self.alone(op=op):
                 self.write([job()])
-                self.drive("after POST /v2/pods #1")
+                self.drive("after create #1")
                 self.cloud.stop("pod0001")
                 self.assertEqual(self.run_list(*[op] if op else []), code, self.out)
                 self.assertEqual(self.cloud.pods, {})
 
     def test_anothers_stopped_pod_is_still_refused(self):  # L3
         self.write([job()])
-        self.drive("after POST /v2/pods #1")
+        self.drive("after create #1")
         self.cloud.lose("pod0001")
         self.cloud.stop(self.cloud.add("test-one-1", born=time.time() - 3600))
         self.assertEqual(self.run_list("--stop"), 4, self.out)

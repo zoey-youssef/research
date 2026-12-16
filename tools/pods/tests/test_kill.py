@@ -11,8 +11,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 from pods import state as S
-from pods.tests.cloud import Cloud
-from pods.tests.support import a_list, job, make_folder, run_args
+from pods.tests.support import StandIn, a_list, job, make_folder, run_args
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KILLED = 99
@@ -23,7 +22,7 @@ def scenario(kills):
     (how many kills were reached, what went wrong or None, the steps of the last run)."""
     d = tempfile.mkdtemp()
     os.mkdir(os.path.join(d, "cloud"))
-    cloud = Cloud(os.path.join(d, "cloud"))
+    cloud = StandIn(os.path.join(d, "cloud"))
     try:
         make_folder(d, a_list([job()]))
         deleted_with = []
@@ -88,7 +87,7 @@ class TestKill(unittest.TestCase):
 
     def test_the_steps_are_all_there(self):
         text = "\n".join(self.steps)
-        for s in ("after POST /v2/pods #1", "after DELETE /v2/pods/pod0001 #1", "after ssh python3 pods-job/agent.py start 1 start #1",
+        for s in ("after create #1", "after delete pod0001 #1", "after ssh python3 pods-job/agent.py start 1 start #1",
                   "after scp get pods-job/copies/copy-1.tar #1", "after scp put pods-job/in/job.py.part #1", "after rename manifest.json #1"):
             self.assertIn(s, text)
         for phase in ("creating", "starting", "setup", "running", "final", "deleting", "gone"):

@@ -1,30 +1,39 @@
-"""What the tests share: a list on disk, the fake cloud, and `run` against it."""
+"""What the tests share: a list on disk, the fake cloud, and `run` against it. The provider they run
+against is the one that PODS_TEST_PROVIDER names."""
 
+import _thread
 import contextlib
+import importlib
 import io
 import json
 import os
 import shutil
+import signal
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
 
-from pods import cli, joblist
+from pods import cli, joblist, provider, runner
 from pods import state as S
-from pods.providers.runpod import Api, read_key
 from pods.remote import Remote
-from pods.runner import Timing
-from pods.tests.cloud import KEY, Cloud
 
+NAME = os.environ.get("PODS_TEST_PROVIDER") or "runpod"
+PROVIDER = provider.find(NAME)
+StandIn = importlib.import_module("pods.tests.stand_ins." + NAME).StandIn
+KEY = StandIn.KEY
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The tests' pods have timers of seconds. A slow or busy computer needs longer ones, and Windows
 # takes long to start a process.
 SLOW = float(os.environ.get("PODS_TEST_SLOW") or (3 if os.name == "nt" else 1))
 
 
-class Fast(Timing):
+LIMIT_S = 150 * SLOW  # far more than any one command of a test takes
+
+
+class Fast(runner.Timing):
     poll_s = 0.05
     start_poll_s = 0.05
     retry_s = 0.05
@@ -42,7 +51,7 @@ class FakeDeps(cli.Deps):
         os.environ["FAKE_CLOUD"] = url
 
     def account(self, provider, key_file):
-        return Api(read_key(key_file), base=self.url, retry_s=0.01)
+        return StandIn.connect(key_file, self.url)
 
     def remote(self, key_file, state_dir):
         fake = [sys.executable, os.path.join(HERE, "fake_ssh.py")]
@@ -55,10 +64,9 @@ def job(name="one", args=("5",), hours=0.1, **kw):
 
 
 def a_list(jobs, **kw):
-    d = {"name": "test", "provider": "runpod", "cap_usd": 10, "max_pods": 2, "replacements": 1, "max_resumes": 1, "copy_minutes": 60, "start_minutes": 0.5,
+    d = {"name": "test", "provider": NAME, "cap_usd": 10, "max_pods": 2, "replacements": 1, "max_resumes": 1, "copy_minutes": 60, "start_minutes": 0.5,
          "unreachable_minutes": 0.01, "gpu_wait_minutes": 1,
-         "pod": {"gpu": "NVIDIA RTX A5000", "max_price_per_hour": 0.3, "min_vcpus": 8, "min_ram_gb": 24, "min_cuda": "12.8", "disk_gb": 40,
-                 "image": "runpod/pytorch:test-ubuntu2404"}, "jobs": jobs}
+         "pod": dict(StandIn.OWN, max_price_per_hour=0.3, min_vcpus=8, min_ram_gb=24, min_cuda="12.8", disk_gb=40), "jobs": jobs}
     d.update(kw)
     return d
 
@@ -85,7 +93,7 @@ class CloudTest(unittest.TestCase):
         self.d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
         os.mkdir(os.path.join(self.d, "cloud"))
-        self.cloud = Cloud(os.path.join(self.d, "cloud"))
+        self.cloud = StandIn(os.path.join(self.d, "cloud"))
         self.addCleanup(self.end, self.cloud)
         self.cloud.on_delete = self.safe_now
         self.out = ""
@@ -114,10 +122,23 @@ class CloudTest(unittest.TestCase):
         return joblist.load(self.lst)
 
     def cli(self, argv):
-        buf, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
-            code = cli.main(argv, FakeDeps(self.cloud.url))
+        buf, err, late, code = io.StringIO(), io.StringIO(), [], None
+        timer = threading.Timer(LIMIT_S, lambda: (late.append(1), _thread.interrupt_main()))
+        timer.daemon = True
+        before = signal.signal(signal.SIGINT, signal.default_int_handler)  # a shell's background job ignores it, and then nothing interrupts
+        timer.start()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
+                code = cli.main(argv, FakeDeps(self.cloud.url))
+        except KeyboardInterrupt:
+            if not late:
+                raise
+        finally:
+            timer.cancel()
+            signal.signal(signal.SIGINT, before)
         self.out = buf.getvalue() + err.getvalue()
+        if late:  # a `run` that never ends fails its own test, not the whole suite
+            self.fail("still going after %d s:\n%s" % (LIMIT_S, self.out[-3000:]))
         self.assertNotIn("FAULT in the tool", self.out)  # every failure has a rule of its own
         return code
 
@@ -143,17 +164,17 @@ class CloudTest(unittest.TestCase):
         return next(p["id"] for p in self.state()["pods"] if p["job"] == name)
 
     def port_of(self, name):
-        return self.cloud.pods[self.pod_of(name)]["_port"]
+        return self.cloud.pods[self.pod_of(name)]["port"]
 
     def created_late(self, name):
         """Delays the first create for a job's pod, so that the other jobs' pods come first."""
-        real = Api.create
+        real = runner.Runner.do_creating
 
-        def create(a, body, key):
-            if body["name"] == "test-%s-1" % name:
+        def create(r, job, pod, js):
+            if pod["name"] == "test-%s-1" % name and not pod["sent"]:
                 time.sleep(0.8)
-            return real(a, body, key)
-        p = mock.patch.object(Api, "create", create)
+            return real(r, job, pod, js)
+        p = mock.patch.object(runner.Runner, "do_creating", create)
         p.start()
         self.addCleanup(p.stop)
 

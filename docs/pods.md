@@ -287,7 +287,7 @@ list names it, for every command. There is no option to go on without.
 1. Get the owner's OK for the provider, and a separate one for ROMs and other private data.
 2. Write `providers/<name>.py` with a `Provider` named `PROVIDER`. A list can then name it: nothing
    else in the tool changes.
-3. Put it through the tests ("Tests").
+3. Write its stand-in and put it through the tests ("Tests" says what it must prove).
 4. Write its part of "What only the real service can show", and check that on machines that cost cents.
 
 ## Keys
@@ -353,16 +353,35 @@ packages, both scripts and the memory guard in a container have never run on a G
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tools/pods/tests -t tools    # about 9 minutes
+python3 -m unittest discover -s tools/pods/tests -t tools    # about 11 minutes
 ```
 
 CI runs them on Linux and Windows (`.github/workflows/pods.yml`). Their pods have timers of seconds: on a
-slow or busy computer set `PODS_TEST_SLOW=3`, which makes those three times as long. `cloud.py` is a small server with
-Runpod's API, and its pods are folders; `fake_ssh.py` stands in for ssh and scp; the agent and the
+slow or busy computer set `PODS_TEST_SLOW=3`, which makes those three times as long. `cloud.py` stands in
+for a provider, with folders as its pods; `fake_ssh.py` stands in for ssh and scp; the agent and the
 jobs are real processes. `test_kill.py` kills `run` before and after every request, ssh command
 and write, starts it again, and checks that one pod was made, the job ran once, its results
 were here before the delete, and no pod is left. `test_failures.py` lets each call fail once, and then
 for good: it is the table above.
+
+**They run against the interface, not against Runpod.** The tests name calls as `Account` does
+(`create`, `get`, ...) and faults by what they mean ("busy", "refused", "no machine"). How that looks in
+Runpod's API is in `stand_ins/runpod.py`, and `PODS_TEST_PROVIDER` says which provider to run against
+(`runpod` if it isn't set). Only `test_runpod.py` knows Runpod's own requests, statuses and key.
+
+A new provider needs `stand_ins/<name>.py`, a `StandIn` made from `cloud.Cloud`, written from the
+provider's published API description and not from our module, and checking what it is sent. Then it is
+added to `provider` in `.github/workflows/pods.yml`. It must pass, with no test changed or skipped:
+
+- `test_provider.py`: each guarantee, call by call. The timer and the stop time end a machine that nobody
+  asks for; the same request gives the same machine; price, billing and balance can be read; a delete
+  that did nothing shows; every way in which a machine can be another than the one asked for is noticed;
+  each fault comes out as `Refused` or `NoAnswer`, without the key in it.
+- `test_kill.py`, `test_failures.py` and `test_run.py`: what `run` does with it when things go wrong.
+- A file of its own like `test_runpod.py`, with the exact bytes of its create request.
+
+A stand-in shows that the module does what the description says, not that the description is true.
+That is what the trial is for.
 
 Left out until something needs it: a second provider, volumes, several GPUs per pod, choosing a GPU by
 price, several lists at a time.

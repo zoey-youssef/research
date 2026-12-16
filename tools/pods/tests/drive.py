@@ -1,8 +1,8 @@
 """`run` in a process of its own that kills itself at a named step: just before or just after a
-request to Runpod, an ssh or scp command, a write of the state file or any other rename. With no
+request to the provider, an ssh or scp command, a write of the state file or any other rename. With no
 name it runs to the end. Either way it appends the names of the steps it took to a file.
 
-Steps are named by what they do, with a count for repeats ("after DELETE /v2/pods/pod0001 #1"),
+Steps are named by what they do, with a count for repeats ("after delete pod0001 #1"),
 because their order changes from run to run: the billing record is read beside the job."""
 
 import os
@@ -13,14 +13,9 @@ import threading
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from pods import cli, remote, state  # noqa: E402
-from pods.providers import runpod  # noqa: E402
-from pods.tests.support import FakeDeps  # noqa: E402
+from pods.tests.support import FakeDeps, StandIn  # noqa: E402
 
 KILLED = 99
-
-
-def request_name(self, method, path, *a, **k):
-    return "%s %s" % (method, path.split("?")[0])
 
 
 def ssh_name(cmd, *a, **k):
@@ -65,7 +60,7 @@ def main():
             return r
         return g
 
-    runpod.Api._once = around(runpod.Api._once, request_name)
+    StandIn.wrap_requests(around)
     remote.Remote._call = staticmethod(around(remote.Remote._call, ssh_name))
     state.write_json = around(state.write_json, save_name)
     state.replace = around(state.replace, rename_name)

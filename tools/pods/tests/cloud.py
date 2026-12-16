@@ -1,13 +1,12 @@
-"""A local stand-in for Runpod: its API as a small HTTP server, and its pods as folders. The
-stand-ins for ssh and scp (fake_ssh.py, fake_scp.py) ask it which folder a port belongs to.
+"""A local stand-in for a provider: its machines, which are folders, behind a small HTTP server. The
+stand-ins for ssh and scp (fake_ssh.py) ask it which folder a port belongs to.
 
-It checks what it is sent against the parts of the spec that the tool uses (field names, types,
-the rules between fields), so a request that the real API would answer with 422 fails here too."""
+How a provider's own API looks is in stand_ins/<name>.py, a `StandIn` made from `Cloud` below. The
+tests name calls as provider.Account does (OPS) and faults by what they mean (`fault`), so they are
+the same for every provider."""
 
-import datetime
 import json
 import os
-import re
 import shutil
 import signal
 import threading
@@ -18,35 +17,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from pods import agent
 
-KEY = "rpa_TESTKEY0123456789SECRET"
-POD_KEY = "rpa_PODSOWNKEY9876543210"  # what Runpod puts into every pod
-
-BODY = {"name": str, "cloud": str, "image": str, "gpu": dict, "disk": int, "ports": list, "env": dict, "stopAt": str,
-        "restarts": dict, "entrypoint": list, "cmd": list}
-GPU = {"id": str, "count": int, "minCudaVersion": str, "minRamPerGpu": int, "minVcpuCountPerGpu": int}
-
-
-def rfc(t):
-    return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def unrfc(s):
-    return datetime.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp()
-
-
-def problems(b):
-    """What the spec's CreatePodRequest says against a body."""
-    out = ["$: additional properties %r not allowed" % k for k in b if k not in BODY]
-    out += ["$.%s: wrong type" % k for k, t in BODY.items() if k in b and not isinstance(b[k], t)]
-    out += ["$: missing %s" % k for k in ("name", "image", "gpu") if k not in b]
-    if not out:
-        out += ["$.gpu: %s" % k for k, v in b["gpu"].items() if k not in GPU or not isinstance(v, GPU[k])]
-        out += ["$.env.%s" % k for k, v in b["env"].items() if not isinstance(v, str)]
-        out += ["$.restarts: %s" % k for k in b["restarts"] if k not in ("policy", "max", "terminateOnExit")]
-        out += ["$.restarts: 'not' failed"] if b["restarts"].get("policy") == "NEVER" and "max" in b["restarts"] else []
-        out += ["$.stopAt"] if not re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z", b["stopAt"]) else []
-        out += ["$.ports"] if not all(re.match(r"\d+/(tcp|http)\Z", p) for p in b["ports"]) else []
-    return out
+OPS = ("create", "get", "list", "delete", "balance", "billed")
+# The ways a machine can be another than the one asked for. `Provider.wrong` must notice each.
+WRONG = ("not private", "too dear", "too small", "another GPU", "has a volume", "not deleted by its timer", "stops at another time",
+         "doesn't say when it stops", "made long ago")
 
 
 def end_attempts(home):
@@ -65,17 +39,56 @@ def end_attempts(home):
 
 
 class Cloud:
+    # What a provider's StandIn says of itself.
+    KEY = None  # the account's key
+    POD_ENV = {}  # the variables that the provider puts into every machine
+    OWN = {}  # its own fields in the job list's `pod`
+    TRIES = 1  # how often its module sends a call, other than a create, that gets no answer
+    DENIED = None  # what the message for a wrong key has in it
+    WRONG = {}  # each of WRONG above -> what `answer` must be for it
+
+    @staticmethod
+    def connect(key_file, url):
+        """The provider's Account, talking to `url` and not waiting long between its tries."""
+        raise NotImplementedError
+
+    @staticmethod
+    def wrap_requests(around):
+        """Puts `around(function, its name for the arguments)` around whatever sends one request. The
+        name is the call's, with the machine's id if it has one: "delete pod0001"."""
+        raise NotImplementedError
+
+    @staticmethod
+    def call(method, path):
+        """(which of OPS a request is, the machine's id or None)."""
+        raise NotImplementedError
+
+    @staticmethod
+    def says(what, text=None):
+        """The answer (status, body, headers) that means "busy", "refused" or "no machine"."""
+        raise NotImplementedError
+
+    def denied(self, headers):
+        """The answer to a request without the right key, or None if it has it."""
+        raise NotImplementedError
+
+    def route(self, method, path, q, headers, raw, ignored):
+        """The answer to a request, done with `add`, `delete` and `pods`. `ignored`: say yes to a
+        delete and don't do it."""
+        raise NotImplementedError
+
     def __init__(self, root, price=0.27):
         self.root = root
         self.price = price
         self.lock = threading.RLock()
-        self.pods, self.keys, self.requests, self.ports = {}, {}, [], {}
+        self.pods, self.keys, self.ports = {}, {}, {}
+        self.requests, self.calls = [], []  # (method, path, body); which of OPS
         self.made, self.deletes = [], []  # every pod ever made; (pod id, what `on_delete` said)
         self.errors = []
         self.balance, self.billed = 100.0, {}
         self.boot_s = 0.0
         self.faults = []  # [op, how many times, what]; an op's first one applies
-        self.answer = {}  # fields to change in every pod's answer
+        self.answer = {}  # fields to change in every machine's answer, such as one of WRONG
         self.on_delete = lambda: None
         cloud = self
 
@@ -89,6 +102,8 @@ class Cloud:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(n) if n else b""
                 try:
+                    if len(body) < n:  # its sender was killed in the middle: no server would act on it
+                        raise Drop()
                     status, out, headers = cloud.handle(self.command, self.path, self.headers, body)
                 except Exception as e:
                     if not isinstance(e, Drop):
@@ -125,6 +140,9 @@ class Cloud:
     # Faults.
 
     def fault(self, op, times=1, what="fail"):
+        """The next `times` calls of `op` go wrong. For one of OPS `what` is "busy", "refused" or "no
+        machine", or one of them with a text, (word, text); "drop before" or "drop after" the call is
+        done, without an answer; "ignored", for a delete; or an answer in the provider's own words."""
         self.faults.append([op, times, what])
 
     def take(self, op):
@@ -162,44 +180,41 @@ class Cloud:
             self.pods.pop(pod_id, None)
         self.wipe(pod_id)
 
-    def stop(self, pod_id, status="EXITED"):
-        self.pods[pod_id].update(status=status, stopAt=None)  # "Any stop clears `stopAt`"
+    def delete(self, pod_id):
+        """As it was asked to."""
+        self.deletes.append((pod_id, self.on_delete()))
+        self.lose(pod_id)
+
+    def stop(self, pod_id):
+        self.pods[pod_id]["state"] = "stopped"
         self.wipe(pod_id)
 
     def tick(self):
         now = time.time()
         for i, p in list(self.pods.items()):
-            if p["status"] == "PROVISIONING" and now >= p["_born"] + self.boot_s:
-                p["status"] = "RUNNING"
-            if p["status"] == "RUNNING" and now >= p["_born"] + self.boot_s + p["_timer"]:
-                self.lose(i)  # the container exited: policy NEVER, terminateOnExit
-            elif p["status"] == "RUNNING" and now >= p["_stop"]:
+            if p["state"] == "starting" and now >= p["born"] + self.boot_s:
+                p["state"] = "running"
+            if p["state"] == "running" and now >= p["born"] + self.boot_s + p["timer_s"]:
+                self.lose(i)
+            elif p["state"] == "running" and now >= p["stop_at"]:
                 self.stop(i)
 
-    def add(self, name, status="RUNNING", born=None, body=None):
-        pod_id = "pod%04d" % (len(self.made) + 1)
-        port = 20001 + len(self.made)
+    def add(self, name, state="running", born=None, timer_s=9e5, stop_at=None, asked=None):
+        """A new machine. `asked`: the request for it, for the StandIn's own use. `timer_s` and
+        `stop_at` are what the request really brings about."""
+        pod_id, port, now = "pod%04d" % (len(self.made) + 1), 20001 + len(self.made), time.time()
         os.makedirs(self.home(pod_id))
-        body = body or {"image": "x", "gpu": {"id": "G"}, "stopAt": rfc(time.time() + 9e5), "restarts": {}, "cmd": ["sleep 900000"], "disk": 1}
-        self.pods[pod_id] = {
-            "id": pod_id, "name": name, "status": status, "cloud": "SECURE", "cost": self.price, "image": body["image"], "disk": body["disk"],
-            "gpu": {"id": body["gpu"]["id"], "count": 1, "vcpuCount": 9, "memory": 25}, "mounts": {}, "cudaVersion": "12.8",
-            "env": {"RUNPOD_API_KEY": POD_KEY}, "createdAt": rfc(born or time.time()), "stopAt": body["stopAt"],
-            "restarts": dict({"max": None, "count": 0, "lastExitCode": None}, **body["restarts"]),
-            "_born": time.time(), "_stop": unrfc(body["stopAt"]), "_port": port, "_body": body,
-            "_timer": float(re.search(r"sleep (\d+)", body["cmd"][-1]).group(1))}
+        self.pods[pod_id] = {"id": pod_id, "name": name, "state": state, "price": self.price, "made": born or now, "born": now,
+                             "timer_s": timer_s, "stop_at": stop_at or now + 9e5, "port": port, "asked": asked}
         self.ports[port] = pod_id
         self.made.append(pod_id)
         return pod_id
 
-    def show(self, p, one):
-        d = {k: v for k, v in p.items() if not k.startswith("_")}
-        up = one and p["status"] == "RUNNING"
-        d["ssh"] = {"proxy": None, "direct": {"host": "127.0.0.1", "port": p["_port"], "username": "root", "command": ""} if up else None}
-        d.update(self.answer)
-        return d
+    @staticmethod
+    def address(p):
+        return {"host": "127.0.0.1", "port": p["port"], "username": "root"}
 
-    # The API.
+    # Requests.
 
     def handle(self, method, path, headers, raw):
         u = urllib.parse.urlsplit(path)
@@ -209,65 +224,26 @@ class Cloud:
                 self.tick()
                 p = self.pods.get(self.ports.get(int(q["port"])))
                 fault = self.take(q["op"])
-                return 200, {"home": self.home(p["id"]) if p and p["status"] == "RUNNING" else None, "fault": fault}, {}
+                return 200, {"home": self.home(p["id"]) if p and p["state"] == "running" else None, "fault": fault, "env": self.POD_ENV}, {}
         with self.lock:
+            op = self.call(method, u.path)[0]
             self.requests.append((method, path, raw.decode()))
+            self.calls.append(op)
             self.tick()
-            if headers.get("Authorization") != "Bearer " + KEY:
-                return 401, {"title": "Unauthorized", "status": 401, "detail": "bad token " + str(headers.get("Authorization"))}, {}
-            op = "%s %s" % (method, re.sub(r"^/v2/pods/.+", "/v2/pods/id", u.path))
+            denied = self.denied(headers)
+            if denied:
+                return denied
             fault = self.take(op)
             if fault == "drop before":
                 raise Drop()
+            if fault in ("busy", "refused", "no machine"):
+                return self.says(fault)
             if isinstance(fault, tuple):
-                return fault[0], {"title": "x", "status": fault[0], "detail": fault[1]}, fault[2] if len(fault) > 2 else {}
-            out = self.route(method, u.path, q, headers, raw, fault)
+                return self.says(*fault) if isinstance(fault[0], str) else (fault + ({},))[:3]
+            out = self.route(method, u.path, q, headers, raw, fault == "ignored")
             if fault == "drop after":
                 raise Drop()
             return out
-
-    def route(self, method, path, q, headers, raw, fault):
-        no = lambda s, t: (s, {"title": t, "status": s, "detail": t}, {})  # noqa: E731
-        if (method, path) == ("POST", "/v2/pods"):
-            b = json.loads(raw)
-            bad = problems(b)
-            if bad:
-                return 422, {"title": "Unprocessable", "status": 422, "detail": "Request validation failed.", "errors": bad}, {}
-            key = headers.get("Idempotency-Key")
-            if key in self.keys:
-                old, pod_id = self.keys[key]
-                if old != raw:
-                    return no(409, "the key was used with another body")
-                if pod_id not in self.pods:
-                    return no(409, "what the key created has been deleted")
-                return 201, self.show(self.pods[pod_id], True), {}
-            if unrfc(b["stopAt"]) <= time.time():
-                return no(400, "stopAt is in the past")
-            pod_id = self.add(b["name"], "PROVISIONING", body=b)
-            self.keys[key] = (raw, pod_id)
-            return 201, self.show(self.pods[pod_id], True), {}
-        if (method, path) == ("GET", "/v2/pods"):
-            ids = sorted(self.pods, reverse=True)
-            at = int(q.get("cursor", "0"))
-            more = at + 2 < len(ids)  # small pages, so that paging is always tested
-            return 200, {"pods": [self.show(self.pods[i], False) for i in ids[at:at + 2]],
-                         "pagination": {"nextCursor": str(at + 2) if more else None, "hasNextPage": more}}, {}
-        if path == "/v2/billing/balance":
-            return 200, {"balanceAmount": self.balance, "billingMode": "PREPAID"}, {}
-        if path == "/v2/billing/pods":
-            if not re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z", q["startTime"]) or q["bucketSize"] != "hour":
-                return no(422, "bad query")
-            return 200, {"records": [{"podId": i, "totalAmount": v / 2} for i, v in self.billed.items() for _ in (0, 1)], "metadata": {}}, {}
-        m = re.match(r"/v2/pods/([^/]+)\Z", path)
-        if m and m.group(1) in self.pods:
-            if method == "GET":
-                return 200, self.show(self.pods[m.group(1)], True), {}
-            if method == "DELETE":
-                if fault != "ignored":
-                    self.deletes.append((m.group(1), self.on_delete()))
-                    self.lose(m.group(1))
-                return 204, None, {}
-        return no(404, "resource not found")
 
 
 class Drop(Exception):

@@ -5,11 +5,12 @@ import os
 import threading
 import time
 import unittest
+from unittest import mock
 
 from pods import money
 from pods import state as S
-from pods.tests.cloud import KEY, POD_KEY
-from pods.tests.support import SLOW, CloudTest, job
+from pods.tests.cloud import WRONG
+from pods.tests.support import KEY, SLOW, CloudTest, StandIn, job
 
 
 class TestNormal(CloudTest):
@@ -23,21 +24,6 @@ class TestNormal(CloudTest):
         self.assertTrue(self.cloud.deletes[0][1]["one"] > 0, "deleted before its results were here")
         self.assertTrue(os.path.isdir(os.path.join(self.d, "list", "jobs", "one", "output", "sub", "empty")))
         self.assertFalse([n for n in os.listdir(os.path.join(self.d, "list", "jobs", "one")) if n.endswith(".tar")])
-
-    def test_what_is_asked_of_runpod(self):
-        lst = self.write([job(hours=2)])
-        before = time.time()
-        self.assertEqual(self.run_list(), 0, self.out)
-        b = next(json.loads(r[2]) for r in self.cloud.requests if r[0] == "POST")
-        self.assertEqual(b["cloud"], "SECURE")
-        self.assertEqual(b["restarts"], {"policy": "NEVER", "terminateOnExit": True})
-        self.assertEqual(b["env"], {"PUBLIC_KEY": "ssh-ed25519 AAAAfake"})  # and not someone@some-machine
-        self.assertEqual(b["ports"], ["22/tcp"])
-        self.assertNotIn("mounts", b)
-        self.assertEqual(b["entrypoint"], ["/usr/bin/env", "-u", "RUNPOD_API_KEY", "/bin/bash", "-c"])
-        self.assertIn("sleep 10800;", b["cmd"][0])  # 1.5 times 2 hours
-        from pods.times import parse_time
-        self.assertAlmostEqual(parse_time(b["stopAt"]), before + lst.lifetime_s(lst.jobs[0]), delta=20)
 
     def test_two_jobs_at_once(self):
         self.write([job("one", ["20", "--step-s", "0.1"]), job("two", ["20", "--step-s", "0.1"]), job("three", ["2"])])
@@ -119,7 +105,7 @@ class TestLost(CloudTest):
 
     def test_lost_midway_unreachable(self):
         def cut():
-            self.cloud.ports[self.port_of("one")] = "nowhere"  # Runpod says RUNNING, ssh doesn't answer
+            self.cloud.ports[self.port_of("one")] = "nowhere"  # the provider says it runs, ssh doesn't answer
         self.lost_midway(cut, [job("two", ["150", "--step-s", "0.1"])])
         first = self.state()["pods"][[p["job"] for p in self.state()["pods"]].index("one")]
         self.assertEqual((first["name"], first["lost"]), ("test-one-1", True))
@@ -148,12 +134,12 @@ class TestLost(CloudTest):
         self.assertEqual(len(self.cloud.made), 1)
 
     def test_no_network_here_is_not_a_lost_pod(self):
-        # Neither ssh nor Runpod answers, for longer than unreachable_minutes (0.6 s).
+        # Neither ssh nor the provider answers, for longer than unreachable_minutes (0.6 s).
         self.write([job(args=["10", "--step-s", "0.1"])])
 
         def cut():
             self.cloud.fault("ssh", 4)
-            self.cloud.fault("GET /v2/pods/id", 16, "drop before")  # 4 looks, each tried 4 times
+            self.cloud.fault("get", 4 * self.cloud.TRIES, "drop before")  # 4 looks
         self.when(lambda: self.state()["pods"][0]["phase"] == "running", cut)
         self.assertEqual(self.run_list(), 0, self.out)
         self.assertEqual(len(self.cloud.made), 1)
@@ -171,12 +157,11 @@ class TestLost(CloudTest):
         self.assertEqual(self.result("one", "output/attempts.txt").splitlines(), ["1 start from 0", "2 resume from 6"])
 
     def test_not_what_was_asked_for(self):
-        for wrong in ({"cloud": "COMMUNITY"}, {"cost": 0.31}, {"gpu": {"id": "NVIDIA RTX A5000", "vcpuCount": 4, "memory": 25}},
-                      {"mounts": {"persistent": {"size": 20, "path": "/workspace"}}}, {"restarts": {"policy": "ALWAYS", "terminateOnExit": False}}):
+        for wrong in WRONG:
             with self.subTest(wrong=wrong):
                 self.setUp()
                 self.write([job()], replacements=0)
-                self.cloud.answer = wrong
+                self.cloud.answer = self.cloud.WRONG[wrong]
                 self.assertEqual(self.run_list(), 3, self.out)
                 self.assertEqual((len(self.cloud.made), self.cloud.pods), (1, {}))
                 self.assertIn("not what was asked for", self.out)
@@ -216,7 +201,7 @@ class TestCopies(CloudTest):
         self.stays_until_safe("agent-snapshot", "fail")
 
     def test_a_copy_that_never_works_never_deletes(self):
-        # Until the pod's own timer ends it: only Runpod's side may remove it.
+        # Until the pod's own timer ends it: only the provider's side may remove it.
         self.write([job(hours=4 * SLOW / 1.5 / 3600)], replacements=0)  # a 4 s timer
         self.cloud.fault("scp-get", 10 ** 6, "fail")
         self.assertEqual(self.run_list(), 3, self.out)
@@ -252,17 +237,31 @@ class TestCopies(CloudTest):
 
 class TestDelete(CloudTest):
     def test_a_delete_that_fails_is_repeated(self):
-        for what in ((500, "oops"), (403, "no"), "drop before", "drop after", "ignored"):
+        for what in ("busy", "refused", "drop before", "drop after", "ignored"):
             with self.subTest(what=what):
                 self.setUp()
                 self.write([job()])
-                self.cloud.fault("DELETE /v2/pods/id", 2, what)
+                self.cloud.fault("delete", 2, what)
                 self.assertEqual(self.run_list(), 0, self.out)
                 self.assertEqual(self.cloud.pods, {})
 
+    def test_a_pod_that_only_the_list_still_has_is_not_gone(self):
+        self.write([job()])
+        self.cloud.fault("delete", 1, "ignored")
+        account = type(StandIn.connect(os.path.join(self.d, "api-key"), self.cloud.url))
+        real, seen = account.get, []
+
+        def get(a, machine_id):  # says it has none, while the pod is there
+            if self.state()["pods"][0]["phase"] != "deleting":
+                return real(a, machine_id)
+            seen.append(bool(self.cloud.pods))
+        with mock.patch.object(account, "get", get):
+            self.assertEqual(self.run_list(), 0, self.out)
+        self.assertEqual((seen, self.cloud.pods, len(self.cloud.deletes)), ([True, False], {}, 1))
+
     def test_a_pod_that_stays_is_reported(self):
         self.write([job()])
-        self.cloud.fault("DELETE /v2/pods/id", 10 ** 6, "ignored")
+        self.cloud.fault("delete", 10 ** 6, "ignored")
         self.assertEqual(self.run_list(), 4, self.out)
         self.assertIn("POD NOT DELETED", self.out)
         self.assertIn("PODS MAY STILL BE BILLING", self.out)
@@ -279,15 +278,15 @@ class TestDelete(CloudTest):
 class TestCreate(CloudTest):
     def test_lost_answers_make_one_pod(self):
         self.write([job()])
-        self.cloud.fault("POST /v2/pods", 1, "drop after")
-        self.cloud.fault("POST /v2/pods", 1, (503, "busy"))
-        self.cloud.fault("POST /v2/pods", 1, "drop before")
+        self.cloud.fault("create", 1, "drop after")
+        self.cloud.fault("create", 1, "busy")
+        self.cloud.fault("create", 1, "drop before")
         self.assertEqual(self.run_list(), 0, self.out)
         self.assertEqual(len(self.cloud.made), 1)
 
     def test_made_and_gone_before_we_heard(self):
         self.write([job()])
-        self.cloud.fault("POST /v2/pods", 1, "drop after")
+        self.cloud.fault("create", 1, "drop after")
         add = self.cloud.add
 
         def add_then_lose(*a, **k):
@@ -302,34 +301,31 @@ class TestCreate(CloudTest):
         self.assertEqual([(p["lost"], bool(p["ended"])) for p in pods], [(True, True), (False, True)])  # the first counts, as lost and as spent
 
     def test_a_refusal_after_a_lost_answer_finds_the_pod(self):
-        # The first request made the pod; its repeat is refused, as it may be once stopAt is past.
+        # The first request made the pod; its repeat is refused, as it may be once the stop time is past.
         self.write([job()])
-        self.cloud.fault("POST /v2/pods", 1, "drop after")
-        self.cloud.fault("POST /v2/pods", 1, (400, "stopAt is in the past"))
+        self.cloud.fault("create", 1, "drop after")
+        self.cloud.fault("create", 1, ("no machine", "its stop time is in the past"))
         self.assertEqual(self.run_list(), 0, self.out)
         self.assertEqual((len(self.cloud.made), self.cloud.pods), (1, {}))
 
     def test_no_machine_free_waits(self):
         self.write([job()])
-        self.cloud.fault("POST /v2/pods", 3, (400, "no capacity"))
+        self.cloud.fault("create", 3, "no machine")
         self.assertEqual(self.run_list(), 0, self.out)
         self.assertEqual(len(self.cloud.made), 1)
 
     def test_no_machine_free_gives_up(self):
         self.write([job()], gpu_wait_minutes=0.005)
-        self.cloud.fault("POST /v2/pods", 10 ** 6, (400, "no capacity"))
+        self.cloud.fault("create", 10 ** 6, ("no machine", "none left today"))
         self.assertEqual(self.run_list(), 3, self.out)
-        self.assertIn("no capacity", self.state()["jobs"]["one"]["why"])
+        self.assertIn("none left today", self.state()["jobs"]["one"]["why"])
         self.assertEqual(self.cloud.made, [])
 
     def test_refusals_stop_at_once(self):
-        for status in (401, 402, 403, 422):
-            with self.subTest(status=status):
-                self.setUp()
-                self.write([job("one"), job("two")], max_pods=1)
-                self.cloud.fault("POST /v2/pods", 10 ** 6, (status, "no"))
-                self.assertEqual(self.run_list(), 3, self.out)
-                self.assertLessEqual(sum(r[0] == "POST" for r in self.cloud.requests), 2)
+        self.write([job("one"), job("two")], max_pods=1)
+        self.cloud.fault("create", 10 ** 6, "refused")
+        self.assertEqual(self.run_list(), 3, self.out)
+        self.assertLessEqual(self.cloud.calls.count("create"), 2)
 
     def test_a_pod_the_state_does_not_know(self):
         self.write([job()])
@@ -411,12 +407,12 @@ class TestMoney(CloudTest):
         self.assertEqual((len(self.cloud.made), self.cloud.pods), (1, {}))
 
     def test_the_cap_while_running(self):
-        # Runpod bills more than we counted: everything is copied back, then deleted.
+        # The provider bills more than we counted: everything is copied back, then deleted.
         self.write([job(args=["1000", "--step-s", "0.05"])], cap_usd=5)
         self.cloud.billed["pod0001"] = 0.0
 
         def bill():
-            while not self.cloud.made or time.time() < self.cloud.pods["pod0001"]["_born"] + 2:
+            while not self.cloud.made or time.time() < self.cloud.pods["pod0001"]["born"] + 2:
                 time.sleep(0.05)
             self.cloud.billed["pod0001"] = 5.1
         threading.Thread(target=bill, daemon=True).start()
@@ -435,7 +431,7 @@ class TestMoney(CloudTest):
 
     def test_credit_that_cannot_be_read_starts_nothing(self):
         self.write([job()])
-        self.cloud.fault("GET /v2/billing/balance", 10 ** 6, (403, "no billing scope"))
+        self.cloud.fault("balance", 10 ** 6, ("refused", "no billing scope"))
         self.assertEqual(self.run_list(), 3, self.out)
         self.assertEqual(self.cloud.made, [])
 
@@ -488,8 +484,8 @@ class TestKeys(CloudTest):
     def test_no_key_anywhere(self):
         self.write([job(args=["6", "--exit-first", "75"])])
         # Errors of every kind on the way, one of which repeats the key.
-        self.cloud.fault("POST /v2/pods", 1, (503, "busy for " + KEY))
-        self.cloud.fault("DELETE /v2/pods/id", 1, (403, "refused: " + KEY))
+        self.cloud.fault("create", 1, ("busy", "busy for " + KEY))
+        self.cloud.fault("delete", 1, ("refused", "refused: " + KEY))
         self.cloud.fault("ssh", 1)
         seen = []
         from pods import remote
@@ -507,18 +503,21 @@ class TestKeys(CloudTest):
         texts += list(self.everything_we_wrote())
         self.assertGreater(len(texts), 6)
         for name, text in texts:
-            for secret in (KEY, POD_KEY, "PRIVATE-KEY-CONTENT", "some-machine"):
+            for secret in [KEY, "PRIVATE-KEY-CONTENT", "some-machine"] + list(self.cloud.POD_ENV.values()):
                 self.assertNotIn(secret.encode(), text, name)
-        self.assertNotIn("RUNPOD_API_KEY", json.loads(self.result("one", "output/env.json")))
+        env = json.loads(self.result("one", "output/env.json"))
+        self.assertTrue(env)
+        for k in self.cloud.POD_ENV:
+            self.assertNotIn(k, env)
         self.assertTrue(seen)
 
     def test_a_wrong_key(self):
         self.write([job()])
         with open(os.path.join(self.d, "api-key"), "w") as f:
-            f.write("rpa_WRONGKEY\n")
+            f.write("WRONGKEY0123\n")
         self.assertEqual(self.run_list(), 2)
-        self.assertIn("401", self.out)
-        self.assertNotIn("rpa_WRONGKEY", self.out)
+        self.assertIn(self.cloud.DENIED, self.out)
+        self.assertNotIn("WRONGKEY0123", self.out)
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ def main():
                 os.makedirs(os.path.join(d["home"], w), exist_ok=True)
             return 0
         assert words[0] == "python3", words
-        env = dict(os.environ, PODS_STALE_S="6", RUNPOD_API_KEY="rpa_PODSOWNKEY9876543210")
+        env = dict(os.environ, PODS_STALE_S="6", **d["env"])
         fault = ask("agent-" + words[2], opts["-p"])["fault"]
         if fault == "fail":
             sys.stderr.write("disk full\n")

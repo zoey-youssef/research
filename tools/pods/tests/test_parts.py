@@ -17,8 +17,7 @@ from unittest import mock
 from pods import agent, copies, joblist, money, provider, remote, runner, times
 from pods import state as S
 from pods.tests import cloud
-from pods.tests.cloud import rfc
-from pods.tests.support import HERE, CloudTest, a_list, job, run_args
+from pods.tests.support import HERE, NAME, PROVIDER, CloudTest, StandIn, a_list, job, run_args
 
 AGENT = os.path.join(os.path.dirname(os.path.abspath(agent.__file__)), "agent.py")
 
@@ -75,16 +74,14 @@ class TestList(Folder):
         self.bad("command", jobs=[job(command="run.sh")])
 
     def test_the_provider(self):
-        for name in ("vast", "", None, "RUNPOD", "../runpod", ["runpod"]):
-            self.bad("provider must be one of runpod, not ", provider=name)
+        for name in ("nobody", "", None, NAME.upper(), "../" + NAME, [NAME]):
+            self.bad("provider must be one of .*%s.*, not " % NAME, provider=name)
 
     def test_the_providers_own_fields(self):
         pod = a_list([])["pod"]
-        for k in provider.find("runpod").fields:
+        for k in PROVIDER.fields:
             self.bad("pod: missing " + k, pod={x: v for x, v in pod.items() if x != k})
-            for v in ("", "  ", 3, None):
-                self.bad("pod: %s must be a non-empty string" % k, pod=dict(pod, **{k: v}))
-        self.bad("pod: unknown field region", pod=dict(pod, region="x"))
+        self.bad("pod: unknown field no_such_field", pod=dict(pod, no_such_field="x"))
 
     def test_pod_names(self):
         lst = self.load(jobs=[job("a"), job("a-1")])
@@ -101,12 +98,12 @@ class TestMoneyRules(Folder):
     def test_arithmetic(self):
         lst = joblist.JobList(a_list([job(hours=10)], start_minutes=30), "l.json")  # 0.5 h to start, a 15 h timer, 1 h more
         self.assertEqual(lst.lifetime_s(lst.jobs[0]), 16.5 * 3600)
-        disk = 40 * 0.10 / 720
-        self.assertAlmostEqual(money.new_pod_cost(lst, lst.jobs[0]), (0.3 + disk) * (16.5 + 1 / 12))
+        real, slack = PROVIDER.rate(0.27, 40), PROVIDER.stop_slack_s / 3600
+        self.assertAlmostEqual(money.new_pod_cost(lst, lst.jobs[0]), PROVIDER.rate(0.3, 40) * (16.5 + slack))
         pod = {"opened": 0, "ended": None, "price": 0.27, "billed": 0.0, "stop_at": 16.5 * 3600}
-        self.assertAlmostEqual(money.spent(lst, pod, 7200), 2 * (0.27 + disk))
-        self.assertAlmostEqual(money.committed(lst, pod, 7200), (0.27 + disk) * (16.5 + 1 / 12))
-        self.assertAlmostEqual(money.committed(lst, pod, 20 * 3600), (0.27 + disk) * 20)  # it should be gone, but isn't
+        self.assertAlmostEqual(money.spent(lst, pod, 7200), 2 * real)
+        self.assertAlmostEqual(money.committed(lst, pod, 7200), real * (16.5 + slack))
+        self.assertAlmostEqual(money.committed(lst, pod, 20 * 3600), real * 20)  # it should be gone, but isn't
         pod["billed"] = 5.0
         self.assertEqual(money.spent(lst, pod, 7200), 5.0)
         pod["ended"] = 3600
@@ -200,7 +197,7 @@ class TestCopies(Folder):
 
     def test_the_old_copy_goes_only_once_the_new_one_is_recorded(self):
         lst = joblist.JobList(a_list([job()]), self.path("l.json"))
-        st = S.Store(self.path("s.json"), "test", "runpod")
+        st = S.Store(self.path("s.json"), "test", NAME)
         r = runner.Runner(lst, st, None, None, "", lambda text: None, clock=lambda: 0.0)
         folder = r.job_dir(lst.jobs[0])
         os.makedirs(folder)
@@ -326,14 +323,14 @@ class TestAgent(Folder):
         self.assertEqual(self.until("exited")["code"], 9)
 
     def test_no_secrets_for_the_job(self):
-        self.env.update(RUNPOD_API_KEY="k1", JUPYTER_PASSWORD="k2", HF_TOKEN="k3", KEEP_ME="yes")
+        self.env.update({k: "k0" for k in StandIn.POD_ENV}, SOME_API_KEY="k1", JUPYTER_PASSWORD="k2", HF_TOKEN="k3", KEEP_ME="yes")
         self.job([sys.executable, "-c", "import os; print(dict(os.environ))"])
         self.call("start", 1, "start")
         self.until("exited")
         with open(self.path("logs", "stdout-1.log")) as f:
             text = f.read()
         self.assertIn("KEEP_ME", text)
-        for k in ("k1", "k2", "k3"):
+        for k in ("k0", "k1", "k2", "k3"):
             self.assertNotIn("'%s'" % k, text)
 
     def test_inputs(self):
@@ -422,7 +419,7 @@ class TestAgent(Folder):
 class TestUnreachable(Folder):
     def test_which_time_counts(self):
         lst = joblist.JobList(a_list([job()], unreachable_minutes=30), self.path("l.json"))
-        st = S.Store(self.path("s.json"), "test", "runpod")
+        st = S.Store(self.path("s.json"), "test", NAME)
         pod = {"name": "test-one-1", "job": "one", "id": "x", "phase": "running", "ssh": None, "started": True, "stop_at": 1e9, "unreachable": None}
         with st.change() as s:
             s["pods"].append(pod)
@@ -470,7 +467,7 @@ class TestUnreachable(Folder):
 
     def test_since_when(self):  # review 2, M3: whatever the error, and whoever asks
         lst = joblist.JobList(a_list([job()]), self.path("l.json"))
-        st = S.Store(self.path("s.json"), "test", "runpod")
+        st = S.Store(self.path("s.json"), "test", NAME)
         with st.change() as s:
             s["pods"].append({"name": "test-one-1", "job": "one", "id": "x", "unreachable": None})
         now = [100.0]
@@ -512,7 +509,7 @@ class TestStrays(CloudTest):
 
     def test_not_being_able_to_look_is_not_none(self):
         self.write([job()])
-        self.cloud.fault("GET /v2/pods", 10 ** 6, "drop before")
+        self.cloud.fault("list", 10 ** 6, "drop before")
         self.assertEqual(self.strays()[0], 2)
 
     def test_times(self):
@@ -523,7 +520,7 @@ class TestStrays(CloudTest):
             self.assertIsNone(times.parse_time(odd), odd)
         times.parse_time("0001-01-01T00:00:00+23:00")  # the edges of what can be
         times.parse_time("9999-12-31T23:59:59-23:00")
-        self.assertEqual(times.parse_time(rfc(1e9)), 1e9)
+        self.assertEqual(times.parse_time(times.rfc3339(1e9)), 1e9)
 
 
 class TestStatus(CloudTest):
@@ -555,7 +552,7 @@ class TestStatus(CloudTest):
         for d, _ in seen:
             self.assertIn("test-one-1: ", d["problems"][0])
             self.assertEqual(d["problems"], ["test-one-1: " + d["pods"][0]["problem"]])
-            for x in ("UNREACHABLE since 20", "STILL BILLING at $0.28 an hour, until 20", text):
+            for x in ("UNREACHABLE since 20", "STILL BILLING at $%.2f an hour, until 20" % PROVIDER.rate(self.cloud.price, 40), text):
                 self.assertIn(x, d["problems"][0])
         self.assertEqual(seen[0][1], seen[1][1])  # `run` started again knows since when
         out[0] = False
@@ -579,7 +576,7 @@ class TestStatus(CloudTest):
 
     def test_not_deleted(self):
         self.write([job()])
-        self.cloud.fault("DELETE /v2/pods/id", 10 ** 6, (403, "no"))
+        self.cloud.fault("delete", 10 ** 6, "refused")
         self.assertEqual(self.run_list(), 4, self.out)
         self.cli(["status", self.lst])
         self.assertRegex(json.loads(self.out)["problems"][0], "NOT DELETED, though asked since 20.* STILL BILLING at ")
