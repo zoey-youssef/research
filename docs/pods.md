@@ -279,6 +279,9 @@ sooner. We don't use it: a stop wipes the disk, so an hour without internet here
 The tests use a stand-in for Runpod that follows its published API description (read 2026-12-15).
 These are still assumptions. Check them on pods that cost cents, before anything long.
 
+**First of all:** `lib/gthrun/check.sh --cuda` and `lib/gthrl/check.sh --cuda` on a pod. The Linux CUDA
+packages, both scripts and the memory guard in a container have never run on a GPU.
+
 1. The image starts sshd from `/start.sh` with `PUBLIC_KEY`, and has `python3`, `bash` and
    `/usr/bin/env`. `entrypoint` and `cmd` together replace the image's own start command. The API
    description contradicts itself here: `PodSsh` says that a pod made without `startSsh` has no ssh at

@@ -444,6 +444,19 @@ resident instead of 45 MB, and the run above peaked at 14.77 GB private and 5.83
 A script that drives `ProcessVecEnv` should do the same; `test_environment_processes_stay_free_of_torch`
 runs `train_atari.py` as `__mp_main__` and fails if it loads torch.
 
+On Linux the guard's private memory is the anonymous resident set, which leaves out the shared
+memory that `ProcessVecEnv` passes observations through. **CUDA on Linux hasn't been measured
+yet**, so `check.sh --cuda` keeps the 10 GB cap there.
+
+**In a container** (a rented machine, [docs/pods.md](../../docs/pods.md)):
+
+- `/proc` shows the whole host's memory and CPUs. `memguard.caps` uses the container's own memory
+  limit where there is one, but give a run on a shared machine an explicit `--ram-cap-gb` all the
+  same, and set thread counts by hand (`torch.set_num_threads`, `OMP_NUM_THREADS`): nothing here
+  reads the CPU limit.
+- `/dev/shm` is often only 64 MB, and the environments' observations live there. Check it before a
+  run (`df -h /dev/shm`): when it is full, a process dies with a bus error, not with a message.
+
 ## MPS
 
 - **No float64.** MPS has no double type; the vector env's rewards are float64, so the
@@ -480,10 +493,11 @@ return, across same-step resets and in the trainer's log), and the evaluator (a 
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
 or out of memory lose no game), the distance clock, and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
-demo set's rules and a whole export of test-core recordings. CI runs it on macOS (`.github/workflows/lib-gthrl.yml`).
+demo set's rules and a whole export of test-core recordings. CI runs it on macOS and, with the Linux CUDA venv,
+on Ubuntu 24.04, both on the CPU (`.github/workflows/lib-gthrl.yml`).
 
-`check.sh --mps` (or `--cuda` on TheaterPC) adds the Pong smoke: `train_atari.py` for 4096
-steps under CleanRL's protocol, a 4 GB cap (10 GB on Windows: "Memory"), the summary in
+`check.sh --mps` (or `--cuda` on TheaterPC or a Linux GPU machine) adds the Pong smoke: `train_atari.py` for 4096
+steps under CleanRL's protocol, a 4 GB cap (10 GB with CUDA: "Memory"), the summary in
 `runs/gthrl/pong-smoke-*`. It needs
 `GTHRL_DATA_DIR` (the harness's data directory, with `cores/ale_libretro.<ext>`) and
 `GTH_ROM_DIR` (a directory holding `pong.bin`: ale-py 0.12.1's `ale_py/roms`, installed in a

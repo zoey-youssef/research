@@ -3,7 +3,8 @@
 # games.py (the environment the demo tests export for) or this workflow.
 # check.sh builds gthrun's pinned venv and the harness at HARNESS_COMMIT (Rust, through maturin)
 # under runs/gthrl, cached between runs. The MPS and CUDA Pong smokes (`--mps`, `--cuda`) need a
-# GPU, the ALE core and Pong's ROM, and stay local (README.md, "Testing").
+# GPU, the ALE core and Pong's ROM, and stay local (README.md, "Testing"). It runs on macOS, and
+# on Ubuntu with the Linux CUDA venv.
 name: lib-gthrl
 
 on:
@@ -56,5 +57,32 @@ jobs:
         with:
           path: runs/gthrl
           key: ${{ steps.key.outputs.build }}
+      - name: Tests
+        run: lib/gthrl/check.sh
+
+  linux:
+    # The Linux that rented GPU machines run (docs/pods.md), with the harness's test core as the game.
+    # It's the CUDA build (requirements-linux-cuda.txt), run on the CPU: the machine has no GPU.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache key
+        id: key
+        run: |
+          harness="$(sed -n 's/^HARNESS_COMMIT=\([0-9a-f]*\).*/\1/p' lib/gthrl/check.sh)"
+          echo "key=gthrl-linux-$harness" >> "$GITHUB_OUTPUT"
+      # Only the Rust build. The venv is a 4 GB download, too much of the 10 GB of cache
+      # that GitHub gives the repo.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            runs/gthrl/harness
+            runs/gthrl/harness-target
+          key: ${{ steps.key.outputs.key }}
+      - name: Setup
+        run: lib/gthrl/check.sh --setup
+      - name: Shared memory and disk
+        run: df -h /dev/shm .
       - name: Tests
         run: lib/gthrl/check.sh
