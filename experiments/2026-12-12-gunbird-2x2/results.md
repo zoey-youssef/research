@@ -150,6 +150,21 @@ The kickstart alone, by network: stack: clearly farther, lstm: clearly farther.
 
 Made after the runs. The rule above doesn't use any of it.
 
+### Ships left at the first boss
+
+| Cell | Mean | Median | Mean by seed | Games with 1 / 2 / 3 ships |
+|---|---|---|---|---|
+| `lstm-kick` | 2.21 | 2 | 2.01 / 2.00 / 2.62 | 14 / 209 / 77 |
+| `stack-kick` | 2.06 | 2 | 2.03 / 2.23 / 1.92 | 23 / 236 / 41 |
+| `lstm` | 1.98 | 2 | 2.02 / 1.96 / 1.95 | 9 / 289 / 2 |
+| `stack` | 1.97 | 2 | 1.95 / 1.96 / 2.00 | 10 / 289 / 1 |
+
+How many of its 3 ships a game still has when the first boss enters, over each cell's 300 final games. This measure was chosen after the runs, because it separates the cells well, and isn't part of the plan's rule.
+
+Each kickstarted cell's lead comes from one seed. Without its best seed `lstm-kick` averages 2.005 and `stack-kick` 1.975, close to the 1.98 of `lstm` and the 1.97 of `stack`. Only `lstm-kick` seed 3 reaches the boss with all 3 ships in most of its games.
+
+### What else the runs show
+
 - **The kickstart reads "clearly farther", but the evidence is thin.** It wins 16 of 18 pairs, and 16 is the least that counts as clear. One of the 16 is `lstm-kick` seed 1 over `lstm` seed 1, by 2.7 frames. With each run's 100 games drawn again at random, the count reaches 16 in only 38% of 10,000 tries. The average gain is 40 frames with 4 frames and 105 with the LSTM, and much of the second is `lstm-kick` seed 3.
 - **`lstm-kick` leads because of one run.** Its seed 3 gets to 2,234, the farthest of all 12. Its other two average 2,026, below `stack-kick`'s 2,046. Three seeds can't say whether seed 3 was luck.
 - **LSTM or 4 frames: still open.** Without the kickstart the LSTM's average is 15 frames behind, with it 50 ahead.

@@ -75,11 +75,28 @@ def main(raw):
     assert score["stack-kick"] > score["lstm-kick"] and share3 == 1.0
     assert first["lstm-kick-seed3"] > 2 * max(v for k, v in first.items() if k != "lstm-kick-seed3")
 
+    boss = N.ships_at_boss(finals)
+    order = sorted(rule.CELLS, key=lambda c: -boss[c]["mean"])
+    assert order == ["lstm-kick", "stack-kick", "lstm", "stack"] and not any(b["games"][0] for b in boss.values())
+    assert [(c, s) for c in rule.CELLS for s, m in zip(N.SEEDS, boss[c]["medians"]) if m == 3] == [("lstm-kick", 3)]
+
     reading = [
         "",
         "## Reading",
         "",
         "Made after the runs. The rule above doesn't use any of it.",
+        "",
+        "### Ships left at the first boss",
+        "",
+        "| Cell | Mean | Median | Mean by seed | Games with 1 / 2 / 3 ships |",
+        "|---|---|---|---|---|",
+        *("| `%s` | %.2f | %g | %s | %s |" % (c, boss[c]["mean"], boss[c]["median"], " / ".join("%.2f" % m for m in boss[c]["seeds"]), " / ".join(str(n) for n in boss[c]["games"][1:])) for c in order),
+        "",
+        "How many of its 3 ships a game still has when the first boss enters, over each cell's 300 final games. This measure was chosen after the runs, because it separates the cells well, and isn't part of the plan's rule.",
+        "",
+        "Each kickstarted cell's lead comes from one seed. Without its best seed `lstm-kick` averages %.3f and `stack-kick` %.3f, close to the %.2f of `lstm` and the %.2f of `stack`. Only `lstm-kick` seed 3 reaches the boss with all 3 ships in most of its games." % (boss["lstm-kick"]["without_best"], boss["stack-kick"]["without_best"], boss["lstm"]["mean"], boss["stack"]["mean"]),
+        "",
+        "### What else the runs show",
         "",
         "- **The kickstart reads \"clearly farther\", but the evidence is thin.** It wins %d of 18 pairs, and 16 is the least that counts as clear. One of the 16 is `lstm-kick` seed 1 over `lstm` seed 1, by %.1f frames. With each run's 100 games drawn again at random, the count reaches 16 in only %.0f%% of %s tries. The average gain is %.0f frames with 4 frames and %.0f with the LSTM, and much of the second is `lstm-kick` seed 3." % (out["choices"]["kickstart_wins"]["wins"], closest, 100 * again["kickstart_wins", rule.CLEARLY_FARTHER], "{:,}".format(N.BOOT_N), mean["stack-kick"] - mean["stack"], mean["lstm-kick"] - mean["lstm"]),
         "- **`lstm-kick` leads because of one run.** Its seed 3 gets to %s, the farthest of all 12. Its other two average %s, below `stack-kick`'s %s. Three seeds can't say whether seed 3 was luck." % tuple("{:,.0f}".format(x) for x in (d["lstm-kick"][2], two, mean["stack-kick"])),

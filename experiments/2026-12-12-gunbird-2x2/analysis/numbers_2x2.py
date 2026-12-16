@@ -55,6 +55,18 @@ def ships(finals):
     return out
 
 
+def ships_at_boss(finals):
+    """{cell: {"mean", "median", "seeds" (each run's mean), "games" (how many reach the first boss with
+    0, 1, 2 and 3 ships), "without_best" (the mean of the two runs left without the cell's best),
+    "medians" (each run's)}}: the ships a game has left, the one in play included, as the first boss enters."""
+    out = {}
+    for c in rule.CELLS:
+        runs = [np.array([int(g["ships_at_first_boss"] or 0) for g in finals["%s-seed%d" % (c, s)]]) for s in SEEDS]
+        seeds, every = [float(r.mean()) for r in runs], np.concatenate(runs)
+        out[c] = {"mean": float(every.mean()), "median": float(np.median(every)), "seeds": seeds, "games": [int(np.sum(every == n)) for n in range(4)], "without_best": (sum(seeds) - max(seeds)) / 2, "medians": [float(np.median(r)) for r in runs]}
+    return out
+
+
 def everyone():
     """Every evaluated game of games.csv, baselines included."""
     with open(os.path.join(HERE, "games.csv"), encoding="utf-8") as f:
@@ -104,6 +116,8 @@ if __name__ == "__main__":
     print(json.dumps(res["rule"], indent=1))
     for run, (clock, share) in ships(finals).items():
         print("%-17s distance %.1f  ships %s  reach the boss %s  score %.0f" % (run, res["metrics"][run + ".distance_mean"]["value"], clock.round(), share, res["metrics"][run + ".score_mean"]["value"]))
+    for c, v in ships_at_boss(finals).items():
+        print("ships at the boss: %-11s %s" % (c, v))
     for c in rule.CELLS:
         v = [r["distance_mean"] for r in runs[c]]
         print("%-11s mean %.1f  sd over seeds %.1f  score %.0f" % (c, np.mean(v), np.std(v, ddof=1), np.mean([r["score_mean"] for r in runs[c]])))
