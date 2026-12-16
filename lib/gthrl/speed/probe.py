@@ -29,6 +29,7 @@ import numpy as np
 import psutil
 import torch
 from gthrl.overlap import OverlapTrainer
+from gthrl.turns import Turns, gpu_path
 from gthrun import memguard
 from gthrun.jsonio import save_json
 
@@ -43,7 +44,7 @@ def _mark_backward(device):
 class Probe:
     def __init__(self, rd, conf, milestones):
         self.rd, self.phases, self.seconds, self.milestones = rd, conf["phases"], conf["seconds"], milestones
-        self.update_share = conf["update_share"]
+        self.update_share, self.turns = conf["update_share"], conf["turns"]
         self.k, self.phase, self.tracing, self.profile, self.trace = -1, None, False, None, None
         self.rows = open(os.path.join(rd, "iterations.jsonl"), "a", encoding="utf-8", newline="\n")  # noqa: SIM115  open for the process's life
         self.me = psutil.Process()
@@ -299,11 +300,16 @@ def part_of(minibatches, k):
             yield mb.reshape(-1, len(envs))[:, : len(envs) // k].reshape(-1), envs[: len(envs) // k]
 
 
+TURN_LIMIT_S = 60.0
+
+
 def make_probed(probe):
     class ProbedTrainer(OverlapTrainer):
         def __init__(self, *a, **kw):
             super().__init__(*a, **kw)
             self.part = "rollout"
+            if probe.turns:
+                self.turns = Turns(gpu_path(self.device) if probe.turns is True else probe.turns, max_turn_s=TURN_LIMIT_S, log=print)
             probe.wrap(self.acting, "sample", "policy forward")
             probe.wrap(self.policy, "act", "update: forward")
             for t in self.teaching:
@@ -358,7 +364,7 @@ def make_probed(probe):
                     torch.Tensor.backward, torch.nn.utils.clip_grad_norm_ = backward, clip
                 self.whole.__exit__(None, None, None)
             end = time.perf_counter()
-            row = {"t": time.time(), "iteration": self.iteration, "global_step": self.global_step, "rollout_s": self.rolled - self.began, "update_s": end - self.rolled, "env_wait_s": self.wait_s - self.waited}
+            row = {"t": time.time(), "iteration": self.iteration, "global_step": self.global_step, "rollout_s": self.rolled - self.began, "update_s": end - self.rolled - self.turn_wait_s, "turn_wait_s": self.turn_wait_s, "env_wait_s": self.wait_s - self.waited}
             self.waited = self.wait_s
             probe.end_iteration(self, row)
             if probe.phase == "memory":

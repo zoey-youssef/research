@@ -631,6 +631,7 @@ Each case goes through these phases, every run in the same one at the same time:
 - **What a faster GPU would do:** `--update-share 0.5` or `0.25` trains each update on that part of its
   minibatches, so the CPU launches as much while the GPU computes less. For speed only; such a case gives
   no needs. Each case also reports its CPU thread-seconds per 1,000 steps.
+- **`--take-turns`** lets one run update at a time ("Taking turns"); the tables show the wait for it.
 - **`--at`** matters: `start` has the teacher's network at work in every step, `checkpoint` has what
   its weight was there. Untrained networks (no `--networks`) lose their ships soon, so resets are too frequent.
 - `tests/test_speed.py` checks that a measured run trains to the same weights, bit for bit (on the CPU).

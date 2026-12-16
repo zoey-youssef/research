@@ -64,6 +64,7 @@ def parse(argv):
     p.add_argument("--evaluator", choices=("busy", "idle"), default="busy")
     p.add_argument("--update-share", type=float, choices=(1.0, 0.5, 0.25), default=1.0,
                    help="stands in for a faster GPU: an update trains on this part of each minibatch, so the CPU launches as much and the GPU computes less. For speed only: it isn't the same training")
+    p.add_argument("--take-turns", action="store_true", help="only one run updates at a time; the others collect steps or wait. The training is the same")
     p.add_argument("--warmup-iterations", type=int, default=5)
     p.add_argument("--plain-s", type=float, default=90.0, help="how long the undisturbed speed is measured at the least; a slow machine takes longer, until every run has a speed")
     p.add_argument("--profile-s", type=float, default=10.0)
@@ -326,7 +327,7 @@ class Case:
         sampler = Sampler(0.25, a.device == "cuda")
         sampler.start()
         time.sleep(2.0)
-        result = {"cells": self.cells, "update_share": a.update_share, "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
+        result = {"cells": self.cells, "update_share": a.update_share, "take_turns": a.take_turns, "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
         self.runs = []
         self.games, self.played, self.snapshot = 0, [], None
         phases = [*a.phases, "end"]
@@ -346,7 +347,7 @@ class Case:
                 self.trainers.start({
                     "name": name, "cell": cell, "seed": seed, "throwaway": True, "phase1_only": False, "stop_steps": self.ctx.scale.schedule_steps, "pretrain_steps": self.ctx.scale.measure_pretrain_steps if a.demos else None,
                     "gpu_cap_gb": (cap or 0) / GB, "beside": names,
-                    "probe": {"phases": phases, "update_share": a.update_share, "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
+                    "probe": {"phases": phases, "update_share": a.update_share, "turns": a.take_turns, "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
                 })
             files = [os.path.join(self.ctx.run_dir(n), "curve.jsonl") for n in names]
             self.wait(lambda: all(lines(f) > a.warmup_iterations for f in files), 900, "warming up")
@@ -573,7 +574,7 @@ def needs(has, results):
         peaks = r["peaks"].get("undisturbed") or r["peaks"].get("until it stopped") or {}
         before, peak = r["gpu_memory_before_bytes"], peaks.get("gpu_bytes")
         cases.append({
-            "cells": r["cells"], "update_share": r["update_share"], "fits": r["fits"], "why_not": r.get("why_not"), "sps": sps, "sps_total": sum(sps) if whole else None, "gpu_bytes_with_everything": peak,
+            "cells": r["cells"], "update_share": r["update_share"], "take_turns": r["take_turns"], "fits": r["fits"], "why_not": r.get("why_not"), "sps": sps, "sps_total": sum(sps) if whole else None, "gpu_bytes_with_everything": peak,
             "gpu_busy_share": plain.get("gpu", {}).get("busy_share"), "ram_bytes": peaks.get("ram_bytes"), "busy_cores": plain.get("cpu", {}).get("busy_cores_mean"),
         })
         if len(r["cells"]) != 1 or not plain or not whole or r["update_share"] != 1:
@@ -655,7 +656,7 @@ def markdown(results):
                 its = x.get("iterations") or []
                 if its:
                     n = len(its)
-                    out += ["An iteration: rollout %.2f s (of it %.2f s waiting for environments), update %.2f s." % tuple(sum(i[k] for i in its) / n for k in ("rollout_s", "env_wait_s", "update_s")), ""]
+                    out += ["An iteration: rollout %.2f s (of it %.2f s waiting for environments), waiting for its turn %.2f s, update %.2f s." % tuple(sum(i[k] for i in its) / n for k in ("rollout_s", "env_wait_s", "turn_wait_s", "update_s")), ""]
                 out += ["Threads by CPU use: " + ", ".join("%s %s" % (t["thread"], share(t["cpu_share"])) for t in x["plain"]["threads"][:8]) + " (%d in all)." % x["plain"]["n_threads"],
                         "Private memory: " + ", ".join("%s GB (%s)" % (gb(v), k) for k, v in [*x["plain"]["private_milestones"].items(), ("training", x["plain"]["private_bytes"])]) + ".", ""]
                 keys = [("One step", "step_ms"), ("Sent to started", "wake_ms"), ("Finished, waits for the slowest", "for_slowest_ms"), ("Group done, waits for the main thread", "for_main_ms"), ("Main thread waits for the slowest", "main_waits_ms"), ("Hand-over", "hand_over_ms"), ("Reset", "reset_ms")]

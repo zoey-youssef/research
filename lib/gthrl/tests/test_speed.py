@@ -246,7 +246,7 @@ def train(testcore, device, tmp_path, probed, update_share=1.0, recurrent=16, se
         for k in range(len(phases)):
             (tmp_path / ("phase-%d" % k)).touch()
         (tmp_path / "phase-1").unlink()  # made after some plain iterations, below
-        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "update_share": update_share, "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
+        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "update_share": update_share, "turns": str(tmp_path / "turn"), "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
         factory = envclock.Clocked(factory, str(tmp_path))
     envs = overlap.make_groups(factory, ENVS, 2, 0.0)
     try:
