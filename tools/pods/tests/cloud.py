@@ -153,6 +153,10 @@ class Cloud:
                     return f[2]
         return None
 
+    def forget_keys(self):
+        """The time for which a repeated create gives the same machine is over."""
+        self.keys.clear()
+
     # Pods.
 
     def home(self, pod_id):

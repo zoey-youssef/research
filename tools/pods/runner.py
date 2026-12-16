@@ -39,6 +39,7 @@ COPY_TROUBLE = (copies.BadCopy, CopyFailed, AgentError, Unreachable, OSError)
 
 OVER, STUCK = "over", "stuck"  # what a step may return: see Runner.work
 STRICT_TRIES = 3  # strict copies that fail before an ordinary one is taken as well
+LAST_REPEAT_S = 600  # a create is last repeated this long before its key may make a second machine
 MANY = 10  # failures in a row, a minute apart, after which a step is taken to fail for good
 
 
@@ -393,20 +394,26 @@ class Runner:
             with self.store.change() as s:  # never asked for, and no longer wanted as it is
                 s["pods"] = [p for p in s["pods"] if p["name"] != pod["name"]]
             return
-        with self.store.change() as s:
-            S.pod_state(s, pod["name"])["sent"] += 1
         first = pod["sent"] == 0
-        if first:
-            self.say(job, "asking for %s" % pod["name"])
-        try:
-            d = self.account.create(pod["body"], pod["key"])  # without an answer: again, with the same key
-        except Refused as e:
-            d = None
-            if not first:  # an earlier request, whose answer was lost, may have made it
-                d = next((p for p in self.account.list() if p.name == pod["name"] and p.state != GONE and self.ours(pod, p)), None)
+        if not first and self.now() - pod["opened"] > self.provider.repeat_s - LAST_REPEAT_S:
+            # The same request could make a second machine by now, so it isn't sent again. What an
+            # earlier one made is on the account. A list that can't be read raises: then it waits.
+            d = self.on_account(pod)
             if d is None:
-                self.not_created(job, pod, e, first)
-                return
+                return self.never_heard_of(job, pod)
+            self.say(job, "%s was made after all, and is %s" % (pod["name"], d.id))
+        else:
+            with self.store.change() as s:
+                S.pod_state(s, pod["name"])["sent"] += 1
+            if first:
+                self.say(job, "asking for %s" % pod["name"])
+            try:
+                d = self.account.create(pod["body"], pod["key"])  # without an answer: again, with the same key
+            except Refused as e:
+                d = None if first else self.on_account(pod)  # an earlier request, whose answer was lost, may have made it
+                if d is None:
+                    self.not_created(job, pod, e, first)
+                    return
         self.made[pod["name"]] = d.id
         price = max(d.price, 0.0) if d.price else pod["price"]
         if self.now() - pod["opened"] > self.lst.start_s:
@@ -418,6 +425,20 @@ class Runner:
         self.update_pod(pod, id=d.id, phase="starting", body=None, price=price)
         self.update_job(job, status="running", why=None, waiting_since=None)
         self.say(job, "pod %s is %s at $%s an hour" % (pod["name"], d.id, d.price))
+
+    def on_account(self, pod):
+        """The machine that a create without an answer made, or None if the whole list hasn't got it."""
+        return next((p for p in self.account.list() if p.name == pod["name"] and p.state != GONE and self.ours(pod, p)), None)
+
+    def never_heard_of(self, job, pod):
+        """It is too late to repeat the create, and its machine isn't on the account. The next one is a
+        new request, with a new name and key. This one stays in the state and counts as spent up to its
+        stop time: it may have been made, run until its timer, and been billed under an id we never heard."""
+        if self.now() - pod["opened"] <= self.provider.repeat_s:
+            self.sleep(self.t.retry_s)  # the last request may still be on its way: look until the limit
+            return
+        self.say(job, "no answer came for %s, and it isn't on the account" % pod["name"])
+        self.update_pod(pod, phase="gone", ended=min(self.now(), self.lst.last_moment(pod)), why="never heard of, and not on the account", body=None)
 
     def not_created(self, job, pod, e, first):
         if e.used and not first:  # it counts as a pod

@@ -38,7 +38,7 @@ class TestFind(CloudTest):
                 p = provider.find(name)
                 self.assertEqual(p.name, name)
                 self.assertEqual(set(p.guarantees), set(GUARANTEES))
-                self.assertTrue(p.title and p.stop_slack_s > 0)
+                self.assertTrue(p.title and p.stop_slack_s > 0 and p.repeat_s > 3600)
                 self.assertTrue(os.path.exists(os.path.join(HERE, "stand_ins", name + ".py")), "no stand-in, so it was never tested")
 
     def test_only_its_module_knows_a_provider(self):

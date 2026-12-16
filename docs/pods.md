@@ -159,12 +159,17 @@ stateDiagram-v2
   gone --> [*]
 ```
 
-- **One pod per job.** The request is saved with a random key before it is sent. If the
-  answer is lost, or `run` is killed, the same request goes out again, and the provider answers with the
-  same pod instead of making a second one (Runpod's `Idempotency-Key`, for 24 hours). A pod that comes more than `start_minutes`
-  after the first request is given back, since its timer would cut the job short, and another is asked
-  for. A lock keeps two `run`s of one list apart. Pods are told apart by id, so a run of the same list
-  from another folder or computer is noticed and refused, and its pods are left alone.
+- **One pod per job.** The request is saved with a random key before it is sent. If the answer is
+  lost, or `run` is killed, the same request goes out again, and the provider answers with the same
+  pod instead of making a second one (Runpod's `Idempotency-Key`, for 24 hours). Close to that limit
+  the request isn't sent again, as it could make a second pod by then. `run` looks on the account
+  instead, by name and stop time, and takes over what it finds. Only once the limit has passed and
+  the whole list hasn't got the pod does it ask for another, with a new name and key. The old one
+  then counts as spent up to its stop time, since it may have run and been billed under an id that
+  never reached us. A pod that comes more than `start_minutes` after the first request is given
+  back, since its timer would cut the job short, and another is asked for. A lock keeps two `run`s
+  of one list apart. Pods are told apart by id, so a run of the same list from another folder or
+  computer is noticed and refused, and its pods are left alone.
 - **The pod is checked before any file goes there:** Secure Cloud, no volume, the GPU, vCPUs, RAM,
   price, that it stops when we asked, and that it will be deleted when its timer ends. Anything else
   is deleted.
@@ -214,6 +219,7 @@ the one its pods were made with while any of them may be up.
 | Reading the billing record | Counts its own estimate | Nothing |
 | Asking for a pod, refused | Starts no more pods, or for "no such machine" asks for `gpu_wait_minutes`. Exit 3 | Nothing |
 | Asking for a pod, no answer | Asks again with the same key until the stop time it asked for. Exit 4 | Perhaps one empty pod, until its timer |
+| The same, and then reading the account, once the key is too old to ask again | Asks for nothing, and looks again until the stop time. Exit 4 | Perhaps one empty pod, until its timer |
 | Looking at a pod that starts | Deletes it after `start_minutes`. Exit 4, as the deletion can't be confirmed | Nothing |
 | Deleting, refused | Tries for an hour, and then every 5 minutes while another job goes on. Exit 4 | The pod, until its timer |
 | Deleting, no answer | Tries until the stop time | The pod, until its timer |

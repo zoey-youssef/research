@@ -12,7 +12,7 @@ import time
 import unittest
 from unittest import mock
 
-from pods import cli, copies, joblist, remote, runner
+from pods import cli, copies, joblist, money, remote, runner
 from pods import state as S
 from pods.tests.cloud import OPS
 from pods.tests.support import PROVIDER, SLOW, CloudTest, FakeDeps, job, make_folder, a_list, run_args
@@ -827,6 +827,149 @@ class TestReview2(Failures):
         self.assertIn("doesn't know it", self.out)
         self.assertEqual(len(self.cloud.pods), 1)
 
+
+class TestOldCreate(Failures):
+    """A create without an answer, found again when its key may have run out: to repeat it could rent a
+    second machine. The job is long enough for its first machine to be up still."""
+
+    drive = TestReview1.drive
+    LIMIT = PROVIDER.repeat_s
+    HOURS = max(20, LIMIT / 3600)
+
+    def asked(self, kill, **kw):
+        self.write([job(hours=self.HOURS)], cap_usd=900, **kw)
+        self.cloud.balance = 900
+        self.drive(kill)
+        self.sent = self.cloud.calls.count("create")
+
+    def later(self, s):
+        """It is `s` seconds later than at the create, here and at the provider."""
+        real, self.ahead = time.time, [s]
+        self.patch(time, "time", lambda: real() + self.ahead[0])
+        init = runner.Runner.__init__
+        self.patch(runner.Runner, "__init__", lambda r, *a, **k: init(r, *a, **dict(k, clock=lambda: time.time())))
+        if s > self.LIMIT:
+            self.cloud.forget_keys()
+
+    def creates(self):
+        """How many creates were sent since."""
+        return self.cloud.calls.count("create") - self.sent
+
+    def test_within_the_limit_it_is_repeated(self):
+        self.asked("after create #1")
+        self.later(self.LIMIT - 3600)
+        self.ends(0, made=2)
+        self.assertEqual(self.creates(), 2)  # the same once more, which gives the same machine, and the new one
+        self.assertEqual([p["id"] for p in self.state()["pods"]], ["pod0001", "pod0002"])
+
+    def test_its_machine_is_taken_over(self):
+        """And then given back, like any that comes too late for its job: its timer is near."""
+        self.asked("after create #1")
+        self.later(self.LIMIT + 3600)
+        self.ends(0, made=2)
+        self.assertEqual(self.creates(), 1)  # for the new one only
+        a, b = self.state()["pods"]
+        self.assertEqual((a["id"], a["why"], a["lost"], a["phase"]), ("pod0001", "made too late", False, "gone"))
+        self.assertEqual((b["id"], b["name"], b["attempt"]), ("pod0002", "test-one-2", 1))
+
+    def test_its_machine_is_taken_over_by_stop(self):
+        self.asked("after create #1")
+        self.later(self.LIMIT + 3600)
+        self.assertEqual(self.run_list("--stop"), 3, self.out)
+        self.assertEqual((self.creates(), self.cloud.made, self.cloud.pods), (0, ["pod0001"], {}))
+
+    def test_no_machine_so_a_new_one_is_asked_for(self):
+        self.asked("before create #1")
+        key = self.state()["pods"][0]["key"]
+        self.later(self.LIMIT + 3600)
+        self.ends(0, made=1)
+        a, b = self.state()["pods"]
+        self.assertEqual((a["id"], a["phase"], a["lost"], b["name"], self.creates()), (None, "gone", False, "test-one-2", 1))
+        self.assertNotEqual(b["key"], key)
+        # It may have been made and billed: it counts up to now, as its stop time is still to come.
+        self.assertGreater(money.spent(joblist.load(self.lst), a, time.time()), self.LIMIT / 3600 * 0.3)
+
+    def test_what_it_may_have_cost_stays_within_the_cap(self):
+        self.asked("before create #1")
+        lst, jobs = joblist.load(self.lst), [job(hours=self.HOURS)]
+        cap = money.new_pod_cost(lst, lst.jobs[0]) + self.LIMIT / 3600 * 0.3 / 2  # enough for one, and not for another after it
+        make_folder(self.d, a_list(jobs, cap_usd=cap))
+        self.later(self.LIMIT + 3600)
+        self.ends(3, made=0)
+        self.assertIn("the cap", self.state()["jobs"]["one"]["why"])
+
+    def test_a_list_that_cannot_be_read_waits(self):
+        for what in ("busy", "refused", "drop after"):
+            for kill, made in (("after create #1", 2), ("before create #1", 1)):
+                with self.alone(what=what, kill=kill):
+                    self.asked(kill)
+                    self.later(self.LIMIT + 3600)
+                    n, seen, take = [0], [], self.cloud.take
+
+                    def f(op):
+                        n[0] += op == "list"
+                        if op == "list" and 1 < n[0] <= 2 + 2 * self.cloud.TRIES:  # `run` reads it once at its start
+                            seen.append(self.creates())
+                            return what
+                        return take(op)
+                    self.cloud.take = f
+                    self.ends(0, made=made)
+                    self.assertGreater(len(seen), 1)
+                    self.assertEqual((set(seen), self.creates()), ({0}, 1))
+
+    def test_a_list_that_can_never_be_read_asks_for_nothing(self):
+        for kill, made in (("after create #1", 1), ("before create #1", 0)):
+            with self.alone(kill=kill):
+                self.asked(kill)
+                self.later(self.LIMIT + 3600)
+                n, take = [0], self.cloud.take
+
+                def f(op):
+                    n[0] += op == "list"
+                    if n[0] > 3 * self.cloud.TRIES:
+                        self.ahead[0] = (1.5 * self.HOURS + 3) * 3600  # and its stop time has passed
+                    return "busy" if op == "list" and n[0] > 1 else take(op)
+                self.cloud.take = f
+                self.assertEqual(self.run_list(), 4, self.out)
+                self.assertIn("PODS MAY STILL BE BILLING: test-one-1", self.out)
+                self.assertEqual((self.creates(), len(self.cloud.made)), (0, made))
+
+    def test_just_before_the_limit_it_looks_and_waits(self):
+        """No repeat, and no new request either: the last one may still be on its way."""
+        for comes in (True, False):
+            with self.alone(comes=comes):
+                self.asked("after create #1" if comes else "before create #1")
+                hidden = dict(self.cloud.pods)
+                self.cloud.pods.clear()
+                self.later(self.LIMIT - 300)
+                n, take = [0], self.cloud.take
+
+                def f(op):
+                    n[0] += op == "list"
+                    if n[0] == 5 and op == "list":
+                        self.assertEqual(self.creates(), 0)
+                        self.assertEqual(self.phase(), "creating")
+                        self.cloud.pods.update(hidden)
+                        self.ahead[0] += 0 if comes else 600
+                    return take(op)
+                self.cloud.take = f
+                self.ends(0, made=2 if comes else 1)
+                self.assertEqual(self.state()["pods"][0]["id"], "pod0001" if comes else None)
+                self.assertEqual(self.creates(), 1)
+
+    def test_another_runs_machine_of_the_same_name_is_not_taken(self):
+        self.asked("before create #1")
+        self.later(self.LIMIT + 3600)
+        n, take = [0], self.cloud.take
+
+        def f(op):
+            n[0] += op == "list"
+            if n[0] == 2 and not self.cloud.made:
+                self.cloud.add("test-one-1")
+            return take(op)
+        self.cloud.take = f
+        self.assertEqual(self.run_list(), 4, self.out)  # it is on the account, and not ours to delete
+        self.assertEqual((list(self.cloud.pods), self.state()["pods"][0]["id"]), (["pod0001"], None))
 
 if __name__ == "__main__":
     unittest.main()

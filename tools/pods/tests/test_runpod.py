@@ -64,6 +64,9 @@ class TestRequests(RunpodTest):
                 with self.assertRaisesRegex(joblist.ListError, "pod: %s must be a non-empty string" % k):
                     joblist.JobList(dict(d, pod=dict(d["pod"], **{k: v})), "l.json")
 
+    def test_how_long_a_create_may_be_repeated(self):
+        self.assertEqual(runpod.PROVIDER.repeat_s, 24 * 3600)
+
     def test_how_late_a_stop_may_be(self):
         self.assertEqual(runpod.PROVIDER.stop_slack_s, 300)  # in what the cap reserves, and the last moment results are waited for
 
