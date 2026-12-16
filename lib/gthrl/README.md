@@ -116,6 +116,22 @@ flowchart LR
 | statistics `.item()` per minibatch | summed on the device, read once per update | each `.item()` synchronises the GPU |
 | truncation treated as termination | the same | kept |
 
+## Acting
+
+`acting.py` makes a rollout's forward passes, 256 an iteration over 8 observations each in the Gunbird
+runs. Launched kernel by kernel they took two thirds of a rollout on TheaterPC while the GPU was 94% idle;
+copying frames to the GPU and actions back took 2%. On CUDA a pass is recorded once as a CUDA graph and
+replayed, for the policy and for the teachers.
+
+- **Same bits** as `ActorCritic.act`: actions, log-probabilities, values, states and what is drawn from
+  torch's generator (`tests/test_acting.py`, after weight changes too). So it has no setting. To compare
+  by hand, set `record` to False on the trainer's `acting` and each of its `teaching` before training.
+- **That holds where it was tested.** A new kind of machine (another GPU, driver or PyTorch build, a rented
+  one included) must pass `check.sh --cuda` before its first run: these tests are part of it.
+- **What it returns is overwritten by the next call** of the same batch size; the trainers copy it into
+  the rollout's buffers at once.
+- **Weights may change in place** (the optimizer, `load_state_dict`). If they move, it records again.
+
 ## Readouts
 
 Each game that ends in a rollout reaches `log` in the iteration's `episodes` as a dict:

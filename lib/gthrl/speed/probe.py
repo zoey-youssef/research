@@ -289,9 +289,10 @@ def make_probed(probe):
         def __init__(self, *a, **kw):
             super().__init__(*a, **kw)
             self.part = "rollout"
-            probe.wrap(self.policy, "act", lambda: "policy forward" if self.part == "rollout" else "update: forward")
-            for t in self.teachers:
-                probe.wrap(t.policy, "forward", "teacher forward")
+            probe.wrap(self.acting, "sample", "policy forward")
+            probe.wrap(self.policy, "act", "update: forward")
+            for t in self.teaching:
+                probe.wrap(t, "logits", "teacher forward")
             for name, span in (("_to_device", "frames to the GPU"), ("_act", "act: the rest"), ("_finish", "finish: the rest")):
                 probe.wrap(self, name, span)
             probe.wrap(self.optimizer, "step", "update: Adam")

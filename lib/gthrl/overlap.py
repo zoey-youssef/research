@@ -131,7 +131,7 @@ class OverlapTrainer(Trainer):
         self.obs[step, sl] = self.g_obs[g]
         self.dones[step, sl] = self.g_done[g]
         state = None if self.state is None else (self.state[0][:, sl], self.state[1][:, sl])
-        action, logprob, _, value, _, state = self.policy.act(self.g_obs[g], state, self.g_done[g], self.game[sl])
+        action, logprob, value, state = self.acting.sample(self.g_obs[g], state, self.g_done[g], self.game[sl])
         if state is not None:
             self.state[0][:, sl] = state[0]
             self.state[1][:, sl] = state[1]
@@ -139,7 +139,7 @@ class OverlapTrainer(Trainer):
             if self.teacher_weight[k] == 0:
                 continue
             ts = self.teacher_state[k]
-            logits, _, new = t.policy(self.g_obs[g], None if ts is None else (ts[0][:, sl], ts[1][:, sl]), self.g_done[g], self.teacher_game[k][sl])
+            logits, new = self.teaching[k].logits(self.g_obs[g], None if ts is None else (ts[0][:, sl], ts[1][:, sl]), self.g_done[g], self.teacher_game[k][sl])
             if ts is not None:
                 ts[0][:, sl], ts[1][:, sl] = new
             self.teacher_logits[k][step, sl] = logits / t.temperature

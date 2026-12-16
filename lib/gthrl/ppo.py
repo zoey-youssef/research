@@ -33,6 +33,7 @@ from gthrun.memguard import MemoryCapExceeded
 from torch import nn
 
 from . import device as devices
+from .acting import Acting
 from .readouts import VecReadouts
 
 REWARD_CLIPS = (None, "sign")
@@ -244,6 +245,8 @@ class Trainer:
             t.policy.eval()
             for p in t.policy.parameters():
                 p.requires_grad_(False)
+        self.acting = Acting(policy, self.device)
+        self.teaching = [Acting(t.policy, self.device) for t in self.teachers]
         self.batch_size = self.n * config.num_steps
         if self.batch_size % config.num_minibatches:
             raise ValueError("num_envs * num_steps (%d) must divide into %d minibatches" % (self.batch_size, config.num_minibatches))
@@ -344,11 +347,13 @@ class Trainer:
             self.global_step += self.n
             self.obs[step] = self.next_obs
             self.dones[step] = self.next_done
-            action, logprob, _, value, _, self.state = self.policy.act(self.next_obs, self.state, self.next_done, self.game)
+            action, logprob, value, state = self.acting.sample(self.next_obs, self.state, self.next_done, self.game)
+            self.state = None if state is None else tuple(x.clone() for x in state)
             for k, t in enumerate(self.teachers):
                 if self.teacher_weight[k] == 0:
                     continue
-                logits, _, self.teacher_state[k] = t.policy(self.next_obs, self.teacher_state[k], self.next_done, self.teacher_game[k])
+                logits, state = self.teaching[k].logits(self.next_obs, self.teacher_state[k], self.next_done, self.teacher_game[k])
+                self.teacher_state[k] = None if state is None else tuple(x.clone() for x in state)
                 self.teacher_logits[k][step] = logits / t.temperature
             self.values[step] = value
             self.actions[step] = action
