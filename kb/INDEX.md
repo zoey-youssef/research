@@ -600,5 +600,5 @@ Area page: [areas/graphics.md](areas/graphics.md)
 | 2026-12-01-object-encoder-x4c-stage2 | done | didolkar2025transfer#C16, jia2023improving#C12 | didolkar2025transfer#C16 contradicts, jia2023improving#C12 contradicts |
 | 2026-12-09-first-loop | done | espeholt2018impala#C10, hausknecht2015deep#C4 | espeholt2018impala#C10 inconclusive, hausknecht2015deep#C4 inconclusive |
 | 2026-12-12-first-loop-continue | done |  |  |
-| 2026-12-12-gunbird-2x2 | approved |  |  |
+| 2026-12-12-gunbird-2x2 | done |  |  |
 | 2026-12-12-reward-sign-smoke | done |  |  |

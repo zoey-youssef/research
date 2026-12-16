@@ -3,7 +3,7 @@ id: 2026-12-12-gunbird-2x2
 title: gunbird-2x2 - four stacked frames or an LSTM, with or without a kickstart from recorded play, 3 seeds of 10M steps each
 claims: []
 assumptions: [schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2, schmitt2018kickstarting#A3, schmitt2018kickstarting#A4, schmitt2018kickstarting#A6, schmitt2018kickstarting#A7]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 5760
 budget_downloads_mb: 100

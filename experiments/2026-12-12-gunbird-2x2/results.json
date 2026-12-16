@@ -1,0 +1,1422 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-12-gunbird-2x2",
+ "date": "2026-12-16",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "dirty": true
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "67031fe28f7c6b32db44d508e6f9b9b1707502f3",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+  "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+  "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+  "lib": {
+   "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+   "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+  }
+ },
+ "exploratory": true,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "stack-seed1.distance_mean": {
+   "value": 1993.5533333333335,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1978.4999166666666,
+    "high": 2006.5668333333333,
+    "level": 0.95
+   }
+  },
+  "stack-seed1.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed1.score_mean": {
+   "value": 45430.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 44030.975,
+    "high": 46771.05,
+    "level": 0.95
+   }
+  },
+  "stack-seed1.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed1.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed1.frames_mean": {
+   "value": 5869.3,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5728.9985,
+    "high": 6014.222000000001,
+    "level": 0.95
+   }
+  },
+  "lstm-seed1.distance_mean": {
+   "value": 2037.7133333333334,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2029.7666666666669,
+    "high": 2048.0735,
+    "level": 0.95
+   }
+  },
+  "lstm-seed1.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed1.score_mean": {
+   "value": 50330.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 49110.975,
+    "high": 51507.025,
+    "level": 0.95
+   }
+  },
+  "lstm-seed1.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed1.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed1.frames_mean": {
+   "value": 5812.06,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5700.70675,
+    "high": 5934.29275,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed1.distance_mean": {
+   "value": 2041.7666666666667,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2016.4016666666666,
+    "high": 2064.98025,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed1.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed1.score_mean": {
+   "value": 51374.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 50183.975,
+    "high": 52465.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed1.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed1.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed1.frames_mean": {
+   "value": 6038.14,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5884.48,
+    "high": 6193.9625,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed1.distance_mean": {
+   "value": 2040.4066666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2033.8465833333332,
+    "high": 2048.7733333333335,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed1.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed1.score_mean": {
+   "value": 45607.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 44544.95,
+    "high": 46679.025,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed1.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed1.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed1.frames_mean": {
+   "value": 5342.18,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5274.087,
+    "high": 5410.622249999999,
+    "level": 0.95
+   }
+  },
+  "stack-seed2.distance_mean": {
+   "value": 1986.5,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1969.01325,
+    "high": 2000.7500833333336,
+    "level": 0.95
+   }
+  },
+  "stack-seed2.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed2.score_mean": {
+   "value": 46032.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 44769.975,
+    "high": 47254.075,
+    "level": 0.95
+   }
+  },
+  "stack-seed2.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed2.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed2.frames_mean": {
+   "value": 5763.38,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5652.127,
+    "high": 5883.4,
+    "level": 0.95
+   }
+  },
+  "lstm-seed2.distance_mean": {
+   "value": 1967.6466666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1943.5253333333335,
+    "high": 1986.8666666666666,
+    "level": 0.95
+   }
+  },
+  "lstm-seed2.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed2.score_mean": {
+   "value": 46302.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 45064.95,
+    "high": 47526.025,
+    "level": 0.95
+   }
+  },
+  "lstm-seed2.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed2.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed2.frames_mean": {
+   "value": 5581.3,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5495.137750000001,
+    "high": 5667.28075,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed2.distance_mean": {
+   "value": 2089.3266666666664,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2044.8464999999999,
+    "high": 2132.2168333333334,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed2.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed2.score_mean": {
+   "value": 46462.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 45001.975,
+    "high": 47928.075,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed2.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed2.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed2.frames_mean": {
+   "value": 5506.7,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5409.63875,
+    "high": 5605.64275,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed2.distance_mean": {
+   "value": 2012.54,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1967.5676666666666,
+    "high": 2053.8439166666667,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed2.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed2.score_mean": {
+   "value": 44847.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 43450.975,
+    "high": 46201.025,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed2.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed2.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed2.frames_mean": {
+   "value": 5461.98,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5359.579,
+    "high": 5564.8234999999995,
+    "level": 0.95
+   }
+  },
+  "stack-seed3.distance_mean": {
+   "value": 2035.66,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2018.2296666666666,
+    "high": 2049.074333333333,
+    "level": 0.95
+   }
+  },
+  "stack-seed3.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed3.score_mean": {
+   "value": 49414.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 47931.975,
+    "high": 50834.025,
+    "level": 0.95
+   }
+  },
+  "stack-seed3.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed3.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-seed3.frames_mean": {
+   "value": 5958.86,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5797.38,
+    "high": 6131.21,
+    "level": 0.95
+   }
+  },
+  "lstm-seed3.distance_mean": {
+   "value": 1966.4066666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1940.3328333333332,
+    "high": 1986.8635,
+    "level": 0.95
+   }
+  },
+  "lstm-seed3.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed3.score_mean": {
+   "value": 42493.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 41181.0,
+    "high": 43818.025,
+    "level": 0.95
+   }
+  },
+  "lstm-seed3.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed3.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-seed3.frames_mean": {
+   "value": 5506.7,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5418.41875,
+    "high": 5593.521250000001,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed3.distance_mean": {
+   "value": 2005.7,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1977.1326666666669,
+    "high": 2031.852166666667,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed3.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed3.score_mean": {
+   "value": 48238.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 46613.0,
+    "high": 49745.125,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed3.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed3.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "stack-kick-seed3.frames_mean": {
+   "value": 5638.1,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5523.82925,
+    "high": 5756.4037499999995,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed3.distance_mean": {
+   "value": 2234.42,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2209.1165,
+    "high": 2258.7535000000003,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed3.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed3.score_mean": {
+   "value": 50664.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 49177.95,
+    "high": 52149.025,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed3.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed3.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "lstm-kick-seed3.frames_mean": {
+   "value": 5855.14,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5725.37925,
+    "high": 5988.03575,
+    "level": 0.95
+   }
+  },
+  "random.distance_mean": {
+   "value": 1532.21,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1480.3124999999998,
+    "high": 1585.7248333333332,
+    "level": 0.95
+   }
+  },
+  "random.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "random.score_mean": {
+   "value": 20846.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 19793.975,
+    "high": 21951.025,
+    "level": 0.95
+   }
+  },
+  "random.boss_rate": {
+   "value": 0.89,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.82,
+    "high": 0.95,
+    "level": 0.95
+   }
+  },
+  "random.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "random.frames_mean": {
+   "value": 4438.21,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 4299.02975,
+    "high": 4565.56375,
+    "level": 0.95
+   }
+  },
+  "reward-smoke-3M.distance_mean": {
+   "value": 1677.7133333333334,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1619.877916666667,
+    "high": 1736.3161666666667,
+    "level": 0.95
+   }
+  },
+  "reward-smoke-3M.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "reward-smoke-3M.score_mean": {
+   "value": 33125.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 31712.0,
+    "high": 34559.0,
+    "level": 0.95
+   }
+  },
+  "reward-smoke-3M.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 100,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "reward-smoke-3M.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 100,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "reward-smoke-3M.frames_mean": {
+   "value": 5241.54,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 5135.498,
+    "high": 5351.1905,
+    "level": 0.95
+   }
+  },
+  "pilot-10M.distance_mean": {
+   "value": 2029.6444444444446,
+   "unit": "frames",
+   "n": 30,
+   "ci": {
+    "low": 1913.1172222222222,
+    "high": 2137.956666666667,
+    "level": 0.95
+   }
+  },
+  "pilot-10M.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 30,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "pilot-10M.score_mean": {
+   "value": 15780.0,
+   "unit": "points",
+   "n": 30,
+   "ci": {
+    "low": 13450.0,
+    "high": 18240.0,
+    "level": 0.95
+   }
+  },
+  "pilot-10M.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 30,
+   "ci": {
+    "low": 1.0,
+    "high": 1.0,
+    "level": 0.95
+   }
+  },
+  "pilot-10M.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 30,
+   "ci": {
+    "low": 0.0,
+    "high": 0.0,
+    "level": 0.95
+   }
+  },
+  "pilot-10M.frames_mean": {
+   "value": 7444.866666666667,
+   "unit": "frames",
+   "n": 30,
+   "ci": {
+    "low": 7153.696666666667,
+    "high": 7741.105833333334,
+    "level": 0.95
+   }
+  },
+  "stack.distance_mean": {
+   "value": 2005.2377777777776,
+   "unit": "frames",
+   "n": 3
+  },
+  "stack.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 3
+  },
+  "stack.score_mean": {
+   "value": 46958.666666666664,
+   "unit": "points",
+   "n": 3
+  },
+  "stack.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 3
+  },
+  "stack.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 3
+  },
+  "stack.frames_mean": {
+   "value": 5863.846666666667,
+   "unit": "frames",
+   "n": 3
+  },
+  "lstm.distance_mean": {
+   "value": 1990.5888888888887,
+   "unit": "frames",
+   "n": 3
+  },
+  "lstm.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 3
+  },
+  "lstm.score_mean": {
+   "value": 46375.0,
+   "unit": "points",
+   "n": 3
+  },
+  "lstm.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 3
+  },
+  "lstm.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 3
+  },
+  "lstm.frames_mean": {
+   "value": 5633.3533333333335,
+   "unit": "frames",
+   "n": 3
+  },
+  "stack-kick.distance_mean": {
+   "value": 2045.5977777777778,
+   "unit": "frames",
+   "n": 3
+  },
+  "stack-kick.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 3
+  },
+  "stack-kick.score_mean": {
+   "value": 48691.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "stack-kick.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 3
+  },
+  "stack-kick.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 3
+  },
+  "stack-kick.frames_mean": {
+   "value": 5727.646666666667,
+   "unit": "frames",
+   "n": 3
+  },
+  "lstm-kick.distance_mean": {
+   "value": 2095.788888888889,
+   "unit": "frames",
+   "n": 3
+  },
+  "lstm-kick.past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 3
+  },
+  "lstm-kick.score_mean": {
+   "value": 47039.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "lstm-kick.boss_rate": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 3
+  },
+  "lstm-kick.stage_mean": {
+   "value": 0.0,
+   "unit": "stages",
+   "n": 3
+  },
+  "lstm-kick.frames_mean": {
+   "value": 5553.099999999999,
+   "unit": "frames",
+   "n": 3
+  },
+  "history_wins": {
+   "value": 8.0,
+   "unit": "pairs",
+   "n": 18
+  },
+  "kickstart_wins": {
+   "value": 16.0,
+   "unit": "pairs",
+   "n": 18
+  },
+  "distance_mean": {
+   "value": 2095.788888888889,
+   "unit": "frames",
+   "n": 3
+  },
+  "past_stage1_rate": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 3
+  },
+  "score_mean": {
+   "value": 47039.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "peak_private_gb": {
+   "value": 13.915533312,
+   "unit": "GB",
+   "n": 1
+  }
+ },
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "wall_clock_s": 271650.6,
+ "env": {
+  "python": "3.12.16",
+  "os": "Windows 10.0.26200 AMD64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "colorama==0.4.6",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0+cu128",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128",
+  "memory": {
+   "ram_cap_bytes": 26000000000,
+   "hard_ceiling_bytes": 34000000000,
+   "private_measure": "commit charge (memory_info().private)",
+   "peak_private_bytes": 13915533312,
+   "peak_rss_bytes": 6333956096,
+   "stages": {
+    "start": {
+     "peak_private_bytes": 10175426560,
+     "peak_rss_bytes": 5856329728,
+     "peak_vram_bytes": null
+    },
+    "baselines": {
+     "peak_private_bytes": 79769600,
+     "peak_rss_bytes": 61566976,
+     "peak_vram_bytes": null
+    },
+    "measure": {
+     "peak_private_bytes": 87007232,
+     "peak_rss_bytes": 67260416,
+     "peak_vram_bytes": null
+    },
+    "phase 1": {
+     "peak_private_bytes": 937304064,
+     "peak_rss_bytes": 506949632,
+     "peak_vram_bytes": null
+    },
+    "training": {
+     "peak_private_bytes": 13915533312,
+     "peak_rss_bytes": 6333956096,
+     "peak_vram_bytes": null
+    }
+   }
+  }
+ },
+ "invocations": [
+  {
+   "start": "2026-12-13T07:05:07Z",
+   "wall_s": 23592.5,
+   "sha": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-13T13:39:04Z",
+   "wall_s": 0.0,
+   "sha": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-13T13:43:04Z",
+   "wall_s": 1976.9,
+   "sha": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-13T14:20:04Z",
+   "wall_s": 46124.1,
+   "sha": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-14T05:17:03Z",
+   "wall_s": 25722.3,
+   "sha": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-14T12:38:08Z",
+   "wall_s": 174234.9,
+   "sha": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "dirty": false
+  }
+ ],
+ "run_code": {
+  "stack-seed1": {
+   "commit": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "inputs": {
+    "src": "09d2ad4fd34f574823252d69157f18462a7f6092",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "lstm-seed1": {
+   "commit": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "inputs": {
+    "src": "09d2ad4fd34f574823252d69157f18462a7f6092",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "stack-kick-seed1": {
+   "commit": "a5081b9ba0865d3a909ddc36af229a5fe77a52e1",
+   "inputs": {
+    "src": "09d2ad4fd34f574823252d69157f18462a7f6092",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "lstm-kick-seed1": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "stack-seed2": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "lstm-seed2": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "stack-kick-seed2": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "lstm-kick-seed2": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "stack-seed3": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "lstm-seed3": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "stack-kick-seed3": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  },
+  "lstm-kick-seed3": {
+   "commit": "0d8a456df7cdf7d808d97810fbd239e946e6fc8f",
+   "inputs": {
+    "src": "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998",
+    "run.sh": "7187ab6ea41d9161dbd7c0668828829ba817d1d0",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "dacc2772849026bc87012a0bd4907e421335ffae",
+     "gthrun": "0d21a2ca0bcf6ea834cd4ca09dc2840a1d205bed"
+    }
+   }
+  }
+ },
+ "rule": {
+  "outcome": "close",
+  "suggested": "stack-kick",
+  "best": "lstm-kick",
+  "second": "stack-kick",
+  "wins": 5.0,
+  "of": 9,
+  "random_high": 1585.7248333333332,
+  "choices": {
+   "history_wins": {
+    "wins": 8.0,
+    "of": 18,
+    "reading": "not settled"
+   },
+   "kickstart_wins": {
+    "wins": 16.0,
+    "of": 18,
+    "reading": "clearly farther"
+   }
+  },
+  "kickstart_by_network": {
+   "stack": "clearly farther",
+   "lstm": "clearly farther"
+  }
+ },
+ "measure": {
+  "alone": {
+   "lstm-kick": {
+    "commit_gb": 11.85452032,
+    "gpu_gb": 5.811208192,
+    "sps": 344.97378501834476
+   },
+   "stack-kick": {
+    "commit_gb": 12.78097408,
+    "gpu_gb": 6.786383872,
+    "sps": 437.0352045647521
+   }
+  },
+  "pair": [
+   "stack-kick",
+   "lstm-kick"
+  ],
+  "parallel": 1,
+  "problems": [
+   "GPU memory 9.6 GB, over 8.5"
+  ],
+  "projected_min": 5321.0,
+  "sps": {
+   "lstm": 344.97378501834476,
+   "stack": 437.0352045647521
+  },
+  "together": {
+   "combined": 1.3442486051241067,
+   "commit_gb": 21.364617216,
+   "gpu_gb": 9.596567552,
+   "sps": [
+    305.95574110880693,
+    222.2243326611521
+   ]
+  },
+  "projected_min_before_edit": 5773.268666543714,
+  "edited": "2026-12-13, OK'd by the supervisor: measure() adds the 426 min spent to all 12 runs from zero, so stack-seed1 and the finished phase 1s were counted twice; what is left gives 5,321 min at the same speeds"
+ },
+ "baselines": {
+  "boss_problems": [],
+  "bosses": 219,
+  "differences": [],
+  "first_boss_clock": [
+   2321,
+   2324,
+   219
+  ],
+  "games": {
+   "pilot-10M": 30,
+   "random": 100,
+   "reward-smoke-3M": 100
+  },
+  "load_gap": 0.0,
+  "ok": true
+ },
+ "kernels": {
+  "cudnn_benchmark": false,
+  "deterministic": false
+ }
+}
