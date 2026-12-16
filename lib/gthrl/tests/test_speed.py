@@ -237,7 +237,7 @@ def test_the_trainer_is_who_says_so():
 ENVS, STEPS, FRAMES, ITERATIONS = 4, 8, 11, 8
 
 
-def train(testcore, device, tmp_path, probed):
+def train(testcore, device, tmp_path, probed, update_share=1.0, recurrent=16, seen=None):
     """A short recurrent run with a teacher; ``probed``: through the probe, with every phase."""
     factory = functools.partial(rl_support.testcore_env, testcore, max_episode_frames=FRAMES, obs_size=(36, 36))
     phases = ["plain", "cprofile", "trace", "memory", "end"]
@@ -246,12 +246,12 @@ def train(testcore, device, tmp_path, probed):
         for k in range(len(phases)):
             (tmp_path / ("phase-%d" % k)).touch()
         (tmp_path / "phase-1").unlink()  # made after some plain iterations, below
-        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
+        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "update_share": update_share, "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
         factory = envclock.Clocked(factory, str(tmp_path))
     envs = overlap.make_groups(factory, ENVS, 2, 0.0)
     try:
         torch.manual_seed(0)
-        make = lambda: ActorCritic(make_encoder("impala", in_channels=2, obs_hw=(36, 36)), recurrent_hidden=16, heads=[Head.of("x", np.ones(144, bool))]).to(device)  # noqa: E731
+        make = lambda: ActorCritic(make_encoder("impala", in_channels=2, obs_hw=(36, 36)), recurrent_hidden=recurrent, heads=[Head.of("x", np.ones(144, bool))]).to(device)  # noqa: E731
         policy, teacher = make(), make()
         cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": STEPS, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 2})
         rows = []
@@ -262,10 +262,42 @@ def train(testcore, device, tmp_path, probed):
                 (tmp_path / "phase-1").touch()
 
         tr = cls(envs, policy, cfg, device=device, game_of_env=[0] * ENVS, teachers=[Teacher(teacher, 1.0, 1.0, {0: 0})], total_steps=ITERATIONS * ENVS * STEPS, seed=3, log=log)
+        if seen is not None:
+            minibatches = tr._minibatches
+            tr._minibatches = lambda: (seen.append((mb.tolist(), None if e is None else e.tolist())) or (mb, e) for mb, e in minibatches())
         tr.train()
         return [p.detach().cpu() for p in policy.parameters()], rows
     finally:
         envs.close()
+
+
+@pytest.mark.parametrize("recurrent", [None, 16])
+def test_a_lighter_update_has_as_many_smaller_minibatches(testcore, tmp_path, recurrent):
+    whole, half = [], []
+    for seen, share_ in ((whole, 1.0), (half, 0.5)):
+        (tmp_path / str(share_)).mkdir()
+        train(testcore, "cpu", tmp_path / str(share_), True, share_, recurrent, seen)
+    assert len(whole) == len(half) == ITERATIONS * 4 * 2
+    assert {len(mb) for mb, _ in whole} == {ENVS * STEPS // 2} and {len(mb) for mb, _ in half} == {ENVS * STEPS // 4}
+    if recurrent:  # still whole environments over every step
+        assert all(mb == [t * ENVS + e for t in range(STEPS) for e in envs] and len(envs) == 1 for mb, envs in half)
+
+
+def test_a_part_of_a_minibatch_is_never_empty():
+    steps = torch.arange(8)
+    for envs, k in ((torch.arange(2), 4), (None, 16)):
+        with pytest.raises(ValueError, match="--update-share needs larger ones"):
+            list(probe.part_of([(steps, envs)], k))
+    assert [len(mb) for mb, _ in probe.part_of([(steps, torch.arange(2)), (steps, None)], 2)] == [4, 4]
+
+
+def test_cpu_costs():
+    r = {"runs": [{"sps": 300.0, "plain": {"threads": [{"thread": "MainThread", "cpu_share": 0.8}, {"thread": "native 1", "cpu_share": 0.1}]}}] * 2,
+         "plain": {"cpu": {"logical_cores": 16}, "processes": {"environment": {"busy_cores": 4.8}, "trainer": {"busy_cores": 1.8}, "evaluator": {"busy_cores": 1.8}, "parent": {"busy_cores": 9.0}}}}
+    c = profile_run.cpu_costs(r)
+    assert [c[k] for k in ("games", "main threads", "trainers' other threads", "evaluator", "all")] == pytest.approx([8.0, 8 / 3, 1 / 3, 3.0, 14.0])
+    assert c["feeds"] == pytest.approx(16e3 / 14)
+    assert profile_run.cpu_costs({"runs": [{}]}) is None and profile_run.cpu_costs({**r, "plain": {"processes": {}}}) is None
 
 
 def test_being_measured_changes_nothing(testcore, tmp_path):
@@ -298,6 +330,7 @@ def test_the_command(testcore, tmp_path, device):
     r = json.loads((out / "stackx2+lstm-kick" / "report.json").read_text())
     assert r["fits"], r
     assert [x["cell"] for x in r["runs"]] == ["stack", "stack", "lstm-kick"] and all(x["sps"] > 0 for x in r["runs"])
+    assert r["cpu_costs"]["games"] > 0 and r["cpu_costs"]["feeds"] > 0
     assert r["plain"]["processes"]["trainer"]["processes"] == 3 and r["evaluator_games"]
     trainer, env = (r["plain"]["processes"][k] for k in ("trainer", "environment"))
     assert trainer["private_bytes"] / 3 > env["private_bytes"] / env["processes"]  # torch is in the trainer

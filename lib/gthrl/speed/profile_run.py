@@ -62,6 +62,8 @@ def parse(argv):
     p.add_argument("--needs", help="instead of --gpu-cap-gb: an earlier needs.json, from which each trainer gets its cap, and a case that can't fit isn't started")
     p.add_argument("--margin", type=float, help="with --needs: the part of its live memory that a trainer's cap adds at the least (`gthrl.speed.share`)")
     p.add_argument("--evaluator", choices=("busy", "idle"), default="busy")
+    p.add_argument("--update-share", type=float, choices=(1.0, 0.5, 0.25), default=1.0,
+                   help="stands in for a faster GPU: an update trains on this part of each minibatch, so the CPU launches as much and the GPU computes less. For speed only: it isn't the same training")
     p.add_argument("--warmup-iterations", type=int, default=5)
     p.add_argument("--plain-s", type=float, default=90.0, help="how long the undisturbed speed is measured at the least; a slow machine takes longer, until every run has a speed")
     p.add_argument("--profile-s", type=float, default=10.0)
@@ -324,7 +326,7 @@ class Case:
         sampler = Sampler(0.25, a.device == "cuda")
         sampler.start()
         time.sleep(2.0)
-        result = {"cells": self.cells, "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
+        result = {"cells": self.cells, "update_share": a.update_share, "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
         self.runs = []
         self.games, self.played, self.snapshot = 0, [], None
         phases = [*a.phases, "end"]
@@ -344,7 +346,7 @@ class Case:
                 self.trainers.start({
                     "name": name, "cell": cell, "seed": seed, "throwaway": True, "phase1_only": False, "stop_steps": self.ctx.scale.schedule_steps, "pretrain_steps": self.ctx.scale.measure_pretrain_steps if a.demos else None,
                     "gpu_cap_gb": (cap or 0) / GB, "beside": names,
-                    "probe": {"phases": phases, "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
+                    "probe": {"phases": phases, "update_share": a.update_share, "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
                 })
             files = [os.path.join(self.ctx.run_dir(n), "curve.jsonl") for n in names]
             self.wait(lambda: all(lines(f) > a.warmup_iterations for f in files), 900, "warming up")
@@ -464,6 +466,23 @@ def fits(undisturbed, stopped, limit, card_cap, has_card):
     return True, None
 
 
+def cpu_costs(r):
+    """CPU thread-seconds per 1,000 steps of all the case's runs, by what spends them: {"games",
+    "main threads", "trainers' other threads", "evaluator", "all"}, the parent left out; and how many
+    steps a second the machine's threads could feed if nothing else limited them ("feeds"). An upper
+    bound: two threads of one core are slower than two cores. None without a speed or a look at the CPU
+    (a phase shorter than the sampler's interval)."""
+    sps = [x.get("sps") for x in r["runs"]]
+    if not sps or None in sps or "cpu" not in r.get("plain", {}):
+        return None
+    roles, per = r["plain"]["processes"], 1e3 / sum(sps)
+    main = sum(t["cpu_share"] for x in r["runs"] for t in x["plain"]["threads"] if t["thread"] == "MainThread")
+    busy = {k: roles.get(k, {}).get("busy_cores", 0.0) for k in ("environment", "trainer", "evaluator")}
+    out = {"games": busy["environment"] * per, "main threads": main * per, "trainers' other threads": max(0.0, busy["trainer"] - main) * per, "evaluator": busy["evaluator"] * per}
+    out["all"] = sum(out.values())
+    return {**out, "feeds": 1e3 * r["plain"]["cpu"]["logical_cores"] / out["all"]}
+
+
 def a_gpu(traces):
     return bool(traces) and all(t.device for t in traces)
 
@@ -554,10 +573,10 @@ def needs(has, results):
         peaks = r["peaks"].get("undisturbed") or r["peaks"].get("until it stopped") or {}
         before, peak = r["gpu_memory_before_bytes"], peaks.get("gpu_bytes")
         cases.append({
-            "cells": r["cells"], "fits": r["fits"], "why_not": r.get("why_not"), "sps": sps, "sps_total": sum(sps) if whole else None, "gpu_bytes_with_everything": peak,
+            "cells": r["cells"], "update_share": r["update_share"], "fits": r["fits"], "why_not": r.get("why_not"), "sps": sps, "sps_total": sum(sps) if whole else None, "gpu_bytes_with_everything": peak,
             "gpu_busy_share": plain.get("gpu", {}).get("busy_share"), "ram_bytes": peaks.get("ram_bytes"), "busy_cores": plain.get("cpu", {}).get("busy_cores_mean"),
         })
-        if len(r["cells"]) != 1 or not plain or not whole:
+        if len(r["cells"]) != 1 or not plain or not whole or r["update_share"] != 1:
             continue
         roles = plain["processes"]
         own = [roles[k] for k in ("trainer", "environment") if k in roles]
@@ -620,6 +639,11 @@ def markdown(results):
             s = r["plain"]["end"] - r["plain"]["start"]
             out += ["%d evaluation games ended in the %.0f s measured." % (len(r["evaluator_games"]) if "evaluator_games" in r else 0, s), ""]
             out += table(["Processes", "Count", "Busy cores", "Private GB", "Resident GB"], [[k, v["processes"], "%.2f" % v["busy_cores"], gb(v["private_bytes"]), gb(v["resident_bytes"])] for k, v in r["plain"]["processes"].items()])
+        if r.get("cpu_costs"):
+            c = r["cpu_costs"]
+            out += ["CPU thread-seconds per 1,000 steps: " + ", ".join("%s %.2f" % (k, v) for k, v in c.items() if k != "feeds") + ". At that cost all the machine's threads feed at most %.0f steps/s." % c["feeds"], ""]
+        if r["update_share"] != 1:
+            out += ["Each update trained on %s of its minibatches, to stand in for a faster GPU: speed only." % share(r["update_share"]), ""]
         if r.get("together"):
             t = r["together"]
             out += ["GPU busy while all were traced (%.1f s): %s each, %s with any." % (t["window_s"], " + ".join(share(x) for x in t["each_share"]), share(t["any_share"])), ""]
@@ -680,7 +704,7 @@ def main(argv):
             name += "-again%d" % sum(k.split("-again")[0] == name for k in results)
         case = Case(a, cells, os.path.join(out, name))
         r = case.run()
-        r["together"] = case.together
+        r["together"], r["cpu_costs"] = case.together, cpu_costs(r)
         save_json(os.path.join(out, name, "report.json"), r)
         results[name] = r
         with open(os.path.join(out, "report.md"), "w", encoding="utf-8", newline="\n") as f:

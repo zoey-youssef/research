@@ -601,6 +601,9 @@ Each case goes through these phases, every run in the same one at the same time:
   the GPU: on the Gunbird recordings 2.6 GB live, below PPO's 3.2, so PPO sets the cap. That part grows with
   the recordings. Without `--demos`, phase 1 isn't in them. They also leave out the snapshots and the
   evaluator's recorded games, and they come from minutes of training on Windows, not from a whole run.
+- **What a faster GPU would do:** `--update-share 0.5` or `0.25` trains each update on that part of its
+  minibatches, so the CPU launches as much while the GPU computes less. For speed only; such a case gives
+  no needs. Each case also reports its CPU thread-seconds per 1,000 steps.
 - **`--at`** matters: `start` has the teacher's network at work in every step, `checkpoint` has what
   its weight was there. Untrained networks (no `--networks`) lose their ships soon, so resets are too frequent.
 - `tests/test_speed.py` checks that a measured run trains to the same weights, bit for bit (on the CPU).

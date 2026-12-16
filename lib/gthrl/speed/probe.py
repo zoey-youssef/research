@@ -43,6 +43,7 @@ def _mark_backward(device):
 class Probe:
     def __init__(self, rd, conf, milestones):
         self.rd, self.phases, self.seconds, self.milestones = rd, conf["phases"], conf["seconds"], milestones
+        self.update_share = conf["update_share"]
         self.k, self.phase, self.tracing, self.profile, self.trace = -1, None, False, None, None
         self.rows = open(os.path.join(rd, "iterations.jsonl"), "a", encoding="utf-8", newline="\n")  # noqa: SIM115  open for the process's life
         self.me = psutil.Process()
@@ -284,6 +285,20 @@ def held(tr):
     return out
 
 
+def part_of(minibatches, k):
+    """Each minibatch's first ``k``-th part; a recurrent policy's is whole environments, in time-major order.
+    A minibatch too small to have such a part is refused."""
+    for mb, envs in minibatches:
+        if len(mb if envs is None else envs) < k:
+            raise ValueError("no 1/%d of a minibatch of %d %s: --update-share needs larger ones" % (k, len(mb if envs is None else envs), "steps" if envs is None else "environments"))
+        if k == 1:
+            yield mb, envs
+        elif envs is None:
+            yield mb[: len(mb) // k], None
+        else:
+            yield mb.reshape(-1, len(envs))[:, : len(envs) // k].reshape(-1), envs[: len(envs) // k]
+
+
 def make_probed(probe):
     class ProbedTrainer(OverlapTrainer):
         def __init__(self, *a, **kw):
@@ -351,7 +366,7 @@ def make_probed(probe):
             return out
 
         def _minibatches(self):
-            inner = super()._minibatches()
+            inner = part_of(super()._minibatches(), round(1 / probe.update_share))
             if probe.phase == "memory" and not hasattr(probe, "memory"):
                 return probe.watch_memory(self, inner)
             return inner
