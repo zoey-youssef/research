@@ -13,9 +13,33 @@ read, and the process can't use the GPU after it.
 
 from __future__ import annotations
 
+import contextlib
+import gc
+
 import torch
 
 from .policy import ActorCritic
+
+
+@contextlib.contextmanager
+def nothing_freed():
+    """For the time a CUDA graph is recorded. Python's garbage collector can run at any line, and destroying
+    an older recording it finds then breaks the one being made ("operation failed due to a previous error during
+    capture"). torch collects first only if asked to, and doesn't stop it in between.
+
+    A recording that fails all the same raises here, with a line saying what that means, before anything keeps
+    it: the run ends rather than go on with a broken one."""
+    gc.collect()
+    was_on = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    except Exception as e:
+        e.add_note("This happened while a forward or backward pass was being recorded as a CUDA graph (lib/gthrl/README.md, \"Acting\"). Nothing was trained on it, and this process can't go on; start it again from its checkpoint.")
+        raise
+    finally:
+        if was_on:
+            gc.enable()
 
 
 class _Recorded:
@@ -26,7 +50,7 @@ class _Recorded:
         fn(*self.inputs)  # cuBLAS and cuDNN make their workspaces on first use, which can't be recorded
         torch.cuda.synchronize()
         self.graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(self.graph):
+        with nothing_freed(), torch.cuda.graph(self.graph):
             self.outputs = fn(*self.inputs)
 
     def __call__(self, inputs):

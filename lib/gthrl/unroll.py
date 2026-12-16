@@ -17,6 +17,7 @@ import contextlib
 import torch
 from torch import nn
 
+from .acting import nothing_freed
 from .policy import unroll
 
 
@@ -61,5 +62,6 @@ class Recorded:
                     p.register_hook(torch.clone)
                 self.copying = True
             samples = tuple(x.detach().clone().requires_grad_(x.requires_grad) for x in inputs)
-            self.recordings[key] = torch.cuda.make_graphed_callables(_Unroll(self.policy.lstm), samples)
+            with nothing_freed():
+                self.recordings[key] = torch.cuda.make_graphed_callables(_Unroll(self.policy.lstm), samples)
         return self.recordings[key](*inputs), None

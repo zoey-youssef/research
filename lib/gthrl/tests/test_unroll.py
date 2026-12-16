@@ -2,6 +2,11 @@
 with gthrl.acting's and gthrl.unroll's recordings against one without; on CPU and MPS nothing is recorded."""
 
 import functools
+import gc
+import os
+import subprocess
+import sys
+import weakref
 
 import numpy as np
 import pytest
@@ -10,6 +15,7 @@ import torch
 from torch import nn
 
 from gthrl import overlap
+from gthrl.acting import nothing_freed
 from gthrl.encoders import NatureCNN
 from gthrl.policy import ActorCritic, Head
 from gthrl.ppo import CLEANRL_ATARI_PPO, LinearDecay, PPOConfig, Teacher
@@ -151,6 +157,100 @@ def whole_training(testcore, device, path, kind, record):
         return [t.detach().cpu().clone() for t in tensors], [{k: v for k, v in r.items() if k not in ("sps", "rollout_s", "update_s")} for r in rows]
     finally:
         groups.close()
+
+
+COLLECTED = """
+import gc, sys
+sys.path[:0] = sys.argv[1:3]
+import torch
+from torch import nn
+from gthrl import acting
+import test_unroll as t
+
+t.Encoder.forward = lambda self, obs: obs.float() / 255.0 * self.scale  # the tests' own keeps a gradient, and Acting has none
+
+def old():
+    "A recording that only the garbage collector can free."
+    policy = t.make("cuda", 4, 8, 8, seed=1)
+    a = acting.Acting(policy, "cuda")
+    a.sample(*first(policy, 2))
+    policy.me = [a]
+
+def first(policy, n):
+    return torch.zeros(n, 8, dtype=torch.uint8, device="cuda"), policy.initial_state(n, "cuda"), torch.zeros(n, device="cuda"), torch.zeros(n, dtype=torch.long, device="cuda")
+
+captured = []
+def collector(*_):
+    "What Python may do at any line, when it is on."
+    if torch._C._cuda_isCurrentStreamCapturing():
+        captured.append(gc.isenabled())
+        if gc.isenabled():
+            gc.collect()
+
+gc.disable()
+policy = t.make("cuda", 4, 8, 8)
+real = torch.lstm_cell
+def lstm_cell(*a):
+    collector()
+    return real(*a)
+torch.lstm_cell = lstm_cell
+obs, state, done, game = first(policy, 8)
+if sys.argv[4] == "freed anyway":
+    kept = [acting.Acting(policy, "cuda")]
+    kept[0].sample(*first(policy, 2))
+    collector = lambda: kept.clear() if torch._C._cuda_isCurrentStreamCapturing() else None
+else:
+    old()
+gc.set_threshold(0)  # on, as in a training, but running only where `collector` says
+gc.enable()
+recorder = acting.Acting(policy, "cuda") if sys.argv[3] == "acting" else t.Recorded(policy, "cuda")
+try:
+    if sys.argv[3] == "acting":
+        recorder.sample(obs, state, done, game)
+    else:
+        with recorder.used():
+            _, _, _, value, _, _ = policy.act(obs, (state[0][:, :2], state[1][:, :2]), done, game, game)
+        value.sum().backward()
+    torch.cuda.synchronize()
+except Exception:
+    print("kept", len(recorder.recordings), "collector", gc.isenabled(), flush=True)
+    raise
+assert captured or sys.argv[4] == "freed anyway", "nothing was recorded"
+print("recorded")
+"""
+
+
+def record_beside_an_old_one(which, how):
+    here = os.path.dirname(os.path.abspath(__file__))  # in a process of its own: a broken recording spoils the rest
+    return subprocess.run([sys.executable, "-c", COLLECTED, here, os.path.dirname(os.path.dirname(here)), which, how], capture_output=True, text=True, timeout=300)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="only CUDA records")
+@pytest.mark.parametrize("which", ["acting", "update"])
+def test_an_old_recording_isnt_freed_while_another_is_made(which):
+    done = record_beside_an_old_one(which, "garbage")
+    assert done.returncode == 0 and "recorded" in done.stdout, done.stdout + done.stderr
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="only CUDA records")
+@pytest.mark.parametrize("which", ["acting", "update"])
+def test_a_broken_recording_ends_the_run(which):
+    done = record_beside_an_old_one(which, "freed anyway")
+    assert done.returncode != 0 and "kept 0 collector True" in done.stdout, done.stdout + done.stderr
+    assert "start it again from its checkpoint" in done.stderr
+
+
+def test_the_collector_is_off_while_recording():
+    class Cycle:
+        pass
+
+    x = Cycle()
+    x.me, gone = x, weakref.ref(x)
+    del x
+    with pytest.raises(ZeroDivisionError), nothing_freed():
+        assert gone() is None and not gc.isenabled()
+        1 / 0
+    assert gc.isenabled()
 
 
 @pytest.mark.parametrize("kind", ["stack", "lstm", "lstm-norm"])

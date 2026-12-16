@@ -131,6 +131,9 @@ replayed, for the policy and for the teachers.
 - **What it returns is overwritten by the next call** of the same batch size; the trainers copy it into
   the rollout's buffers at once.
 - **Weights may change in place** (the optimizer, `load_state_dict`). If they move, it records again.
+- **When it records:** at the first pass of each shape in a process, so in a run's first iteration and again after
+  a resume; the same holds for the core's update below. Python's garbage collector is off meanwhile: an older
+  recording it frees in that moment breaks the new one. A recording that fails ends the run, with nothing trained on it.
 
 ## The core's update
 
