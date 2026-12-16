@@ -530,6 +530,36 @@ metrics are unchanged.
     turned down: dropping `stack`, and stopping seeds 2 and 3 at 7M.
   - *How it starts:* `launch/go-run-0d8a456.sh` resumes the run folder that holds the four seed 1 runs, after
     the `hold.json` that kept new runs from starting is deleted.
+- **2026-12-15, `stack-kick` seed 2 goes on alone from 10M to 25M steps after the 12 runs (approved by Zoey,
+  2026-12-15).** No agent has cleared stage 1 in the 1,000 final games of the first 10 runs. The question is
+  whether this recipe ever can.
+  - *Exploratory, and outside the comparison:* it is one seed, picked because more of its games reach the boss
+    with no ship lost (30 of 100) than any other run's. A clear shows that the recipe can do it, not how often it
+    would. A failure doesn't show that it can't. The rule, the 2x2's results and their verdicts don't use it.
+  - *What runs:* `extend/extend.py`, started by `extend/run-extend.sh`, with the runs' own src/ and lib/ at
+    0d8a456, unchanged. It copies the run's folder, checks every file by SHA-256 and goes on from the 10M
+    checkpoint in the copy, `D:\research\gunbird-2x2\extend-25M`. The original is only read.
+  - *The same settings:* PPO, the reward, the sticky actions and the seeds don't change. The learning rate goes on
+    down its line, from 1.5e-4 at 10M to 0 at 25M. The pull toward the phase 1 network ended at 2.5M and stays 0.
+  - *The end is step 24,999,936,* the last whole rollout of the 25M schedule. "25M" below means that step.
+  - *What a resume doesn't restore:* the games in progress. The 16 environments start new ones, as after any stop.
+  - *Measured:* 10 games (seeds 1000 to 1009) every 1M steps, and 100 games (seeds 1000 to 1099) at 15M, 20M and
+    25M, beside the 100 of 10M: stage clears, distance, score, games whose first ship reaches the boss, and
+    ships left there. One game (seed 7) is recorded at every one of these steps.
+  - *The boss fight:* the evaluations don't store its length. `extend/bossfight.py` plays the 100-game evaluations
+    again, checks that each game ends as stored, and counts the agent steps each ship lasts at the boss and the
+    points made there. Damage to the boss can't be measured: no RAM address of its health is known.
+  - *How it is read, fixed before it starts,* first match wins:
+
+    | Outcome | When | What follows |
+    |---|---|---|
+    | It clears the boss sometimes | at least 1 stage clear in the 300 games at 15M, 20M and 25M | Longer RunPod runs, judged by how often they clear the stage |
+    | It lasts longer but doesn't win | steps a ship lasts at the boss are higher at 25M than at 10M by over 2 standard errors of the difference | Tuning gamma and lambda matters more |
+    | No progress | otherwise | More steps alone probably won't help; next would be practice that starts at the boss |
+
+  - *Time:* about 9 hours: 8.5 of training at 500 steps a second, and the last games and the replay. The 12 runs are
+    projected to end at 4,831 of the 5,760 minutes. The extension stops for good at 900 minutes, so both stay
+    inside the budget. The other stops are the runs' own.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
