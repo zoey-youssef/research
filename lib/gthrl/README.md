@@ -50,6 +50,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `rewards` | `ScoreRiseReward`: +1 for a step that scores, whatever the points, -1 for one that loses a life (which wins over everything else in the step), +1 per stage cleared, with the weights as arguments; a `GameReward` subclass, so the harness's counts and `info["reward_terms"]` stay |
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
+| `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
 | `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
@@ -148,6 +149,32 @@ The same tests train whole runs with both kinds of recording and with neither, o
 128 steps, hidden size 256): a fading teacher, and a checkpoint loaded over live recordings. Weights, Adam's
 state, the log and the random numbers are the same bits. Their encoder has no max-pool, whose backward on CUDA
 doesn't repeat to the bit even without recordings.
+
+## Taking turns
+
+Runs that share a GPU drift into step: they update at the same moments, each at half speed, then collect steps
+together while the GPU idles. With one update at a time two stack-kick runs made 880 steps/s in all instead of 662,
+and two lstm-kick runs 882 instead of 656 (Gunbird on TheaterPC, an RTX 3080, one measurement of 90 s each).
+`turns.py` does that for any number of runs:
+
+```python
+turns = Turns(gpu_path(dev), max_turn_s=60, log=log)      # gthrl.turns
+trainer = OverlapTrainer(..., turns=turns)                # or Trainer
+```
+
+- **Opt-in, and the same training.** It changes when an update runs, not what it computes: the same bits with and
+  without (`tests/test_turns.py`, whole trainings). The log gets `turn_wait_s`, which `update_s` leaves out. A run
+  alone doesn't wait.
+- **In order.** The runs form a line, so none is passed over: a lock they only polled for made one of six small runs
+  wait for 35 updates, the line 6.
+- **One line per GPU and user** (`gpu_path`, from the user's id and the GPU's UUID, in the system's temporary folder):
+  runs of any experiment under the same user and temporary folder share it; those of two users, or in separate
+  containers, don't see each other.
+- **Only a trainer's update, and only if it was given `turns`.** A run without them on the same GPU, or one still in
+  a phase of its own such as phase 1 on the recordings, overlaps the others' updates as before.
+- **Nobody is held up by a dead or stuck run.** The system frees a dead process's place. If no turn has begun for
+  `max_turn_s`, those waiting log it and go ahead, and don't wait again until turns are being taken again. Make it
+  far more than an update takes; the number of runs doesn't matter.
 
 ## Readouts
 

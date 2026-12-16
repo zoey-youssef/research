@@ -220,10 +220,14 @@ class Trainer:
             and its `gthrl.readouts.readout`) and ``reward_terms`` (per head, each reward
             term's unweighted count summed over the rollout: ``{head: {term: count}}``,
             empty without a `GameReward`).
+        turns: a `gthrl.turns.Turns` that the runs sharing this GPU update under, one at a time, or
+            None. It changes when an update runs, not what it computes; ``log`` then also gets
+            ``turn_wait_s``.
     """
 
-    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log):
+    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None):
         self.envs = envs
+        self.turns, self.turn_wait_s = turns, 0.0
         self.policy = policy
         self.cfg = config
         self.device = torch.device(device)
@@ -492,7 +496,13 @@ class Trainer:
             adv, ret, finished = self._rollout()
             t_upd = time.time()
             self.policy.train()
-            stats = self._update(adv, ret)
+            if self.turns is None:
+                stats = self._update(adv, ret)
+            else:
+                with self.turns.turn() as self.turn_wait_s:
+                    stats = self._update(adv, ret)
+                    if self.device.type == "cuda":
+                        torch.cuda.synchronize()  # the next run's turn starts with the GPU free
             now = time.time()
             self.log(
                 dict(
@@ -501,9 +511,10 @@ class Trainer:
                     lr=self.optimizer.param_groups[0]["lr"],
                     sps=(self.global_step - step0) / (now - t0),
                     rollout_s=t_upd - t_roll,
-                    update_s=now - t_upd,
+                    update_s=now - t_upd - self.turn_wait_s,
                     episodes=finished,
                     reward_terms=self.readouts.take_term_sums(),
+                    **({} if self.turns is None else {"turn_wait_s": self.turn_wait_s}),
                     **{"distill_weight_%d" % k: w for k, w in enumerate(self.teacher_weight)},
                     **stats,
                 )

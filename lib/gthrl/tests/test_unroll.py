@@ -124,7 +124,7 @@ def test_weights_that_moved_are_read_where_they_are(device):
     assert all(same(a, b) for a, b in zip(want, got)) and not torch.equal(before[0], got[0])
 
 
-def whole_training(testcore, device, path, kind, record):
+def whole_training(testcore, device, path, kind, record, **trainer):
     """Five iterations of PPO with a teacher that fades out in the fourth, going back after the third to the
     checkpoint of the second with the recordings live. Everything that was learned or drawn, as tensors, the
     log, and the trainer. At the runs' size on CUDA; its encoder has no max-pool, whose backward there
@@ -140,7 +140,7 @@ def whole_training(testcore, device, path, kind, record):
 
         policy, teacher, rows, batch = make_policy(0), make_policy(1), [], envs * steps
         cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": steps, "num_minibatches": 4, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 4})
-        tr = overlap.OverlapTrainer(groups, policy, cfg, device=device, game_of_env=[0] * envs, teachers=[Teacher(teacher, LinearDecay(1.0, 0, int(3.5 * batch)), 1.0, {0: 0})], total_steps=5 * batch, seed=3, log=rows.append)
+        tr = overlap.OverlapTrainer(groups, policy, cfg, device=device, game_of_env=[0] * envs, teachers=[Teacher(teacher, LinearDecay(1.0, 0, int(3.5 * batch)), 1.0, {0: 0})], total_steps=5 * batch, seed=3, log=rows.append, **trainer)
         for x in (tr.acting, *tr.teaching, tr.core):
             x.record = x.record and record
         tr.train(until_step=2 * batch, checkpoint_path=path, checkpoint_every=2)
