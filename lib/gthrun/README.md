@@ -64,6 +64,9 @@ harness reader (`gtharness.shards`) comes from the harness at the commit in `che
 
 ## What changed from X4b
 
+- **Containers.** `memguard.caps` takes a Linux container's own memory limit (cgroup v2 or v1)
+  when it is below the machine's memory. psutil sees only the host's, so half of that could be
+  far over what the kernel lets the run have.
 - **Worker charge.** The preflight's RAM charge for loader workers was a fixed estimate. Now
   `memguard.measure_worker_charge` starts the loader, reads a few batches and returns the
   largest worker's lifetime peak private memory (`peak_pagefile` on Windows, the lifetime-max
@@ -100,10 +103,11 @@ harness reader (`gtharness.shards`) comes from the harness at the commit in `che
 
 `lib/gthrun/check.sh` builds `runs/gthrun/` the first time (a pinned uv, the venv, and the
 harness at its pinned commit with its extension built by maturin), then runs `tests/` with
-`PYTHONPATH` unset. On macOS arm64 the venv comes from `requirements.txt`; on Windows (Git Bash
+`PYTHONPATH` unset. On macOS arm64 the venv comes from `requirements.txt`; on Linux x86_64 from
+`requirements-linux-cuda.txt` (torch 2.10.0+cu128, also on a machine without a GPU); on Windows (Git Bash
 on TheaterPC) from `requirements-windows-cuda.txt` (torch 2.10.0+cu128, Python 3.12 named by
 `GTHRUN_PYTHON`); other hosts are refused. Each set's header has the command that regenerates
-it. CI (`.github/workflows/lib-gthrun.yml`, macOS arm64) runs it on every push or pull request
+it. CI (`.github/workflows/lib-gthrun.yml`, macOS arm64 and Ubuntu 24.04, both on the CPU) runs it on every push or pull request
 that touches `lib/gthrun`.
 
 The tests port X4b's generic checks: `check_shard_io` → `test_shards`, `check_memguard` →
@@ -111,8 +115,8 @@ The tests port X4b's generic checks: `check_shard_io` → `test_shards`, `check_
 `test_stats`, and the resume parts of `check_ladder` → `test_resume`. `test_entry` covers `entry`, and
 the scaffold itself is tested end to end by `tools/kb`'s tests (`test_scaffold`). Tests marked `cuda` (the
 bit-exact replay on CUDA, the profiler's idle share, the CUDA RNG round trip, `freeing`
-returning cached blocks) skip without CUDA; `check.sh --cuda` (Windows only) makes them fail
-instead of skipping. Run it on TheaterPC only under the GPU slot (docs/experiments.md, "Budgets
+returning cached blocks) skip without CUDA; `check.sh --cuda` (Windows and Linux) makes them fail
+instead of skipping. **Nothing here has run on CUDA under Linux yet.** Run it on TheaterPC only under the GPU slot (docs/experiments.md, "Budgets
 and the GPU"). `test_bootstrap` runs an experiment-shaped script under `python -I`.
 
 To run one file while developing (from the repo root; `conftest.py` puts `lib/` on the path):

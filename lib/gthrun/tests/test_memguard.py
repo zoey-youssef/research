@@ -208,3 +208,40 @@ def test_caps_override():
     c = MG.caps("cpu", ram_cap_gb=1.5)
     assert c["ram_cap_bytes"] == int(1.5 * MG.GB) and c["ram_cap_source"] == "--ram-cap-gb" and c["vram_cap_bytes"] is None
     assert "RAM cap 1.50 GB" in MG.describe(c)
+
+
+def cgroup(d, **files):
+    for name, text in files.items():
+        p = d / name.replace("__", "/").replace("_dot_", ".")
+        p.parent.mkdir(exist_ok=True)
+        p.write_text(text)
+    return str(d)
+
+
+def test_container_memory(tmp_path):
+    """A container's own limit, from both cgroup versions (made-up files, so it runs anywhere)."""
+    assert MG.container_memory(str(tmp_path / "none")) is None
+    (tmp_path / "v2").mkdir()
+    v2 = cgroup(tmp_path / "v2", memory_dot_max="25000000000\n", memory_dot_current="9000000000\n", memory_dot_stat="anon 5\ninactive_file 4000000000\n")
+    assert MG.container_memory(v2) == (25 * 10**9, 5 * 10**9)
+    (tmp_path / "v2" / "memory.max").write_text("max\n")
+    assert MG.container_memory(v2) is None
+    (tmp_path / "v1").mkdir()
+    v1 = cgroup(tmp_path / "v1", memory__memory_dot_limit_in_bytes="8000\n", memory__memory_dot_usage_in_bytes="3000\n", memory__memory_dot_stat="inactive_file 1\ntotal_inactive_file 1000\n")
+    assert MG.container_memory(v1) == (8000, 2000)
+
+
+def test_caps_follow_the_container(monkeypatch):
+    class VM:
+        total, available = 500 * 10**9, 400 * 10**9  # the host's
+
+    monkeypatch.setattr(MG.psutil, "virtual_memory", lambda: VM)
+    monkeypatch.setattr(MG.sys, "platform", "linux")
+    monkeypatch.setattr(MG, "container_memory", lambda: (25 * 10**9, 5 * 10**9))
+    c = MG.caps("cpu")
+    assert (c["ram_total_bytes"], c["ram_available_at_start_bytes"], c["ram_cap_bytes"]) == (25 * 10**9, 20 * 10**9, int(12.5 * 10**9))
+    monkeypatch.setattr(MG, "container_memory", lambda: (25 * 10**9, 15 * 10**9))
+    assert MG.caps("cpu")["ram_cap_bytes"] == 8 * 10**9  # what is free, less the margin
+    for no_limit in (None, (2**63, 0)):  # v1 writes a huge number for "none"
+        monkeypatch.setattr(MG, "container_memory", lambda: no_limit)
+        assert MG.caps("cpu")["ram_cap_bytes"] == 250 * 10**9

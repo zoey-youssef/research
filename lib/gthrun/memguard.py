@@ -145,19 +145,52 @@ def tree_memory(proc):
     return priv, rss
 
 
+def container_memory(root="/sys/fs/cgroup"):
+    """(limit, in use) in bytes of the Linux container this process runs in, or None without a
+    limit. A container sees the whole host's memory in /proc/meminfo, so psutil does too, and the
+    kernel kills the run at a limit that nothing else shows. `in use` leaves out cached file
+    pages, which the kernel drops first. Reads cgroup v2, then v1. A limit set on a group above the
+    container's own isn't seen, so a rented machine still gets an explicit --ram-cap-gb."""
+    for limit, usage, stat in (("memory.max", "memory.current", "memory.stat"),
+                               ("memory/memory.limit_in_bytes", "memory/memory.usage_in_bytes", "memory/memory.stat")):
+        try:
+            with open(os.path.join(root, limit), encoding="ascii") as f:
+                top = f.read().strip()
+            with open(os.path.join(root, usage), encoding="ascii") as f:
+                used = int(f.read())
+            with open(os.path.join(root, stat), encoding="ascii") as f:
+                cached = dict(line.split()[:2] for line in f)
+        except OSError:
+            continue
+        if top == "max":
+            return None
+        idle = int(cached.get("total_inactive_file", cached.get("inactive_file", 0)))
+        return int(top), max(0, used - idle)
+    return None
+
+
+def machine_memory():
+    """(total, available) bytes: the machine's, or the container's where that is less."""
+    vm = psutil.virtual_memory()
+    box = container_memory() if sys.platform.startswith("linux") else None
+    if box is None or box[0] >= vm.total:
+        return vm.total, vm.available
+    return box[0], min(vm.available, max(0, box[0] - box[1]))
+
+
 def caps(device, ram_cap_gb=None, vram_frac=None):
-    """RAM cap: RAM_FRACTION of physical memory unless overridden (--ram-cap-gb). VRAM cap (CUDA
+    """RAM cap: RAM_FRACTION of physical memory (`machine_memory`: a container's limit counts)
+    unless overridden (--ram-cap-gb). VRAM cap (CUDA
     only): vram_frac (default VRAM_FRACTION) of the device's memory, and no more than what is free
     at start-up minus a margin (another process may hold some). Returns a dict for the log and
     results.json."""
-    vm = psutil.virtual_memory()
-    total = vm.total
-    ram = int(ram_cap_gb * GB) if ram_cap_gb is not None else int(min(RAM_FRACTION * total, vm.available - AVAILABLE_MARGIN))
+    total, available = machine_memory()
+    ram = int(ram_cap_gb * GB) if ram_cap_gb is not None else int(min(RAM_FRACTION * total, available - AVAILABLE_MARGIN))
     if ram <= 0:
-        raise SystemExit("memory caps: only %.2f GB available at start, under the %.0f GB margin; refusing to start" % (vm.available / GB, AVAILABLE_MARGIN / GB))
+        raise SystemExit("memory caps: only %.2f GB available at start, under the %.0f GB margin; refusing to start" % (available / GB, AVAILABLE_MARGIN / GB))
     out = {
         "ram_total_bytes": int(total),
-        "ram_available_at_start_bytes": int(vm.available),
+        "ram_available_at_start_bytes": int(available),
         "ram_cap_bytes": ram,
         "ram_cap_source": "--ram-cap-gb" if ram_cap_gb is not None else "min(%.0f%% of physical RAM, available at start - %.0f GB)" % (100 * RAM_FRACTION, AVAILABLE_MARGIN / GB),
         "vram_total_bytes": None,

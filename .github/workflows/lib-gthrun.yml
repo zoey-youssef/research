@@ -1,6 +1,7 @@
 # Runs lib/gthrun's tests (lib/gthrun/check.sh) when a push or pull request changes the library
 # or this workflow. check.sh builds the pinned venv and the harness reader at its pinned commit
-# (Rust, through maturin) under runs/gthrun, which is cached between runs.
+# (Rust, through maturin) under runs/gthrun, which is cached between runs. On macOS, and on Ubuntu
+# with the Linux CUDA venv.
 name: lib-gthrun
 
 on:
@@ -23,7 +24,7 @@ concurrency:
 jobs:
   test:
     # macOS arm64: requirements.txt is resolved for aarch64-apple-darwin, the machine the library
-    # is developed on; check.sh refuses other hosts.
+    # is developed on.
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -37,5 +38,32 @@ jobs:
         with:
           path: runs/gthrun
           key: ${{ steps.key.outputs.key }}
+      - name: Tests
+        run: lib/gthrun/check.sh
+
+  linux:
+    # The Linux that rented GPU machines run (docs/pods.md): Ubuntu 24.04's glibc and packages.
+    # It's the CUDA build (requirements-linux-cuda.txt), run on the CPU: the machine has no GPU.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache key
+        id: key
+        run: |
+          harness="$(sed -n 's/^HARNESS_COMMIT=\([0-9a-f]*\).*/\1/p' lib/gthrun/check.sh)"
+          echo "key=gthrun-linux-$harness" >> "$GITHUB_OUTPUT"
+      # Only the Rust build. The venv is a 4 GB download, too much of the 10 GB of cache
+      # that GitHub gives the repo.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            runs/gthrun/harness
+            runs/gthrun/harness-target
+          key: ${{ steps.key.outputs.key }}
+      - name: Setup
+        run: lib/gthrun/check.sh --setup
+      - name: Shared memory and disk
+        run: df -h /dev/shm .
       - name: Tests
         run: lib/gthrun/check.sh
