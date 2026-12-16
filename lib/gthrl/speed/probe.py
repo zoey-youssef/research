@@ -368,6 +368,32 @@ def install(trainer, rd, conf, milestones):
 UNTRAINED = "untrained.pt"
 
 
+def measure_phase1(trainer, device):
+    """Lets a kickstarted run train its phase 1 in full kind (`trainer.Run.imitate`, the blind control and
+    the judging included, which a throwaway run leaves out) and writes the most GPU memory it took,
+    then counts PPO's from nothing."""
+    imitate = trainer.Run.imitate
+
+    def measured(run, policy):
+        job, t0 = run.job, time.time()
+        run.job, run.snapshot = {**job, "throwaway": False}, lambda *_: None  # a snapshot is for the scheduler's evaluation
+        try:
+            imitate(run, policy)
+        finally:
+            run.job = job
+        out = {"seconds": time.time() - t0, "private_bytes": memguard.private_bytes(psutil.Process())}
+        if device == "cuda":
+            stats = torch.cuda.memory_stats()
+            out.update(gpu_live_bytes=stats["allocated_bytes.all.peak"], gpu_reserved_bytes=stats["reserved_bytes.all.peak"])
+            torch.cuda.reset_peak_memory_stats()
+        save_json(run.file(PHASE1), out)
+
+    trainer.Run.imitate = measured
+
+
+PHASE1 = "phase1-took.json"
+
+
 def prepare_start(trainer, spec, kick):
     """Writes the sign that a kickstarted run's phase 1 is over, so that it starts at PPO, from the
     teacher it was given or else from an untrained one. A run with no network at all writes an untrained

@@ -16,7 +16,7 @@ from gthrl import overlap
 from gthrl.encoders import make_encoder
 from gthrl.policy import ActorCritic, Head
 from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig, Teacher
-from gthrl.speed import analysis, envclock, probe, profile_run
+from gthrl.speed import analysis, envclock, probe, profile_run, share
 
 PROFILE_RUN = os.path.abspath(profile_run.__file__)
 
@@ -115,6 +115,64 @@ def test_cases():
     for bad in ("stack*0", "stack,lstm", ""):
         with pytest.raises(ValueError):
             profile_run.parse_case(bad)
+
+
+def gunbird_needs(on_windows):
+    """A stack-kick run's as measured on TheaterPC without a cap, 2026-12-16."""
+    ram_outside = 11.29e9 - 5.31e9
+    cell = {"gpu_live_bytes": 3.2e9, "gpu_reserved_bytes": 5.31e9, "gpu_outside_bytes": 0.45e9, "ram_outside_gpu_bytes": ram_outside}
+    return {"machine": {"gpu_memory_counts_as_ram": on_windows}, "shared": {"ram_bytes": 1.25e9}, "cells": {"stack-kick": cell, "unmeasured": {"gpu_live_bytes": None}}}
+
+
+def test_shares_are_what_was_measured_with_a_cap():
+    caps, gpu, ram = share.shares(gunbird_needs(True), ["stack-kick"] * 2, gpu_free=2 * 3.85e9, ram_free=26e9, margin=0.0625)
+    assert caps == [pytest.approx(3.4e9)] * 2  # nothing to spare
+    assert gpu == pytest.approx(8.18e9 - 0.77e9, rel=0.05) and ram == pytest.approx(20.0e9, rel=0.02)  # two capped at 3.4 GB
+
+
+def test_what_is_left_over_is_shared_out():
+    needs = gunbird_needs(True)
+    needs["cells"]["small"] = {**needs["cells"]["stack-kick"], "gpu_reserved_bytes": 3.5e9}
+    get = lambda runs, gpu, ram=99, **kw: share.shares(kw.get("needs", needs), runs, gpu_free=gpu * 1e9, ram_free=ram * 1e9, margin=0.0625)  # noqa: E731
+    caps, gpu, _ = get(["stack-kick"] * 2, 8.3)
+    assert caps == [pytest.approx(3.7e9)] * 2 and gpu == pytest.approx(8.3e9)
+    assert get(["stack-kick"] * 2, 23)[0] == [pytest.approx(5.31e9)] * 2  # never more than it takes by itself
+    caps, gpu, _ = get(["small", "stack-kick"], 8.3)  # what one can't use goes to the other
+    assert caps == [pytest.approx(3.5e9), pytest.approx(3.9e9)] and gpu == pytest.approx(8.3e9)
+    assert get(["stack-kick", "small"], 8.3)[0] == [pytest.approx(3.9e9), pytest.approx(3.5e9)]
+    caps, gpu, ram = get(["stack-kick"] * 2, 23, ram=20.41)  # RAM has less to spare, and on Windows it counts
+    assert caps == [pytest.approx(3.6e9)] * 2 and ram == pytest.approx(20.41e9)
+    assert get(["stack-kick"] * 2, 23, ram=20.41, needs=gunbird_needs(False))[0] == [pytest.approx(5.31e9)] * 2
+
+
+def test_what_stops_one_more_run():
+    most = lambda on_windows, gpu, ram: share.most(gunbird_needs(on_windows), "stack-kick", gpu_free=gpu * 1e9, ram_free=ram * 1e9, margin=0.0625)  # noqa: E731
+    assert most(True, 8.2, 26) == (2, "GPU memory")
+    assert most(True, 23, 26) == (2, "RAM") and most(False, 23, 26) == (4, "RAM")  # only Windows counts it twice
+    assert most(True, 3, 26) == (0, "GPU memory")
+    with pytest.raises(share.DoesntFit, match="GPU memory: the runs need 11.55 GB and 8.20 are free"):
+        share.shares(gunbird_needs(True), ["stack-kick"] * 3, gpu_free=8.2e9, ram_free=99e9, margin=0.0625)
+    for cell in ("unmeasured", "never-heard-of"):
+        with pytest.raises(ValueError, match="never measured alone"):
+            share.shares(gunbird_needs(True), [cell], gpu_free=9e9, ram_free=26e9, margin=0.0625)
+
+
+def test_a_run_alone_gets_no_cap():
+    get = lambda gpu: share.shares(gunbird_needs(True), ["stack-kick"], gpu_free=gpu * 1e9, ram_free=99e9, margin=0.0625)[0]  # noqa: E731
+    assert get(23) == [None]
+    (tight,) = get(4.5)  # without a cap it would take more than is free, which Windows lets it
+    assert 3.4e9 <= tight < 4.5e9
+
+
+def test_the_shares_command(tmp_path, capsys):
+    (tmp_path / "needs.json").write_text(json.dumps(gunbird_needs(True)))
+    args = ["--needs", str(tmp_path / "needs.json"), "--gpu-free-gb", "8.2", "--ram-free-gb", "26", "--margin", "0.0625", "--runs"]
+    share.main([*args, "stack-kick*2"])
+    two = json.loads(capsys.readouterr().out)
+    share.main([*args, "stack-kick*3"])
+    three = json.loads(capsys.readouterr().out)
+    assert two["fits"] and len(two["caps_bytes"]) == 2 and two["most"] == {"stack-kick": {"runs": 2, "limit": "GPU memory"}}
+    assert not three["fits"] and three["caps_bytes"] is None and three["why_not"].startswith("GPU memory")
 
 
 def test_only_the_undisturbed_phase_says_whether_runs_fit():
@@ -256,6 +314,21 @@ def test_the_command(testcore, tmp_path, device):
     assert needs["cases"][1]["ram_bytes"] == r["peaks"]["undisturbed"]["ram_bytes"] < r["peaks"]["trace"]["ram_bytes"] <= r["guard"]["peak_private_bytes"]
     if device == "cuda":
         assert needs["cases"][1]["gpu_bytes_with_everything"] == r["peaks"]["undisturbed"]["gpu_bytes"] > 0
+        # Given those needs, a trainer gets its cap, and a case that can't fit isn't started.
+        capped = tmp_path / "capped"
+        again = [str(capped) if x == str(out) else x for x in done.args]
+        i = again.index("--gpu-cap-gb")
+        again[i:i + 2] = ["--needs", str(out / "needs.json"), "--margin", "0.5"]
+        i = again.index("--cases")
+        again[i + 1:i + 3] = ["lstm-kick", "lstm-kick*2", "lstm-kick*99"]
+        done = subprocess.run([*again, "--phases", "plain"], capture_output=True, text=True, timeout=600)
+        assert done.returncode == 0, done.stdout + done.stderr
+        one, two, many = (json.loads((capped / n / "report.json").read_text()) for n in ("lstm-kick", "lstm-kickx2", "lstm-kickx99"))
+        cell = needs["cells"]["lstm-kick"]
+        assert one["fits"] and one["gpu_caps_bytes"] == [None]
+        assert two["fits"] and two["gpu_caps_bytes"] == [pytest.approx(max(1.5 * cell["gpu_live_bytes"], cell["gpu_reserved_bytes"]))] * 2
+        assert all(x["plain"]["gpu"]["reserved_peak"] <= c for x, c in zip(two["runs"], two["gpu_caps_bytes"]))
+        assert many["fits"] is False and many["why_not"].startswith("not started") and not many["runs"]
     assert set(needs["cells"]) == {"lstm-kick"} and needs["cells"]["lstm-kick"]["ram_bytes"] > 0 and needs["shared"]["busy_cores"] > 0
     assert [len(c["cells"]) for c in needs["cases"]] == [1, 3]
     assert needs["cells"]["lstm-kick"]["sps_alone_each"] == [needs["cells"]["lstm-kick"]["sps_alone"]]
@@ -301,3 +374,34 @@ def test_a_case_past_the_ram_cap_ends_its_case_only(testcore, tmp_path):
     for name in ("stackx2", "stack"):
         r = json.loads((out / name / "report.json").read_text())
         assert r["fits"] is False and r["why_not"].startswith("RAM") and r["peaks"]["until it stopped"]["ram_bytes"] > 0.2e9
+
+
+MAKE_DEMOS = """
+import os, sys
+sys.path[:0] = sys.argv[1:3]
+import games, smoke
+smoke.make_demos(dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=os.path.abspath(sys.argv[3])), sys.argv[4], jobs=1)
+"""
+
+
+@pytest.mark.parametrize("device", [d for d in ("cpu", "cuda") if d == "cpu" or torch.cuda.is_available()])
+def test_phase_1_is_measured_too(testcore, tmp_path, device):
+    made = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", MAKE_DEMOS, profile_run._SRC, profile_run._LIB, testcore, str(tmp_path / "demos")], capture_output=True, text=True, timeout=300)
+    assert made.returncode == 0, made.stdout + made.stderr
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", "-X", "utf8", PROFILE_RUN, "--out", str(out), "--scale", "smoke", "--device", device, "--testcore", testcore, "--at", "start", "--demos", str(tmp_path / "demos" / "set"),
+         "--cases", "lstm-kick", "stack", "--phases", "plain", "--ram-cap-gb", "8", "--card-cap-gb", "9", "--gpu-cap-gb", "0", "--plain-s", "0", "--warmup-iterations", "2"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    kick, stack = (json.loads((out / n / "report.json").read_text()) for n in ("lstm-kick", "stack"))
+    assert kick["fits"] and stack["fits"] and "phase1" not in stack["runs"][0]
+    phase1 = kick["runs"][0]["phase1"]
+    assert phase1["private_bytes"] > 0
+    run = next((out / "lstm-kick" / "state" / "runs").iterdir())
+    assert "passed" in json.loads((run / "phase1.json").read_text()) and (run / "blind-imitation.jsonl").exists()  # the whole of phase 1, its control too
+    cells = json.loads((out / "needs.json").read_text())["cells"]
+    if device == "cuda":
+        assert cells["lstm-kick"]["phase1_gpu_live_bytes"] == phase1["gpu_live_bytes"] <= cells["lstm-kick"]["gpu_live_bytes"]
+    assert cells["stack"]["phase1_gpu_live_bytes"] is None

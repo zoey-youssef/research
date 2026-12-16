@@ -50,7 +50,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `rewards` | `ScoreRiseReward`: +1 for a step that scores, whatever the points, -1 for one that loses a life (which wins over everything else in the step), +1 per stage cleared, with the weights as arguments; a `GameReward` subclass, so the harness's counts and `info["reward_terms"]` stay |
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
-| `speed/` | `profile_run.py`: where N runs' time and memory go ("Profiling a run") |
+| `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -494,6 +494,22 @@ Each case goes through these phases, every run in the same one at the same time:
 - **Memory comes from the undisturbed phase only**, from the runs' start to its end: the tables' peaks,
   "Fits" and `needs.json`. The later phases' own records take gigabytes, so each has its own peak in
   `report.json` (`peaks`), and a case that hits a cap in one of them still fits.
+- **Side by side, cap each trainer.** PyTorch keeps 5.3 GB for a Gunbird run's 3.2, and on Windows two
+  runs past the card's end don't fail: on TheaterPC (an RTX 3080, 10 GB) two stack-kick runs fell from 631
+  steps/s in all to 362, or stalled. `speed/share.py` gives each run its cap from `needs.json` and what the
+  card and the RAM have free (at least `--margin` over what is live, and an even part of what is left over:
+  a cap with nothing to spare ended runs at the next small change), refuses runs that can't fit, and says how many fit and what stops one more;
+  `profile_run.py --needs <needs.json> --margin 0.12` uses it in place of `--gpu-cap-gb`. A run alone gets
+  no cap. On Windows the GPU memory PyTorch holds counts against the RAM cap
+  too, so a cap saves both.
+- **The margin.** 12% over the live peak is the lowest that worked for every case on TheaterPC (one seed and
+  one try each, then three more minutes): lstm-kick ran out of memory at 10%, with phase 1 and from a
+  checkpoint; stack-kick at 6% from a checkpoint, though it passed at 2% with phase 1, since what fits depends
+  on how the memory happened to be cut up. It cost no speed. Measure it again when the network or the batch changes.
+- **What the needs cover.** With `--demos` a kickstarted run first trains a short phase 1 with all it keeps on
+  the GPU: on the Gunbird recordings 2.6 GB live, below PPO's 3.2, so PPO sets the cap. That part grows with
+  the recordings. Without `--demos`, phase 1 isn't in them. They also leave out the snapshots and the
+  evaluator's recorded games, and they come from minutes of training on Windows, not from a whole run.
 - **`--at`** matters: `start` has the teacher's network at work in every step, `checkpoint` has what
   its weight was there. Untrained networks (no `--networks`) lose their ships soon, so resets are too frequent.
 - `tests/test_speed.py` checks that a measured run trains to the same weights, bit for bit (on the CPU).

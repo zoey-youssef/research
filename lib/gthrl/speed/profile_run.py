@@ -35,22 +35,13 @@ import subprocess  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
 
+from gthrl.speed.share import DoesntFit, parse_case, shares  # noqa: E402
+
 PHASES = ("plain", "cprofile", "trace", "memory")
 PLAIN_EXTRA_S = 600.0
 """How much longer than asked the undisturbed phase may take to see two iterations of every run, the fewest
 that have a speed."""
 GB = 1e9
-
-
-def parse_case(text):
-    """"stack-kick*2+lstm-kick" -> ["stack-kick", "stack-kick", "lstm-kick"]."""
-    cells = []
-    for part in text.split("+"):
-        m = re.fullmatch(r"([a-z-]+)(?:\*([1-9][0-9]*))?", part)
-        if not m:
-            raise ValueError("a case is cells joined by +, each with an optional *n, not %r" % text)
-        cells += [m[1]] * int(m[2] or 1)
-    return cells
 
 
 def parse(argv):
@@ -64,9 +55,12 @@ def parse(argv):
     p.add_argument("--testcore", help="the test core's library (smoke)")
     p.add_argument("--networks", help="a folder of COPIES of finished runs' folders, <cell>-seed<k>/{teacher.pt, checkpoint.pt}; without it the networks are untrained, and games are short")
     p.add_argument("--at", required=True, choices=("start", "checkpoint"), help="where the runs start: PPO's start, with the teacher at work, or the copied checkpoint, with the teacher's weight where it was")
+    p.add_argument("--demos", help="the exported recordings: kickstarted runs first train a phase 1 on them, short but with all it keeps in memory, and their needs cover it. Without it they start at PPO")
     p.add_argument("--ram-cap-gb", type=float, required=True, help="the memory guard's cap on all processes")
     p.add_argument("--card-cap-gb", type=float, required=True, help="a case over this much GPU memory in all, the desktop's included, is reported as not fitting")
-    p.add_argument("--gpu-cap-gb", type=float, required=True, help="each trainer's allocator cap (0: none)")
+    p.add_argument("--gpu-cap-gb", type=float, help="each trainer's allocator cap (0: none)")
+    p.add_argument("--needs", help="instead of --gpu-cap-gb: an earlier needs.json, from which each trainer gets its cap, and a case that can't fit isn't started")
+    p.add_argument("--margin", type=float, help="with --needs: the part of its live memory that a trainer's cap adds at the least (`gthrl.speed.share`)")
     p.add_argument("--evaluator", choices=("busy", "idle"), default="busy")
     p.add_argument("--warmup-iterations", type=int, default=5)
     p.add_argument("--plain-s", type=float, default=90.0, help="how long the undisturbed speed is measured at the least; a slow machine takes longer, until every run has a speed")
@@ -75,6 +69,8 @@ def parse(argv):
     p.add_argument("--phases", nargs="+", choices=PHASES, default=list(PHASES))
     a = p.parse_args(argv)
     need = ("testcore",) if a.scale == "smoke" else ("data_dir", "rom_dir")
+    if (a.gpu_cap_gb is None) == (a.needs is None) or (a.needs is None) != (a.margin is None):
+        p.error("either --gpu-cap-gb, or --needs and --margin")
     missing = ["--" + n.replace("_", "-") for n in need if not getattr(a, n)]
     if missing:
         p.error("--scale %s needs %s" % (a.scale, ", ".join(missing)))
@@ -235,6 +231,17 @@ class Case:
             "id": "profile", "commit": None, "scale": a.scale, "device": a.device, "spec": spec, "state": os.path.join(out, "state"), "progress": os.path.join(out, "progress"),
             "lstm_norm": "yes", "silence_s": 600.0, "hooks": {},
         }
+        if a.demos:
+            import progress
+            from gthrl.demos import MANIFEST
+
+            held_out, slack = settings.HELD_OUT, 0.0
+            if a.scale == "smoke":
+                import smoke
+
+                held_out, slack = smoke.HELD_OUT, 5.0
+            demos = os.path.abspath(a.demos)
+            self.d.update(demos=demos, demos_sha256=progress.sha256(os.path.join(demos, MANIFEST)), held_out=held_out, phase1_slack=slack)
         self.settings = settings
         self.ctx = context.Context(self.d)
         self.log = self.ctx.log = context.logger(os.path.join(out, "log.txt"))
@@ -328,14 +335,15 @@ class Case:
         self.trainers = Trainers(self.ctx, silence_s=600.0, command=lambda path: [sys.executable, "-I", "-B", "-u", "-X", "utf8", os.path.abspath(__file__), "--child", path])
         self.pool = None
         try:
+            result["gpu_caps_bytes"] = caps = self.caps(result["gpu_memory_before_bytes"])
             self.runs = self.prepare()
             names = [n for n, _, _ in self.runs]
             if a.evaluator == "busy":
                 self.pool = EvalPool(workers=self.ctx.scale.workers, initializer=tasks.init_policy_worker, initargs=(self.ctx.scale.eval_threads,), tries=3, timeout_s=3600.0, log_dir=os.path.join(self.out, "evaluator"), memory=lambda: None, out_of_memory=tasks.out_of_memory)
-            for name, cell, seed in self.runs:
+            for (name, cell, seed), cap in zip(self.runs, caps):
                 self.trainers.start({
-                    "name": name, "cell": cell, "seed": seed, "throwaway": True, "phase1_only": False, "stop_steps": self.ctx.scale.schedule_steps, "pretrain_steps": None,
-                    "gpu_cap_gb": a.gpu_cap_gb, "beside": names,
+                    "name": name, "cell": cell, "seed": seed, "throwaway": True, "phase1_only": False, "stop_steps": self.ctx.scale.schedule_steps, "pretrain_steps": self.ctx.scale.measure_pretrain_steps if a.demos else None,
+                    "gpu_cap_gb": (cap or 0) / GB, "beside": names,
                     "probe": {"phases": phases, "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
                 })
             files = [os.path.join(self.ctx.run_dir(n), "curve.jsonl") for n in names]
@@ -368,6 +376,20 @@ class Case:
         result["runs"] = self.collect(phases, result.get("plain"))
         return result
 
+    def caps(self, before):
+        """Each trainer's cap on its PyTorch's GPU memory, in bytes; None or 0: none."""
+        a = self.a
+        if a.needs is None:
+            return [a.gpu_cap_gb * GB] * len(self.cells)
+        if before is None:
+            raise CaseFailed("nvidia-smi never said how much GPU memory is in use")
+        with open(a.needs, encoding="utf-8") as f:
+            needs = json.load(f)
+        try:
+            return shares(needs, self.cells, gpu_free=a.card_cap_gb * GB - before, ram_free=a.ram_cap_gb * GB, margin=a.margin)[0]
+        except (DoesntFit, ValueError) as e:
+            raise CaseFailed("not started: %s" % e, limit=isinstance(e, DoesntFit)) from e
+
     def peaks(self, phase):
         """The most memory in use since the last call. The phases after the undisturbed one fill
         gigabytes with their own records, so each has its own peaks."""
@@ -394,6 +416,8 @@ class Case:
                 f = os.path.join(rd, "phase-%d.json" % k)
                 if phase != "end" and os.path.exists(f):
                     r[phase] = progress.read_json(f)
+            if os.path.exists(os.path.join(rd, "phase1-took.json")):
+                r["phase1"] = progress.read_json(os.path.join(rd, "phase1-took.json"))
             if plain and os.path.exists(os.path.join(rd, "curve.jsonl")):
                 r["sps"] = speed(progress.read_jsonl(os.path.join(rd, "curve.jsonl")), plain["start"], plain["end"])
                 r["iterations"] = progress.read_jsonl(os.path.join(rd, "iterations.jsonl"))
@@ -476,7 +500,11 @@ def child(path):
     rd = os.path.dirname(path)
     with open(os.path.join(rd, TRAINER_PID), "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
-    probe.prepare_start(trainer, spec, settings.CELLS[job["cell"]]["kick"])
+    kick = settings.CELLS[job["cell"]]["kick"]
+    if kick and "demos" in spec["ctx"]:
+        probe.measure_phase1(trainer, spec["ctx"]["device"])
+    else:
+        probe.prepare_start(trainer, spec, kick)
     probe.install(trainer, rd, job["probe"], private)
     return trainer.main(path)
 
@@ -495,7 +523,7 @@ def machine(gpu):
 
     import psutil
 
-    out = {"cpu": platform.processor(), "physical_cores": psutil.cpu_count(logical=False), "logical_cores": psutil.cpu_count(), "ram_bytes": psutil.virtual_memory().total}
+    out = {"cpu": platform.processor(), "physical_cores": psutil.cpu_count(logical=False), "logical_cores": psutil.cpu_count(), "ram_bytes": psutil.virtual_memory().total, "gpu_memory_counts_as_ram": os.name == "nt" and gpu}
     if gpu:
         line = subprocess.run(["nvidia-smi", "-i", card(), "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
         name, total = line.rsplit(",", 1)
@@ -506,10 +534,18 @@ def machine(gpu):
 def needs(has, results):
     """needs.json, for a program that decides what goes where: {"schema", "machine", "cells": {cell:
     one run's needs}, "shared": what a machine needs once, "cases": [what was measured]}. Bytes, steps
-    a second, and cores kept busy. Memory is the undisturbed phase's, the runs' start included. A cell's numbers come from its cases alone, the mean of them, and are
-    missing without one; ``sps_alone_each`` shows how much they differ. GPU memory is the card's, so it includes the run's CUDA context; RAM is what `memguard`
-    counts (on Windows the commit charge). ``cpu_ms_per_1000_steps`` and ``gpu_ms_per_1000_steps`` are
+    a second, and cores kept busy. Memory is the undisturbed phase's, the runs' start
+    included. A cell's numbers come from its cases alone, the mean of them, and are missing without one;
+    ``sps_alone_each`` shows how much they differ. GPU memory is the card's, so it includes the run's CUDA
+    context (``gpu_outside_bytes``: what isn't PyTorch's) and what PyTorch keeps unused beside
+    ``gpu_live_bytes`` (``gpu_reserved_bytes``: both, up to its cap if it had one, so measure alone without).
+    Both are the larger of phase 1's and PPO's if the case had ``--demos``; ``phase1_gpu_live_bytes`` None says that
+    phase 1 isn't in them. RAM is what `memguard` counts: on Windows the commit charge, which includes the GPU
+    memory PyTorch holds (``machine["gpu_memory_counts_as_ram"]``); ``ram_outside_gpu_bytes`` is the rest. ``cpu_ms_per_1000_steps`` and ``gpu_ms_per_1000_steps`` are
     work, which another machine does faster or slower."""
+    def plain_gpu(r):
+        return (r["runs"][0].get("plain") or {}).get("gpu") or {}
+
     alone, shared, cases = {}, {}, []
     for r in results.values():
         plain = r.get("plain") or {}
@@ -525,9 +561,16 @@ def needs(has, results):
             continue
         roles = plain["processes"]
         own = [roles[k] for k in ("trainer", "environment") if k in roles]
+        torchs = plain_gpu(r)
+        phase1 = r["runs"][0].get("phase1")
+        if torchs and "gpu_live_bytes" in (phase1 or {}):
+            torchs = {"allocated_peak": max(torchs["allocated_peak"], phase1["gpu_live_bytes"]), "reserved_peak": max(torchs["reserved_peak"], phase1["gpu_reserved_bytes"])}
+        ram, gpu = sum(x["private_bytes"] for x in own), peak - before if peak is not None and before is not None else None
         cores, trace = sum(x["busy_cores"] for x in own), r["runs"][0].get("trace", {})
         alone.setdefault(r["cells"][0], []).append({
-            "gpu_bytes": peak - before if peak is not None and before is not None else None, "ram_bytes": sum(x["private_bytes"] for x in own), "busy_cores": cores, "sps_alone": sps[0],
+            "gpu_bytes": gpu, "gpu_live_bytes": torchs.get("allocated_peak"), "gpu_reserved_bytes": torchs.get("reserved_peak"), "gpu_outside_bytes": gpu - torchs["reserved_peak"] if gpu is not None and torchs else None,
+            "ram_bytes": ram, "ram_outside_gpu_bytes": ram - (torchs.get("reserved_peak", 0) if has["gpu_memory_counts_as_ram"] else 0), "busy_cores": cores, "sps_alone": sps[0],
+            "phase1_gpu_live_bytes": (phase1 or {}).get("gpu_live_bytes"), "phase1_gpu_reserved_bytes": (phase1 or {}).get("gpu_reserved_bytes"),
             "cpu_ms_per_1000_steps": 1e6 * cores / sps[0], "gpu_ms_per_1000_steps": trace.get("gpu_ms_per_1000_steps"), "processes": sum(x["processes"] for x in own),
         })
         rest = [roles[k] for k in ("parent", "evaluator") if k in roles]
@@ -568,6 +611,9 @@ def markdown(results):
         out += ["## " + name, ""]
         if len(r["peaks"]) > 1:
             out += ["Peak memory by phase (GPU, RAM; after the first it includes the measuring's own records): " + "; ".join("%s %s, %s GB" % (k, gb(v["gpu_bytes"]), gb(v["ram_bytes"])) for k, v in r["peaks"].items()) + ".", ""]
+        if r.get("gpu_caps_bytes"):
+            held = [((x.get("plain") or {}).get("gpu") or {}).get("reserved_peak") for x in r["runs"]]
+            out += ["Each trainer's cap on its PyTorch's GPU memory: " + ", ".join("%s GB" % gb(x) if x else "none" for x in r["gpu_caps_bytes"]) + "; the most it held: " + ", ".join("%s GB" % gb(x) for x in held) + ".", ""]
         if r.get("stopped"):
             out += ["Stopped: " + r["stopped"], ""]
         if r.get("plain"):
@@ -579,6 +625,8 @@ def markdown(results):
             out += ["GPU busy while all were traced (%.1f s): %s each, %s with any." % (t["window_s"], " + ".join(share(x) for x in t["each_share"]), share(t["any_share"])), ""]
         for x in r["runs"]:
             out += ["### %s: %s" % (name, x["name"]), ""]
+            if "gpu_live_bytes" in x.get("phase1", {}):
+                out += ["Phase 1: %s GB of GPU memory live at the peak, %s GB held." % (gb(x["phase1"]["gpu_live_bytes"]), gb(x["phase1"]["gpu_reserved_bytes"])), ""]
             if "plain" in x:
                 its = x.get("iterations") or []
                 if its:
