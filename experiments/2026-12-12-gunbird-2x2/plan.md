@@ -553,9 +553,12 @@ metrics are unchanged.
 
     | Outcome | When | What follows |
     |---|---|---|
-    | It clears the boss sometimes | at least 1 stage clear in the 300 games at 15M, 20M and 25M | Longer RunPod runs, judged by how often they clear the stage |
+    | It clears reliably enough to measure | at least 5 stage clears in the 100 games at 25M | Longer RunPod runs, judged by how often they clear the stage |
+    | It can clear, but rarely | at least 1 stage clear in the 300 games at 15M, 20M and 25M | Longer runs are worth it, but arms are still compared by distance and steps at the boss: 100 games can't tell rates this low apart |
     | It lasts longer but doesn't win | steps a ship lasts at the boss are higher at 25M than at 10M by over 2 standard errors of the difference | Tuning gamma and lambda matters more |
     | No progress | otherwise | More steps alone probably won't help; next would be practice that starts at the boss |
+
+    Clears in the 10-game evaluations or in recorded games are reported, but don't count here.
 
   - *Time:* about 9 hours: 8.5 of training at 500 steps a second, and the last games and the replay. The 12 runs are
     projected to end at 4,831 of the 5,760 minutes. The extension stops for good at 900 minutes, so both stay
