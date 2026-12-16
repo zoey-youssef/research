@@ -132,6 +132,20 @@ replayed, for the policy and for the teachers.
   the rollout's buffers at once.
 - **Weights may change in place** (the optimizer, `load_state_dict`). If they move, it records again.
 
+## The core's update
+
+The update steps the LSTM over the rollout's 128 steps, forward and backward. Launched step by step that
+left the GPU half idle (an lstm-kick update took 2.8 s on TheaterPC, a stack-kick one 1.8). On CUDA
+`unroll.py` records both passes as CUDA graphs the first time a minibatch's shape is seen and replays
+them: the output, the core's gradients and the one handed back to the encoder are the same bits
+(`tests/test_unroll.py`), so it has no setting either; the trainer's `core.record` turns it off by hand.
+Weights may change in place, as in "Acting".
+
+The same tests train whole runs with both kinds of recording and with neither, on CUDA at the runs' size (16 x
+128 steps, hidden size 256): a fading teacher, and a checkpoint loaded over live recordings. Weights, Adam's
+state, the log and the random numbers are the same bits. Their encoder has no max-pool, whose backward on CUDA
+doesn't repeat to the bit even without recordings.
+
 ## Readouts
 
 Each game that ends in a rollout reaches `log` in the iteration's `episodes` as a dict:

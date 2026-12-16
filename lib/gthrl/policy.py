@@ -43,6 +43,23 @@ class Head:
         return Head(name, mask)
 
 
+def unroll(lstm, hidden, state, done):
+    """``hidden`` [T*B, F] in time-major order, ``done`` [T*B]: ``lstm`` stepped over T, its state zeroed
+    before each step whose ``done`` is set. Returns ([T*B, H], the last state)."""
+    batch = state[0].shape[1]
+    hidden = hidden.reshape(-1, batch, lstm.input_size)
+    keep = (1.0 - done.float()).reshape(-1, batch, 1)
+    # torch.lstm_cell on nn.LSTM's own parameters, the same step: nn.LSTM's backward on MPS
+    # aborts in a Metal assertion when stepped one time step at a time with batch 1 (a
+    # recurrent minibatch of one environment; torch 2.10, README.md "MPS").
+    h, c = state[0][0], state[1][0]
+    out = []
+    for x, k in zip(hidden, keep):
+        h, c = torch.lstm_cell(x, (k * h, k * c), lstm.weight_ih_l0, lstm.weight_hh_l0, lstm.bias_ih_l0, lstm.bias_hh_l0)
+        out.append(h)
+    return torch.flatten(torch.stack(out), 0, 1), (h.unsqueeze(0), c.unsqueeze(0))
+
+
 class ActorCritic(nn.Module):
     """Args:
     encoder: from `gthrl.encoders.make_encoder`; its ``out_dim`` features feed the core.
@@ -63,6 +80,7 @@ class ActorCritic(nn.Module):
         self.n_actions = n_actions.pop()
         self.head_names = [h.name for h in heads]
         self.encoder = encoder
+        self.core_in_update = None  # set by `gthrl.unroll.Recorded` around the update
         features = encoder.out_dim
         if core_norm and recurrent_hidden is None:
             raise ValueError("core_norm is for a recurrent core")
@@ -93,21 +111,9 @@ class ActorCritic(nn.Module):
         return (z, z.clone())
 
     def _core(self, hidden, state, done):
-        """``hidden`` [T*B, F] in time-major order, ``done`` [T*B]: the LSTM stepped over T,
-        its state zeroed before each step whose ``done`` is set."""
-        batch = state[0].shape[1]
-        hidden = hidden.reshape(-1, batch, self.lstm.input_size)
-        keep = (1.0 - done.float()).reshape(-1, batch, 1)
-        lstm = self.lstm
-        # torch.lstm_cell on nn.LSTM's own parameters, the same step: nn.LSTM's backward on MPS
-        # aborts in a Metal assertion when stepped one time step at a time with batch 1 (a
-        # recurrent minibatch of one environment; torch 2.10, README.md "MPS").
-        h, c = state[0][0], state[1][0]
-        out = []
-        for x, k in zip(hidden, keep):
-            h, c = torch.lstm_cell(x, (k * h, k * c), lstm.weight_ih_l0, lstm.weight_hh_l0, lstm.bias_ih_l0, lstm.bias_hh_l0)
-            out.append(h)
-        return torch.flatten(torch.stack(out), 0, 1), (h.unsqueeze(0), c.unsqueeze(0))
+        if self.core_in_update is not None and torch.is_grad_enabled():
+            return self.core_in_update(hidden, state, done)
+        return unroll(self.lstm, hidden, state, done)
 
     def forward(self, obs, state, done, game):
         """``obs`` uint8 [T*B, C, H, W] (time-major when recurrent), ``state`` from

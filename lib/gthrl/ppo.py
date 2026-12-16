@@ -35,6 +35,7 @@ from torch import nn
 from . import device as devices
 from .acting import Acting
 from .readouts import VecReadouts
+from .unroll import Recorded
 
 REWARD_CLIPS = (None, "sign")
 
@@ -247,6 +248,7 @@ class Trainer:
                 p.requires_grad_(False)
         self.acting = Acting(policy, self.device)
         self.teaching = [Acting(t.policy, self.device) for t in self.teachers]
+        self.core = Recorded(policy, self.device)
         self.batch_size = self.n * config.num_steps
         if self.batch_size % config.num_minibatches:
             raise ValueError("num_envs * num_steps (%d) must divide into %d minibatches" % (self.batch_size, config.num_minibatches))
@@ -410,7 +412,8 @@ class Trainer:
             epochs += 1
             for mb, envs in self._minibatches():
                 state = self._minibatch_state(envs)
-                _, newlogprob, entropy, newvalue, logits, _ = p.act(b_obs[mb], state, b_dones[mb], b_game[mb], b_actions[mb])
+                with self.core.used():
+                    _, newlogprob, entropy, newvalue, logits, _ = p.act(b_obs[mb], state, b_dones[mb], b_game[mb], b_actions[mb])
                 logratio = newlogprob - b_logprobs[mb]
                 ratio = logratio.exp()
                 with torch.no_grad():
