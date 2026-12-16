@@ -237,6 +237,45 @@ class TestCopies(Folder):
             copies.unpack(self.d, 1)
 
 
+class TestFilesOf(Folder):
+    """What the tests themselves read at each delete, while another job's copy may be being unpacked."""
+
+    def files(self, *there, numbers=(1,)):
+        for name in os.listdir(self.d):
+            os.remove(self.path(name))
+        for name in there:
+            self.put(name, json.dumps({"files": {name: [1]}}).encode())
+        numbers, self.slept = list(numbers), []
+        with mock.patch.object(time, "sleep", self.slept.append):
+            return list(CloudTest.files_of(self.d, lambda: numbers.pop(0) if len(numbers) > 1 else numbers[0]))
+
+    def test_every_moment_of_unpacking(self):
+        self.assertEqual(self.files("copy-1.json", "copy-1.tar"), ["copy-1.json"])
+        self.assertEqual(self.files("manifest.json", "copy-1.tar"), ["manifest.json"])
+        self.assertEqual(self.files("manifest.json"), ["manifest.json"])
+
+    def test_windows_refuses_during_the_rename(self):
+        real, refused = open, []
+
+        def busy(path, *a, **k):
+            if str(path).endswith("copy-1.json") and len(refused) < 3 and not a:
+                refused.append(1)
+                raise PermissionError(13, "Permission denied")
+            return real(path, *a, **k)
+        with mock.patch("builtins.open", busy):
+            self.assertEqual(self.files("copy-1.json", "copy-1.tar"), ["copy-1.json"])
+        self.assertEqual(len(refused), 3)
+
+    def test_results_that_are_not_there(self):
+        for there in ((), ("copy-1.json",), ("copy-1.tar",), ("copy-2.json", "copy-2.tar")):
+            with self.assertRaisesRegex(AssertionError, "copy 1 isn't in"):
+                self.files(*there)
+            self.assertEqual(self.slept, [])  # no second look: a gap that closes a moment later is one too
+
+    def test_a_newer_copy_took_its_place(self):
+        self.assertEqual(self.files("copy-2.json", "copy-2.tar", numbers=(1, 2)), ["copy-2.json"])
+
+
 class TestAgent(Folder):
     def setUp(self):
         super().setUp()

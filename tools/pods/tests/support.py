@@ -100,7 +100,8 @@ class CloudTest(unittest.TestCase):
 
     def end(self, cloud):
         cloud.close()
-        self.assertEqual(cloud.errors, [], "the stand-in itself failed")
+        if cloud.errors:  # in full: assertEqual would cut them short
+            self.fail("the stand-in itself failed:\n" + "\n".join(cloud.errors))
 
     def safe_now(self):
         """What is on our disk, verified, at the moment a pod is deleted: {job: the bytes of its steps.txt}. A
@@ -110,12 +111,34 @@ class CloudTest(unittest.TestCase):
         for name in os.listdir(jobs) if os.path.isdir(jobs) else []:
             js = self.state()["jobs"][name]
             if js["copy"]:
-                n = "copy-%d" % js["copy"]["n"]
-                there = os.path.exists(os.path.join(jobs, name, n + ".tar"))
-                with open(os.path.join(jobs, name, n + ".json" if there else "manifest.json")) as f:  # manifest: unpacked by now
-                    files = json.load(f)["files"]
+                files = self.files_of(os.path.join(jobs, name), lambda name=name: self.state()["jobs"][name]["copy"]["n"])
                 out[name] = files.get("output/steps.txt", [0])[0]
         return out
+
+    @staticmethod
+    def files_of(folder, number):
+        """The files of the copy that the state names now (`number()`), from the list beside its tar, or
+        from manifest.json once it is unpacked. Another job's thread may be at it: the list can be
+        renamed between two looks, so manifest.json is looked at second, and once the list is seen
+        without its tar. Looking again is only for when Windows refuses an open in the middle of a
+        rename, and for when a newer copy took its place. Anything else is a moment without results."""
+        for i in range(50):
+            n, refused = number(), False
+            copy = os.path.join(folder, "copy-%d" % n)
+            for path, tar in ((copy + ".json", copy + ".tar"), (os.path.join(folder, "manifest.json"), None)):
+                try:
+                    with open(path) as f:
+                        files = json.load(f)["files"]
+                    if tar is None or os.path.exists(tar):
+                        return files
+                except FileNotFoundError:
+                    pass
+                except PermissionError:
+                    refused = True
+            if not refused and number() == n:
+                break
+            time.sleep(0.1)
+        raise AssertionError("copy %d isn't in %s, which has %s" % (n, folder, os.listdir(folder)))
 
     def write(self, jobs, **kw):
         self.lst = make_folder(self.d, a_list(jobs, **kw))
