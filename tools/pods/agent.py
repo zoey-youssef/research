@@ -179,7 +179,7 @@ def wrap(n, kind):
     write_json(os.path.join(d, "pid.json"), {"pid": os.getpid(), "started": started(os.getpid())})
     out = output_dir(j)
     os.makedirs(out, exist_ok=True)
-    # Runpod puts a key of its own in every pod. The job gets no variable that looks like one.
+    # A provider may put a key of its own in every pod. The job gets no variable that looks like one.
     env = {k: v for k, v in os.environ.items() if not any(w in k.upper() for w in SECRET_WORDS)}
     env.update(PODS_IN=p("in"), PODS_OUT=out, PODS_ATTEMPT=str(n), PODS_KIND=kind)
     with open(p("logs", "stdout-%d.log" % n), "ab") as so, open(p("logs", "stderr-%d.log" % n), "ab") as se:

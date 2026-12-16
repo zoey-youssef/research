@@ -13,7 +13,7 @@ from unittest import mock
 
 from pods import cli, joblist
 from pods import state as S
-from pods.api import Api
+from pods.providers.runpod import Api, read_key
 from pods.remote import Remote
 from pods.runner import Timing
 from pods.tests.cloud import KEY, Cloud
@@ -41,8 +41,8 @@ class FakeDeps(cli.Deps):
         self.url = url
         os.environ["FAKE_CLOUD"] = url
 
-    def api(self, key):
-        return Api(key, base=self.url, retry_s=0.01)
+    def account(self, provider, key_file):
+        return Api(read_key(key_file), base=self.url, retry_s=0.01)
 
     def remote(self, key_file, state_dir):
         fake = [sys.executable, os.path.join(HERE, "fake_ssh.py")]
@@ -55,7 +55,7 @@ def job(name="one", args=("5",), hours=0.1, **kw):
 
 
 def a_list(jobs, **kw):
-    d = {"name": "test", "cap_usd": 10, "max_pods": 2, "replacements": 1, "max_resumes": 1, "copy_minutes": 60, "start_minutes": 0.5,
+    d = {"name": "test", "provider": "runpod", "cap_usd": 10, "max_pods": 2, "replacements": 1, "max_resumes": 1, "copy_minutes": 60, "start_minutes": 0.5,
          "unreachable_minutes": 0.01, "gpu_wait_minutes": 1,
          "pod": {"gpu": "NVIDIA RTX A5000", "max_price_per_hour": 0.3, "min_vcpus": 8, "min_ram_gb": 24, "min_cuda": "12.8", "disk_gb": 40,
                  "image": "runpod/pytorch:test-ubuntu2404"}, "jobs": jobs}
@@ -147,13 +147,13 @@ class CloudTest(unittest.TestCase):
 
     def created_late(self, name):
         """Delays the first create for a job's pod, so that the other jobs' pods come first."""
-        real = Api.create_pod
+        real = Api.create
 
         def create(a, body, key):
             if body["name"] == "test-%s-1" % name:
                 time.sleep(0.8)
             return real(a, body, key)
-        p = mock.patch.object(Api, "create_pod", create)
+        p = mock.patch.object(Api, "create", create)
         p.start()
         self.addCleanup(p.stop)
 

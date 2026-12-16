@@ -8,14 +8,14 @@ import math
 import os
 import re
 
+from . import provider
+
 NAME_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\Z")
 FILE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}\Z")
 CUDA_RE = re.compile(r"\d+\.\d+\Z")
 
 TIMER_FACTOR = 1.5  # a pod's own timer, as a multiple of its job's `hours`
-STOP_AFTER_TIMER_S = 3600  # Runpod's `stopAt`, this long after the timer's latest end
-STOP_SLACK_S = 300  # a stop takes up to about 90 s, and billing runs every 5 minutes
-DISK_USD_PER_GB_HOUR = 0.10 / 720  # container disk, docs.runpod.io/pods/pricing, 2026-12-15
+STOP_AFTER_TIMER_S = 3600  # a pod's stop time, this long after the timer's latest end
 
 
 class ListError(ValueError):
@@ -58,13 +58,15 @@ def _argv(d, key, what):
 
 
 class PodSpec:
-    """What every pod of the list must be."""
+    """What every pod of the list must be. `own`: the fields that only its provider knows."""
 
-    def __init__(self, d):
+    def __init__(self, d, prov):
         w = "pod"
-        _fields(d, w, ("gpu", "max_price_per_hour", "min_vcpus", "min_ram_gb", "min_cuda", "disk_gb", "image"))
-        self.gpu = _text(d, "gpu", w)
-        self.image = _text(d, "image", w)
+        _fields(d, w, ("max_price_per_hour", "min_vcpus", "min_ram_gb", "min_cuda", "disk_gb") + prov.fields)
+        self.own = {k: d[k] for k in prov.fields}
+        bad = prov.bad_fields(self.own)
+        if bad:
+            raise ListError("pod: %s" % bad)
         self.max_price = float(_number(d, "max_price_per_hour", w))
         self.min_vcpus = _number(d, "min_vcpus", w, 1, whole=True, low_ok=True)
         self.min_ram_gb = _number(d, "min_ram_gb", w, 1, whole=True, low_ok=True)
@@ -109,12 +111,16 @@ class Job:
 class JobList:
     def __init__(self, d, path):
         w = "the list"
-        _fields(d, w, ("name", "cap_usd", "max_pods", "replacements", "max_resumes", "copy_minutes",
+        _fields(d, w, ("name", "provider", "cap_usd", "max_pods", "replacements", "max_resumes", "copy_minutes",
                        "start_minutes", "unreachable_minutes", "gpu_wait_minutes", "pod", "jobs"))
         self.path = os.path.abspath(path)
         self.name = _text(d, "name", w)
         if not NAME_RE.match(self.name):
             raise ListError("the list's name must match %s" % NAME_RE.pattern)
+        try:
+            self.provider = provider.find(d["provider"])
+        except provider.ProviderError as e:
+            raise ListError("%s: %s" % (w, e))
         self.cap_usd = float(_number(d, "cap_usd", w))
         self.max_pods = _number(d, "max_pods", w, 1, whole=True, low_ok=True)
         self.replacements = _number(d, "replacements", w, 0, whole=True, low_ok=True)
@@ -123,7 +129,7 @@ class JobList:
         self.start_s = 60.0 * _number(d, "start_minutes", w)
         self.unreachable_s = 60.0 * _number(d, "unreachable_minutes", w)
         self.gpu_wait_s = 60.0 * _number(d, "gpu_wait_minutes", w, low_ok=True)
-        self.pod = PodSpec(d["pod"])
+        self.pod = PodSpec(d["pod"], self.provider)
         if not isinstance(d["jobs"], list) or not d["jobs"]:
             raise ListError("the list has no jobs")
         self.jobs = [Job(j, os.path.dirname(self.path)) for j in d["jobs"]]
@@ -154,12 +160,16 @@ class JobList:
         return job.hours * 3600.0 * TIMER_FACTOR
 
     def lifetime_s(self, job):
-        """From asking for a pod to Runpod's own stop. What the cap must be able to pay for."""
+        """From asking for a pod to its stop time. What the cap must be able to pay for."""
         return self.start_s + self.timer_s(job) + STOP_AFTER_TIMER_S
+
+    def last_moment(self, pod):
+        """After this the provider has stopped the pod (its record in the state), whatever happened here."""
+        return pod["stop_at"] + self.provider.stop_slack_s
 
     def rate(self, price):
         """Dollars per hour for a pod at `price`, its disk included."""
-        return price + self.pod.disk_gb * DISK_USD_PER_GB_HOUR
+        return self.provider.rate(price, self.pod.disk_gb)
 
 
 def load(path):

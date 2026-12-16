@@ -26,9 +26,10 @@ Read the docs for the area you touch:
 - [docs/pc-launcher.md](docs/pc-launcher.md): before starting a long run on TheaterPC, or
   changing `tools/pc`. The scheduled-task launcher that keeps runs alive through ssh drops and
   reboots: queueing a job, resumable jobs, status and logs, the user's one-time setup.
-- [docs/pods.md](docs/pods.md): before renting a GPU machine (Runpod), or changing `tools/pods`.
-  The job list, the spending cap, how results come back and pods are deleted, keys, and what only
-  the real service can show. Nothing is rented before the user approves the plan and its cap.
+- [docs/pods.md](docs/pods.md): before renting a GPU machine (today at Runpod), or changing `tools/pods`.
+  The job list, the spending cap, how results come back and pods are deleted, what a provider must
+  guarantee and how to add one, keys, and what only the real service can show. Nothing is rented
+  before the user approves the plan and its cap.
 - [docs/data-sources.md](docs/data-sources.md): before downloading or using third-party data
   (replays, videos, datasets). Each source's licence and terms, and its verdict.
 - [docs/style-pairs.md](docs/style-pairs.md): before choosing games for the input-arms

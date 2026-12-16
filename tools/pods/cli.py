@@ -1,4 +1,4 @@
-"""Runs a list of jobs on rented Runpod machines, and makes sure none is forgotten (docs/pods.md)."""
+"""Runs a list of jobs on rented GPU machines, and makes sure none is forgotten (docs/pods.md)."""
 
 import argparse
 import contextlib
@@ -13,8 +13,9 @@ import traceback
 
 from . import copies, joblist, money, runner, strays
 from . import state as S
-from .api import Api, ApiError, ApiUnreachable, KeyFileError, read_key
+from .provider import KeyFileError, NoAnswer, Refused
 from .remote import Remote
+from .times import rfc3339
 
 
 class Log:
@@ -41,14 +42,14 @@ class Deps:
 
     timing = None
 
-    def api(self, key):
-        return Api(key)
+    def account(self, provider, key_file):
+        return provider.connect(key_file)
 
     def remote(self, key_file, state_dir):
         return Remote(key_file, state_dir)
 
-    def store(self, path, name):
-        return S.Store(path, name)
+    def store(self, path, lst):
+        return S.Store(path, lst.name, lst.provider.name)
 
 
 def read_public_key(ssh_key):
@@ -83,7 +84,7 @@ def pods_left(list_path):
 def cmd_run(a, deps):
     lst = joblist.load(a.list)
     public = read_public_key(a.ssh_key)
-    api = deps.api(read_key(a.api_key_file))
+    account = deps.account(lst.provider, a.api_key_file)
     remote = deps.remote(a.ssh_key, lst.dir)
     for program in (remote.ssh[0], remote.scp[0]):
         if not shutil.which(program):
@@ -91,9 +92,9 @@ def cmd_run(a, deps):
     os.makedirs(lst.dir, exist_ok=True)
     lock = S.RunLock(os.path.join(lst.dir, "lock"))
     try:
-        store = deps.store(state_path(lst), lst.name)
-        log = Log(api.redact, os.path.join(lst.dir, "run.log"))
-        r = runner.Runner(lst, store, api, remote, public, log, timing=deps.timing,
+        store = deps.store(state_path(lst), lst)
+        log = Log(account.redact, os.path.join(lst.dir, "run.log"))
+        r = runner.Runner(lst, store, account, remote, public, log, timing=deps.timing,
                           stopping="stopped with --stop" if a.stop else None)
         log("run %s: %d jobs, at most %d pods at once, cap $%.2f" % (lst.name, len(lst.jobs), lst.max_pods, lst.cap_usd))
         try:
@@ -112,22 +113,25 @@ def problem(lst, p, now):
     if p["phase"] == "final":
         out.append("ITS JOB IS OVER, and " + (p["why"] or "its results are still to be copied"))
     if p["unreachable"] and p["phase"] in ("setup", "running", "final"):
-        out.append("UNREACHABLE since %s, for %s (%s)" % (money.rfc3339(p["unreachable"]["since"]), hours(p["unreachable"]["since"]), p["unreachable"]["error"]))
+        out.append("UNREACHABLE since %s, for %s (%s)" % (rfc3339(p["unreachable"]["since"]), hours(p["unreachable"]["since"]), p["unreachable"]["error"]))
     if p["phase"] == "deleting" and p["delete_problem"]:
-        out.append("NOT DELETED, though asked since %s, for %s (%s)" % (money.rfc3339(p["delete_since"]), hours(p["delete_since"]), p["delete_problem"]))
+        out.append("NOT DELETED, though asked since %s, for %s (%s)" % (rfc3339(p["delete_since"]), hours(p["delete_since"]), p["delete_problem"]))
     if not out:
         return None
-    return "%s. STILL BILLING at $%.2f an hour, until %s at the latest" % (". ".join(out), lst.rate(p["price"]), money.rfc3339(runner.Runner.last_moment(p)))
+    return "%s. STILL BILLING at $%.2f an hour, until %s at the latest" % (". ".join(out), lst.rate(p["price"]), rfc3339(lst.last_moment(p)))
 
 
 def cmd_status(a, deps):
     lst = joblist.load(a.list)
-    state = S.read(state_path(lst)) or {"jobs": {}, "pods": []}
+    state = S.read(state_path(lst))
+    if state:
+        S.check_provider(state, state_path(lst), lst.provider.name)
+    state = state or {"jobs": {}, "pods": []}
     now, note, billed = time.time(), None, {}
     if a.api_key_file:
         try:
-            billed = money.read_billing(deps.api(read_key(a.api_key_file)), state)
-        except (ApiError, ApiUnreachable) as e:
+            billed = money.read_billing(deps.account(lst.provider, a.api_key_file), state)
+        except (Refused, NoAnswer) as e:
             note = "the billing record can't be read: %s" % e
     else:
         note = "no --api-key-file, so the billing record is the one `run` last read"
@@ -157,14 +161,14 @@ def cmd_status(a, deps):
 def cmd_strays(a, deps):
     """Exit 0: none. 1: some. 2: it couldn't look, which is not the same as none."""
     lst = joblist.load(a.list)
-    pods = deps.api(read_key(a.api_key_file)).list_pods()
+    pods = deps.account(lst.provider, a.api_key_file).list()
     found = strays.find(lst, pods, time.time())
     if a.json:
-        print(json.dumps([{"id": p["id"], "name": p.get("name"), "status": p["status"], "price_per_hour": p.get("cost"), "why": w}
+        print(json.dumps([{"id": p.id, "name": p.name, "status": p.said, "price_per_hour": p.price, "why": w}
                           for p, w in found], indent=1))
     else:
         for p, w in found:
-            print("STRAY POD %s (%s, %s, $%s an hour): %s" % (p.get("name"), p["id"], p["status"], p.get("cost"), w))
+            print("STRAY POD %s (%s, %s, $%s an hour): %s" % (p.name, p.id, p.said, p.price, w))
         if not found:
             print("no strays: %d pods on the account, all expected" % len(pods))
     return 1 if found else 0
@@ -187,7 +191,7 @@ def main(argv=None, deps=None):
     a = ap.parse_args(argv)
     try:
         return {"run": cmd_run, "status": cmd_status, "strays": cmd_strays}[a.cmd](a, deps or Deps())
-    except (joblist.ListError, KeyFileError, S.StateError, ApiError, ApiUnreachable) as e:
+    except (joblist.ListError, KeyFileError, S.StateError, Refused, NoAnswer) as e:
         print("pods: %s" % e, file=sys.stderr)
         if isinstance(e, S.Locked):  # its pods have their keeper
             return runner.EXIT_USAGE

@@ -12,7 +12,8 @@ import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from pods import api, cli, remote, state  # noqa: E402
+from pods import cli, remote, state  # noqa: E402
+from pods.providers import runpod  # noqa: E402
 from pods.tests.support import FakeDeps  # noqa: E402
 
 KILLED = 99
@@ -64,7 +65,7 @@ def main():
             return r
         return g
 
-    api.Api._once = around(api.Api._once, request_name)
+    runpod.Api._once = around(runpod.Api._once, request_name)
     remote.Remote._call = staticmethod(around(remote.Remote._call, ssh_name))
     state.write_json = around(state.write_json, save_name)
     state.replace = around(state.replace, rename_name)

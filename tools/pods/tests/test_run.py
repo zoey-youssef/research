@@ -36,7 +36,7 @@ class TestNormal(CloudTest):
         self.assertNotIn("mounts", b)
         self.assertEqual(b["entrypoint"], ["/usr/bin/env", "-u", "RUNPOD_API_KEY", "/bin/bash", "-c"])
         self.assertIn("sleep 10800;", b["cmd"][0])  # 1.5 times 2 hours
-        from pods.strays import parse_time
+        from pods.times import parse_time
         self.assertAlmostEqual(parse_time(b["stopAt"]), before + lst.lifetime_s(lst.jobs[0]), delta=20)
 
     def test_two_jobs_at_once(self):
@@ -352,6 +352,21 @@ class TestCreate(CloudTest):
         self.assertIn("another `run`", self.out)
         lock.close()
         self.assertEqual(self.run_list(), 0, self.out)
+
+    def test_another_providers_state_is_refused(self):
+        self.write([job()])
+        self.assertEqual(self.run_list(), 0, self.out)
+        state = self.state()
+        for live, code in ((False, 2), (True, 4)):  # 4: its pod may still be billing, over there
+            state["provider"], state["pods"][0]["phase"] = "other", "running" if live else "gone"
+            S.write_json(os.path.join(self.d, "list", "state.json"), state)
+            for argv in ((), ("--stop",)):
+                self.assertEqual(self.run_list(*argv), code, self.out)
+                self.assertIn("pods at the provider 'other'", self.out)
+            self.assertEqual(self.cli(["status", self.lst]), 2)
+            self.assertIn("pods at the provider 'other'", self.out)
+        self.assertEqual(self.state(), state)
+        self.assertEqual(len(self.cloud.made), 1)
 
     def test_a_changed_job_is_refused(self):
         self.write([job()])

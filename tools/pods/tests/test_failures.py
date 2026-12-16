@@ -12,7 +12,7 @@ import time
 import unittest
 from unittest import mock
 
-from pods import cli, copies, joblist, remote, runner
+from pods import cli, copies, joblist, provider, remote, runner
 from pods import state as S
 from pods.tests.support import SLOW, CloudTest, FakeDeps, job, make_folder, a_list, run_args
 
@@ -37,7 +37,7 @@ class Failures(CloudTest):
     def short(self, jobs=None, **kw):
         """A list whose pods end by their own timer within seconds, and Runpod's stop soon after."""
         self.patch(joblist, "STOP_AFTER_TIMER_S", 1)
-        self.patch(joblist, "STOP_SLACK_S", 0.5)
+        self.patch(provider.find("runpod"), "stop_slack_s", 0.5)
         kw = dict({"replacements": 0, "start_minutes": 3 * SLOW / 60, "gpu_wait_minutes": 0}, **kw)
         self.write(jobs or [job(hours=TIMER / 1.5 / 3600)], **kw)
 

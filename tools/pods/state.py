@@ -9,7 +9,7 @@ import os
 import threading
 import time
 
-VERSION = 1
+VERSION = 2
 
 
 class StateError(RuntimeError):
@@ -74,20 +74,27 @@ def read(path):
     return data
 
 
+def check_provider(data, path, provider):
+    """Another provider's pods can't be looked after through this one's account."""
+    if data["provider"] != provider:
+        raise StateError("%s is about pods at the provider %r, and the list says %r" % (path, data["provider"], provider))
+
+
 class Store:
     """The state, shared by the job threads. Change it only inside `with store.change() as s:`,
     which holds the lock and saves at the end, or drops the change if the block raises."""
 
-    def __init__(self, path, list_name):
+    def __init__(self, path, list_name, provider):
         self.path = path
         self.lock = threading.RLock()
         self.existed = True
         self.data = read(path)
         if self.data is None:
             self.existed = False
-            self.data = {"version": VERSION, "list": list_name, "ssh_key": None, "jobs": {}, "pods": []}
+            self.data = {"version": VERSION, "list": list_name, "provider": provider, "ssh_key": None, "jobs": {}, "pods": []}
         elif self.data["list"] != list_name:
             raise StateError("%s belongs to the list %r, not %r" % (path, self.data["list"], list_name))
+        check_provider(self.data, path, provider)
 
     @contextlib.contextmanager
     def change(self):

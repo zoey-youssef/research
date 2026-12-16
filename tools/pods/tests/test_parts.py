@@ -1,11 +1,10 @@
-"""The parts by themselves: the job list, the API client and its key, copies, the agent, strays,
+"""The parts by themselves: the job list, copies, the agent, strays,
 the state file and the money arithmetic."""
 
 import io
 import json
 import os
 import shutil
-import stat
 import subprocess
 import sys
 import tarfile
@@ -15,10 +14,10 @@ import time
 import unittest
 from unittest import mock
 
-from pods import agent, api, copies, joblist, money, remote, runner, strays
+from pods import agent, copies, joblist, money, provider, remote, runner, times
 from pods import state as S
 from pods.tests import cloud
-from pods.tests.cloud import KEY, rfc
+from pods.tests.cloud import rfc
 from pods.tests.support import HERE, CloudTest, a_list, job, run_args
 
 AGENT = os.path.join(os.path.dirname(os.path.abspath(agent.__file__)), "agent.py")
@@ -75,6 +74,18 @@ class TestList(Folder):
             self.bad("input name", jobs=[job(inputs={name: "f"})])
         self.bad("command", jobs=[job(command="run.sh")])
 
+    def test_the_provider(self):
+        for name in ("vast", "", None, "RUNPOD", "../runpod", ["runpod"]):
+            self.bad("provider must be one of runpod, not ", provider=name)
+
+    def test_the_providers_own_fields(self):
+        pod = a_list([])["pod"]
+        for k in provider.find("runpod").fields:
+            self.bad("pod: missing " + k, pod={x: v for x, v in pod.items() if x != k})
+            for v in ("", "  ", 3, None):
+                self.bad("pod: %s must be a non-empty string" % k, pod=dict(pod, **{k: v}))
+        self.bad("pod: unknown field region", pod=dict(pod, region="x"))
+
     def test_pod_names(self):
         lst = self.load(jobs=[job("a"), job("a-1")])
         self.assertEqual(lst.job_of_pod("test-a-1").name, "a")
@@ -113,7 +124,7 @@ class TestMoneyRules(Folder):
 
 class TestState(Folder):
     def test_a_change_that_fails_is_dropped(self):
-        st = S.Store(self.path("s.json"), "x")
+        st = S.Store(self.path("s.json"), "x", "a")
         with st.change() as s:
             s["jobs"]["a"] = 1
         with self.assertRaises(ValueError):
@@ -126,78 +137,19 @@ class TestState(Folder):
     def test_damaged_state_is_not_an_empty_one(self):
         self.put("s.json", b'{"version": 1, "jo')
         with self.assertRaisesRegex(S.StateError, "damaged"):
-            S.Store(self.path("s.json"), "x")
+            S.Store(self.path("s.json"), "x", "a")
 
     def test_another_lists_state(self):
-        with S.Store(self.path("s.json"), "x").change():
+        with S.Store(self.path("s.json"), "x", "a").change():
             pass
         with self.assertRaisesRegex(S.StateError, "belongs to"):
-            S.Store(self.path("s.json"), "y")
+            S.Store(self.path("s.json"), "y", "a")
 
-
-class TestApi(CloudTest):
-    def client(self, key=KEY):
-        self.slept = []
-        return api.Api(key, base=self.cloud.url, sleep=self.slept.append)
-
-    def test_the_key_goes_only_over_https(self):
-        for base in ("http://api.runpod.io", "http://localhost.example.com"):
-            with self.assertRaises(ValueError):
-                api.Api(KEY, base=base)
-
-    def test_redirects_are_not_followed(self):
-        other = self.client()
-        self.cloud.fault("GET /v2/pods", 1, (302, "moved", {"Location": self.cloud.url + "/stolen"}))
-        with self.assertRaises(api.ApiError) as c:
-            other.list_pods()
-        self.assertEqual(c.exception.status, 302)
-        self.assertFalse([r for r in self.cloud.requests if "stolen" in r[1]])
-
-    def test_errors_do_not_hold_the_key(self):
-        bad = self.client("rpa_OTHERKEY")
-        with self.assertRaises(api.ApiError) as c:
-            bad.list_pods()  # the stand-in repeats the header it got
-        self.assertIn("[key]", str(c.exception))
-        self.assertNotIn("rpa_OTHERKEY", str(c.exception) + repr(c.exception) + repr(vars(c.exception)) + repr(bad))
-
-    def test_pages(self):
-        for i in range(5):
-            self.cloud.add("p%d" % i)
-        self.assertEqual(sorted(p["name"] for p in self.client().list_pods()), ["p0", "p1", "p2", "p3", "p4"])
-
-    def test_reads_are_repeated_and_creates_are_not(self):
-        c = self.client()
-        self.cloud.fault("GET /v2/pods", 2, (429, "slow down", {"Retry-After": "7"}))
-        self.assertEqual(c.list_pods(), [])
-        self.assertEqual(self.slept, [7.0, 7.0])
-        self.cloud.fault("POST /v2/pods", 1, (503, "busy"))
-        with self.assertRaises(api.ApiUnreachable):
-            c.create_pod({}, "k")
-        self.assertEqual(sum(r[0] == "POST" for r in self.cloud.requests), 1)
-
-    def test_an_answer_of_another_shape_is_no_answer(self):
-        self.cloud.route = lambda *a: (200, {"pod": 1}, {})
-        c = self.client()
-        for f in (c.list_pods, c.balance, lambda: c.get_pod("x"), lambda: c.pod_billing("t"), lambda: c.create_pod({}, "k")):
-            with self.assertRaises(api.ApiUnreachable):
-                f()
-
-    def test_key_file(self):
-        p = os.path.join(self.d, "k")
-        for text in ("", "two words", "a\nb\n"):
-            with open(p, "w") as f:
-                f.write(text)
-            os.chmod(p, 0o600)
-            with self.assertRaises(api.KeyFileError) as c:
-                api.read_key(p)
-            self.assertNotIn("two words", str(c.exception))
-        with open(p, "w") as f:
-            f.write(KEY + "\r\n")
-        self.assertEqual(api.read_key(p), KEY)
-        if os.name != "nt":
-            os.chmod(p, stat.S_IRUSR | stat.S_IRGRP)
-            with self.assertRaisesRegex(api.KeyFileError, "other users"):
-                api.read_key(p)
+    def test_another_providers_state(self):
+        with S.Store(self.path("s.json"), "x", "a").change():
+            pass
+        with self.assertRaisesRegex(S.StateError, "pods at the provider 'a', and the list says 'b'"):
+            S.Store(self.path("s.json"), "x", "b")
 
 
 class TestCopies(Folder):
@@ -248,7 +200,7 @@ class TestCopies(Folder):
 
     def test_the_old_copy_goes_only_once_the_new_one_is_recorded(self):
         lst = joblist.JobList(a_list([job()]), self.path("l.json"))
-        st = S.Store(self.path("s.json"), "test")
+        st = S.Store(self.path("s.json"), "test", "runpod")
         r = runner.Runner(lst, st, None, None, "", lambda text: None, clock=lambda: 0.0)
         folder = r.job_dir(lst.jobs[0])
         os.makedirs(folder)
@@ -470,20 +422,20 @@ class TestAgent(Folder):
 class TestUnreachable(Folder):
     def test_which_time_counts(self):
         lst = joblist.JobList(a_list([job()], unreachable_minutes=30), self.path("l.json"))
-        st = S.Store(self.path("s.json"), "test")
+        st = S.Store(self.path("s.json"), "test", "runpod")
         pod = {"name": "test-one-1", "job": "one", "id": "x", "phase": "running", "ssh": None, "started": True, "stop_at": 1e9, "unreachable": None}
         with st.change() as s:
             s["pods"].append(pod)
         now, answers = [0.0], []
 
-        class Runpod:
-            def get_pod(self, i):
+        class Account:
+            def get(self, i):
                 a = answers.pop(0)
                 if a is None:
-                    raise api.ApiUnreachable("no network")
-                return {"id": i, "status": a}
+                    raise provider.NoAnswer("no network")
+                return provider.Machine(i, "", a, a, None, None, None, {})
 
-        r = runner.Runner(lst, st, Runpod(), None, "", lambda text: None, clock=lambda: now[0])
+        r = runner.Runner(lst, st, Account(), None, "", lambda text: None, clock=lambda: now[0])
         r.sleep = lambda s: None
 
         def fail(after_minutes, answer, error=remote.Unreachable("refused"), others=True):
@@ -493,32 +445,32 @@ class TestUnreachable(Folder):
             answers.append(answer)
             try:
                 r.not_reached(lst.jobs[0], pod, error)
-            except api.ApiUnreachable:
+            except provider.NoAnswer:
                 pass
             return S.pod_state(st.view(), "test-one-1")["phase"]
 
         for _ in range(29):
-            self.assertEqual(fail(1, "RUNNING"), "running")
+            self.assertEqual(fail(1, provider.RUNNING), "running")
         self.assertEqual(fail(1, None), "running")  # our own network goes: the count starts again
-        self.assertEqual(fail(600, "RUNNING"), "running")
-        self.assertEqual(fail(600, "RUNNING"), "running")  # this computer slept for 10 hours
+        self.assertEqual(fail(600, provider.RUNNING), "running")
+        self.assertEqual(fail(600, provider.RUNNING), "running")  # this computer slept for 10 hours
         for _ in range(100):  # ssh can't work here
-            self.assertEqual(fail(1, "RUNNING", error=remote.NotHere("no key")), "running")
+            self.assertEqual(fail(1, provider.RUNNING, error=remote.NotHere("no key")), "running")
         for _ in range(100):  # no other pod answers either: 4 minutes count, until that shows
-            self.assertEqual(fail(1, "RUNNING", others=False), "running")
+            self.assertEqual(fail(1, provider.RUNNING, others=False), "running")
         for _ in range(19):
-            self.assertEqual(fail(1, "RUNNING"), "running")
+            self.assertEqual(fail(1, provider.RUNNING), "running")
         pod["phase"] = "final"  # its job is over: it is kept for the results, however long
         with st.change() as s:
             S.pod_state(s, "test-one-1")["phase"] = "final"
         for _ in range(100):
-            self.assertEqual(fail(1, "RUNNING"), "final")
+            self.assertEqual(fail(1, provider.RUNNING), "final")
         pod["phase"] = "running"
-        self.assertEqual(fail(1, "RUNNING"), "deleting")
+        self.assertEqual(fail(1, provider.RUNNING), "deleting")
 
     def test_since_when(self):  # review 2, M3: whatever the error, and whoever asks
         lst = joblist.JobList(a_list([job()]), self.path("l.json"))
-        st = S.Store(self.path("s.json"), "test")
+        st = S.Store(self.path("s.json"), "test", "runpod")
         with st.change() as s:
             s["pods"].append({"name": "test-one-1", "job": "one", "id": "x", "unreachable": None})
         now = [100.0]
@@ -564,10 +516,14 @@ class TestStrays(CloudTest):
         self.assertEqual(self.strays()[0], 2)
 
     def test_times(self):
-        self.assertEqual(strays.parse_time("1970-01-01T00:01:00Z"), 60)
-        self.assertEqual(strays.parse_time("1970-01-01T01:01:00.123456789+01:00"), 60)
-        self.assertIsNone(strays.parse_time(None))
-        self.assertEqual(strays.parse_time(rfc(1e9)), 1e9)
+        self.assertEqual(times.parse_time("1970-01-01T00:01:00Z"), 60)
+        self.assertEqual(times.parse_time("1970-01-01T01:01:00.123456789+01:00"), 60)
+        self.assertIsNone(times.parse_time(None))
+        for odd in ("0000-00-00T00:00:00Z", "2026-02-30T00:00:00Z", "2026-12-31T23:59:60Z", "2026-01-01T00:00:00+99:00", "soon", ""):
+            self.assertIsNone(times.parse_time(odd), odd)
+        times.parse_time("0001-01-01T00:00:00+23:00")  # the edges of what can be
+        times.parse_time("9999-12-31T23:59:59-23:00")
+        self.assertEqual(times.parse_time(rfc(1e9)), 1e9)
 
 
 class TestStatus(CloudTest):
@@ -670,10 +626,6 @@ class TestCommands(Folder):
         self.assertEqual((s["user"], s["port"], s["batchmode"], s["identitiesonly"]), ("root", "34446", "yes", "yes"))
         self.assertIn(s["stricthostkeychecking"], ("accept-new",))
         self.assertTrue(s["userknownhostsfile"].strip('"').endswith("/a b/known_hosts-p"), s["userknownhostsfile"])  # one path, not two
-
-    def test_start_command(self):
-        c = runner.start_command(1.5 * 3600)
-        self.assertEqual(c["cmd"], ["/start.sh & sleep 5400; exit 0"])
 
     def test_main_runs_as_a_folder(self):
         r = subprocess.run([sys.executable, os.path.dirname(AGENT), "run", "--help"], stdout=subprocess.PIPE)

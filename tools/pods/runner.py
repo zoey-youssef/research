@@ -2,13 +2,13 @@
 be entered again after a kill at any point, because what a step is about to do is in the state file
 before it does it.
 
-    creating   asked Runpod for the pod, answer not yet saved
+    creating   asked the provider for the pod, answer not yet saved
     starting   the pod exists; waiting for ssh
     setup      copying the inputs (and the last copy of the output) in, then starting the job
     running    polling the job, copying its output back every `copy_minutes`
     final      the job is over; nothing leaves this phase but a verified copy of files that had
-               stopped changing (a strict one), or Runpod saying that the pod is dead
-    deleting   deleting the pod until Runpod no longer lists it
+               stopped changing (a strict one), or the provider saying that the pod is dead
+    deleting   deleting the pod until the provider no longer lists it
     gone       confirmed
 
 Any step may fail for good, so each has a rule for that (docs/pods.md, "When something keeps
@@ -24,15 +24,13 @@ import time
 import traceback
 import uuid
 
-from . import copies, joblist, money
+from . import copies, money
 from . import state as S
-from .api import ApiError, ApiUnreachable
+from .provider import DEAD, GONE, RUNNING, NoAnswer, Refused
 from .remote import AGENT, HOME, AgentError, CopyFailed, NotHere, Unreachable
-from .strays import parse_time
 
 REPLACE_EXIT = 75  # EX_TEMPFAIL: the job says this machine won't do
 FINAL = ("succeeded", "failed")
-DEAD = ("EXITED", "ERROR", "TERMINATED")
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_UNFINISHED, EXIT_PODS_LEFT = 0, 1, 2, 3, 4
 
@@ -56,49 +54,6 @@ class Timing:
     give_up_s = 3600.0
 
 
-def start_command(timer_s):
-    """The container's main process: the image's own start script in the background (it starts
-    sshd), then a timer. When the timer ends the container exits, and with `restarts` as below
-    Runpod deletes the pod, whether or not anyone is left to ask for it. `env -u` keeps Runpod's
-    own key out of everything the container starts. The `exit 0` keeps bash as the main process,
-    where it also collects the processes that others leave behind."""
-    script = "/start.sh & sleep %d; exit 0" % int(timer_s)
-    return {"entrypoint": ["/usr/bin/env", "-u", "RUNPOD_API_KEY", "/bin/bash", "-c"], "cmd": [script]}
-
-
-def create_body(lst, job, name, public_key, stop_at):
-    body = {
-        "name": name,
-        "cloud": "SECURE",  # the user's decision (2026-12-15): never community machines
-        "image": lst.pod.image,
-        "gpu": {"id": lst.pod.gpu, "count": 1, "minCudaVersion": lst.pod.min_cuda, "minRamPerGpu": lst.pod.min_ram_gb,
-                "minVcpuCountPerGpu": lst.pod.min_vcpus},
-        "disk": lst.pod.disk_gb,
-        "ports": ["22/tcp"],
-        "env": {"PUBLIC_KEY": public_key},
-        "stopAt": money.rfc3339(stop_at),
-        "restarts": {"policy": "NEVER", "terminateOnExit": True},
-    }
-    body.update(start_command(lst.timer_s(job)))
-    return body
-
-
-def same_stop(pod, d):
-    """Whether `d` stops when we asked for it. Two requests rarely agree on it to the minute, so
-    with the name it also tells our pod from another run's."""
-    t = parse_time(d.get("stopAt"))
-    return t is not None and abs(t - pod["stop_at"]) < 60
-
-
-def ours(pod, d):
-    """Whether `d`, a listed pod with the name of ours, is what our create made. Runpod clears
-    `stopAt` when a pod stops, so for a dead one the time it was made has to do."""
-    if d["status"] in DEAD and not d.get("stopAt"):
-        born = parse_time(d.get("createdAt"))
-        return born is not None and pod["opened"] - 300 < born < pod["stop_at"]
-    return same_stop(pod, d)
-
-
 def outcome(code, stop):
     """What a job that is over comes to: (its status, why, whether its pod counts as lost, why)."""
     stop = stop or {"status": "failed", "why": "its exit code is lost"}
@@ -113,40 +68,16 @@ def outcome(code, stop):
     return stop["status"], stop["why"], False, None
 
 
-def wrong_pod(lst, pod, d, now):
-    """Why the pod Runpod made isn't the one we asked for, or None. Checked before any of our
-    files go there."""
-    gpu, restarts, mounts = d.get("gpu") or {}, d.get("restarts") or {}, d.get("mounts") or {}
-    cost = d.get("cost")
-    if d.get("cloud") != "SECURE":
-        return "it is not on the Secure Cloud (%r)" % d.get("cloud")
-    if any(mounts.values()):
-        return "it has a volume"
-    if gpu.get("id") != lst.pod.gpu:
-        return "its GPU is %r" % gpu.get("id")
-    if (gpu.get("vcpuCount") or 0) < lst.pod.min_vcpus or (gpu.get("memory") or 0) < lst.pod.min_ram_gb:
-        return "it has %s vCPUs and %s GB of RAM" % (gpu.get("vcpuCount"), gpu.get("memory"))
-    if not isinstance(cost, (int, float)) or cost <= 0 or cost > lst.pod.max_price + 1e-6:
-        return "it costs $%s an hour, over the list's $%.2f" % (cost, lst.pod.max_price)
-    if restarts.get("policy") != "NEVER" or restarts.get("terminateOnExit") is not True:
-        return "it wouldn't be deleted when its timer ends"
-    if not same_stop(pod, d):
-        return "it stops at %s, not at %s" % (d.get("stopAt"), money.rfc3339(pod["stop_at"]))
-    born = parse_time(d.get("createdAt"))
-    if born is not None and not pod["opened"] - 300 < born < now + 300:
-        return "this computer's clock is wrong, and with it the stop time: Runpod made the pod at %s" % d["createdAt"]
-    return None
-
-
 class Runner:
-    def __init__(self, lst, store, api, remote, public_key, log, timing=None, clock=time.time, stopping=None):
-        self.lst, self.store, self.api, self.remote = lst, store, api, remote
+    def __init__(self, lst, store, account, remote, public_key, log, timing=None, clock=time.time, stopping=None):
+        self.lst, self.store, self.account, self.remote = lst, store, account, remote
+        self.provider = lst.provider
         self.public_key, self.log, self.t, self.now = public_key, log, timing or Timing(), clock
         self.stopping = stopping  # why everything is to be wound down, or None
         self.halt = None  # why no more pods are started, or None
         self.clocks = {}  # (what, job) -> [seconds that counted, when last looked at]
         self.answered = {}  # job -> when its pod last answered over ssh
-        self.made = {}  # pod name -> id, as soon as Runpod says it, saved or not
+        self.made = {}  # pod name -> id, as soon as the provider says it, saved or not
         self.hashed = {}
         self.trouble_count = {}
         self.strict_failures = {}  # pod name -> strict copies that failed
@@ -239,49 +170,47 @@ class Runner:
             # By id: another folder or computer with a list of this name makes pods of these names.
             known = {p["id"]: p for p in s["pods"] if p["id"]}
             for d in listed:
-                p = S.pod_state(s, d["name"])
-                asked = p is not None and p["phase"] == "creating" and p["sent"] and ours(p, d)
-                if self.lst.job_of_pod(d["name"]) and d["id"] not in known and not asked:
+                p = S.pod_state(s, d.name)
+                asked = p is not None and p["phase"] == "creating" and p["sent"] and self.ours(p, d)
+                if self.lst.job_of_pod(d.name) and d.id not in known and not asked:
                     raise S.StateError("the pod %s (%s) is on the account, but the state in %s doesn't know it. It may be another "
                                        "folder's or computer's run of this list. Bring its state file back, or delete the pod by "
-                                       "hand if nothing on it is needed" % (d["name"], d["id"], self.lst.dir))
+                                       "hand if nothing on it is needed" % (d.name, d.id, self.lst.dir))
         for d in listed:
-            if d["id"] in known and known[d["id"]]["phase"] == "gone":
-                self.log("%s is back on the account although it was gone; deleting it again" % d["name"])
+            if d.id in known and known[d.id]["phase"] == "gone":
+                self.log("%s is back on the account although it was gone; deleting it again" % d.name)
                 try:
-                    self.api.delete_pod(d["id"])
-                except (ApiError, ApiUnreachable) as e:
+                    self.account.delete(d.id)
+                except (Refused, NoAnswer) as e:
                     self.log("that failed: %s" % e)  # `finish` looks at the account again
 
     def list_pods(self):
         """The account's pods. Without an answer it goes on asking while a pod of ours may live."""
-        end = max([self.now() + self.patience()] + [self.last_moment(p) for p in self.store.view()["pods"] if p["phase"] != "gone"])
+        end = max([self.now() + self.patience()] + [self.lst.last_moment(p) for p in self.store.view()["pods"] if p["phase"] != "gone"])
         while True:
             try:
-                return [p for p in self.api.list_pods() if p["status"] != "TERMINATED"]
-            except ApiUnreachable as e:
+                return [p for p in self.account.list() if p.state != GONE]
+            except NoAnswer as e:
                 if self.now() > end:
                     raise
-                self.log("Runpod can't be reached (%s); trying again" % e)
+                self.log("%s can't be reached (%s); trying again" % (self.provider.title, e))
                 self.sleep(self.t.retry_s)
 
     def patience(self):
-        """How long Runpod may be out of reach before a job without a pod stops waiting for it."""
+        """How long the provider may be out of reach before a job without a pod stops waiting for it."""
         return max(self.lst.gpu_wait_s, self.t.give_up_s)
 
-    @staticmethod
-    def last_moment(pod):
-        """After this Runpod has stopped the pod, whatever happened here."""
-        return pod["stop_at"] + joblist.STOP_SLACK_S
+    def ours(self, pod, machine):
+        return self.provider.ours(machine, pod["opened"], pod["stop_at"])
 
     def read_billing(self):
         """Refreshes what was billed. Without an answer our own estimate stands."""
         try:
-            billed = money.read_billing(self.api, self.store.view())
+            billed = money.read_billing(self.account, self.store.view())
             with self.store.change() as s:
                 for p in s["pods"]:
                     p["billed"] = max(p["billed"], billed.get(p["id"], 0.0))
-        except (ApiError, ApiUnreachable, OSError) as e:
+        except (Refused, NoAnswer, OSError) as e:
             self.log("the billing record can't be read or saved (%s); counting our own estimate" % e)
 
     def watch_money(self):
@@ -298,12 +227,12 @@ class Runner:
         left = {p["id"] or p["name"]: p["name"] for p in s["pods"] if S.may_live(p)}
         for i in range(MANY):
             try:
-                left.update({p["id"]: "%s (%s)" % (p["name"], p["id"]) for p in self.api.list_pods()
-                             if self.lst.job_of_pod(p["name"]) and p["status"] != "TERMINATED"})
+                left.update({p.id: "%s (%s)" % (p.name, p.id) for p in self.account.list()
+                             if self.lst.job_of_pod(p.name) and p.state != GONE})
                 break
-            except (ApiError, ApiUnreachable) as e:
+            except (Refused, NoAnswer) as e:
                 self.log("the account can't be checked for pods at the end (%s)" % e)
-                if i == MANY - 1 or isinstance(e, ApiError):
+                if i == MANY - 1 or isinstance(e, Refused):
                     left["?"] = "unknown"
                     break
                 self.sleep(self.t.retry_s)
@@ -313,7 +242,7 @@ class Runner:
             self.say(job, js["status"] + (" (%s)" % js["why"] if js["why"] else "") + kind)
         self.log("about $%.2f spent of $%.2f" % (used, self.lst.cap_usd))
         if left:
-            self.log("PODS MAY STILL BE BILLING: %s. Run this again, or delete them in Runpod's console" % ", ".join(left.values()))
+            self.log("PODS MAY STILL BE BILLING: %s. Run this again, or delete them in %s's console" % (", ".join(left.values()), self.provider.title))
             return EXIT_PODS_LEFT
         states = [s["jobs"][j.name] for j in self.lst.jobs]
         if all(j["status"] == "succeeded" and j["unpacked"] for j in states):
@@ -333,14 +262,14 @@ class Runner:
                 try:
                     r = self.step(job, s)
                     failures = 0
-                    self.clock_off("no pod, no Runpod", job)
-                except (ApiUnreachable, ApiError) as e:
-                    self.say(job, "Runpod: %s" % e)
+                    self.clock_off("no pod, no answer", job)
+                except (NoAnswer, Refused) as e:
+                    self.say(job, "%s: %s" % (self.provider.title, e))
                     pod = S.live_pod(s, job.name)
                     if pod:
-                        r = STUCK if self.now() > self.last_moment(pod) else None
+                        r = STUCK if self.now() > self.lst.last_moment(pod) else None
                     else:
-                        r = STUCK if self.clock_on("no pod, no Runpod", job) > self.patience() else None
+                        r = STUCK if self.clock_on("no pod, no answer", job) > self.patience() else None
                     self.sleep(self.t.retry_s)
                 except Exception as e:
                     # Nothing that goes wrong here may leave a pod without its keeper.
@@ -367,7 +296,7 @@ class Runner:
         return self.open_pod(job, js)
 
     def fails_here(self, job, s):
-        """The job's steps fail for good, and not because of Runpod: the state can't be saved, or
+        """The job's steps fail for good, and not because of the provider: the state can't be saved, or
         a fault of ours. A pod on which nothing has run is deleted, saved or not. Another is kept:
         its job goes on, and the disk may get room again before its timer ends."""
         pod = S.live_pod(s, job.name)
@@ -376,15 +305,15 @@ class Runner:
         pod_id = pod["id"] or self.made.get(pod["name"])
         try:
             if pod_id is None:
-                return STUCK if not pod["sent"] or self.now() > self.last_moment(pod) else None
+                return STUCK if not pod["sent"] or self.now() > self.lst.last_moment(pod) else None
             if not pod["started"]:
                 self.say(job, "deleting %s (%s): nothing has run on it" % (pod["name"], pod_id))
-                self.api.delete_pod(pod_id)
+                self.account.delete(pod_id)
             d = self.look(pod_id)
-            return STUCK if d is None or d["status"] in DEAD else None
-        except (ApiError, ApiUnreachable) as e:
-            self.say(job, "Runpod: %s" % e)
-            return STUCK if self.now() > self.last_moment(pod) else None
+            return STUCK if d is None or d.state in DEAD else None
+        except (Refused, NoAnswer) as e:
+            self.say(job, "%s: %s" % (self.provider.title, e))
+            return STUCK if self.now() > self.lst.last_moment(pod) else None
 
     # Getting a pod.
 
@@ -408,8 +337,8 @@ class Runner:
             self.update_job(job, status="interrupted", why=bad)
             return OVER
         try:
-            balance = self.api.balance()
-        except ApiError as e:
+            balance = self.account.balance()
+        except Refused as e:
             self.halt = "the account's credit can't be read: %s" % e
             return None
         self.read_billing()
@@ -425,7 +354,7 @@ class Runner:
                     stop_at = now + self.lst.lifetime_s(job)
                     s["pods"].append({
                         "name": name, "job": job.name, "id": None, "phase": "creating", "key": uuid.uuid4().hex, "sent": 0,
-                        "body": create_body(self.lst, job, name, self.public_key, stop_at),
+                        "body": self.provider.request(self.lst.pod, name, self.public_key, self.lst.timer_s(job), stop_at),
                         "opened": now, "timer_end": now + self.lst.timer_s(job), "stop_at": stop_at, "ended": None,
                         "price": self.lst.pod.max_price, "billed": 0.0, "why": None, "ssh": None, "machine": None,
                         "attempt": None, "kind": None, "exit_code": None, "stop": None, "delete_problem": None, "delete_since": None, "lost": False,
@@ -470,32 +399,28 @@ class Runner:
         if first:
             self.say(job, "asking for %s" % pod["name"])
         try:
-            d = self.api.create_pod(pod["body"], pod["key"])  # without an answer: again, with the same key
-        except ApiError as e:
+            d = self.account.create(pod["body"], pod["key"])  # without an answer: again, with the same key
+        except Refused as e:
             d = None
             if not first:  # an earlier request, whose answer was lost, may have made it
-                d = next((p for p in self.api.list_pods() if p["name"] == pod["name"] and p["status"] != "TERMINATED" and ours(pod, p)), None)
+                d = next((p for p in self.account.list() if p.name == pod["name"] and p.state != GONE and self.ours(pod, p)), None)
             if d is None:
                 self.not_created(job, pod, e, first)
                 return
-        self.made[pod["name"]] = d["id"]
-        cost = d.get("cost")
-        price = max(cost, 0.0) if isinstance(cost, (int, float)) and cost else pod["price"]
+        self.made[pod["name"]] = d.id
+        price = max(d.price, 0.0) if d.price else pod["price"]
         if self.now() - pod["opened"] > self.lst.start_s:
             # Its timer and stop time count from the first request, so the job would be cut short.
-            self.say(job, "pod %s is %s, but came too late; asking for another" % (pod["name"], d["id"]))
-            self.update_pod(pod, id=d["id"], phase="deleting", body=None, price=price, why="made too late",
-                            opened=max(pod["opened"], parse_time(d.get("createdAt")) or 0.0))
+            self.say(job, "pod %s is %s, but came too late; asking for another" % (pod["name"], d.id))
+            self.update_pod(pod, id=d.id, phase="deleting", body=None, price=price, why="made too late",
+                            opened=max(pod["opened"], d.made or 0.0))
             return
-        self.update_pod(pod, id=d["id"], phase="starting", body=None, price=price)
+        self.update_pod(pod, id=d.id, phase="starting", body=None, price=price)
         self.update_job(job, status="running", why=None, waiting_since=None)
-        self.say(job, "pod %s is %s at $%s an hour" % (pod["name"], d["id"], cost))
+        self.say(job, "pod %s is %s at $%s an hour" % (pod["name"], d.id, d.price))
 
     def not_created(self, job, pod, e, first):
-        if e.status == 409 and not first:
-            # Runpod: the key was used and its pod has been deleted since. It counts as a pod. A 409
-            # can also be the account's limit on GPUs, and then nothing was made; the trial must show
-            # how to tell them apart (docs/pods.md, point 4).
+        if e.used and not first:  # it counts as a pod
             self.say(job, "%s was made and is already gone" % pod["name"])
             self.update_pod(pod, phase="gone", ended=self.now(), why="gone before we heard of it", body=None, lost=True)
             return
@@ -503,13 +428,13 @@ class Runner:
             s["pods"] = [p for p in s["pods"] if p["name"] != pod["name"]]
             js = S.job_state(s, job.name)
             js["why"] = "%s" % e
-            if e.status in (400, 409):  # no such machine free; the account's limit on GPUs
+            if e.later:
                 js["waiting_since"] = js["waiting_since"] or self.now()
         self.say(job, "no pod: %s" % e)
-        if e.status in (400, 409):
+        if e.later:
             self.sleep(self.t.gpu_retry_s if self.lst.gpu_wait_s else 0)
         else:
-            self.halt = "Runpod refused: %s" % e
+            self.halt = "%s refused: %s" % (self.provider.title, e)
 
     def do_starting(self, job, pod, js):
         """Nothing is on the pod yet, so whatever fails for `start_minutes` costs the pod."""
@@ -517,15 +442,14 @@ class Runner:
             return self.give_back(job, pod, self.stopping)
         try:
             d = self.look(pod["id"])
-            if d is None or d["status"] in DEAD:
-                return self.lose(job, pod, "it ended while starting (%s)" % (d["status"] if d else "gone"))
-            bad = wrong_pod(self.lst, pod, d, self.now())
+            if d is None or d.state in DEAD:
+                return self.lose(job, pod, "it ended while starting (%s)" % (d.said if d else "gone"))
+            bad = self.provider.wrong(self.lst.pod, d, pod["opened"], pod["stop_at"], self.now())
             if bad:
                 return self.lose(job, pod, "not what was asked for: " + bad)
-            direct = (d.get("ssh") or {}).get("direct")
-            problem = "Runpod says %s%s" % (d["status"], "" if direct else ", without an address for ssh")
-            if d["status"] == "RUNNING" and direct:
-                pod["ssh"] = {k: direct[k] for k in ("host", "port", "username")}
+            problem = "%s says %s%s" % (self.provider.title, d.said, "" if d.ssh else ", without an address for ssh")
+            if d.state == RUNNING and d.ssh:
+                pod["ssh"] = d.ssh
                 self.remote.command(pod, "mkdir -p %s/in %s/copies" % (HOME, HOME))
                 self.answered[job.name] = self.now()
                 self.remote.put(pod, AGENT, "agent.py")
@@ -536,7 +460,7 @@ class Runner:
                 self.say(job, "up: %s, %s CPUs seen (limit %s), GPU %s" % (
                     machine["cpu"], machine["cpus_seen"], machine["cgroup_cpu_max"], machine["gpu"]))
                 return
-        except (Unreachable, CopyFailed, AgentError, ApiError, ApiUnreachable, OSError) as e:
+        except (Unreachable, CopyFailed, AgentError, Refused, NoAnswer, OSError) as e:
             problem = e
             self.say(job, "not ready yet (%s)" % e)
         if self.now() - pod["opened"] > self.lst.start_s:
@@ -674,7 +598,7 @@ class Runner:
         return c if c and c["after"] and not c["final"] and (c["pod"], c["attempt"]) == (pod["name"], pod["attempt"]) else None
 
     def do_final(self, job, pod, js):
-        """The only way to `deleting` for a pod whose job is over, unless Runpod says the pod is
+        """The only way to `deleting` for a pod whose job is over, unless the provider says the pod is
         dead: a strict copy. It is tried until the pod's own timer ends it. Something the job left
         running may go on writing and make every strict copy fail, so after a few an ordinary copy is
         taken too: then the pod's end costs nothing that could be had."""
@@ -711,7 +635,7 @@ class Runner:
                     why = "final copy failed: %s" % e
                     self.say(job, "THE RESULTS ARE NOT SAFE YET, so the pod stays: %s" % e)
                 self.update_pod(pod, why=why)
-                if self.now() > self.last_moment(pod):
+                if self.now() > self.lst.last_moment(pod):
                     return self.lose(job, pod, "neither its timer nor its stop time ended it, and its results can't be copied strictly")
                 self.sleep(self.t.retry_s)
                 return
@@ -730,28 +654,27 @@ class Runner:
         return _Reaching(self, job, pod)
 
     def not_reached(self, job, pod, e):
-        """ssh failed. If Runpod says that the pod is gone or dead, it is lost. One that Runpod
+        """ssh failed. If the provider says that the pod is gone or dead, it is lost. One that it
         says runs is lost after `unreachable_minutes`, unless its job is over: then it is kept
-        for its results. Time doesn't count when the trouble may be on our side: Runpod can't be
-        reached, ssh can't work here, or no other pod answers either."""
+        for its results. Time doesn't count when the trouble may be on our side: the provider can't
+        be reached, ssh can't work here, or no other pod answers either."""
         self.note_answer(job, pod, str(e))
         try:
             d = self.look(pod["id"])
-        except ApiUnreachable:
+        except NoAnswer:
             self.clock_off("no answer", job)
             raise
-        if d is None or d["status"] in DEAD:
-            return self.lose(job, pod, "Runpod says it is %s" % (d["status"] if d else "gone"))
+        if d is None or d.state in DEAD:
+            return self.lose(job, pod, "%s says it is %s" % (self.provider.title, d.said if d else "gone"))
         ours = isinstance(e, NotHere)
         others = any(self.now() - t < 5 * self.t.poll_s for name, t in self.answered.items() if name != job.name)
         started = S.pod_state(self.store.view(), pod["name"])["started"]
         out = self.clock_on("no answer", job, not ours and (others or not started))
         self.say(job, "its pod doesn't answer (%s), for %.0f minutes that count" % (e, out / 60))
-        if (out > self.lst.unreachable_s and pod["phase"] != "final") or self.now() > self.last_moment(pod):
+        if (out > self.lst.unreachable_s and pod["phase"] != "final") or self.now() > self.lst.last_moment(pod):
             return self.lose(job, pod, "no answer for %.0f minutes that count" % (out / 60))
-        direct = (d.get("ssh") or {}).get("direct")
-        if direct and pod["ssh"] and (direct["host"], direct["port"]) != (pod["ssh"]["host"], pod["ssh"]["port"]):
-            self.update_pod(pod, ssh={k: direct[k] for k in ("host", "port", "username")})
+        if d.ssh and pod["ssh"] and (d.ssh["host"], d.ssh["port"]) != (pod["ssh"]["host"], pod["ssh"]["port"]):
+            self.update_pod(pod, ssh=d.ssh)
         self.sleep(self.t.poll_s)
 
     def note_answer(self, job, pod, error):
@@ -766,13 +689,9 @@ class Runner:
             self.say(job, "the state can't be saved: %s" % e)
 
     def look(self, pod_id):
-        """The pod as Runpod sees it, or None once neither a direct look nor the list has it."""
-        try:
-            return self.api.get_pod(pod_id)
-        except ApiError as e:
-            if e.status != 404:
-                raise
-        return next((p for p in self.api.list_pods() if p["id"] == pod_id), None)
+        """The pod as the provider sees it, or None once neither a direct look nor the list has it."""
+        d = self.account.get(pod_id)
+        return d if d is not None else next((p for p in self.account.list() if p.id == pod_id), None)
 
     def lose(self, job, pod, why):
         """Gives the pod up. Its job goes on, on another one, from the last copy, unless it was over
@@ -796,34 +715,34 @@ class Runner:
             S.job_state(s, job.name).update(status="interrupted", why=why)
 
     def do_deleting(self, job, pod, js):
-        """Repeated until Runpod no longer has the pod. Only refusals count towards giving up: an
+        """Repeated until the provider no longer has the pod. Only refusals count towards giving up: an
         hour without internet says nothing about the next try."""
         trouble = None
         try:
-            self.api.delete_pod(pod["id"])
-        except (ApiError, ApiUnreachable) as e:
+            self.account.delete(pod["id"])
+        except (Refused, NoAnswer) as e:
             trouble = e
         try:
-            # 204 is a promise. The pod is gone when Runpod no longer has it, whoever ended it.
+            # Its yes is a promise. The pod is gone when the provider no longer has it, whoever ended it.
             d = self.look(pod["id"])
-            if d is None or d["status"] == "TERMINATED":
+            if d is None or d.state == GONE:
                 self.update_pod(pod, phase="gone", ended=self.now(), delete_problem=None)
                 self.clock_off("delete", job)
                 self.remote.forget(pod)
                 self.say(job, "%s is deleted, and gone from the account" % pod["name"])
                 return None
-            problem = trouble or "Runpod still lists it as %s" % d["status"]
-        except (ApiError, ApiUnreachable) as e:
+            problem = trouble or "%s still lists it as %s" % (self.provider.title, d.said)
+        except (Refused, NoAnswer) as e:
             problem = trouble = e
         problem = str(problem)
-        waited = self.clock_on("delete", job, not isinstance(trouble, ApiUnreachable))
+        waited = self.clock_on("delete", job, not isinstance(trouble, NoAnswer))
         if pod["delete_problem"] != problem:
             self.say(job, "%s isn't gone yet: %s" % (pod["name"], problem))
             self.update_pod(pod, delete_problem=problem, delete_since=pod["delete_since"] or self.now())
         since = self.now() - (pod["delete_since"] or self.now())
         if since >= self.t.delete_report_s:
             self.say(job, "POD NOT DELETED: %s (%s), after %.0f minutes: %s" % (pod["name"], pod["id"], since / 60, problem))
-        stuck = waited >= self.t.give_up_s or self.now() > self.last_moment(pod)
+        stuck = waited >= self.t.give_up_s or self.now() > self.lst.last_moment(pod)
         self.sleep(self.t.gpu_retry_s if stuck else self.t.start_poll_s if since < self.t.delete_report_s else self.t.retry_s)
         return STUCK if stuck else None
 
@@ -877,7 +796,7 @@ class _Reaching:
                 else:
                     self.r.lose(self.job, self.pod, why)
                 self.r.trouble_count.pop(self.job.name, None)
-            elif self.pod["phase"] == "final" and self.r.now() > self.r.last_moment(self.pod):
+            elif self.pod["phase"] == "final" and self.r.now() > self.r.lst.last_moment(self.pod):
                 self.r.lose(self.job, self.pod, "neither its timer nor its stop time ended it, and its job can't be stopped: %s" % e)
             else:
                 self.r.sleep(self.r.t.retry_s)
