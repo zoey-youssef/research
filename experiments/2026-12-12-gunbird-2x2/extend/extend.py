@@ -1,5 +1,5 @@
-"""Trains `stack-kick` seed 2 on from its 10M checkpoint to the end of its 25M schedule (plan.md, "Plan
-changes", 2026-12-15). Exploratory, and outside the 2x2's comparison.
+"""Trains `lstm-kick` seed 3 on from its 10M checkpoint to the end of its 25M schedule (plan.md, "Plan
+changes", 2026-12-15 and 2026-12-16). Exploratory, and outside the 2x2's comparison.
 
 It is outside src/ so that the 12 runs' `inputs` stay HEAD's. It imports src/ and lib/ from ``<clone>``, which
 must hold the code the run was trained with (``SRC``, ``LIB``), and only reads there. What it replaces:
@@ -40,11 +40,16 @@ os.environ["GIT_OPTIONAL_LOCKS"] = "0"  # git status must not write into the clo
 EXPERIMENT = "experiments/2026-12-12-gunbird-2x2"
 SRC, LIB = "a38f713e56e8e55c98d5e4ee38b8cbeb5a4fc998", "425f4eea85434a25b0df5fd4e0b0d0fc0686f790"
 """The git trees of src/ and lib/ at 0d8a456."""
-CELL, SEED = "stack-kick", 2
-CHECKPOINT = "3489f34b905d28386154f9200b6c4841b8b10572ad758c5084d2008694989dcc"
+CELL, SEED = "lstm-kick", 3
+LSTM_NORM = "yes"
+"""As the 2x2's LSTM cells were trained; the test uses it too, so that it runs the same network."""
+CHECKPOINT = "44df589528ed0cd4e4d095cfbad56cc0583cb6abc3008565277f2c503e4f0574"
 MARKS = (15_000_000, 20_000_000)
 STOP_MIN = 900
-"""The run stops for good here: what is left of the 2x2's 5,760 minutes beside its projected 4,831, rounded down."""
+"""The run stops for good here. The 2x2 took 4,644 of its 5,760 minutes, so this fits in what is left."""
+BOSS_CLOCK = 2328
+"""A boss that enters after this on the distance clock is late: the usual entrance is at 2,321 to 2,324, and two games
+may differ by a step. A late one adds to the distance without the ship getting farther (results.md, "Deviations")."""
 
 
 def git(repo, *a):
@@ -177,7 +182,7 @@ def measures(games):
     scenes and the boot script; the fights' own length needs bossfight.py."""
     firsts = [next((b for b in g["bosses"] if b["stage"] == 0), None) for g in games]
     reach = [b for b in firsts if b]
-    row = {"games": len(games), "cleared_stage1": sum(g["stage"] >= 1 for g in games), "reached_boss": len(reach), "first_ship_reached_boss": sum(b is not None and g["ships"][0] >= b["clock"] for g, b in zip(games, firsts))}
+    row = {"games": len(games), "cleared_stage1": sum(g["stage"] >= 1 for g in games), "reached_boss": len(reach), "late_boss": sum(b["clock"] > BOSS_CLOCK for b in reach), "first_ship_reached_boss": sum(b is not None and g["ships"][0] >= b["clock"] for g, b in zip(games, firsts))}
     row["ships_left_at_boss"] = sum(b["ships_left"] for b in reach) / len(reach) if reach else None
     for name, f in (("distance", lambda g: g["distance"]), ("score", lambda g: g["score"]), ("outside_clock_frames", lambda g: g["frames"] - g["clock"])):
         v = [f(g) for g in games]
@@ -199,7 +204,7 @@ def go(repo, out, demos, data, roms, checkpoints):
 
     prepare(os.path.join(repo, "runs", os.path.basename(EXPERIMENT), "state"), out, settings.run_name(CELL, SEED), CHECKPOINT)
     run = types.SimpleNamespace(id="gunbird-2x2-extend-25M", exp_dir=os.path.join(repo, *EXPERIMENT.split("/")), work=out)
-    args = types.SimpleNamespace(device="cuda", data_dir=data, rom_dir=roms, demos=demos, checkpoints_dir=checkpoints, ram_cap_gb=26.0, accept_projection=True, release=[], hold=[], lstm_norm="yes")
+    args = types.SimpleNamespace(device="cuda", data_dir=data, rom_dir=roms, demos=demos, checkpoints_dir=checkpoints, ram_cap_gb=26.0, accept_projection=True, release=[], hold=[], lstm_norm=LSTM_NORM)
     return extend({**main.full_context(run, args), "scale": "extend", "games_dir": os.path.join(out, "games"), "budget_min": STOP_MIN / settings.WALL_LIMIT, "extend": conf})
 
 
@@ -218,13 +223,14 @@ def test(repo, out, core, device):
     import progress
     import settings
     import smoke
+    from gthrun import resume
 
     settings.SCALES["smoke"] = dataclasses.replace(base, seeds=(SEED,))
     name, first, spec = settings.run_name(CELL, SEED), os.path.join(out, "first"), dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_path=core)
     d = {
         "id": "extend-test", "commit": git(repo, "rev-parse", "HEAD"), "scale": "smoke", "device": device, "spec": spec, "state": os.path.join(first, "state"), "progress": os.path.join(first, "progress"),
         "games_dir": os.path.join(first, "games"), "demos": os.path.join(out, "demos", "set"), "held_out": smoke.HELD_OUT, "phase1_slack": 5.0, "ram_cap_gb": 8.0 if device == "cpu" else 26.0, "budget_min": 60,
-        "silence_s": 300.0, "accept_projection": True, "hold": [], "lstm_norm": "no", "release": [], "force_parallel": 1, "hooks": {}, "extend": conf,
+        "silence_s": 300.0, "accept_projection": True, "hold": [], "lstm_norm": LSTM_NORM, "release": [], "force_parallel": 1, "hooks": {}, "extend": conf,
     }
     d["demos_sha256"] = smoke.make_demos(spec, os.path.join(out, "demos"), jobs=2)
     d["baselines"], _ = smoke.make_baselines(d, os.path.join(out, "stand-ins"))
@@ -265,8 +271,12 @@ def test(repo, out, core, device):
     need(all(kept.get(f) == h for f, h in source.items() if f.startswith(old)), "a snapshot of the first run was taken again")
     need(files(os.path.join(first, "state")) == source, "the first run's folder changed")
     ctx = context.Context(d)
+    net, long = settings.network(CELL, LSTM_NORM), settings.phase1_length(longer, settings.ppo_config(longer, settings.CELLS[CELL]["network"]), CELL)
+    need(resume.load_ckpt(os.path.join(rd, "snapshots", context.sidecar(rd, longer.stop_steps)["file"]))["network"] == net and "norm" in net, "the last snapshot isn't of the network %s" % net)
+    need(progress.read_json(os.path.join(rd, "phase1.json"))["length"] == long and long["steps"] > longer.pretraining(longer.pretrain_steps)[1], "phase 1 wasn't the cell's longer one, %s" % long)
+    need(rows[0]["global_step"] == long["steps"] + longer.batch and rows[0]["distill_weight_0"] > 0, "PPO didn't start at phase 1's end with the pull on: %s" % rows[0])
     table = {r["snapshot"]: (r["kind"], r["games"]) for r in progress.read_json(os.path.join(second, "summary.json"))}
-    want = {50: ("eval", 1), 100: ("eval", 1), 125: ("final", 3), 150: ("eval", 1), 200: ("final", 3), 250: ("final", 3), 300: ("eval", 1), 320: ("final", 3)}
+    want = {100: ("eval", 1), 125: ("final", 3), 150: ("eval", 1), 200: ("final", 3), 250: ("final", 3), 300: ("eval", 1), 320: ("final", 3)}
     need(table == want, "the evaluations are %s, not %s" % (table, want))
     for b in (150, 200, 250, 300):
         need(os.path.isdir(context.played(rd, b, "clip", (longer.clip_seed,))[longer.clip_seed]["recording"]), "no recorded game at %d" % b)

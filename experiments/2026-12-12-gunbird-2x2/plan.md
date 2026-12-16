@@ -531,7 +531,7 @@ metrics are unchanged.
   - *How it starts:* `launch/go-run-0d8a456.sh` resumes the run folder that holds the four seed 1 runs, after
     the `hold.json` that kept new runs from starting is deleted.
 - **2026-12-15, `stack-kick` seed 2 goes on alone from 10M to 25M steps after the 12 runs (approved by Zoey,
-  2026-12-15).** No agent has cleared stage 1 in the 1,000 final games of the first 10 runs. The question is
+  2026-12-15; the run was changed on 2026-12-16, next entry, before anything started).** No agent has cleared stage 1 in the 1,000 final games of the first 10 runs. The question is
   whether this recipe ever can.
   - *Exploratory, and outside the comparison:* it is one seed, picked because more of its games reach the boss
     with no ship lost (30 of 100) than any other run's. A clear shows that the recipe can do it, not how often it
@@ -566,6 +566,28 @@ metrics are unchanged.
     projected to end at 4,831 of the 5,760 minutes. The extension's training and evaluations stop
     for good at 900 minutes. The GPU test, the copy and the replay come on top, about 20 to 30 minutes. So both
     stay inside the budget, with nothing to spare in the worst case. The other stops are the runs' own.
+- **2026-12-16, the run that goes on to 25M is `lstm-kick` seed 3, not `stack-kick` seed 2 (Zoey, 2026-12-16, after
+  seeing the 2x2's results).** Everything in the entry above holds for it, except what this entry changes.
+  - *Why:* it brings the most ships to the boss. All 3 ships get there in 64 of its 100 final games, against 30 for
+    `stack-kick` seed 2, and 262 ships in all against 223. When `stack-kick` seed 2 was picked, this run hadn't finished.
+  - *What the pick costs:* it was made by hand, after the results, and it is the best of 12 runs. Part of its lead
+    may be luck, and the other two `lstm-kick` runs don't share it. So the result says what this one
+    run can do, not what the recipe does.
+  - *Its ships don't last longer at the boss.* From the replays at 10M, a ship lasts 255.8 agent steps there (standard
+    error 6.7), against 268.3 (6.9) for `stack-kick` seed 2. It gets more tries at the boss, not better ones.
+  - *The baseline* is its own 100 games at 10M: 0 stage clears, 255.8 agent steps a ship at the boss, 22,206 points a
+    game made there. The replay gave all 100 games exactly as stored. The outcome table above is unchanged and is read
+    against these numbers.
+  - *What differs for this cell:* the LSTM has its LayerNorm, and phase 1 took 1,499,136 steps. The learning rate is on
+    the same line (1.5e-4 at 10M, 0 at the end), and the pull has been 0 since step 2,502,656. A resume starts new
+    games with an empty LSTM memory, as every new game does.
+  - *Late bosses:* a bomb that is still going off can hold the boss back while the distance clock runs on
+    (results.md, "Deviations"). `summary.json` counts those games beside each distance. The outcome table doesn't
+    use distance, and the steps at the boss are counted from its entrance.
+  - *Time:* this run trained at 392 steps a second from 3M to 10M, so 15M more take about 640 minutes, or 680 at the
+    slowest speed it had for 1M steps (367). The last games take about 6 more. That leaves over 200 of the 900 minutes.
+    The GPU test, the copy and the replay come on top, about 30 minutes. The 2x2 used 4,644 of the 5,760 minutes, so
+    even the full 900 fit.
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
