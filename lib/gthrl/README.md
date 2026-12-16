@@ -50,6 +50,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `rewards` | `ScoreRiseReward`: +1 for a step that scores, whatever the points, -1 for one that loses a life (which wins over everything else in the step), +1 per stage cleared, with the weights as arguments; a `GameReward` subclass, so the harness's counts and `info["reward_terms"]` stay |
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
+| `speed/` | `profile_run.py`: where N runs' time and memory go ("Profiling a run") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -457,6 +458,46 @@ yet**, so `check.sh --cuda` keeps the 10 GB cap there.
 - `/dev/shm` is often only 64 MB, and the environments' observations live there. Check it before a
   run (`df -h /dev/shm`): when it is full, a process dies with a bus error, not with a message.
 
+## Profiling a run
+
+`speed/profile_run.py` trains N real runs side by side, warmed up and with the evaluator busy, and
+writes where the time and the memory go. It starts 2026-12-12-gunbird-2x2's own trainer processes
+(that experiment's `src/` must be in the checkout), so what is measured is the code that trains. Its
+docstring has a full command; N is whatever the cases say:
+
+```sh
+python -I -B -u -X utf8 lib/gthrl/speed/profile_run.py --out <new folder> --scale full --device cuda \
+    --data-dir <harness data> --rom-dir <ROMs> --networks <copies of finished runs> --at checkpoint \
+    --cases stack-kick lstm-kick 'stack-kick*2' stack-kick+lstm-kick 'stack-kick*3' \
+    --ram-cap-gb 26 --card-cap-gb 9 --gpu-cap-gb 0
+```
+
+Each case goes through these phases, every run in the same one at the same time:
+
+| Phase | Gives |
+|---|---|
+| `plain` | With nothing slowed down: steps/s, the rollout, the update and the wait for environments per iteration; CPU use per thread, core and kind of process, over time; RAM per kind of process, and the trainer's after each stage of its start; how long finished environments wait for their group's slowest and for the main thread; the GPU's busy share, memory and clock from `nvidia-smi` |
+| `cprofile` | `cprofile.txt`: the main thread's Python calls |
+| `trace` | `trace.json` (for Perfetto) and `operators.txt`. From the trace: the GPU's busy share, what the main thread does in each part of the loop, and every copy between CPU and GPU, with the copying told apart from the waiting for earlier kernels |
+| `memory` | What is live on the GPU at the peak of one minibatch, by owner, beside the allocator's reserved total and the whole card's use. On the CPU and MPS, which keep no such history, only what autograd saves |
+
+- **Results.** `report.md` has the tables, `<case>/report.json` everything, and `needs.json` what
+  one run of each cell needs (GPU memory, RAM, busy cores, CPU and GPU time per 1,000 steps) and the
+  machine it was measured on, for a program that decides how many runs go where. A cell's needs come
+  from its cases alone (the mean, with each case's steps/s beside it), so measure each alone too.
+- **A case that doesn't fit** (the RAM guard or the GPU memory) is reported with its reason, and the
+  next one starts. "Fits" is unknown when something else stopped the case (a trainer's death, a missing
+  network) or `nvidia-smi` never gave the card's memory.
+- **Read the tracing phases for shares, not speed.** Only `plain` gives steps/s. With several runs a
+  kernel's interval can include time the GPU spent on another process. On CUDA autograd works on its
+  own thread while the main thread waits, so the backward's row counts that thread's CUDA calls.
+- **Memory comes from the undisturbed phase only**, from the runs' start to its end: the tables' peaks,
+  "Fits" and `needs.json`. The later phases' own records take gigabytes, so each has its own peak in
+  `report.json` (`peaks`), and a case that hits a cap in one of them still fits.
+- **`--at`** matters: `start` has the teacher's network at work in every step, `checkpoint` has what
+  its weight was there. Untrained networks (no `--networks`) lose their ships soon, so resets are too frequent.
+- `tests/test_speed.py` checks that a measured run trains to the same weights, bit for bit (on the CPU).
+
 ## MPS
 
 - **No float64.** MPS has no double type; the vector env's rewards are float64, so the
@@ -493,7 +534,7 @@ return, across same-step resets and in the trainer's log), and the evaluator (a 
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
 or out of memory lose no game), the distance clock, and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
-demo set's rules and a whole export of test-core recordings. CI runs it on macOS and, with the Linux CUDA venv,
+demo set's rules and a whole export of test-core recordings, and the profiling ("Profiling a run"). CI runs it on macOS and, with the Linux CUDA venv,
 on Ubuntu 24.04, both on the CPU (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC or a Linux GPU machine) adds the Pong smoke: `train_atari.py` for 4096

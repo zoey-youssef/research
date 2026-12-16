@@ -1,0 +1,303 @@
+"""gthrl.speed: the arithmetic on small hand-made traces, that being measured doesn't change a run,
+and the whole command, small, on the test core."""
+
+import functools
+import json
+import os
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+import rl_support
+import torch
+
+from gthrl import overlap
+from gthrl.encoders import make_encoder
+from gthrl.policy import ActorCritic, Head
+from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig, Teacher
+from gthrl.speed import analysis, envclock, probe, profile_run
+
+PROFILE_RUN = os.path.abspath(profile_run.__file__)
+
+
+def test_intervals():
+    assert analysis.union([(5, 6), (0, 2), (1, 3), (4, 4)]) == [(0, 3), (5, 6)]
+    assert analysis.intersect([(0, 3), (5, 9)], [(2, 6), (8, 10)]) == [(2, 3), (5, 6), (8, 9)]
+
+
+def test_exclusive_counts_each_moment_once():
+    spans = [(0, 10, "a"), (2, 5, "b"), (3, 4, "c"), (5, 6, "b"), (12, 13, "a")]
+    got = analysis.exclusive(spans)
+    assert got == [(0, 2, "a"), (2, 3, "b"), (3, 4, "c"), (4, 5, "b"), (5, 6, "b"), (6, 10, "a"), (12, 13, "a")]
+
+
+def event(cat, name, ts, dur, tid=1, **args):
+    return {"ph": "X", "cat": cat, "name": name, "ts": ts, "dur": dur, "tid": tid, "args": args}
+
+
+def hand_made(base_ns=0):
+    """One iteration of 100 us: a rollout whose forward launches a 30 us kernel, then a blocking copy
+    of 20 us of which 15 wait for that kernel and 5 copy; an update that computes on the CPU."""
+    mark = functools.partial(event, "user_annotation")
+    return {"baseTimeNanoseconds": base_ns, "traceEvents": [
+        mark("speed/iteration", 0, 100), mark("speed/rollout", 0, 60), mark("speed/policy forward", 5, 10), mark("speed/update", 60, 40), mark("Optimizer.step", 70, 5),
+        event("cuda_runtime", "cudaLaunchKernel", 6, 4, correlation=1), event("kernel", "conv", 10, 30, tid=7, correlation=1),
+        event("cuda_runtime", "cudaMemcpyAsync", 25, 20, correlation=2), event("gpu_memcpy", "Memcpy DtoH", 40, 5, tid=7, correlation=2, bytes=64),
+        event("cuda_runtime", "cudaLaunchKernel", 62, 4, tid=2, correlation=3),  # another thread's
+        mark("speed/" + analysis.BACKWARD, 80, 15), event("cuda_runtime", "cudaLaunchKernel", 82, 6, tid=2, correlation=4),  # autograd's
+        {"ph": "M", "name": "process_name"},
+    ]}
+
+
+def test_copying_is_told_from_waiting():
+    r = analysis.trace_report(analysis.Trace(hand_made()))
+    us = lambda name, k: round(r["spans"][name][k] * 1e6, 6)  # noqa: E731
+    assert (us("rollout", "copying_s"), us("rollout", "waiting_s")) == (5, 15)
+    assert (us("policy forward", "launching_s"), us("policy forward", "own_s")) == (4, 6)
+    assert us("rollout", "main_s") == 50 and us("update", "own_s") == 25
+    assert (us(analysis.BACKWARD, "launching_s"), us(analysis.BACKWARD, "own_s")) == (6, 9)
+    assert sum(v["main_s"] for v in r["spans"].values()) == pytest.approx(r["window_s"])
+    assert r["gpu_busy_share"] == pytest.approx(0.35) and r["parts"]["update"]["gpu_busy_share"] == 0
+    (copy,) = r["copies"]
+    assert (copy["span"], copy["bytes"], copy["count"]) == ("rollout", 64, 1)
+    assert (copy["copy_s"], copy["call_s"]) == (pytest.approx(5e-6), pytest.approx(20e-6))
+
+
+def test_the_time_between_iterations_has_its_row():
+    trace = hand_made()
+    trace["traceEvents"].append(event("user_annotation", "speed/iteration", 130, 20))
+    r = analysis.trace_report(analysis.Trace(trace))
+    assert r["spans"]["between iterations"]["main_s"] == pytest.approx(30e-6)
+    assert sum(v["main_s"] for v in r["spans"].values()) == pytest.approx(r["window_s"]) == pytest.approx(150e-6)
+
+
+def test_together_takes_any_number_of_runs_on_one_clock():
+    a, b, c = (analysis.Trace(hand_made(base_ns=ns)) for ns in (0, 20_000, 40_000))
+    t = analysis.together([a, b, c])
+    assert t["window_s"] == pytest.approx(60e-6)  # 40 to 100 us
+    assert t["each_share"] == pytest.approx([5 / 60, 25 / 60, 35 / 60])  # busy 10-45, 30-65 and 50-85 us
+    assert t["any_share"] == pytest.approx(45 / 60)
+    assert analysis.together([a, analysis.Trace(hand_made(base_ns=200_000))]) is None
+
+
+def test_the_peak_and_its_owners():
+    frame = lambda file, line, name="forward": {"filename": file, "line": line, "name": name}  # noqa: E731
+    enc, conv = frame("/x/gthrl/encoders.py", 86), frame("/x/torch/nn/modules/conv.py", 5)
+    alloc = lambda addr, size, *frames: {"action": "alloc", "addr": addr, "size": size, "frames": list(frames)}  # noqa: E731
+    free = lambda addr, size: {"action": "free_completed", "addr": addr, "size": size, "frames": []}  # noqa: E731
+    events = [
+        alloc(10, 100, conv, enc), alloc(11, 400, enc), free(11, 400), alloc(12, 50, enc), {"action": "free_requested", "addr": 12, "size": 50, "frames": []},
+        alloc(13, 1, frame("/x/gthrl/speed/probe.py", 1, analysis.BACKWARD_MARK)), free(13, 1),
+        alloc(11, 900), alloc(14, 30), free(11, 900), alloc(15, 7),
+    ]
+    r = analysis.memory_report({1: 1000, 2: 8}, events, {1: "parameters"}, {14: "gradients"}, {10: ((2, 3), "float32")})
+    assert r["peak_bytes"] == 1000 + 8 + 100 + 50 + 900 + 30 and r["peak_in"] == "backward"
+    assert r["owners"] == {"parameters": 1000, "backward temporaries": 900, "saved for backward": 100, "forward, not saved": 50, "gradients": 30, "held from before, no owner found": 8}
+    assert sum(r["owners"].values()) == r["peak_bytes"]
+    assert {"owner": "saved for backward", "what": "float32 [2, 3] at conv.py < encoders.py:86", "bytes": 100, "tensors": 1} in r["detail"]
+
+
+def test_who_waits_for_whom():
+    # Two environments, two steps. Step 1: done at 4 and 6 ms, the main thread back at 9. Step 2: done
+    # at 12 and 20 (a reset), the main thread back at 11.
+    rows = np.array([[[1, 4, 0, 0], [10, 12, 0, 2]], [[1, 6, 0, 0], [10, 20, 5, 4]]], np.float64) / 1e3
+    r = envclock.group_report(rows, np.array([0, 9.5]) / 1e3, np.array([9, 11]) / 1e3, np.array([9.5, 20.5]) / 1e3)
+    assert r["step_ms"]["max"] == pytest.approx(10) and r["resets"] == 1 and r["reset_ms"]["mean"] == pytest.approx(5)
+    assert r["for_slowest_ms"]["mean"] == pytest.approx((2 + 0 + 8 + 0) / 4)
+    assert r["for_main_ms"]["mean"] == pytest.approx(3 / 2) and r["main_waits_ms"]["mean"] == pytest.approx(9 / 2)
+    assert r["hand_over_ms"]["mean"] == pytest.approx(0.5) and r["wake_ms"]["mean"] == pytest.approx(0.75)
+    assert r["cpu_ms_per_step"] == pytest.approx(3)
+
+
+def test_cases():
+    assert profile_run.parse_case("stack-kick*3+lstm") == ["stack-kick"] * 3 + ["lstm"]
+    for bad in ("stack*0", "stack,lstm", ""):
+        with pytest.raises(ValueError):
+            profile_run.parse_case(bad)
+
+
+def test_only_the_undisturbed_phase_says_whether_runs_fit():
+    ok, over = {"ram_bytes": 5e9, "gpu_bytes": 8.9e9}, {"ram_bytes": 5e9, "gpu_bytes": 9.1e9}
+    unread = {"ram_bytes": 5e9, "gpu_bytes": None}
+    assert profile_run.fits(ok, None, None, 9e9, True) == (True, None)
+    assert profile_run.fits(ok, "RAM: the tracing tripped the guard", True, 9e9, True) == (True, None)
+    assert profile_run.fits(over, None, None, 9e9, True) == (False, "GPU memory: 9.10 GB in use, over the cap of 9")
+    assert profile_run.fits(None, "RAM: too much", True, 9e9, True) == (False, "RAM: too much")
+    assert profile_run.fits(None, "no teacher.pt", False, 9e9, True) == (None, "no teacher.pt")
+    assert profile_run.fits(None, None, None, 9e9, True)[0] is None  # the phase wasn't asked for
+    assert profile_run.fits(unread, None, None, 9e9, True) == (None, "nvidia-smi never said how much GPU memory is in use")
+    assert profile_run.fits(unread, None, None, 9e9, False) == (True, None)
+
+
+def test_trainers_past_the_ram_cap_are_killed_at_once():
+    class Trainers:
+        kill, stop = (lambda self: "killed"), (lambda self, wait_s: "asked")
+
+    class Guard:
+        tripped = None
+
+    assert profile_run.end_trainers(Trainers(), Guard()) == "asked"
+    Guard.tripped = "over the cap"
+    assert profile_run.end_trainers(Trainers(), Guard()) == "killed"
+
+
+def test_a_network_being_saved_is_copied_later(tmp_path, monkeypatch):
+    (tmp_path / "a").write_bytes(b"network")
+    copy = profile_run.shutil.copyfile
+
+    def refused(source, to):
+        raise PermissionError(13, "Permission denied", source)
+
+    monkeypatch.setattr(profile_run.shutil, "copyfile", refused)
+    assert not profile_run.copied(str(tmp_path / "a"), str(tmp_path / "b"))
+    monkeypatch.setattr(profile_run.shutil, "copyfile", copy)
+    assert profile_run.copied(str(tmp_path / "a"), str(tmp_path / "b")) and (tmp_path / "b").read_bytes() == b"network"
+
+
+def test_what_nvidia_smi_says():
+    got = profile_run.smi_line("50, 1000, [N/A], 1700\n")
+    assert got == {"utilization.gpu": 0.5, "memory.used": 1000 * 2**20, "power.draw": None, "clocks.sm": 1700}
+    assert set(profile_run.smi_line("50, 10").values()) == {0.5, 10 * 2**20, None}
+    assert profile_run.smi_line("No devices were found") == dict.fromkeys(profile_run.SMI)
+
+
+def test_the_card(monkeypatch):
+    for visible, card in ((None, "0"), ("", "0"), ("1", "1"), ("2,0", "2"), ("GPU-ab", "GPU-ab")):
+        monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+        if visible is not None:
+            monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
+        assert profile_run.card() == card
+
+
+def test_the_trainer_is_who_says_so():
+    """As on Windows, where the process that was started only waits for the real Python."""
+    assert [profile_run.role_of(pid, 20, 10) for pid in (10, 20, 30)] == ["other", "trainer", "environment"]
+    assert profile_run.role_of(10, 10, 10) == "trainer"
+
+
+ENVS, STEPS, FRAMES, ITERATIONS = 4, 8, 11, 8
+
+
+def train(testcore, device, tmp_path, probed):
+    """A short recurrent run with a teacher; ``probed``: through the probe, with every phase."""
+    factory = functools.partial(rl_support.testcore_env, testcore, max_episode_frames=FRAMES, obs_size=(36, 36))
+    phases = ["plain", "cprofile", "trace", "memory", "end"]
+    cls = overlap.OverlapTrainer
+    if probed:
+        for k in range(len(phases)):
+            (tmp_path / ("phase-%d" % k)).touch()
+        (tmp_path / "phase-1").unlink()  # made after some plain iterations, below
+        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
+        factory = envclock.Clocked(factory, str(tmp_path))
+    envs = overlap.make_groups(factory, ENVS, 2, 0.0)
+    try:
+        torch.manual_seed(0)
+        make = lambda: ActorCritic(make_encoder("impala", in_channels=2, obs_hw=(36, 36)), recurrent_hidden=16, heads=[Head.of("x", np.ones(144, bool))]).to(device)  # noqa: E731
+        policy, teacher = make(), make()
+        cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": STEPS, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 2})
+        rows = []
+
+        def log(row):
+            rows.append(row)
+            if probed and len(rows) == 3:
+                (tmp_path / "phase-1").touch()
+
+        tr = cls(envs, policy, cfg, device=device, game_of_env=[0] * ENVS, teachers=[Teacher(teacher, 1.0, 1.0, {0: 0})], total_steps=ITERATIONS * ENVS * STEPS, seed=3, log=log)
+        tr.train()
+        return [p.detach().cpu() for p in policy.parameters()], rows
+    finally:
+        envs.close()
+
+
+def test_being_measured_changes_nothing(testcore, tmp_path):
+    want, rows = train(testcore, "cpu", None, False)
+    got, probed_rows = train(testcore, "cpu", tmp_path, True)
+    assert all(torch.equal(a, b) for a, b in zip(want, got))
+    assert [r["episodes"] for r in rows] == [r["episodes"] for r in probed_rows] and any(r["episodes"] for r in rows)
+    plain = json.loads((tmp_path / "phase-0.json").read_text())
+    assert [g["steps"] for g in plain["groups"]] == [3 * STEPS] * 2 and all(g["resets"] > 0 for g in plain["groups"])
+    for k, name in enumerate(("plain", "cprofile", "trace", "memory", "end")):
+        assert json.loads((tmp_path / ("phase-%d.json" % k)).read_text())["phase"] == name
+    report = analysis.trace_report(analysis.Trace(json.loads((tmp_path / "trace.json").read_text())))
+    assert report["iterations"] == 1
+    assert {k: v["count"] for k, v in report["spans"].items() if k in ("policy forward", "teacher forward", "wait for the environments", "update: backward")} == {
+        "policy forward": 2 * STEPS, "teacher forward": 2 * STEPS, "wait for the environments": 2 * STEPS, "update: backward": 8}
+    saved = json.loads((tmp_path / "phase-3.json").read_text())
+    assert saved["saved_bytes"] == sum(saved["saved"].values()) > 0
+
+
+@pytest.mark.parametrize("device", [d for d in ("cpu", "cuda") if d == "cpu" or torch.cuda.is_available()])
+def test_the_command(testcore, tmp_path, device):
+    """Three runs of two kinds beside one alone, small: each gets its numbers, and needs.json what another tool reads."""
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", "-X", "utf8", PROFILE_RUN, "--out", str(out), "--scale", "smoke", "--device", device, "--testcore", testcore, "--at", "start", "--cases", "lstm-kick", "stack*2+lstm-kick",
+         "--ram-cap-gb", "26" if device == "cuda" else "8", "--card-cap-gb", "9", "--gpu-cap-gb", "0", "--plain-s", "2", "--profile-s", "0.2", "--trace-s", "0.2", "--warmup-iterations", "3"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    r = json.loads((out / "stackx2+lstm-kick" / "report.json").read_text())
+    assert r["fits"], r
+    assert [x["cell"] for x in r["runs"]] == ["stack", "stack", "lstm-kick"] and all(x["sps"] > 0 for x in r["runs"])
+    assert r["plain"]["processes"]["trainer"]["processes"] == 3 and r["evaluator_games"]
+    trainer, env = (r["plain"]["processes"][k] for k in ("trainer", "environment"))
+    assert trainer["private_bytes"] / 3 > env["private_bytes"] / env["processes"]  # torch is in the trainer
+    for x in r["runs"]:
+        assert {"plain", "cprofile", "trace", "memory"} <= set(x)
+        if device == "cuda":
+            peak, iteration = x["memory"]["peak"], x["memory"]["iteration"]
+            assert sum(peak["owners"].values()) == peak["peak_bytes"] <= iteration["allocated_peak"]
+            assert {"parameters", "optimizer", "saved for backward", "rollout: frames"} <= set(peak["owners"])
+            assert x["trace"]["gpu_busy_share"] > 0 and x["trace"]["copies"]
+    needs = json.loads((out / "needs.json").read_text())
+    # The tracing's own records take memory, and none of it is counted as the runs'.
+    assert list(r["peaks"]) == ["undisturbed", "cprofile", "trace", "memory", "end"]
+    assert needs["cases"][1]["ram_bytes"] == r["peaks"]["undisturbed"]["ram_bytes"] < r["peaks"]["trace"]["ram_bytes"] <= r["guard"]["peak_private_bytes"]
+    if device == "cuda":
+        assert needs["cases"][1]["gpu_bytes_with_everything"] == r["peaks"]["undisturbed"]["gpu_bytes"] > 0
+    assert set(needs["cells"]) == {"lstm-kick"} and needs["cells"]["lstm-kick"]["ram_bytes"] > 0 and needs["shared"]["busy_cores"] > 0
+    assert [len(c["cells"]) for c in needs["cases"]] == [1, 3]
+    assert needs["cells"]["lstm-kick"]["sps_alone_each"] == [needs["cells"]["lstm-kick"]["sps_alone"]]
+    assert "Busy CPU threads" in (out / "report.md").read_text(encoding="utf-8")
+
+
+def test_the_undisturbed_phase_lasts_until_every_run_has_a_speed(testcore, tmp_path):
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", "-X", "utf8", PROFILE_RUN, "--out", str(out), "--scale", "smoke", "--device", "cpu", "--testcore", testcore, "--at", "start",
+         "--cases", "stack*2", "--phases", "plain", "--evaluator", "idle", "--ram-cap-gb", "8", "--card-cap-gb", "9", "--gpu-cap-gb", "0", "--plain-s", "0", "--warmup-iterations", "2"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    r = json.loads((out / "stackx2" / "report.json").read_text())
+    assert r["fits"] and all(x["sps"] > 0 for x in r["runs"])
+
+
+def test_a_missing_network_ends_its_case_only(testcore, tmp_path):
+    out, networks = tmp_path / "out", tmp_path / "networks"
+    (networks / "lstm-seed1").mkdir(parents=True)  # needs no files at the start
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", "-X", "utf8", PROFILE_RUN, "--out", str(out), "--scale", "smoke", "--device", "cpu", "--testcore", testcore, "--at", "start", "--networks", str(networks),
+         "--cases", "stack-kick", "lstm", "lstm", "--phases", "plain", "--ram-cap-gb", "8", "--card-cap-gb", "9", "--gpu-cap-gb", "0", "--plain-s", "1", "--warmup-iterations", "2"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    bad, good = (json.loads((out / n / "report.json").read_text()) for n in ("stack-kick", "lstm"))
+    assert bad["fits"] is None and "has no stack-kick-seed" in bad["why_not"] and good["fits"]
+    assert good["evaluator_games"]  # from an untrained network: this cell has none of its own yet
+    cell = json.loads((out / "needs.json").read_text())["cells"]["lstm"]
+    assert len(cell["sps_alone_each"]) == 2 and cell["sps_alone"] == pytest.approx(sum(cell["sps_alone_each"]) / 2)
+
+
+def test_a_case_past_the_ram_cap_ends_its_case_only(testcore, tmp_path):
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", "-X", "utf8", PROFILE_RUN, "--out", str(out), "--scale", "smoke", "--device", "cpu", "--testcore", testcore, "--at", "start",
+         "--cases", "stack*2", "stack", "--phases", "plain", "--ram-cap-gb", "0.2", "--card-cap-gb", "9", "--gpu-cap-gb", "0", "--plain-s", "1", "--warmup-iterations", "2"],
+        capture_output=True, text=True, timeout=600,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    for name in ("stackx2", "stack"):
+        r = json.loads((out / name / "report.json").read_text())
+        assert r["fits"] is False and r["why_not"].startswith("RAM") and r["peaks"]["until it stopped"]["ram_bytes"] > 0.2e9
