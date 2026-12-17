@@ -315,7 +315,7 @@ def make_probed(probe):
             probe.wrap(self.policy, "act", "update: forward")
             for t in self.teaching:
                 probe.wrap(t, "logits", "teacher forward")
-            for name, span in (("_to_device", "frames to the GPU"), ("_act", "act: the rest"), ("_finish", "finish: the rest")):
+            for name, span in (("_to_device", "frames to the GPU"), ("_upload", "frames to the GPU"), ("_act", "act: the rest"), ("_finish", "finish: the rest")):
                 probe.wrap(self, name, span)
             probe.wrap(self.optimizer, "step", "update: Adam")
             probe.wrap(self.optimizer, "zero_grad", "update: zero_grad")

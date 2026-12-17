@@ -30,6 +30,7 @@ import time
 import numpy as np
 import torch
 from gtharness.vecenv import ProcessVecEnv
+from gthrl import device as devices
 from gthrl.ppo import FrameStack, Trainer, gae
 from gthrl.readouts import VecReadouts
 
@@ -105,6 +106,7 @@ class OverlapTrainer(Trainer):
         if config.life_loss_ends_episode:
             raise ValueError("OverlapTrainer doesn't support life_loss_ends_episode")
         self.wait_s = 0.0
+        self.uploads = [devices.Upload(self.device) for _ in envs.groups]
 
     def _reset_envs(self):
         """As `Trainer._reset_envs`, per group: environment i still gets ``env_seed + i``."""
@@ -123,6 +125,9 @@ class OverlapTrainer(Trainer):
         self.readouts = _GroupReadouts(parts)
         self.pending = [False] * len(self.envs.groups)
         return env_seed
+
+    def _upload(self, g, *arrays):
+        return self.uploads[g](*arrays)
 
     def _act(self, g, step):
         """Group g's observation goes into the buffers at ``step``, its action is sampled and
@@ -161,9 +166,8 @@ class OverlapTrainer(Trainer):
         finished = [{"env": sl.start + int(i), "game": int(self.game_np[sl.start + i]), **r} for i, r in self.readouts.parts[g].step(reward, terminated, truncated, infos)]
         if self.cfg.reward_clip == "sign":
             reward = np.sign(reward)
-        self.rewards[step, sl] = torch.from_numpy(reward.astype(np.float32)).to(self.device)
-        self.g_done[g] = torch.from_numpy(ended.astype(np.float32)).to(self.device)
-        self.g_obs[g] = self.g_stack[g].push(self._to_device(obs), torch.from_numpy(ended).to(self.device))
+        obs, self.rewards[step, sl], self.g_done[g], ended = self._upload(g, obs, reward.astype(np.float32), ended.astype(np.float32), ended)
+        self.g_obs[g] = self.g_stack[g].push(obs.permute(0, 3, 1, 2), ended)
         return finished
 
     @torch.no_grad()

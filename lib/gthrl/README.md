@@ -140,6 +140,11 @@ replayed, for the policy and for the teachers.
 - **What it returns is overwritten by the next call** of the same batch size; the trainers copy it into
   the rollout's buffers at once.
 - **Weights may change in place** (the optimizer, `load_state_dict`). If they move, it records again.
+- **One upload a step.** With the groups of `overlap.py`, a step's frames, rewards and ended flags go to the GPU in one copy from
+  pinned memory that the main thread doesn't wait for (`device.Upload`), so reading the action back is the step's only wait.
+  Four ordinary copies each waited until the GPU had done everything before them, and beside another run's update such a
+  wait can cost a time slice: with two stack-kick runs on TheaterPC a rollout went from 1.65 to 1.21 s and the two from 1,479
+  to 1,715 steps/s in all; one run alone gained 1%. The same bits.
 - **When it records:** at the first pass of each shape in a process, so in a run's first iteration and again after
   a resume; the same holds for the core's update below. Python's garbage collector is off meanwhile: an older
   recording it frees in that moment breaks the new one. A recording that fails ends the run, with nothing trained on it.
@@ -770,8 +775,9 @@ Each case goes through these phases, every run in the same one at the same time:
   once per update; the rollout's one synchronisation a step is the sampled action going to the
   environments.
 - **Shared-memory observations.** With `copy=False` the vector env's observations are a view of
-  shared memory that the next step overwrites. The trainer copies them to the device at once,
-  blocking (a non-blocking copy could read the next step's frame); on the CPU device
+  shared memory that the next step overwrites. The trainer copies them out at once: under `OverlapTrainer` on CUDA
+  into a pinned buffer of its own (`device.Upload`), from which a copy the main thread doesn't wait for goes to the
+  GPU; otherwise to the device, blocking (a non-blocking copy could read the next step's frame). On the CPU device
   `.to(copy=True)` is needed, since `.to("cpu")` would alias the buffer.
 - **The GPU slot.** Tests that take the `device` fixture run on every device the machine has,
   MPS included, so `check.sh` on the Mac uses its GPU: run it under the Mac's GPU slot.

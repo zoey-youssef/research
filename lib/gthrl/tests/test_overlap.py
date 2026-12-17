@@ -2,12 +2,14 @@
 
 import functools
 
+import numpy as np
 import pytest
 import rl_support
 import torch
 from gtharness.vecenv import ProcessVecEnv
 from torch import nn
 
+from gthrl.device import Upload
 from gthrl.encoders import make_encoder
 from gthrl.overlap import OverlapTrainer, make_groups
 from gthrl.policy import ActorCritic, Head
@@ -101,6 +103,27 @@ def test_fills_the_same_buffers_as_the_lockstep_trainer(testcore, device, recurr
     for groups in (1, 2):
         assert same(want, rollouts(OverlapTrainer, make_groups(factory(testcore), ENVS, groups, 0.0), device, recurrent)), groups
     assert not same(want, rollouts(StaleTeacher, make_groups(factory(testcore), ENVS, 2, 0.0), device, recurrent))
+
+
+def test_uploads_go_together_and_without_a_wait(device):
+    """On CUDA the sync-debug mode raises at a blocking copy, so the copy itself is checked not to wait; the wait for
+    the previous copy before its buffer is written again (an event's) is outside what that mode sees."""
+    upload, rng = Upload(device), np.random.default_rng(0)
+    sent, got = [], []
+    for n in (3, 8, 5):  # the memory they pass through grows, and is used again
+        arrays = [rng.integers(0, 256, (n, 7, 5, 1), dtype=np.uint8), rng.random(n, dtype=np.float32), rng.random(n) < 0.5]
+        arrays[0].flags.writeable = False  # as the environments' may be
+        if device == "cuda":
+            torch.cuda.set_sync_debug_mode("error")
+        try:
+            got.append(upload(*arrays))
+        finally:
+            if device == "cuda":
+                torch.cuda.set_sync_debug_mode("default")
+        sent.append([a.copy() for a in arrays])
+    for arrays, tensors in zip(sent, got, strict=True):
+        for a, t in zip(arrays, tensors, strict=True):
+            assert t.device.type == device and t.cpu().numpy().dtype == a.dtype and np.array_equal(t.cpu().numpy(), a)
 
 
 def test_groups_and_life_loss_are_validated(testcore):

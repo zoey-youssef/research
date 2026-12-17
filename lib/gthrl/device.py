@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 
+import numpy as np
 import torch
 
 DEVICES = ("auto", "cuda", "mps", "cpu")
@@ -36,6 +37,35 @@ def resolve(name):
     if name not in have:
         raise ValueError("device %r isn't available here (available: %s)" % (name, have))
     return torch.device(name)
+
+
+class Upload:
+    """Copies numpy arrays to ``device``. On CUDA they go together, in one copy from pinned memory that the
+    caller doesn't wait for: an ordinary copy waits until the GPU has done all that was started before it, and
+    with another process's work on the GPU each wait can cost a time slice (README.md, "Acting")."""
+
+    def __init__(self, device):
+        self.device = torch.device(device)
+        self.host, self.copied = None, None
+
+    def __call__(self, *arrays):
+        if self.device.type != "cuda":
+            return [torch.from_numpy(a.copy()).to(self.device) for a in arrays]
+        starts, size = [], 0
+        for a in arrays:
+            starts.append(size)
+            size += -(-a.nbytes // 16) * 16  # a tensor of any type can start there
+        if self.copied is not None:
+            self.copied.synchronize()  # the last copy may still read what is written next
+        if self.host is None or len(self.host) < size:
+            self.host = torch.empty(size, dtype=torch.uint8, pin_memory=True)
+            self.copied = torch.cuda.Event()
+        bytes_ = self.host.numpy()
+        for a, at in zip(arrays, starts):
+            np.frombuffer(bytes_, a.dtype, a.size, at).reshape(a.shape)[...] = a
+        there = self.host[:size].to(self.device, non_blocking=True)
+        self.copied.record()
+        return [there[at : at + a.nbytes].view(torch.from_numpy(a[:0].copy()).dtype).reshape(a.shape) for a, at in zip(arrays, starts)]
 
 
 @contextlib.contextmanager
