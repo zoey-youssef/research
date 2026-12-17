@@ -82,8 +82,11 @@ class ImpalaCNN(nn.Module):
         self.trunk = nn.Sequential(*stages, nn.Flatten(), nn.ReLU())
         self.head = nn.Sequential(layer_init(nn.Linear(_flat_dim(self.trunk, in_channels, obs_hw), out_dim)), nn.ReLU())
         self.out_dim = out_dim
+        self.in_update = None  # set by `gthrl.fused.Fused` around the update
 
     def forward(self, x):
+        if self.in_update is not None and torch.is_grad_enabled():
+            return self.in_update(x)
         return self.head(self.trunk(x.float() / 255.0))
 
 

@@ -178,6 +178,50 @@ for a gradient that differs by 0.009%.
   code doesn't name it, so a new run of it now gets it off. To match its older seeds, pass `conv_tf32=True` to both trainers.
 - `profile_run.py --conv-tf32 on` measures PPO with it, from any checkpoint, and with `--demos` phase 1 too.
 
+## The encoder's kernels
+
+In the update PyTorch runs each small step of the IMPALA encoder as a kernel of its own over whole feature maps:
+convolution, bias, ReLU, pooling, residual sum, and the same again backward. Under `fused.Fused(...).used()` the
+encoder's three stages run in kernels of our own (`fused.py`, `fused.cu`), which do a layer's steps in one pass. All
+of it is fp32, so TF32 plays no part in the update's stages. Acting, the evaluator and passes without gradients keep
+PyTorch's kernels, and so do the two ReLUs and the linear layer after the stages.
+
+| Kernel | Computes | Instead of PyTorch's |
+|---|---|---|
+| `entry` | a stage's first convolution, its bias and the 3x3 max-pool with stride 2; also which of its window's 9 pixels each pooled value took, a byte each | scaling the frames, convolution, pooling with 8-byte indices |
+| `entry_weights` | the gradient of that convolution's weights and bias. Only a pixel the pooling took has a gradient, so only those are visited: at most one in four | the pooling's backward, the convolution's over every pixel |
+| `entry_input` | the gradient of the stage's input (stages 2 and 3) | the same |
+| `conv` | a block's convolution of relu(x), its bias, and for the second one the sum with the block's input. Backward, as the transposed convolution, the input's gradient: zero where the ReLU was shut, plus the block's own gradient | ReLU, convolution, sum, and their backwards |
+| `conv_weights` | the gradient of a block convolution's weights and bias | the convolution's backward |
+
+`_Trunk` strings them together as one autograd function with its backward written out. It keeps each layer's input and
+the pooling's bytes, so a run also needs less GPU memory.
+
+- **Same method, other rounding.** Features differ from fp64's by 2e-7 to 7e-7 (relative norm), as PyTorch's do. Two passes
+  over the same data give the same bits, which the backward of PyTorch's pooling on CUDA doesn't. A NaN or an infinity goes
+  where it goes with PyTorch's own convolutions (a ReLU and its gradient keep a NaN, the pooling takes the last NaN of a
+  window, and the first pixel of one that is all -infinity), so a run's check for non-finite losses and weights sees an
+  overflow (tested). cuDNN's weight gradients can leave single entries finite (0) where the products give a NaN, so
+  against PyTorch's default only whether a tensor has a non-finite value agrees.
+- **Ties.** Where a ReLU's input is 0 but for rounding, or two pixels of a pooling window are equal but for it, fp32 can decide
+  otherwise than fp64, and that sample's gradient jumps to the neighbouring piece's. On 16 real minibatches of 512 this
+  moved single parameters' gradients by 6e-5 to 3.4e-3, and PyTorch's fp32 kernels did the same to 3.5e-3: of 59.6
+  million pooled values ours decided 21 to 56 otherwise and PyTorch's 25 to 64, and of the ReLUs 0 to 26 and 1 to 12. It is
+  harmless because such a tie is closer than fp32 can tell: rounding picks the side with PyTorch's kernels too, about as
+  often (ours flipped more ReLUs on the LSTM run's early weights, 21 to 26 against 2 to 8), and the gradient taken is
+  the exact one of a point a rounding error away. Told to decide as the kernels did, fp64 agrees
+  with every parameter's gradient to 1.7e-6 (PyTorch's: 4.8e-6). `tests/test_fused.py` compares that way, and checks
+  that every decision that differs from fp64's is a near-tie there (within 1e-5 of the map's largest value, at most one
+  in 10^4). For pixels that are equal to the bit, the first wins, as in PyTorch (tested on frames of one-colour blocks).
+- **Sums.** The weight gradients are added up in parts whose size affects the rounding, so those tiles are fixed. The other
+  kernels' tiles only affect the speed, and a card with less shared memory gets smaller ones (the same bits, tested).
+- **Compiled at run time** for the card by the NVRTC that PyTorch brings (`nvrtc.py`), when `Fused` is made; no CUDA toolkit
+  is needed. It goes through functions private to PyTorch, so a new PyTorch may break it; the tests show that.
+- **Where they can't run they raise:** not on CUDA, another encoder than `impala` with three stages, channels not in
+  fours, too little shared memory. A run that asked for them never goes on with other kernels.
+- **Not tested:** any card but an RTX 3080 (the sizes were also tuned on it, so another may prefer others), Linux, and
+  a whole training to its end: learning curves with these kernels haven't been compared with PyTorch's.
+
 ## Taking turns
 
 Runs that share a GPU drift into step: they update at the same moments, each at half speed, then collect steps

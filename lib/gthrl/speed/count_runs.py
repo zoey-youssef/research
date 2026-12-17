@@ -69,10 +69,10 @@ def digest(paths):
 
 
 def code_files():
-    """Everything of ours that runs in a trial: this library, gthrun, the experiment and the harness."""
+    """Everything of ours that runs in a trial: this library (its kernels' source too), gthrun, the experiment and the harness."""
     harness = os.path.dirname(importlib.util.find_spec("gtharness").origin)
     folders = [os.path.join(_LIB, "gthrl"), _HERE, os.path.join(_LIB, "gthrun"), profile_run._SRC, harness]
-    return [p for d in folders for p in sorted(glob.glob(os.path.join(glob.escape(d), "*"))) if p.endswith((".py", ".so", ".pyd"))]
+    return [p for d in folders for p in sorted(glob.glob(os.path.join(glob.escape(d), "*"))) if p.endswith((".py", ".cu", ".so", ".pyd"))]
 
 
 def what(a, has):

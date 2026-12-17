@@ -340,6 +340,7 @@ def test_what_runs_here_is_in_the_code():
     names = {os.path.relpath(p, os.path.dirname(os.path.dirname(profile_run._LIB))) for p in count_runs.code_files()}
     ends = lambda *path: any(n.endswith(os.path.join(*path)) for n in names)  # noqa: E731
     assert ends("gthrl", "ppo.py") and ends("speed", "probe.py") and ends("gthrun", "memguard.py") and ends("src", "trainer.py") and ends("gtharness", "vecenv.py")
+    assert ends("gthrl", "fused.cu")  # a kernel's change changes the speed
     assert any(os.path.basename(n).startswith("_native") and n.endswith((".so", ".pyd")) for n in names)
 
 
