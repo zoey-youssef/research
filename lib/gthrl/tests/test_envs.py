@@ -1,7 +1,11 @@
+import hashlib
+
 import gymnasium as gym
 import numpy as np
 import pytest
+from gtharness import cores
 
+import rl_support
 from gthrl import envs
 
 
@@ -76,3 +80,45 @@ def test_fire_reset_follows_cleanrl():
     with pytest.raises(ValueError, match="fire on reset"):
         envs.fire_reset_actions(pacman)
     assert not envs.cleanrl_fire_on_reset(envs.game_config("gunbird"))
+
+
+def test_training_sees_the_same_with_unseen_frames_hidden(testcore, tmp_path, monkeypatch):
+    """Through `retro_env` with the runs' frame skip and max-pool: the same observations, rewards, ends and
+    RAM, with fewer frames drawn. The harness's tests say the same of each listed game."""
+    (tmp_path / "shooter").mkdir()
+    (tmp_path / "none.gthc").touch()  # `retro_env` looks for the game by its hash
+    toml = rl_support.rewarded_toml().replace("0" * 40, hashlib.sha1(b"").hexdigest())
+    (tmp_path / "shooter" / "game.toml").write_text(toml, encoding="utf-8")
+    kw = {**envs.CLEANRL_ATARI, "sticky_prob": 0.25, "max_episode_frames": 99, "later_episodes": "reload"}
+
+    def made(**more):
+        return envs.retro_env("shooter", tmp_path, tmp_path, reward=rl_support.score_delta, fire_on_reset=False, games_dir=tmp_path, core_path=testcore, **kw, **more)
+
+    def play(env):
+        rng, seen = np.random.default_rng(5), [env.reset(seed=3)[0].tobytes()]
+        before = env.unwrapped.control("frames drawn")
+        for _ in range(100):
+            obs, *rest, info = env.step(int(rng.integers(144)))
+            seen.append((obs.tobytes(), rest, info["ram"]))
+            if rest[1] or rest[2]:
+                seen.append(env.reset()[0].tobytes())
+        return seen, env.unwrapped.control("frames drawn") - before
+
+    env = made()
+    assert not env.unwrapped.hide_unseen_frames  # a game nobody has checked
+    shown, drew = play(env)
+    env.close()
+    monkeypatch.setitem(cores.HIDES_FRAMES, "gth_testcore", frozenset({"shooter"}))
+    env = made()
+    assert env.unwrapped.hide_unseen_frames
+    hidden, drew_less = play(env)
+    env.close()
+    assert hidden == shown
+    assert drew - drew_less > 150  # about 2 of 4 in each of the 100 steps
+    env = made(hide_unseen_frames=False)
+    assert not env.unwrapped.hide_unseen_frames
+    env.close()
+
+
+def test_gunbird_hides_its_unseen_frames_and_atari_doesnt():
+    assert envs.hides_frames("gunbird") and not envs.hides_frames("atari-pong")

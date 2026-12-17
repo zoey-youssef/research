@@ -117,6 +117,14 @@ flowchart LR
 | statistics `.item()` per minibatch | summed on the device, read once per update | each `.item()` synchronises the GPU |
 | truncation treated as termination | the same | kept |
 
+## Frames nobody sees
+
+With frame skip 4 and max-pool a step uses its last two frames, so `envs.retro_env` has the core not draw the first
+two, for the games the harness lists as looking and playing the same that way (its docs/libretro.md, "Hidden frames";
+Gunbird is one, the Atari games aren't). A recorded episode draws everything, which a recording needs. It is
+automatic, since it changes nothing a policy or a reward sees; `hide_unseen_frames=False` turns it off. On the Mac it
+took a Gunbird step from 1,069 to 957 CPU-microseconds (the harness's docs/performance.md).
+
 ## Acting
 
 `acting.py` makes a rollout's forward passes, 256 an iteration over 8 observations each in the Gunbird

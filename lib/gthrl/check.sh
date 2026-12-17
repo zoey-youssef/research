@@ -23,7 +23,7 @@
 # the harness's docs/roms.md, "Atari ROMs").
 set -euo pipefail
 
-HARNESS_COMMIT=67031fe28f7c6b32db44d508e6f9b9b1707502f3  # main: ProcessVecEnv (vecenv), RetroEnv credits, Gunbird [reward], cached reset state
+HARNESS_COMMIT=0f82e32a5b96369f79d44849e08e1d61e56713b6  # main: FBNeo's speed commits, hide_unseen_frames, Gunbird's power and bombs
 UV_VERSION=0.13.10
 # The same version for Linux, as its wheel: a rented machine's Python may lack venv and pip.
 UV_LINUX_WHEEL=https://files.pythonhosted.org/packages/8b/99/fad906311e48fce22e4db71ee4c3df29bdb17b29eb36878f52b8dcd79237/uv-0.13.10-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl

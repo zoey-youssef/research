@@ -17,7 +17,7 @@ from pathlib import Path
 
 import gymnasium as gym
 import numpy as np
-from gtharness import _native
+from gtharness import _native, cores
 from gtharness.env import GAMES_DIR, RetroEnv
 
 ATARI_FIRE = 1
@@ -107,6 +107,12 @@ def atari_minimal_mask(config):
     return mask
 
 
+def hides_frames(game_id, games_dir=GAMES_DIR):
+    """Whether the harness lists ``game_id`` as looking and playing the same when its core doesn't draw
+    the frames of a step that nobody sees (the harness's docs/libretro.md, "Hidden frames")."""
+    return game_id in cores.HIDES_FRAMES.get(game_config(game_id, games_dir).core, ())
+
+
 def retro_env(
     game_id,
     data_dir,
@@ -127,13 +133,18 @@ def retro_env(
     games_dir=GAMES_DIR,
     core_path=None,
     record=None,
+    hide_unseen_frames=None,
 ):
     """One `RetroEnv` with flat actions, wrapped in `FireOnReset` when ``fire_on_reset`` (an
     Atari game whose minimal set starts NOOP, FIRE: `fire_reset_actions`; CleanRL applies it
     where `cleanrl_fire_on_reset`).
     Game RAM reaches only the reward, the episode end and ``info["ram"]``, never the
     observation. ``record``: a `gtharness.record.Record` to record each episode as a
-    ``.gthrec`` (`gthrl.evaluate`, `gthrl.clips`), or None."""
+    ``.gthrec`` (`gthrl.evaluate`, `gthrl.clips`), or None.
+    ``hide_unseen_frames``: whether the core skips drawing the frames a step drops. None: wherever that
+    is known to change nothing (`hides_frames`), except in a recorded episode, which needs every frame."""
+    if hide_unseen_frames is None:
+        hide_unseen_frames = record is None and hides_frames(game_id, games_dir)
     env = RetroEnv.from_game(
         game_id,
         data_dir,
@@ -153,6 +164,7 @@ def retro_env(
         games_dir=games_dir,
         interpolation=interpolation,
         record=record,
+        hide_unseen_frames=hide_unseen_frames,
     )
     if fire_on_reset:
         env = FireOnReset(env, *fire_reset_actions(env.config))
