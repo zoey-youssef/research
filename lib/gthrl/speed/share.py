@@ -9,15 +9,23 @@ ends a run as soon as it needs a little more, so what the machine has to spare i
     python lib/gthrl/speed/share.py --needs <needs.json> --margin 0.12 --gpu-free-gb 8.2 --ram-free-gb 26 \\
         --runs stack-kick*2
 
-prints {"fits", "caps_bytes", "gpu_bytes", "ram_bytes", "why_not", "most": {cell: {"runs", "limit"}}}."""
+prints {"fits", "caps_bytes", "gpu_bytes", "ram_bytes", "why_not", "most": {cell: {"runs", "limit"}}}.
+
+The CPU is the third limit, a soft one: more runs than it can feed still run, only slower (`cpu_feeds`).
+`count_runs` starts from the three and measures."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import sys
 
 GB = 1e9
+KEPT_FREE = 0.2e9
+"""GPU memory left out of what the caps share out, if the runs fit with it: others use a little more or less from
+one hour to the next. TheaterPC's desktop at rest moved between 0.78 and 0.98 GB in a morning."""
 
 
 class DoesntFit(RuntimeError):
@@ -43,8 +51,8 @@ def shares(needs, runs, *, gpu_free, ram_free, margin):
     """(each run's cap on its PyTorch's GPU memory or None, the GPU memory and the RAM they take in all), in
     bytes, for ``runs``, a list of cells, or `DoesntFit`. ``gpu_free``, ``ram_free``: what they may take.
     ``margin``: the part of a run's live peak its cap adds to it at the least, for what the allocator
-    can't reuse; with less free the runs don't fit. What is left over is split evenly, up to what each
-    takes without a cap. A run alone gets no cap, unless what it takes without one is more than is free."""
+    can't reuse; with less free the runs don't fit. What is left over, but for `KEPT_FREE`, is split evenly, up
+    to what each takes without a cap. A run alone gets no cap, unless what it takes without one is more than is free."""
     caps, wanted, gpu, ram = [], [], 0.0, needs["shared"]["ram_bytes"]
     in_ram = needs["machine"]["gpu_memory_counts_as_ram"]
     for cell in runs:
@@ -59,7 +67,8 @@ def shares(needs, runs, *, gpu_free, ram_free, margin):
     for limit, need, free in (("GPU memory", gpu, gpu_free), ("RAM", ram, ram_free)):
         if need > free:
             raise DoesntFit(limit, need, free)
-    spare = min(gpu_free - gpu, ram_free - ram) if in_ram else gpu_free - gpu
+    spare = max(0.0, gpu_free - gpu - KEPT_FREE)
+    spare = min(spare, ram_free - ram) if in_ram else spare
     for left, i in zip(range(len(runs), 0, -1), sorted(range(len(runs)), key=lambda i: wanted[i] - caps[i])):
         more = min(spare / left, wanted[i] - caps[i])
         caps[i] += more
@@ -71,12 +80,54 @@ def shares(needs, runs, *, gpu_free, ram_free, margin):
     return caps, gpu, ram
 
 
-def most(needs, cell, **machine):
-    """(how many runs of ``cell`` fit side by side, the limit that stops one more)."""
+def usable_cpus(root="/sys/fs/cgroup"):
+    """The CPU threads this process may keep busy, which can be fewer than the machine has: those it is tied
+    to, and in a Linux container its quota (a float; cgroup v2, then v1)."""
+    if sys.platform == "win32":
+        import psutil
+
+        return float(len(psutil.Process().cpu_affinity()))
+    if not sys.platform.startswith("linux"):
+        return float(os.cpu_count())
+    return min(float(len(os.sched_getaffinity(0))), cpu_quota(root))
+
+
+def cpu_quota(root):
+    """The CPU time a container may use per second, inf without a limit. A limit on a group above the
+    container's own isn't seen."""
+    for files in (("cpu.max",), ("cpu/cpu.cfs_quota_us", "cpu/cpu.cfs_period_us")):
+        try:
+            words = []
+            for name in files:
+                with open(os.path.join(root, name), encoding="ascii") as f:
+                    words += f.read().split()
+        except OSError:
+            continue
+        return float("inf") if words[0] in ("max", "-1") else int(words[0]) / int(words[1])
+    return float("inf")
+
+
+def mix(cells, n):
+    """``n`` runs of ``cells`` in turn."""
+    return [cells[i % len(cells)] for i in range(n)]
+
+
+def cpu_feeds(needs, cells, cpus):
+    """How many runs, of ``cells`` in turn, ``cpus`` threads keep at the speed each has alone."""
+    n, busy = 0, needs["shared"]["busy_cores"]
+    while True:
+        busy += needs["cells"][cells[n % len(cells)]]["busy_cores"]
+        if busy > cpus:
+            return n
+        n += 1
+
+
+def most(needs, *cells, **machine):
+    """(how many runs of ``cells``, taken in turn, fit side by side, the limit that stops one more)."""
     n = 0
     while True:
         try:
-            shares(needs, [cell] * (n + 1), **machine)
+            shares(needs, mix(cells, n + 1), **machine)
         except DoesntFit as e:
             return n, e.limit
         n += 1

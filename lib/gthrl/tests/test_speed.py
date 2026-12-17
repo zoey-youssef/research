@@ -134,12 +134,13 @@ def test_what_is_left_over_is_shared_out():
     needs = gunbird_needs(True)
     needs["cells"]["small"] = {**needs["cells"]["stack-kick"], "gpu_reserved_bytes": 3.5e9}
     get = lambda runs, gpu, ram=99, **kw: share.shares(kw.get("needs", needs), runs, gpu_free=gpu * 1e9, ram_free=ram * 1e9, margin=0.0625)  # noqa: E731
-    caps, gpu, _ = get(["stack-kick"] * 2, 8.3)
+    caps, gpu, _ = get(["stack-kick"] * 2, 8.5)  # 0.2 GB stay free for others
     assert caps == [pytest.approx(3.7e9)] * 2 and gpu == pytest.approx(8.3e9)
     assert get(["stack-kick"] * 2, 23)[0] == [pytest.approx(5.31e9)] * 2  # never more than it takes by itself
-    caps, gpu, _ = get(["small", "stack-kick"], 8.3)  # what one can't use goes to the other
+    caps, gpu, _ = get(["small", "stack-kick"], 8.5)  # what one can't use goes to the other
     assert caps == [pytest.approx(3.5e9), pytest.approx(3.9e9)] and gpu == pytest.approx(8.3e9)
-    assert get(["stack-kick", "small"], 8.3)[0] == [pytest.approx(3.9e9), pytest.approx(3.5e9)]
+    assert get(["stack-kick", "small"], 8.5)[0] == [pytest.approx(3.9e9), pytest.approx(3.5e9)]
+    assert get(["stack-kick"] * 2, 7.8)[0] == [pytest.approx(3.4e9)] * 2  # with under 0.2 to spare they still fit, with nothing over
     caps, gpu, ram = get(["stack-kick"] * 2, 23, ram=20.41)  # RAM has less to spare, and on Windows it counts
     assert caps == [pytest.approx(3.6e9)] * 2 and ram == pytest.approx(20.41e9)
     assert get(["stack-kick"] * 2, 23, ram=20.41, needs=gunbird_needs(False))[0] == [pytest.approx(5.31e9)] * 2
@@ -186,6 +187,47 @@ def test_only_the_undisturbed_phase_says_whether_runs_fit():
     assert profile_run.fits(None, None, None, 9e9, True)[0] is None  # the phase wasn't asked for
     assert profile_run.fits(unread, None, None, 9e9, True) == (None, "nvidia-smi never said how much GPU memory is in use")
     assert profile_run.fits(unread, None, None, 9e9, False) == (True, None)
+
+
+@pytest.fixture
+def on_a_card(testcore, tmp_path, monkeypatch):
+    """``on_a_card(gigabytes, *options)``: the report of a case of two runs on a card that always has so much in use.
+    The card is made up and no run starts; everything else is `profile_run.Case`'s own."""
+    monkeypatch.setattr(sys, "path", [profile_run._SRC, *sys.path])
+
+    class Sampler(profile_run.Sampler):
+        def __init__(self, every_s, gpu):
+            super().__init__(every_s, False)
+
+        def gpu_memory(self, since=0.0):
+            return [self.used]
+
+    def run(gigabytes, *options):
+        Sampler.used = gigabytes * 1e9
+        monkeypatch.setattr(profile_run, "Sampler", Sampler)
+        monkeypatch.setattr(profile_run.Case, "prepare", lambda self: [])
+        a = profile_run.parse(["--out", "-", "--scale", "smoke", "--device", "cuda", "--testcore", testcore, "--at", "start", "--cases", "stack-kick*2", "--phases", "plain", "--evaluator", "idle",
+                               "--ram-cap-gb", "64", "--card-cap-gb", "9", "--plain-s", "1", "--warmup-iterations", "1", *options])
+        return profile_run.Case(a, a.cases[0], str(tmp_path / "case")).run()
+
+    before = set(sys.modules)
+    yield run
+    for name in set(sys.modules) - before:
+        if (getattr(sys.modules[name], "__file__", None) or "").startswith(profile_run._SRC):
+            del sys.modules[name]
+
+
+@pytest.mark.parametrize("in_use, ram_gb, limit", [(1.6, 64, "GPU memory"), (0.8, 10, "RAM")])
+def test_a_case_that_cant_fit_says_what_ran_out(on_a_card, tmp_path, in_use, ram_gb, limit):
+    (tmp_path / "needs.json").write_text(json.dumps(gunbird_needs(False)))
+    r = on_a_card(in_use, "--needs", str(tmp_path / "needs.json"), "--margin", "0.0625", "--ram-cap-gb", str(ram_gb))
+    assert (r["fits"], r["limit"]) == (False, limit) and r["why_not"].startswith("not started: %s: the runs need" % limit)
+
+
+@pytest.mark.parametrize("in_use, fits, limit", [(9.1, False, "GPU memory"), (8.9, True, None)])
+def test_a_case_over_the_card_s_limit_says_so(on_a_card, in_use, fits, limit):
+    r = on_a_card(in_use, "--gpu-cap-gb", "0")
+    assert "stopped" not in r and (r["fits"], r.get("limit")) == (fits, limit), r
 
 
 def test_trainers_past_the_ram_cap_are_killed_at_once():
@@ -293,7 +335,7 @@ def test_a_part_of_a_minibatch_is_never_empty():
 
 def test_cpu_costs():
     r = {"runs": [{"sps": 300.0, "plain": {"threads": [{"thread": "MainThread", "cpu_share": 0.8}, {"thread": "native 1", "cpu_share": 0.1}]}}] * 2,
-         "plain": {"cpu": {"logical_cores": 16}, "processes": {"environment": {"busy_cores": 4.8}, "trainer": {"busy_cores": 1.8}, "evaluator": {"busy_cores": 1.8}, "parent": {"busy_cores": 9.0}}}}
+         "usable_cpus": 16.0, "plain": {"cpu": {"logical_cores": 64}, "processes": {"environment": {"busy_cores": 4.8}, "trainer": {"busy_cores": 1.8}, "evaluator": {"busy_cores": 1.8}, "parent": {"busy_cores": 9.0}}}}
     c = profile_run.cpu_costs(r)
     assert [c[k] for k in ("games", "main threads", "trainers' other threads", "evaluator", "all")] == pytest.approx([8.0, 8 / 3, 1 / 3, 3.0, 14.0])
     assert c["feeds"] == pytest.approx(16e3 / 14)

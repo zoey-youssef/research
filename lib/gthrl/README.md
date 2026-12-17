@@ -51,7 +51,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
-| `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run") |
+| `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -175,6 +175,45 @@ trainer = OverlapTrainer(..., turns=turns)                # or Trainer
 - **Nobody is held up by a dead or stuck run.** The system frees a dead process's place. If no turn has begun for
   `max_turn_s`, those waiting log it and go ahead, and don't wait again until turns are being taken again. Make it
   far more than an update takes; the number of runs doesn't matter.
+
+## How many runs
+
+`speed/count_runs.py` finds how many runs to start side by side on a machine (its docstring has the command):
+
+1. **It measures one run of each cell alone**, on that machine, so a first guess needs nothing from another one.
+2. **It guesses** with `speed/share.py`: how many fit in the GPU memory and the RAM, and how many the CPU feeds at the
+   speed each has alone. Only the threads the process may use count: a container's quota, not the host's.
+3. **It tries the guess, then one more or one fewer** until the total speed stops rising, a few minutes each. One
+   more run must gain over 3%. The memory is a hard limit, the CPU isn't: with a stand-in for a GPU 4 times
+   faster, TheaterPC's 16 threads fed one run at full speed, yet three together beat two, and two beat one.
+
+- **The answer** is a line of JSON. `start` has one `{"cell", "gpu_cap_gb"}` per run, as a trainer's job takes them
+  (0: no cap). **The number holds only with those caps:** two Gunbird runs without them take more than a 10 GB card has. The
+  rest says what limits it (GPU memory, RAM, GPU or CPU), and for each number tried the steps/s, how busy the GPU and the
+  CPU were, and the share of the time spent waiting for games and turns.
+- **The machine must be idle.** It looks at what others use of the GPU, the CPU and the RAM, and measures nothing if that
+  is over `IDLE`. It looks again after each trial: if others are there then, the answer lists its `doubts`, isn't kept, and
+  the exit code is 3. During a trial it sees only the others' CPU use, so **somebody who uses the GPU and leaves before
+  the trial ends isn't noticed**, and the speed is too low. In a container with part of a machine's CPUs the others' CPU
+  use can't be told either.
+- **A known answer is checked against the machine as it is now**, and not measured again: it has `doubts`, and the exit code
+  is 3, if others use it, if its runs no longer fit in the GPU memory, or if their caps add up to more than is free. The
+  caps leave 0.2 GB free where there is that much to spare (`share.KEPT_FREE`), because a desktop's use moves by that much.
+- **Only running out of memory means "doesn't fit".** A trial that fails for another reason is tried once more, and
+  then the command stops with that reason and keeps nothing.
+- **It is cached** under `--cache` by all that can change it: the machine, its GPU driver and torch, what this process may
+  use of it, the game, its `game.toml` and the protocol, the core's build, the networks and their checkpoints, the code (gthrl, gthrun, the
+  experiment, the harness) and every option but paths. A known answer is printed with those parts; `--again` measures anew.
+- **Time:** a trial takes a few minutes. One that hangs takes about 25 and is tried twice, so 50. `--max-minutes` starts no more after that long and
+  answers with the best so far, which isn't kept.
+- **It is advice.** The experiment's plan says what runs. The number of runs changes nothing a run learns; the number of
+  games inside a run does, so it is the experiment's and isn't searched.
+- **Several cells** are run in turn (stack-kick, lstm-kick, stack-kick, ...). Give the mix that will really be trained.
+  Each run counts by its speed against that of its cell alone, so a slow network weighs as much as a fast one.
+- **It counts for one card**, the first visible one. Cards in one machine share its CPU, so the number can't be used
+  for each of them.
+- **One update at a time** (`--take-turns`) is the only way of sharing that is tried. Whether one update fills a much
+  larger card is an open question for the first rented one.
 
 ## Readouts
 
@@ -615,8 +654,8 @@ Each case goes through these phases, every run in the same one at the same time:
 - **Side by side, cap each trainer.** PyTorch keeps 5.3 GB for a Gunbird run's 3.2, and on Windows two
   runs past the card's end don't fail: on TheaterPC (an RTX 3080, 10 GB) two stack-kick runs fell from 631
   steps/s in all to 362, or stalled. `speed/share.py` gives each run its cap from `needs.json` and what the
-  card and the RAM have free (at least `--margin` over what is live, and an even part of what is left over:
-  a cap with nothing to spare ended runs at the next small change), refuses runs that can't fit, and says how many fit and what stops one more;
+  card and the RAM have free (at least `--margin` over what is live, and an even part of what is left over
+  but for 0.2 GB: a cap with nothing to spare ended runs at the next small change), refuses runs that can't fit, and says how many fit and what stops one more;
   `profile_run.py --needs <needs.json> --margin 0.12` uses it in place of `--gpu-cap-gb`. A run alone gets
   no cap. On Windows the GPU memory PyTorch holds counts against the RAM cap
   too, so a cap saves both.

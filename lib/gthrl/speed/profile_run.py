@@ -35,7 +35,7 @@ import subprocess  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
 
-from gthrl.speed.share import DoesntFit, parse_case, shares  # noqa: E402
+from gthrl.speed.share import DoesntFit, parse_case, shares, usable_cpus  # noqa: E402
 
 PHASES = ("plain", "cprofile", "trace", "memory")
 PLAIN_EXTRA_S = 600.0
@@ -69,6 +69,7 @@ def parse(argv):
     p.add_argument("--plain-s", type=float, default=90.0, help="how long the undisturbed speed is measured at the least; a slow machine takes longer, until every run has a speed")
     p.add_argument("--profile-s", type=float, default=10.0)
     p.add_argument("--trace-s", type=float, default=4.0)
+    p.add_argument("--stop-with", type=int, metavar="PID", help="end, with every run, once this process is gone")
     p.add_argument("--phases", nargs="+", choices=PHASES, default=list(PHASES))
     a = p.parse_args(argv)
     need = ("testcore",) if a.scale == "smoke" else ("data_dir", "rom_dir")
@@ -212,9 +213,9 @@ def by_role(before, after, seconds):
 
 
 class CaseFailed(RuntimeError):
-    """``limit``: the machine ran out of something, rather than anything else going wrong."""
+    """``limit``: what the machine ran out of ("GPU memory", "RAM"), None when anything else went wrong."""
 
-    def __init__(self, why, limit=False):
+    def __init__(self, why, limit=None):
         super().__init__(why)
         self.limit = limit
 
@@ -285,11 +286,13 @@ class Case:
 
     def look_after(self):
         """One turn of every wait: the guard, the trainers' exits, the evaluator."""
+        if self.a.stop_with is not None and not alive(self.a.stop_with):
+            raise SystemExit("process %d, which started this, is gone" % self.a.stop_with)
         if self.guard.tripped is not None:
-            raise CaseFailed("RAM: " + self.guard.tripped, limit=True)
+            raise CaseFailed("RAM: " + self.guard.tripped, limit="RAM")
         for name, code in self.trainers.poll():
             if code == self.settings.GPU_MEMORY_EXIT:
-                raise CaseFailed("GPU memory: %s ran out" % name, limit=True)
+                raise CaseFailed("GPU memory: %s ran out" % name, limit="GPU memory")
             raise CaseFailed("%s ended with exit code %s (its trainer.log says why)" % (name, code))
         snapshot = next((p for p in (os.path.join(self.ctx.run_dir(n), f) for n, _, _ in self.runs for f in ("teacher.pt", "checkpoint.pt", "untrained.pt")) if os.path.exists(p)), None)
         if self.pool is None:
@@ -327,7 +330,7 @@ class Case:
         sampler = Sampler(0.25, a.device == "cuda")
         sampler.start()
         time.sleep(2.0)
-        result = {"cells": self.cells, "update_share": a.update_share, "take_turns": a.take_turns, "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
+        result = {"cells": self.cells, "update_share": a.update_share, "take_turns": a.take_turns, "usable_cpus": usable_cpus(), "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
         self.runs = []
         self.games, self.played, self.snapshot = 0, [], None
         phases = [*a.phases, "end"]
@@ -375,6 +378,8 @@ class Case:
         if self.guard.window is not None and "stopped" in result:  # what it had reached
             self.peaks("until it stopped")
         result["fits"], result["why_not"] = fits(result["peaks"].get("undisturbed"), result.get("stopped"), result.get("limit"), a.card_cap_gb * GB, a.device == "cuda")
+        if result["fits"] is False:
+            result["limit"] = result.get("limit") or "GPU memory"  # more than --card-cap-gb in use
         result["guard"] = self.guard.summary()
         result["runs"] = self.collect(phases, result.get("plain"))
         return result
@@ -391,7 +396,7 @@ class Case:
         try:
             return shares(needs, self.cells, gpu_free=a.card_cap_gb * GB - before, ram_free=a.ram_cap_gb * GB, margin=a.margin)[0]
         except (DoesntFit, ValueError) as e:
-            raise CaseFailed("not started: %s" % e, limit=isinstance(e, DoesntFit)) from e
+            raise CaseFailed("not started: %s" % e, limit=e.limit if isinstance(e, DoesntFit) else None) from e
 
     def peaks(self, phase):
         """The most memory in use since the last call. The phases after the undisturbed one fill
@@ -437,6 +442,15 @@ class Case:
         return out
 
 
+def alive(pid):
+    import psutil
+
+    try:
+        return psutil.Process(pid).status() != psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return False
+
+
 def copied(source, to):
     """Copies a network a trainer saves, or says it couldn't yet: Windows refuses a file in the moment it is
     being replaced (`gthrun.resume.save_ckpt`)."""
@@ -470,7 +484,7 @@ def fits(undisturbed, stopped, limit, card_cap, has_card):
 def cpu_costs(r):
     """CPU thread-seconds per 1,000 steps of all the case's runs, by what spends them: {"games",
     "main threads", "trainers' other threads", "evaluator", "all"}, the parent left out; and how many
-    steps a second the machine's threads could feed if nothing else limited them ("feeds"). An upper
+    steps a second the threads it may use could feed if nothing else limited them ("feeds"). An upper
     bound: two threads of one core are slower than two cores. None without a speed or a look at the CPU
     (a phase shorter than the sampler's interval)."""
     sps = [x.get("sps") for x in r["runs"]]
@@ -481,7 +495,7 @@ def cpu_costs(r):
     busy = {k: roles.get(k, {}).get("busy_cores", 0.0) for k in ("environment", "trainer", "evaluator")}
     out = {"games": busy["environment"] * per, "main threads": main * per, "trainers' other threads": max(0.0, busy["trainer"] - main) * per, "evaluator": busy["evaluator"] * per}
     out["all"] = sum(out.values())
-    return {**out, "feeds": 1e3 * r["plain"]["cpu"]["logical_cores"] / out["all"]}
+    return {**out, "feeds": 1e3 * r["usable_cpus"] / out["all"]}
 
 
 def a_gpu(traces):
@@ -537,17 +551,27 @@ def lengthen(settings):
 # What a run needs.
 
 
-def machine(gpu):
-    """What this machine has."""
+def cpu_name():
+    """Its model: on Linux `platform.processor` only says x86_64, or nothing."""
     import platform
 
-    import psutil
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            return next(line.split(":", 1)[1].strip() for line in f if line.startswith("model name"))
+    except (OSError, StopIteration):
+        return platform.processor()
 
-    out = {"cpu": platform.processor(), "physical_cores": psutil.cpu_count(logical=False), "logical_cores": psutil.cpu_count(), "ram_bytes": psutil.virtual_memory().total, "gpu_memory_counts_as_ram": os.name == "nt" and gpu}
+
+def machine(gpu):
+    """What this machine has, and of its CPU what this process may use."""
+    import psutil
+    from gthrun.memguard import machine_memory
+
+    out = {"cpu": cpu_name(), "usable_cpus": usable_cpus(), "physical_cores": psutil.cpu_count(logical=False), "logical_cores": psutil.cpu_count(), "ram_bytes": machine_memory()[0], "gpu_memory_counts_as_ram": os.name == "nt" and gpu}
     if gpu:
-        line = subprocess.run(["nvidia-smi", "-i", card(), "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
-        name, total = line.rsplit(",", 1)
-        out.update(gpu=name.strip(), gpu_bytes=float(total) * 1.048576e6)
+        line = subprocess.run(["nvidia-smi", "-i", card(), "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
+        name, total, driver = line.rsplit(",", 2)
+        out.update(gpu=name.strip(), gpu_bytes=float(total) * 1.048576e6, gpu_driver=driver.strip())
     return out
 
 
@@ -642,7 +666,7 @@ def markdown(results):
             out += table(["Processes", "Count", "Busy cores", "Private GB", "Resident GB"], [[k, v["processes"], "%.2f" % v["busy_cores"], gb(v["private_bytes"]), gb(v["resident_bytes"])] for k, v in r["plain"]["processes"].items()])
         if r.get("cpu_costs"):
             c = r["cpu_costs"]
-            out += ["CPU thread-seconds per 1,000 steps: " + ", ".join("%s %.2f" % (k, v) for k, v in c.items() if k != "feeds") + ". At that cost all the machine's threads feed at most %.0f steps/s." % c["feeds"], ""]
+            out += ["CPU thread-seconds per 1,000 steps: " + ", ".join("%s %.2f" % (k, v) for k, v in c.items() if k != "feeds") + ". At that cost the threads it may use feed at most %.0f steps/s." % c["feeds"], ""]
         if r["update_share"] != 1:
             out += ["Each update trained on %s of its minibatches, to stand in for a faster GPU: speed only." % share(r["update_share"]), ""]
         if r.get("together"):
