@@ -145,12 +145,13 @@ def whole_training(testcore, device, path, kind, record, **trainer):
             x.record = x.record and record
         tr.train(until_step=2 * batch, checkpoint_path=path, checkpoint_every=2)
         tr.train(until_step=3 * batch)
-        live = [dict(x.recordings) for x in (tr.acting, *tr.teaching, tr.core)]
+        live, rollout = dict(tr.core.recordings), dict(tr.recordings)
         tr.load(path)
         tr.train()
-        for before, x in zip(live, (tr.acting, *tr.teaching, tr.core)):
-            assert all(x.recordings[k] is v for k, v in before.items())  # the load left them as they were
-            assert bool(before) == (cuda and record and (x is not tr.core or kind != "stack"))
+        assert all(tr.core.recordings[k] is v for k, v in live.items())  # the load left them as they were
+        assert bool(live) == (cuda and record and kind != "stack")
+        # The rollout's are made again: a resumed run starts new episodes, in frame stacks of their own.
+        assert bool(rollout) == bool(tr.recordings) == (cuda and record) and not any(tr.recordings.get(k) is v for k, v in rollout.items())
         state = [v for s in tr.optimizer.state_dict()["state"].values() for v in s.values()]
         tensors = [*policy.state_dict().values(), *state, torch.rand(4, device=device), torch.rand(4)]
         assert [r["distill_weight_0"] > 0 for r in rows] == [True, True, True, True, True, False]

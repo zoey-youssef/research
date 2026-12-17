@@ -42,11 +42,13 @@ def resolve(name):
 class Upload:
     """Copies numpy arrays to ``device``. On CUDA they go together, in one copy from pinned memory that the
     caller doesn't wait for: an ordinary copy waits until the GPU has done all that was started before it, and
-    with another process's work on the GPU each wait can cost a time slice (README.md, "Acting")."""
+    with another process's work on the GPU each wait can cost a time slice (README.md, "Acting"). There they
+    land in the same GPU memory every time, so a recording can read them: what a call returns is overwritten by
+    the next call's copy, in the GPU's order of work."""
 
     def __init__(self, device):
         self.device = torch.device(device)
-        self.host, self.copied = None, None
+        self.host, self.there, self.copied = None, None, None
 
     def __call__(self, *arrays):
         if self.device.type != "cuda":
@@ -59,13 +61,14 @@ class Upload:
             self.copied.synchronize()  # the last copy may still read what is written next
         if self.host is None or len(self.host) < size:
             self.host = torch.empty(size, dtype=torch.uint8, pin_memory=True)
+            self.there = torch.empty(size, dtype=torch.uint8, device=self.device)
             self.copied = torch.cuda.Event()
         bytes_ = self.host.numpy()
         for a, at in zip(arrays, starts):
             np.frombuffer(bytes_, a.dtype, a.size, at).reshape(a.shape)[...] = a
-        there = self.host[:size].to(self.device, non_blocking=True)
+        self.there[:size].copy_(self.host[:size], non_blocking=True)
         self.copied.record()
-        return [there[at : at + a.nbytes].view(torch.from_numpy(a[:0].copy()).dtype).reshape(a.shape) for a, at in zip(arrays, starts)]
+        return [self.there[at : at + a.nbytes].view(torch.from_numpy(a[:0].copy()).dtype).reshape(a.shape) for a, at in zip(arrays, starts)]
 
 
 @contextlib.contextmanager

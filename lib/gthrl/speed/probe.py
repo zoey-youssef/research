@@ -311,10 +311,12 @@ def make_probed(probe):
             self.part = "rollout"
             if probe.turns:
                 self.turns = Turns(gpu_path(self.device) if probe.turns is True else probe.turns, max_turn_s=TURN_LIMIT_S, log=print)
-            probe.wrap(self.acting, "sample", "policy forward")
+            # On CUDA a group's step is replayed as recordings (gthrl.overlap): these two spans and "frame stack" are
+            # then only in the recordings' first pass, and the replays' time is "act: the rest" and "finish: the rest".
+            probe.wrap(self.acting, "draw", "policy forward")
             probe.wrap(self.policy, "act", "update: forward")
             for t in self.teaching:
-                probe.wrap(t, "logits", "teacher forward")
+                probe.wrap(t, "forward", "teacher forward")
             for name, span in (("_to_device", "frames to the GPU"), ("_upload", "frames to the GPU"), ("_act", "act: the rest"), ("_finish", "finish: the rest")):
                 probe.wrap(self, name, span)
             probe.wrap(self.optimizer, "step", "update: Adam")

@@ -148,7 +148,20 @@ replayed, for the policy and for the teachers.
   pinned memory that the main thread doesn't wait for (`device.Upload`), so reading the action back is the step's only wait.
   Four ordinary copies each waited until the GPU had done everything before them, and beside another run's update such a
   wait can cost a time slice: with two stack-kick runs on TheaterPC a rollout went from 1.65 to 1.21 s and the two from 1,479
-  to 1,715 steps/s in all; one run alone gained 1%. The same bits.
+  to 1,715 steps/s in all; one run alone gained 1%. The same bits. The copy lands in the same GPU memory every time, so
+  what `Upload` returns is overwritten by its next call.
+- **A group's step is recorded whole.** On CUDA `OverlapTrainer` records each group's two halves of a step as CUDA graphs:
+  what follows the games' answer (the rewards into the buffers, the start flags, the frame stack) and what leads to the next
+  action (the observation and flags into the buffers, the policy's pass and its sampling, each teacher's pass, the LSTM
+  states, the values, actions and log-probabilities into the buffers). A step is then one upload, two replays and the
+  action read back, where it was about thirty launches. Everything they touch stays in place:
+  the frame stack is pushed in place, and the row of the buffers is a counter on the GPU, `g_row`, that the first half
+  moves on. Before each rollout the trainer looks where all of it is (weights, buffers, states, stacks) and records again
+  if anything moved, and after every new start of the games (each `train` call, a resume included), which makes new
+  stacks; the uploads' memory is in the recordings' keys. The recordings share one memory pool. The same bits
+  as the same work launched op by op, which is what runs where nothing is recorded (`tests/test_acting.py`, a rollout
+  with and without). Under `speed/profile_run.py` the spans "policy forward", "teacher forward" and "frame stack" are
+  then only in the first pass; the replays' time is in "act: the rest" and "finish: the rest".
 - **When it records:** at the first pass of each shape in a process, so in a run's first iteration and again after
   a resume; the same holds for the core's update below. Python's garbage collector is off meanwhile: an older
   recording it frees in that moment breaks the new one. A recording that fails ends the run, with nothing trained on it.

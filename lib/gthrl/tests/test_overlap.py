@@ -116,14 +116,18 @@ def test_uploads_go_together_and_without_a_wait(device):
         if device == "cuda":
             torch.cuda.set_sync_debug_mode("error")
         try:
-            got.append(upload(*arrays))
+            tensors = upload(*arrays)
         finally:
             if device == "cuda":
                 torch.cuda.set_sync_debug_mode("default")
+        if device == "cuda" and got:
+            assert tensors[0].data_ptr() == got[-1][0]  # where the last call's landed: a recording can read it
+        assert all(t.device.type == device for t in tensors)
+        got.append((tensors[0].data_ptr(), [t.cpu() for t in tensors]))  # before the next call overwrites them
         sent.append([a.copy() for a in arrays])
-    for arrays, tensors in zip(sent, got, strict=True):
+    for arrays, (_, tensors) in zip(sent, got, strict=True):
         for a, t in zip(arrays, tensors, strict=True):
-            assert t.device.type == device and t.cpu().numpy().dtype == a.dtype and np.array_equal(t.cpu().numpy(), a)
+            assert t.numpy().dtype == a.dtype and np.array_equal(t.numpy(), a)
 
 
 def test_groups_and_life_loss_are_validated(testcore):

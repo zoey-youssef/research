@@ -119,15 +119,16 @@ def test_a_rollout_is_the_same_to_the_bit(kind, device, testcore):
             for x in (tr.acting, *tr.teaching):
                 x.record = x.record and record
             out = []
-            tr._update = lambda adv, ret: out.extend(x.clone() for x in (tr.obs, tr.actions, tr.logprobs, tr.values, tr.dones, tr.teacher_logits[0], adv, ret)) or {}
+            tr._update = lambda adv, ret: out.extend(x.clone() for x in (tr.obs, tr.actions, tr.logprobs, tr.values, tr.dones, tr.rewards, tr.teacher_logits[0], *(tr.state or ()), adv, ret, torch.rand(4, device=device))) or {}
             tr.game_np = tr.game.cpu().numpy()
             tr._reset_envs()
             torch.manual_seed(7)
             for _ in range(2):
                 tr._update(*tr._rollout()[:2])
+            assert bool(tr.recordings) == (record and torch.device(device).type == "cuda")
             return out
         finally:
             envs.close()
 
     want, got = rollouts(False), rollouts(True)
-    assert len(want) == 16 and all(same(a, b) for a, b in zip(want, got))
+    assert len(want) == 2 * (10 if kind == "stack" else 12) and all(same(a, b) for a, b in zip(want, got))

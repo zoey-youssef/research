@@ -30,6 +30,7 @@ import time
 import numpy as np
 import torch
 from gtharness.vecenv import ProcessVecEnv
+from gthrl import acting as actings
 from gthrl import device as devices
 from gthrl.ppo import FrameStack, Trainer, gae
 from gthrl.readouts import VecReadouts
@@ -93,11 +94,24 @@ class _GroupReadouts:
         return out
 
 
+def _put(buf, row, sl, x):
+    """``buf[row, sl] = x``; ``row`` an int, or a long tensor [1] on the device (in a recording)."""
+    if isinstance(row, int):
+        buf[row, sl] = x
+    else:
+        buf[:, sl].index_copy_(0, row, x.unsqueeze(0))
+
+
 class OverlapTrainer(Trainer):
     """`gthrl.ppo.Trainer` with the overlapped rollout (module docstring). ``envs`` is an
     `EnvGroups`; everything else, the update, checkpoints and logging included, is
     `Trainer`'s. ``wait_s`` adds up the time the rollout spent blocked on environments (the
-    trainer profile reads it)."""
+    trainer profile reads it).
+
+    On CUDA a group's two halves of a step, what follows the environments' answer (`_finished_on_device`) and
+    what leads to its next action (`_act_on_device`), are each recorded as a CUDA graph and replayed, the
+    rollout's buffers, the frame stack and the states read and written in place (README.md, "Acting"). The row
+    of the buffers they write is a counter on the GPU, ``g_row``, which the first moves on."""
 
     def __init__(self, envs, policy, config, **kw):
         if not isinstance(envs, EnvGroups):
@@ -107,50 +121,111 @@ class OverlapTrainer(Trainer):
             raise ValueError("OverlapTrainer doesn't support life_loss_ends_episode")
         self.wait_s = 0.0
         self.uploads = [devices.Upload(self.device) for _ in envs.groups]
+        self.recordings, self.where, self.pool = {}, None, None
+
+    def _forget_recordings(self):
+        super()._forget_recordings()
+        self.recordings, self.where = {}, None
 
     def _reset_envs(self):
         """As `Trainer._reset_envs`, per group: environment i still gets ``env_seed + i``."""
         env_seed = self.seed * 1_000_003 + self.iteration * self.n
-        self.g_obs, self.g_done, self.g_stack, parts = [], [], [], []
+        self.g_obs, self.g_done, self.g_stack, self.g_row, parts = [], [], [], [], []
         for g, sl in zip(self.envs.groups, self.envs.slices):
             obs, _ = g.reset(seed=env_seed + sl.start)
             stack = FrameStack(g.num_envs, self.cfg.frame_stack, self.obs_hwc, self.device)
             self.g_stack.append(stack)
             self.g_obs.append(stack.push(self._to_device(obs), torch.ones(g.num_envs, dtype=torch.bool, device=self.device)))
             self.g_done.append(torch.zeros(g.num_envs, device=self.device))
+            self.g_row.append(torch.zeros(1, dtype=torch.long, device=self.device))
             parts.append(VecReadouts(self.game_np[sl]))
         self.lives = None
         self.state = self.policy.initial_state(self.n, self.device)
         self.teacher_state = [t.policy.initial_state(self.n, self.device) for t in self.teachers]
         self.readouts = _GroupReadouts(parts)
         self.pending = [False] * len(self.envs.groups)
+        self.where = None  # new stacks, flags and rows: recorded again, whatever addresses the allocator hands back
         return env_seed
 
     def _upload(self, g, *arrays):
         return self.uploads[g](*arrays)
 
-    def _act(self, g, step):
-        """Group g's observation goes into the buffers at ``step``, its action is sampled and
-        its step started."""
+    # A group's step on the device: the same work, recorded or not.
+
+    def _teachers_on(self):
+        return tuple(k for k in range(len(self.teachers)) if self.teacher_weight[k] != 0)
+
+    def _act_on_device(self, g, row, teachers):
+        """Group g's observation and its start flags go into the buffers at ``row``, its action is sampled, the
+        teachers' logits and every state written. Returns the action."""
         sl = self.envs.slices[g]
-        self.obs[step, sl] = self.g_obs[g]
-        self.dones[step, sl] = self.g_done[g]
+        obs, done = self.g_obs[g], self.g_done[g]
+        _put(self.obs, row, sl, obs)
+        _put(self.dones, row, sl, done)
         state = None if self.state is None else (self.state[0][:, sl], self.state[1][:, sl])
-        action, logprob, value, state = self.acting.sample(self.g_obs[g], state, self.g_done[g], self.game[sl])
+        action, logprob, value, state = self.acting.draw(obs, state, done, self.game[sl])
         if state is not None:
             self.state[0][:, sl] = state[0]
             self.state[1][:, sl] = state[1]
-        for k, t in enumerate(self.teachers):
-            if self.teacher_weight[k] == 0:
-                continue
+        for k in teachers:
             ts = self.teacher_state[k]
-            logits, new = self.teaching[k].logits(self.g_obs[g], None if ts is None else (ts[0][:, sl], ts[1][:, sl]), self.g_done[g], self.teacher_game[k][sl])
+            out = self.teaching[k].forward(obs, done, self.teacher_game[k][sl], *(() if ts is None else (ts[0][:, sl], ts[1][:, sl])))
             if ts is not None:
-                ts[0][:, sl], ts[1][:, sl] = new
-            self.teacher_logits[k][step, sl] = logits / t.temperature
-        self.values[step, sl] = value
-        self.actions[step, sl] = action
-        self.logprobs[step, sl] = logprob
+                ts[0][:, sl], ts[1][:, sl] = out[4:]
+            _put(self.teacher_logits[k], row, sl, out[0] / self.teachers[k].temperature)
+        _put(self.values, row, sl, value)
+        _put(self.actions, row, sl, action)
+        _put(self.logprobs, row, sl, logprob)
+        return action
+
+    def _warm_act(self, g, teachers):
+        """`_act_on_device`'s passes, with no effects: before it is recorded."""
+        sl = self.envs.slices[g]
+        state = () if self.state is None else (self.state[0][:, sl], self.state[1][:, sl])
+        self.acting.forward(self.g_obs[g], self.g_done[g], self.game[sl], *state)
+        for k in teachers:
+            ts = self.teacher_state[k]
+            self.teaching[k].forward(self.g_obs[g], self.g_done[g], self.teacher_game[k][sl], *(() if ts is None else (ts[0][:, sl], ts[1][:, sl])))
+
+    def _finished_on_device(self, g, row, uploaded):
+        """Group g's step from ``row``, as uploaded: its rewards into the buffers, its start flags and frame
+        stack for the next."""
+        sl = self.envs.slices[g]
+        obs, reward, done, ended = uploaded
+        _put(self.rewards, row, sl, reward)
+        self.g_done[g].copy_(done)
+        self.g_stack[g].push(obs.permute(0, 3, 1, 2), ended)
+        if not isinstance(row, int):
+            row.add_(1).remainder_(self.cfg.num_steps)
+
+    def _recorded(self):
+        return self.acting.record and all(t.record for t in self.teaching)
+
+    def _where(self):
+        """Where everything a recording reads or writes is, but the uploads' memory (in the finishing half's keys)."""
+        tensors = [self.obs, self.dones, self.values, self.actions, self.logprobs, self.rewards, self.game, *self.teacher_logits, *self.teacher_game, *self.g_done, *self.g_row]
+        for state in (self.state, *self.teacher_state):
+            tensors += list(state or ())
+        tensors += [s.buf for s in self.g_stack]
+        return [x.data_ptr() for x in tensors] + [p for a in (self.acting, *self.teaching) for p in a.weights()]
+
+    def _replay(self, key, fn, warm):
+        if key not in self.recordings:
+            self.recordings[key] = actings.record(fn, warm, self.pool)
+        graph, out = self.recordings[key]
+        graph.replay()
+        return out
+
+    def _act(self, g, step):
+        """Group g's observation goes into the buffers at ``step``, its action is sampled and
+        its step started."""
+        teachers = self._teachers_on()
+        if self.recording:
+            if self.g_at[g] != step:
+                raise RuntimeError("group %d's row on the GPU is %d, not step %d" % (g, self.g_at[g], step))
+            action = self._replay(("act", g, teachers), lambda: self._act_on_device(g, self.g_row[g], teachers), lambda: self._warm_act(g, teachers))
+        else:
+            action = self._act_on_device(g, step, teachers)
         self.envs.groups[g].step_async(action.cpu().numpy())
         self.pending[g] = True
 
@@ -166,13 +241,25 @@ class OverlapTrainer(Trainer):
         finished = [{"env": sl.start + int(i), "game": int(self.game_np[sl.start + i]), **r} for i, r in self.readouts.parts[g].step(reward, terminated, truncated, infos)]
         if self.cfg.reward_clip == "sign":
             reward = np.sign(reward)
-        obs, self.rewards[step, sl], self.g_done[g], ended = self._upload(g, obs, reward.astype(np.float32), ended.astype(np.float32), ended)
-        self.g_obs[g] = self.g_stack[g].push(obs.permute(0, 3, 1, 2), ended)
+        uploaded = self._upload(g, obs, reward.astype(np.float32), ended.astype(np.float32), ended)
+        if self.recording:
+            self._replay(("finish", g, *((x.data_ptr(), x.shape) for x in uploaded)), lambda: self._finished_on_device(g, self.g_row[g], uploaded), lambda: None)
+            self.g_at[g] = (step + 1) % self.cfg.num_steps
+        else:
+            self._finished_on_device(g, step, uploaded)
         return finished
 
     @torch.no_grad()
     def _rollout(self):
         cfg, finished, groups = self.cfg, [], range(len(self.envs.groups))
+        self.recording = self._recorded()
+        if self.recording:
+            where = self._where()
+            if where != self.where:  # anything moved: everything is recorded again
+                self.recordings, self.where, self.pool = {}, where, torch.cuda.graph_pool_handle()
+                for row in self.g_row:
+                    row.zero_()
+                self.g_at = [0] * len(self.g_row)
         if self.policy.recurrent:
             self.initial_state = (self.state[0].clone(), self.state[1].clone())
         for step in range(cfg.num_steps):

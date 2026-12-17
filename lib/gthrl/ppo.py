@@ -185,13 +185,14 @@ class FrameStack:
         self.buf = torch.zeros(num_envs, k, c, h, w, dtype=torch.uint8, device=device)
 
     def push(self, obs_nchw, reset):
-        """``obs_nchw`` [N, C, H, W] uint8 on the device; ``reset`` bool [N] on the device."""
+        """``obs_nchw`` [N, C, H, W] uint8 on the device; ``reset`` bool [N] on the device. In place: the stack
+        stays where it is, so a recording can read and write it (`gthrl.overlap`)."""
         if self.k > 1:
             self.buf[:, :-1] = self.buf[:, 1:].clone()
         self.buf[:, -1] = obs_nchw
         if self.k > 1:
             fill = obs_nchw.unsqueeze(1).expand_as(self.buf)
-            self.buf = torch.where(reset.view(-1, 1, 1, 1, 1), fill, self.buf)
+            torch.where(reset.view(-1, 1, 1, 1, 1), fill, self.buf, out=self.buf)
         return self.view()
 
     def view(self):
@@ -307,6 +308,11 @@ class Trainer:
                 t.policy(obs, t.policy.initial_state(1, self.device), torch.zeros(1, device=self.device), torch.zeros(1, dtype=torch.long, device=self.device))
         except RuntimeError as e:
             raise ValueError("teacher %d can't take the student's observations %s (frame_stack * channels, H, W) on %s (is it on that device?): %s" % (k, list(obs_chw), self.device, e)) from e
+
+    def _forget_recordings(self):
+        """Drops the rollout's recordings, which hold the kernels of a setting that changed."""
+        for acting in (self.acting, *self.teaching):
+            acting.recordings = {}
 
     def _use_kernels(self, kernels):
         h, w, c = self.envs.single_observation_space.shape
@@ -588,8 +594,7 @@ class Trainer:
         had = ck.get("conv_tf32", True)  # before it was recorded every run had torch's default
         if had != self.conv_tf32:  # recordings hold the kernels of the other setting
             self.conv_tf32 = had
-            for acting in (self.acting, *self.teaching):
-                acting.recordings = {}
+            self._forget_recordings()
         had = ck.get("encoder_kernels", "torch")
         if had != self.encoder_kernels:
             self._use_kernels(had)
