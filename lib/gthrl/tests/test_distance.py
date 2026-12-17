@@ -84,6 +84,7 @@ def test_the_wrapper_reads_the_game(testcore):
                 e.step(rl_support.SHOT)
             _, _, terminated, _, _ = e.step(rl_support.BOMB)  # a life a frame
             assert terminated and e.summary()["ships"] == [at] * 3 and e.summary()["distance"] == at
+            assert e.summary()["clock_kind"] == "no_boss"
     finally:
         e.close()
 

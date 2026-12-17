@@ -256,7 +256,9 @@ the core's RAM (for the results only, never for a policy). After a game, `summar
 - `ships`: the clock's value when each ship was lost, or at the end for those never lost. A
   ship the game gave on the way is one more;
 - `distance`: their mean;
-- `bosses`: the clock, the stage and the ships left at each boss's entrance.
+- `bosses`: the clock, the stage and the ships left at each boss's entrance;
+- `clock_kind`: what the clock counts, `no_boss`: every frame of play without a boss. Results
+  without this key were counted the same way.
 
 The clock starts at the reset script's end, so it shows the same point of a stage in every game: 36
 games of random play met Gunbird's first boss at 2,325 to 2,328 frames, one 4-frame observation apart.

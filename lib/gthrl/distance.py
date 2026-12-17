@@ -65,6 +65,8 @@ class StageClock(gym.Wrapper):
     point of the stage.
     """
 
+    kind = "no_boss"
+
     def __init__(self, env, *, boss, ships):
         super().__init__(env)
         self._offset, self._ships = int(boss), int(ships)
@@ -95,7 +97,8 @@ class StageClock(gym.Wrapper):
         return obs, reward, terminated, truncated, info
 
     def summary(self):
-        """The game's so far (`ShipClock.summary`)."""
+        """The game's so far (`ShipClock.summary`), and ``clock_kind``, the clock it was measured
+        with: "no_boss"."""
         if self._clock is None:
             raise ValueError("no game has been played")
-        return self._clock.summary()
+        return {**self._clock.summary(), "clock_kind": self.kind}
