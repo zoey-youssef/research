@@ -22,6 +22,7 @@ from gthrun import resume
 from torch import nn
 from torch.nn import functional as F
 
+from . import device as devices
 from .demos import stack_indices
 
 # --- What to learn from ---------------------------------------------------------------------
@@ -236,10 +237,12 @@ class Imitation:
     Args:
         learning_rate: (samples shown so far) -> the update's learning rate.
         log: called with each update's dict: ``update``, ``steps``, ``lr``, ``ce``, ``v_loss``,
-            ``learned`` (the share of the batch learned from).
+            ``learned`` (the share of the batch learned from), ``conv_tf32``.
+        conv_tf32: as `gthrl.ppo.Trainer`'s.
     """
 
-    def __init__(self, policy, steps, config, *, updates, learning_rate, seed, log):
+    def __init__(self, policy, steps, config, *, updates, learning_rate, seed, log, conv_tf32=False):
+        self.conv_tf32 = bool(conv_tf32)
         self.policy, self.data, self.cfg = policy, steps, config
         self.updates, self.learning_rate, self.seed, self.log = int(updates), learning_rate, int(seed), log
         self.update = 0
@@ -281,6 +284,10 @@ class Imitation:
 
     def step(self):
         """One update."""
+        with devices.conv_tf32(self.conv_tf32):
+            return self._step()
+
+    def _step(self):
         self.policy.train()
         lr = self.optimizer.param_groups[0]["lr"] = self.learning_rate(self.steps)
         samples, starts = self.batches.batch(self.update)
@@ -297,22 +304,24 @@ class Imitation:
             self.state = tuple(s.detach() for s in state)
         self.update += 1
         ce, v, learned = torch.stack([ce.detach(), v.detach(), learned]).cpu().tolist()
-        row = {"update": self.update, "steps": self.steps, "lr": lr, "ce": ce, "v_loss": v, "learned": learned}
+        row = {"update": self.update, "steps": self.steps, "lr": lr, "ce": ce, "v_loss": v, "learned": learned, "conv_tf32": self.conv_tf32}
         self.log(row)
         return row
 
     def save(self, path):
         state = None if self.state is None else [s.cpu() for s in self.state]
-        return resume.save_ckpt(path, {"policy": self.policy.state_dict(), "optimizer": self.optimizer.state_dict(), "update": self.update, "state": state, "run": self._run()})
+        return resume.save_ckpt(path, {"policy": self.policy.state_dict(), "optimizer": self.optimizer.state_dict(), "update": self.update, "state": state, "run": self._run(), "conv_tf32": self.conv_tf32})
 
     def load(self, path):
-        """Goes on from `save`'s file; the config, the seed and the updates must match."""
+        """Goes on from `save`'s file; the config, the seed and the updates must match, and
+        its ``conv_tf32`` is kept (on in a file from before it was recorded)."""
         ck = resume.load_ckpt(path)
         if ck["run"] != self._run():
             raise ValueError("checkpoint %s is of another run: %r, not %r" % (path, ck["run"], self._run()))
         self.policy.load_state_dict(ck["policy"])
         self.optimizer.load_state_dict(ck["optimizer"])
         self.update = ck["update"]
+        self.conv_tf32 = ck.get("conv_tf32", True)
         self.state = None if ck["state"] is None else tuple(s.to(self.data.device) for s in ck["state"])
 
     def _run(self):

@@ -297,6 +297,27 @@ def test_resume_goes_on_exactly(device, recurrent, stack, tmp_path):
         imitation(device, recurrent, stack, steps, updates=13).load(ck)
 
 
+def test_phase_1_keeps_its_tf32_setting(tmp_path):
+    steps, ck, before = data("cpu", 1, [teachable("a", 90, 1)]), str(tmp_path / "im.pt"), torch.backends.cudnn.allow_tf32
+    make = lambda: imitation("cpu", None, 1, steps, updates=2)  # noqa: E731
+    for on in (False, True):
+        a, b, seen = make(), make(), []
+        losses = a.losses
+        a.losses = lambda *x: seen.append(torch.backends.cudnn.allow_tf32) or losses(*x)  # noqa: B023
+        assert a.conv_tf32 is False  # unless asked for
+        a.conv_tf32, b.conv_tf32 = on, not on
+        assert a.step()["conv_tf32"] == on and seen == [on] and torch.backends.cudnn.allow_tf32 == before
+        a.save(ck)
+        b.load(ck)
+        assert b.conv_tf32 == on
+    old = torch.load(ck, weights_only=False)
+    del old["conv_tf32"]
+    torch.save(old, ck)
+    b = make()
+    b.load(ck)
+    assert b.conv_tf32
+
+
 @KINDS
 def test_returns_of_any_size_leave_the_imitation_alone(device, recurrent, stack):
     """Gunbird's returns reach 30, and the value loss's gradient in the encoder was a hundred times the

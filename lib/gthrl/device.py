@@ -7,6 +7,8 @@ silent fall back to the CPU.
 
 from __future__ import annotations
 
+import contextlib
+
 import torch
 
 DEVICES = ("auto", "cuda", "mps", "cpu")
@@ -34,6 +36,18 @@ def resolve(name):
     if name not in have:
         raise ValueError("device %r isn't available here (available: %s)" % (name, have))
     return torch.device(name)
+
+
+@contextlib.contextmanager
+def conv_tf32(on):
+    """For the block, whether convolutions may use TF32 on CUDA (README.md, "TF32"). torch's switch is the
+    whole process's, so it is put back afterwards."""
+    was = torch.backends.cudnn.allow_tf32
+    torch.backends.cudnn.allow_tf32 = bool(on)
+    try:
+        yield
+    finally:
+        torch.backends.cudnn.allow_tf32 = was
 
 
 def describe(device):

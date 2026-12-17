@@ -150,6 +150,26 @@ The same tests train whole runs with both kinds of recording and with neither, o
 state, the log and the random numbers are the same bits. Their encoder has no max-pool, whose backward on CUDA
 doesn't repeat to the bit even without recordings.
 
+## TF32
+
+On CUDA PyTorch by default lets convolutions round their inputs to TF32, about 3 decimal digits where fp32 has 7
+(matrix products have a switch of their own, which is off). On TheaterPC that is slower: the IMPALA encoder's forward
+and backward on made-up frames of Gunbird's size take 1,394 ms without it and 1,708 with it (16 minibatches of 512),
+for a gradient that differs by 0.009%.
+
+- **Off unless a run asks for it:** `Trainer(..., conv_tf32=False)`, and the same for phase 1's `kickstart.Imitation`.
+  torch's own switch is the whole process's, so it is set while they train and put back afterwards.
+- **What it covers:** `Trainer.train` (the rollout's acting and the updates) and `Imitation.step` (one update). Everything
+  else a run computes has the process's default, TF32 on: an experiment's own passes between those calls, such as
+  picking phase 1's best update on held-out recordings and judging it, and the evaluator. So a run recorded as
+  `conv_tf32: false` may still choose its phase 1 weights and be evaluated with TF32; that changes rounding only.
+- **A run keeps the setting it began with.** The checkpoint and each iteration's log row (phase 1: each update's) have it
+  as `conv_tf32`, and `load` goes on with the checkpoint's, whatever the constructor was given. A checkpoint from before
+  it was recorded was trained with TF32 on. Phase 1 and PPO are two trainers: an experiment that wants TF32 gives it to both.
+- **A new seed for a finished experiment:** one whose runs began before the setting existed trained with TF32 on, but its
+  code doesn't name it, so a new run of it now gets it off. To match its older seeds, pass `conv_tf32=True` to both trainers.
+- `profile_run.py --conv-tf32 on` measures PPO with it, from any checkpoint, and with `--demos` phase 1 too.
+
 ## Taking turns
 
 Runs that share a GPU drift into step: they update at the same moments, each at half speed, then collect steps
@@ -562,7 +582,7 @@ between the encoder and the core. It is off by default, which is what earlier ch
 optimiser, the iteration and step counts, the config, the seed, the total steps, each
 invocation's start and env seed, and the RNG states: gthrun's (CPU torch, numpy, Python, CUDA)
 plus the MPS generator's. `Trainer.load` refuses a checkpoint whose config, seed or total
-steps differ. Emulator states aren't saved: a resumed run starts new episodes (reset with a
+steps differ, and goes on with its TF32 setting ("TF32"). Emulator states aren't saved: a resumed run starts new episodes (reset with a
 seed derived from the run's seed and the iteration), so a resumed run isn't bit-identical to an
 uninterrupted one, and the episode in progress at the stop is lost from the statistics.
 `train_atari.py` writes a checkpoint every `--checkpoint-every` iterations, at the end, and

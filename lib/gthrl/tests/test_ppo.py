@@ -169,6 +169,36 @@ def test_teacher_skips_games_it_lacks(testcore):
         envs.close()
 
 
+def test_a_run_keeps_the_tf32_setting_it_began_with(testcore, tmp_path):
+    """Off unless asked for, recorded with the run, and on in a checkpoint from before it was recorded."""
+    envs, seen, rows, before = make_envs(testcore, 4), [], [], torch.backends.cudnn.allow_tf32
+
+    def made(**kw):
+        tr = Trainer(envs, make_policy("cpu"), PPOConfig(**SMALL), device="cpu", game_of_env=[0] * 4, teachers=[], total_steps=512, seed=5, log=rows.append, **kw)
+        update = tr._update
+        tr._update = lambda *a: seen.append(torch.backends.cudnn.allow_tf32) or update(*a)
+        return tr
+
+    def goes_on(path, **kw):
+        tr = made(**kw)
+        tr.acting.recordings = {"made under": "the other setting"}
+        tr.load(path)
+        return tr.conv_tf32, not tr.acting.recordings
+
+    try:
+        for kw, on in (({}, False), ({"conv_tf32": True}, True)):
+            path = str(tmp_path / ("%s.pt" % on))
+            made(**kw).train(until_step=128, checkpoint_path=path, checkpoint_every=1)
+            assert (seen.pop(), rows[-1]["conv_tf32"], torch.backends.cudnn.allow_tf32) == (on, on, before)
+            assert goes_on(path, conv_tf32=on) == (on, False) and goes_on(path, conv_tf32=not on) == (on, True)
+        old = torch.load(str(tmp_path / "False.pt"), weights_only=False)
+        del old["conv_tf32"]
+        torch.save(old, tmp_path / "old.pt")
+        assert goes_on(str(tmp_path / "old.pt")) == (True, True)
+    finally:
+        envs.close()
+
+
 def test_checkpoint_resume(testcore, device, tmp_path):
     ckpt = str(tmp_path / "ck.pt")
     cfg = PPOConfig(**SMALL)

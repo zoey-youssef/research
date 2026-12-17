@@ -223,10 +223,13 @@ class Trainer:
         turns: a `gthrl.turns.Turns` that the runs sharing this GPU update under, one at a time, or
             None. It changes when an update runs, not what it computes; ``log`` then also gets
             ``turn_wait_s``.
+        conv_tf32: whether convolutions may use TF32 on CUDA (README.md, "TF32"). The checkpoint and
+            each iteration's log keep it, and `load` goes on with the checkpoint's.
     """
 
-    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None):
+    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False):
         self.envs = envs
+        self.conv_tf32 = bool(conv_tf32)
         self.turns, self.turn_wait_s = turns, 0.0
         self.policy = policy
         self.cfg = config
@@ -469,6 +472,10 @@ class Trainer:
         iterations). Writes a checkpoint to ``checkpoint_path`` every ``checkpoint_every``
         iterations and at the end; with a `gthrun.memguard.MemoryGuard`, checks it every
         iteration and, when it trips, writes a checkpoint and raises its MemoryCapExceeded."""
+        with devices.conv_tf32(self.conv_tf32):
+            return self._train(until_step, checkpoint_path, checkpoint_every, guard)
+
+    def _train(self, until_step, checkpoint_path, checkpoint_every, guard):
         if (checkpoint_path is None) != (checkpoint_every is None):
             raise ValueError("checkpoint_path and checkpoint_every go together")
         if checkpoint_every is not None and checkpoint_every < 1:
@@ -509,6 +516,7 @@ class Trainer:
                     iteration=self.iteration,
                     global_step=self.global_step,
                     lr=self.optimizer.param_groups[0]["lr"],
+                    conv_tf32=self.conv_tf32,
                     sps=(self.global_step - step0) / (now - t0),
                     rollout_s=t_upd - t_roll,
                     update_s=now - t_upd - self.turn_wait_s,
@@ -546,6 +554,7 @@ class Trainer:
                 "seed": self.seed,
                 "total_steps": self.total_steps,
                 "config": dataclasses.asdict(self.cfg),
+                "conv_tf32": self.conv_tf32,
                 "invocations": self.invocations,
                 "rng": resume.rng_state(),
                 "device_rng": devices.rng_state(self.device),
@@ -554,7 +563,8 @@ class Trainer:
 
     def load(self, path):
         """Restores a checkpoint written by `save` for the same run (config, seed and total
-        steps must match). The next `train` starts new episodes (README.md, "Resuming")."""
+        steps must match), and goes on with its ``conv_tf32``. The next `train` starts new
+        episodes (README.md, "Resuming")."""
         ck = resume.load_ckpt(path)
         for key, mine in (("config", dataclasses.asdict(self.cfg)), ("seed", self.seed), ("total_steps", self.total_steps)):
             if ck[key] != mine:
@@ -564,5 +574,10 @@ class Trainer:
         self.iteration = ck["iteration"]
         self.global_step = ck["global_step"]
         self.invocations = list(ck["invocations"])
+        had = ck.get("conv_tf32", True)  # before it was recorded every run had torch's default
+        if had != self.conv_tf32:  # recordings hold the kernels of the other setting
+            self.conv_tf32 = had
+            for acting in (self.acting, *self.teaching):
+                acting.recordings = {}
         resume.set_rng_state(ck["rng"])
         devices.set_rng_state(self.device, ck["device_rng"])

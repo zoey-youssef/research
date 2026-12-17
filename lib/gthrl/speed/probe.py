@@ -44,7 +44,7 @@ def _mark_backward(device):
 class Probe:
     def __init__(self, rd, conf, milestones):
         self.rd, self.phases, self.seconds, self.milestones = rd, conf["phases"], conf["seconds"], milestones
-        self.update_share, self.turns = conf["update_share"], conf["turns"]
+        self.update_share, self.turns, self.conv_tf32 = conf["update_share"], conf["turns"], conf["conv_tf32"]
         self.k, self.phase, self.tracing, self.profile, self.trace = -1, None, False, None, None
         self.rows = open(os.path.join(rd, "iterations.jsonl"), "a", encoding="utf-8", newline="\n")  # noqa: SIM115  open for the process's life
         self.me = psutil.Process()
@@ -307,6 +307,7 @@ def make_probed(probe):
     class ProbedTrainer(OverlapTrainer):
         def __init__(self, *a, **kw):
             super().__init__(*a, **kw)
+            self.conv_tf32 = probe.conv_tf32
             self.part = "rollout"
             if probe.turns:
                 self.turns = Turns(gpu_path(self.device) if probe.turns is True else probe.turns, max_turn_s=TURN_LIMIT_S, log=print)
@@ -319,6 +320,10 @@ def make_probed(probe):
             probe.wrap(self.optimizer, "step", "update: Adam")
             probe.wrap(self.optimizer, "zero_grad", "update: zero_grad")
             self.waited = 0.0
+
+        def load(self, path):
+            super().load(path)
+            self.conv_tf32 = probe.conv_tf32  # a copied checkpoint is measured as asked, not as it was trained
 
         def _reset_envs(self):
             out = super()._reset_envs()
@@ -390,11 +395,22 @@ def install(trainer, rd, conf, milestones):
 UNTRAINED = "untrained.pt"
 
 
-def measure_phase1(trainer, device):
+def measure_phase1(trainer, device, conf):
     """Lets a kickstarted run train its phase 1 in full kind (`trainer.Run.imitate`, the blind control and
     the judging included, which a throwaway run leaves out) and writes the most GPU memory it took,
-    then counts PPO's from nothing."""
-    imitate = trainer.Run.imitate
+    then counts PPO's from nothing. Its imitation trains with ``conf``'s ``conv_tf32``, as PPO does
+    (`make_probed`), whatever the experiment passes."""
+    imitate, made = trainer.Run.imitate, trainer.kickstart.Imitation
+
+    class AsAsked(made):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **{**kw, "conv_tf32": conf["conv_tf32"]})
+
+        def load(self, path):
+            super().load(path)
+            self.conv_tf32 = conf["conv_tf32"]
+
+    trainer.kickstart.Imitation = AsAsked  # the experiment's process is the probe's alone
 
     def measured(run, policy):
         job, t0 = run.job, time.time()
