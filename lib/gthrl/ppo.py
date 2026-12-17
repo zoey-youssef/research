@@ -33,6 +33,7 @@ from gthrun.memguard import MemoryCapExceeded
 from torch import nn
 
 from . import device as devices
+from . import fused
 from .acting import Acting
 from .readouts import VecReadouts
 from .unroll import Recorded
@@ -225,9 +226,11 @@ class Trainer:
             ``turn_wait_s``.
         conv_tf32: whether convolutions may use TF32 on CUDA (README.md, "TF32"). The checkpoint and
             each iteration's log keep it, and `load` goes on with the checkpoint's.
+        encoder_kernels: what computes the impala encoder in the update, "torch" or "fused" (README.md,
+            "The encoder's kernels"); kept as ``conv_tf32`` is.
     """
 
-    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False):
+    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False, encoder_kernels="torch"):
         self.envs = envs
         self.conv_tf32 = bool(conv_tf32)
         self.turns, self.turn_wait_s = turns, 0.0
@@ -256,6 +259,7 @@ class Trainer:
         self.acting = Acting(policy, self.device)
         self.teaching = [Acting(t.policy, self.device) for t in self.teachers]
         self.core = Recorded(policy, self.device)
+        self._use_kernels(encoder_kernels)
         self.batch_size = self.n * config.num_steps
         if self.batch_size % config.num_minibatches:
             raise ValueError("num_envs * num_steps (%d) must divide into %d minibatches" % (self.batch_size, config.num_minibatches))
@@ -303,6 +307,11 @@ class Trainer:
                 t.policy(obs, t.policy.initial_state(1, self.device), torch.zeros(1, device=self.device), torch.zeros(1, dtype=torch.long, device=self.device))
         except RuntimeError as e:
             raise ValueError("teacher %d can't take the student's observations %s (frame_stack * channels, H, W) on %s (is it on that device?): %s" % (k, list(obs_chw), self.device, e)) from e
+
+    def _use_kernels(self, kernels):
+        h, w, c = self.envs.single_observation_space.shape
+        self.fused = fused.made(kernels, self.policy, (self.cfg.frame_stack * c, h, w), self.device)
+        self.encoder_kernels = kernels
 
     # Environments.
 
@@ -419,7 +428,7 @@ class Trainer:
             epochs += 1
             for mb, envs in self._minibatches():
                 state = self._minibatch_state(envs)
-                with self.core.used():
+                with self.core.used(), fused.used(self.fused):
                     _, newlogprob, entropy, newvalue, logits, _ = p.act(b_obs[mb], state, b_dones[mb], b_game[mb], b_actions[mb])
                 logratio = newlogprob - b_logprobs[mb]
                 ratio = logratio.exp()
@@ -517,6 +526,7 @@ class Trainer:
                     global_step=self.global_step,
                     lr=self.optimizer.param_groups[0]["lr"],
                     conv_tf32=self.conv_tf32,
+                    encoder_kernels=self.encoder_kernels,
                     sps=(self.global_step - step0) / (now - t0),
                     rollout_s=t_upd - t_roll,
                     update_s=now - t_upd - self.turn_wait_s,
@@ -555,6 +565,7 @@ class Trainer:
                 "total_steps": self.total_steps,
                 "config": dataclasses.asdict(self.cfg),
                 "conv_tf32": self.conv_tf32,
+                "encoder_kernels": self.encoder_kernels,
                 "invocations": self.invocations,
                 "rng": resume.rng_state(),
                 "device_rng": devices.rng_state(self.device),
@@ -563,8 +574,8 @@ class Trainer:
 
     def load(self, path):
         """Restores a checkpoint written by `save` for the same run (config, seed and total
-        steps must match), and goes on with its ``conv_tf32``. The next `train` starts new
-        episodes (README.md, "Resuming")."""
+        steps must match), and goes on with its ``conv_tf32`` and ``encoder_kernels``.
+        The next `train` starts new episodes (README.md, "Resuming")."""
         ck = resume.load_ckpt(path)
         for key, mine in (("config", dataclasses.asdict(self.cfg)), ("seed", self.seed), ("total_steps", self.total_steps)):
             if ck[key] != mine:
@@ -579,5 +590,8 @@ class Trainer:
             self.conv_tf32 = had
             for acting in (self.acting, *self.teaching):
                 acting.recordings = {}
+        had = ck.get("encoder_kernels", "torch")
+        if had != self.encoder_kernels:
+            self._use_kernels(had)
         resume.set_rng_state(ck["rng"])
         devices.set_rng_state(self.device, ck["device_rng"])

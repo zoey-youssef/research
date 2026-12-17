@@ -23,6 +23,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from . import device as devices
+from . import fused
 from .demos import stack_indices
 
 # --- What to learn from ---------------------------------------------------------------------
@@ -237,13 +238,15 @@ class Imitation:
     Args:
         learning_rate: (samples shown so far) -> the update's learning rate.
         log: called with each update's dict: ``update``, ``steps``, ``lr``, ``ce``, ``v_loss``,
-            ``learned`` (the share of the batch learned from), ``conv_tf32``.
-        conv_tf32: as `gthrl.ppo.Trainer`'s.
+            ``learned`` (the share of the batch learned from), ``conv_tf32``,
+            ``encoder_kernels``.
+        conv_tf32, encoder_kernels: as `gthrl.ppo.Trainer`'s.
     """
 
-    def __init__(self, policy, steps, config, *, updates, learning_rate, seed, log, conv_tf32=False):
+    def __init__(self, policy, steps, config, *, updates, learning_rate, seed, log, conv_tf32=False, encoder_kernels="torch"):
         self.conv_tf32 = bool(conv_tf32)
         self.policy, self.data, self.cfg = policy, steps, config
+        self._use_kernels(encoder_kernels)
         self.updates, self.learning_rate, self.seed, self.log = int(updates), learning_rate, int(seed), log
         self.update = 0
         if policy.recurrent:
@@ -259,6 +262,11 @@ class Imitation:
         theirs = {id(p) for p in self.critics}
         self.body = [p for p in policy.parameters() if id(p) not in theirs]
         self.optimizer = torch.optim.Adam(policy.parameters(), lr=learning_rate(0), eps=config.adam_eps)
+
+    def _use_kernels(self, kernels):
+        frames = self.data.stacked(torch.zeros(1, dtype=torch.long, device=self.data.device))
+        self.fused = fused.made(kernels, self.policy, frames.shape[1:], self.data.device)
+        self.encoder_kernels = kernels
 
     @property
     def steps(self):
@@ -284,7 +292,7 @@ class Imitation:
 
     def step(self):
         """One update."""
-        with devices.conv_tf32(self.conv_tf32):
+        with devices.conv_tf32(self.conv_tf32), fused.used(self.fused):
             return self._step()
 
     def _step(self):
@@ -304,17 +312,17 @@ class Imitation:
             self.state = tuple(s.detach() for s in state)
         self.update += 1
         ce, v, learned = torch.stack([ce.detach(), v.detach(), learned]).cpu().tolist()
-        row = {"update": self.update, "steps": self.steps, "lr": lr, "ce": ce, "v_loss": v, "learned": learned, "conv_tf32": self.conv_tf32}
+        row = {"update": self.update, "steps": self.steps, "lr": lr, "ce": ce, "v_loss": v, "learned": learned, "conv_tf32": self.conv_tf32, "encoder_kernels": self.encoder_kernels}
         self.log(row)
         return row
 
     def save(self, path):
         state = None if self.state is None else [s.cpu() for s in self.state]
-        return resume.save_ckpt(path, {"policy": self.policy.state_dict(), "optimizer": self.optimizer.state_dict(), "update": self.update, "state": state, "run": self._run(), "conv_tf32": self.conv_tf32})
+        return resume.save_ckpt(path, {"policy": self.policy.state_dict(), "optimizer": self.optimizer.state_dict(), "update": self.update, "state": state, "run": self._run(), "conv_tf32": self.conv_tf32, "encoder_kernels": self.encoder_kernels})
 
     def load(self, path):
-        """Goes on from `save`'s file; the config, the seed and the updates must match, and
-        its ``conv_tf32`` is kept (on in a file from before it was recorded)."""
+        """Goes on from `save`'s file; the config, the seed and the updates must match, and its
+        ``conv_tf32`` and ``encoder_kernels`` are kept (from before they were recorded: on, and torch's)."""
         ck = resume.load_ckpt(path)
         if ck["run"] != self._run():
             raise ValueError("checkpoint %s is of another run: %r, not %r" % (path, ck["run"], self._run()))
@@ -322,6 +330,9 @@ class Imitation:
         self.optimizer.load_state_dict(ck["optimizer"])
         self.update = ck["update"]
         self.conv_tf32 = ck.get("conv_tf32", True)
+        had = ck.get("encoder_kernels", "torch")
+        if had != self.encoder_kernels:
+            self._use_kernels(had)
         self.state = None if ck["state"] is None else tuple(s.to(self.data.device) for s in ck["state"])
 
     def _run(self):

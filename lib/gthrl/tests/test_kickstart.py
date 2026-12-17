@@ -1,6 +1,7 @@
 """gthrl.kickstart on small made-up recordings: what is learned from, the critic's targets, both
 kinds of policy, batches, resuming and the held-out measure."""
 
+import contextlib
 import functools
 
 import numpy as np
@@ -316,6 +317,35 @@ def test_phase_1_keeps_its_tf32_setting(tmp_path):
     b = make()
     b.load(ck)
     assert b.conv_tf32
+
+
+def test_phase_1_keeps_its_encoder_kernels(tmp_path, monkeypatch):
+    steps, ck, used = data("cpu", 1, [teachable("a", 90, 1)]), str(tmp_path / "im.pt"), []
+
+    class Stand:  # the kernels need CUDA (tests/test_fused.py)
+        def __init__(self, encoder, obs_chw, device):
+            assert tuple(obs_chw) == tuple(steps.stacked(torch.tensor([0])).shape[1:])
+
+        def used(self):
+            used.append(True)
+            return contextlib.nullcontext()
+
+    monkeypatch.setattr(kickstart.fused, "Fused", Stand)
+    make = lambda: imitation("cpu", None, 1, steps, updates=2)  # noqa: E731
+    for kernels, other in (("torch", "fused"), ("fused", "torch")):
+        a, b = make(), make()
+        assert a.encoder_kernels == "torch" and a.fused is None  # unless asked for
+        a._use_kernels(kernels)
+        b._use_kernels(other)
+        assert a.step()["encoder_kernels"] == kernels and bool(used) == (kernels == "fused")
+        a.save(ck)
+        b.load(ck)
+        assert b.encoder_kernels == kernels and (b.fused is None) == (kernels == "torch")
+    old = torch.load(ck, weights_only=False)
+    del old["encoder_kernels"]
+    torch.save(old, ck)
+    b.load(ck)
+    assert b.encoder_kernels == "torch"
 
 
 @KINDS

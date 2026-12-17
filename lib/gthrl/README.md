@@ -181,7 +181,7 @@ for a gradient that differs by 0.009%.
 ## The encoder's kernels
 
 In the update PyTorch runs each small step of the IMPALA encoder as a kernel of its own over whole feature maps:
-convolution, bias, ReLU, pooling, residual sum, and the same again backward. Under `fused.Fused(...).used()` the
+convolution, bias, ReLU, pooling, residual sum, and the same again backward. With `encoder_kernels="fused"` the
 encoder's three stages run in kernels of our own (`fused.py`, `fused.cu`), which do a layer's steps in one pass. All
 of it is fp32, so TF32 plays no part in the update's stages. Acting, the evaluator and passes without gradients keep
 PyTorch's kernels, and so do the two ReLUs and the linear layer after the stages.
@@ -197,6 +197,9 @@ PyTorch's kernels, and so do the two ReLUs and the linear layer after the stages
 `_Trunk` strings them together as one autograd function with its backward written out. It keeps each layer's input and
 the pooling's bytes, so a run also needs less GPU memory.
 
+- **A setting, recorded.** `Trainer(..., encoder_kernels="torch")` is the default, and the same for `kickstart.Imitation`.
+  The log rows and the checkpoint have it, `load` goes on with the checkpoint's, and a checkpoint from before it was
+  recorded used PyTorch's.
 - **Same method, other rounding.** Features differ from fp64's by 2e-7 to 7e-7 (relative norm), as PyTorch's do. Two passes
   over the same data give the same bits, which the backward of PyTorch's pooling on CUDA doesn't. A NaN or an infinity goes
   where it goes with PyTorch's own convolutions (a ReLU and its gradient keep a NaN, the pooling takes the last NaN of a
@@ -215,7 +218,7 @@ the pooling's bytes, so a run also needs less GPU memory.
   in 10^4). For pixels that are equal to the bit, the first wins, as in PyTorch (tested on frames of one-colour blocks).
 - **Sums.** The weight gradients are added up in parts whose size affects the rounding, so those tiles are fixed. The other
   kernels' tiles only affect the speed, and a card with less shared memory gets smaller ones (the same bits, tested).
-- **Compiled at run time** for the card by the NVRTC that PyTorch brings (`nvrtc.py`), when `Fused` is made; no CUDA toolkit
+- **Compiled at run time** for the card by the NVRTC that PyTorch brings (`nvrtc.py`), when the trainer is made; no CUDA toolkit
   is needed. It goes through functions private to PyTorch, so a new PyTorch may break it; the tests show that.
 - **Where they can't run they raise:** not on CUDA, another encoder than `impala` with three stages, channels not in
   fours, too little shared memory. A run that asked for them never goes on with other kernels.

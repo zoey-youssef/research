@@ -1,14 +1,19 @@
-"""gthrl.fused against the same encoder in fp64. The kernels are CUDA's, so without a card only the
-errors are tested."""
+"""gthrl.fused against the same encoder in fp64, and what a trainer does with the setting.
+The kernels are CUDA's, so without a card only the setting is tested."""
+
+import contextlib
+import functools
 
 import numpy as np
 import pytest
+import rl_support
 import torch
 import torch.nn.functional as F
 
-from gthrl import fused, nvrtc
+from gthrl import fused, nvrtc, overlap
 from gthrl.encoders import make_encoder
 from gthrl.policy import ActorCritic, Head
+from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig
 
 needs_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="the kernels are for CUDA")
 SIZES = [(4, (160, 112), 64), (1, (160, 112), 64), (3, (45, 38), 5), (8, (36, 52), 1)]
@@ -238,9 +243,73 @@ def test_only_the_update_uses_them_and_nothing_is_kept():
     assert len(calls) == 4
 
 
+def trainer(testcore, device, hw, **kw):
+    policy = trainer_policy(hw).to(device)
+    envs = overlap.make_groups(functools.partial(rl_support.testcore_env, testcore, max_episode_frames=23, obs_size=hw), 4, 2, 0.0)
+    cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": 16, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 4})
+    rows = []
+    return overlap.OverlapTrainer(envs, policy, cfg, device=device, game_of_env=[0] * 4, teachers=[], total_steps=3 * 64, seed=3, log=rows.append, **kw), rows
+
+
+@needs_cuda
+def test_a_training_with_them(testcore, tmp_path):
+    """Learns what PyTorch's kernels do but for rounding, twice the same bits, and goes on with them from its checkpoint."""
+    weights, path = [], str(tmp_path / "ck.pt")
+    for kernels in ("fused", "fused", "torch"):
+        tr, rows = trainer(testcore, "cuda", (48, 36), encoder_kernels=kernels)
+        try:
+            tr.train(until_step=64, checkpoint_path=path if kernels == "fused" else str(tmp_path / "other.pt"), checkpoint_every=1)
+            assert rows[0]["encoder_kernels"] == kernels and (tr.fused is not None) == (kernels == "fused")
+            weights.append([p.detach().clone() for p in tr.policy.parameters()])
+            if kernels == "torch":
+                tr.load(path)
+                assert tr.encoder_kernels == "fused" and isinstance(tr.fused, fused.Fused)
+                tr.train(until_step=128)
+                assert rows[-1]["encoder_kernels"] == "fused"
+        finally:
+            tr.envs.close()
+    assert same(weights[0], weights[1])
+    start = [p.detach().clone() for p in trainer_policy((48, 36)).parameters()]
+    moved = torch.cat([(a - s.cuda()).flatten() for a, s in zip(weights[0], start, strict=True)])
+    apart = torch.cat([(a - b).flatten() for a, b in zip(weights[0], weights[2], strict=True)])
+    assert 0 < float(apart.norm()) < 0.05 * float(moved.norm())
+
+
 def trainer_policy(hw):
     torch.manual_seed(0)
     return ActorCritic(make_encoder("impala", in_channels=4, obs_hw=hw), recurrent_hidden=16, heads=[Head.of("x", np.ones(144, bool))])
+
+
+def test_a_run_keeps_the_kernels_it_began_with(testcore, tmp_path, monkeypatch):
+    """PyTorch's unless asked for, recorded with the run, and PyTorch's in a checkpoint from before it was recorded."""
+    used = []
+
+    class Stand:
+        def __init__(self, encoder, obs_chw, device):
+            assert obs_chw == (4, 48, 36)
+
+        def used(self):
+            used.append("fused")
+            return contextlib.nullcontext()
+
+    monkeypatch.setattr(fused, "Fused", Stand)
+    for kernels in ("torch", "fused"):
+        tr, rows = trainer(testcore, "cpu", (48, 36), **({"encoder_kernels": kernels} if kernels == "fused" else {}))
+        try:
+            tr.train(until_step=64, checkpoint_path=str(tmp_path / kernels), checkpoint_every=1)
+            assert rows[-1]["encoder_kernels"] == kernels and bool(used) == (kernels == "fused")
+            other = {"torch": "fused", "fused": "torch"}[kernels]
+            tr._use_kernels(other)
+            tr.load(str(tmp_path / kernels))
+            assert tr.encoder_kernels == kernels and (tr.fused is None) == (kernels == "torch")
+            if kernels == "fused":
+                old = torch.load(str(tmp_path / kernels), weights_only=False)
+                del old["encoder_kernels"]
+                torch.save(old, tmp_path / "old")
+                tr.load(str(tmp_path / "old"))
+                assert tr.encoder_kernels == "torch" and tr.fused is None
+        finally:
+            tr.envs.close()
 
 
 def test_where_they_cant_run():
