@@ -56,14 +56,14 @@ def test_samples_are_acts_to_the_bit(kind, heads, device):
             assert same(torch.rand(4, device=device), after)  # the generator has moved as far
             assert same(got[0], action) and same(got[1], logprob) and same(got[2], value)
             # A last bit in the probabilities hardly ever changes a draw, so they are compared too.
-            (_, logp, probs, _), _ = fast._run(obs, got_state, done, game)
+            _, logp, probs, *_ = fast._run("logits", obs, got_state, done, game)
             dist = torch.distributions.Categorical(logits=logits)
             assert same(probs, dist.probs) and same(logp, dist.logits)
             got_state = None if got[3] is None else tuple(x.clone() for x in got[3])
             assert (want_state is None) == (got_state is None) and all(same(x, y) for x, y in zip(want_state or (), got_state or ()))
             assert same(fast.logits(obs, want_state, done, game)[0], policy(obs, want_state, done, game)[0].detach())
     if torch.device(device).type == "cuda":
-        assert len(fast.recordings) == 2
+        assert len(fast.recordings) == 4  # sample and logits, two batch sizes
 
 
 def test_weights_that_moved_are_read_where_they_are(device):

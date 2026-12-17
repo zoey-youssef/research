@@ -132,6 +132,10 @@ runs. Launched kernel by kernel they took two thirds of a rollout on TheaterPC w
 copying frames to the GPU and actions back took 2%. On CUDA a pass is recorded once as a CUDA graph and
 replayed, for the policy and for the teachers.
 
+- **The sampling is recorded too.** `torch.multinomial` is about a dozen small kernels on CUDA (its checks
+  for NaN and for rows that sum to 0, an exponential draw, a division and an argmax). A recording draws as many
+  numbers from torch's generator, at the same place in its sequence, as the call (`tests/test_acting.py`).
+
 - **Same bits** as `ActorCritic.act`: actions, log-probabilities, values, states and what is drawn from
   torch's generator (`tests/test_acting.py`, after weight changes too). So it has no setting. To compare
   by hand, set `record` to False on the trainer's `acting` and each of its `teaching` before training.
