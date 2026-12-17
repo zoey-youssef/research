@@ -249,20 +249,76 @@ with EvalPool(workers=1, initializer=init, initargs=(threads,), tries=3, timeout
 ### Distance
 
 In a scrolling shooter frames survived isn't distance: the stage stops for a boss fight.
-`distance.StageClock(env, boss=demos.GAMES["gunbird"].boss, ships=3)` wraps an evaluation
-environment and counts the frames in which the stage advances, reading the boss byte from
-the core's RAM (for the results only, never for a policy). After a game, `summary()` gives
+Two wrappers for an evaluation environment count only the frames in which the stage advances.
+They read the core's RAM for the results only, never for a policy:
+
+| Clock | Counts an observation's frames when | `clock_kind` | For |
+|---|---|---|---|
+| `ScrollClock` | the game is in play, no boss is up and the stage moved since the last observation | `scroll` | a game in `distance.SCROLLS`, today Gunbird |
+| `StageClock` | the game is in play and no boss is up | `no_boss` | a game whose scroll position isn't known |
+
+```python
+distance.ScrollClock(env, boss=demos.GAMES["gunbird"].boss, scroll=distance.SCROLLS["gunbird"], ships=3)
+distance.StageClock(env, boss=..., ships=3)
+```
+
+The caller picks the clock by name, and nothing falls back from one to the other. After a game,
+`summary()` gives
 
 - `ships`: the clock's value when each ship was lost, or at the end for those never lost. A
   ship the game gave on the way is one more;
 - `distance`: their mean;
+- `clock`: its last value;
 - `bosses`: the clock, the stage and the ships left at each boss's entrance;
-- `clock_kind`: what the clock counts, `no_boss`: every frame of play without a boss. Results
-  without this key were counted the same way.
+- `clock_kind`: which clock it was. Don't compare distances of different kinds without the table
+  below. Results without this key are from `StageClock`.
 
-The clock starts at the reset script's end, so it shows the same point of a stage in every game: 36
+Both start at the reset script's end, so they show the same point of a stage in every game: 36
 games of random play met Gunbird's first boss at 2,325 to 2,328 frames, one 4-frame observation apart.
-It can't see damage done to a boss.
+Neither can see damage done to a boss.
+
+**Why "no boss" isn't enough.** Gunbird holds a boss back while a bomb is still going off or a
+new ship is on its way, though the stage has stopped. `StageClock` runs on through the wait: up to
+128 frames with Marion's bomb in stage 1, up to 184 with another character's. An agent that saves
+its bombs looks better than it is. `ScrollClock` stops with the stage, so a ship lost during the wait
+scores the stage's end.
+
+**The stage's position** is three words of system RAM in Gunbird: one background layer's y
+(0x218), the other's y (0x21C) and its x (0x21E). The stage moves when any of them changes, in either
+direction (some stages go back a little, or sideways). Checked in 54 recordings, 32 of a
+person's play frame by frame and 22 of agents' at 4 frames an observation. They cover all 7
+stages of loop 1, with each of the 4 early ones that the game draws 3 from:
+
+- While a stage scrolls, one of the words changes at least every 4 frames. Before the fifth
+  stage's boss the screen also shakes for 240 frames, one pixel there and back every 4 frames,
+  while the stage goes nowhere. So an observation must be a multiple of 4 frames
+  (`Scroll.every`): shorter ones miss the slowest scrolling, and ones of 5 or 6 count the shake.
+  `ScrollClock` refuses any other `frameskip`.
+- One word isn't enough: only 0x218 moves in the fourth stage, and it stands still for most of the
+  fifth to seventh.
+- Each stage takes the same path whoever plays. The words go back to 0 in the scene between two
+  stages, which neither clock counts. A ship lost in play doesn't stop the stage; a continue
+  screen does.
+- They don't replace the boss byte: the background goes on scrolling in most boss fights, up to 6
+  pixels a frame.
+- The boss byte never rises in the sixth stage, so `bosses` has no entry for it. The stage stands
+  still in that fight, so `ScrollClock` leaves it out, and `StageClock` counts it as distance.
+- Not seen: loop 2 beyond its first seconds, where the words move as in loop 1.
+
+**A `ScrollClock` distance beside a `StageClock` one** of the same Gunbird game, at 4 frames an
+observation:
+
+| Part of the game | `ScrollClock` gives |
+|---|---|
+| Stage 1 from the reset, boss on time | the same |
+| Stage 1, boss late | less, by the wait: one game went from 2,334.0 to 2,248.7, what it scores without its late bomb |
+| The second to fourth stage | the same, less any wait for a boss, or one observation less where a stage begins |
+| The fifth stage | 312 to 324 less: it stands still as it begins, and stands or shakes before its boss |
+| The sixth stage | 5,400 and 7,100 less in the two games that finished it: its boss fight and the scenes that hold it |
+| The seventh stage | 296 to 356 less, before its first boss |
+
+A game that never leaves stage 1 and meets no late boss can be compared with older results as it
+is. For a new game, find its position words in recordings of every stage, and check the same points.
 
 ## Clips
 
@@ -583,7 +639,7 @@ teacher; checkpoint and resume), and the readouts on a test-core game with lives
 `[reward]` table (`tests/rl_support.py`, `rewarded_env`: the weighted term sums equal the
 return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
-or out of memory lose no game), the distance clock, and
+or out of memory lose no game), the distance clocks, and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
 demo set's rules and a whole export of test-core recordings, and the profiling ("Profiling a run"). CI runs it on macOS and, with the Linux CUDA venv,
 on Ubuntu 24.04, both on the CPU (`.github/workflows/lib-gthrl.yml`).

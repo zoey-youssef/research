@@ -2,16 +2,43 @@
 
 Frames survived isn't distance, because a boss fight stops the stage. `ShipClock` counts only
 the frames outside boss fights and outside the scenes between stages, and gives each ship the
-count at which it was lost. `StageClock` runs one on an evaluation environment; what it reads
-from RAM goes to the results only, never to a policy. README.md, "Distance". Torch-free.
+count at which it was lost. Two wrappers run one on an evaluation environment: `ScrollClock`, for
+a game whose scroll position is known, leaves out every frame in which the stage stands still;
+`StageClock`, for the others, takes "no boss" to mean that it moves. What they read from RAM goes
+to the results only, never to a policy. README.md, "Distance". Torch-free.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import gymnasium as gym
 
 SYSTEM_RAM = 2
 """libretro's id of the memory `gthrl.demos.DemoGame`'s offsets are into."""
+
+
+@dataclass(frozen=True)
+class Scroll:
+    """Where a game keeps its stage's position.
+
+    Args:
+        words: the offsets in system RAM of 2-byte words, the background layers' positions. The
+            stage moved when any of them differs from the last observation, in either direction.
+        every: the frames between observations must be a multiple of this: enough for a moving
+            stage to change a word, and whole periods of a shake of the screen, which then
+            cancels out.
+    """
+
+    words: tuple
+    every: int
+
+
+SCROLLS = {
+    # One layer's y, the other's y and its x. Stage 4 moves only the first, most of stages 5 and 6
+    # only the others. Found in recordings of all 7 stages of loop 1 (README.md, "Distance").
+    "gunbird": Scroll(words=(0x218, 0x21C, 0x21E), every=4),
+}
 
 
 class ShipClock:
@@ -55,6 +82,9 @@ class ShipClock:
 class StageClock(gym.Wrapper):
     """A `ShipClock` on a ``RetroEnv`` (flat or dict actions, one credit), restarted by `reset`.
 
+    It counts every frame of play without a boss, also those in which the stage has stopped and
+    the boss is still to come. Use `ScrollClock` for a game in `SCROLLS`.
+
     Args:
         boss: the offset in system RAM of a byte that is non-zero while a boss is up
             (`gthrl.demos.GAMES`).
@@ -83,22 +113,64 @@ class StageClock(gym.Wrapper):
         ram = info["ram"]
         return {"playing": bool(ram["playing"]), "boss": self.unwrapped.memory(SYSTEM_RAM)[self._offset] != 0, "lives": ram["lives"], "stage": ram["stage"]}
 
+    def _moved(self):
+        """Whether the stage moved since the last call, as far as this clock can tell."""
+        return True
+
     def reset(self, **kwargs):
         obs, info = self.env.reset(**kwargs)
         self._frame = int(info["episode_frame"])
+        self._moved()  # from here on
         self._clock = ShipClock(self._ships, frames=self._frame - self._script, **self._read(info))
         return obs, info
 
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
         frame = int(info["episode_frame"])
-        self._clock.advance(frame - self._frame, **self._read(info))
+        self._clock.advance(frame - self._frame if self._moved() else 0, **self._read(info))
         self._frame = frame
         return obs, reward, terminated, truncated, info
 
     def summary(self):
         """The game's so far (`ShipClock.summary`), and ``clock_kind``, the clock it was measured
-        with: "no_boss"."""
+        with: "no_boss" or "scroll"."""
         if self._clock is None:
             raise ValueError("no game has been played")
         return {**self._clock.summary(), "clock_kind": self.kind}
+
+
+class ScrollClock(StageClock):
+    """A `StageClock` that also leaves out the frames in which the stage stands still.
+
+    An observation's frames count when it shows play, no boss and a stage that moved since the
+    last one. The boss byte is still needed: a boss fight can scroll the background too.
+
+    Args:
+        scroll: the game's `Scroll` (`SCROLLS`).
+
+    The no-op frames after the reset script count without a check, as no observation shows them.
+    A game's last observation can be cut short by the frame cap, and may then miss a slow stage's
+    move: at most ``scroll.every`` - 1 frames.
+    """
+
+    kind = "scroll"
+
+    def __init__(self, env, *, boss, ships, scroll):
+        super().__init__(env, boss=boss, ships=ships)
+        if not scroll.words:
+            raise ValueError("a Scroll needs at least one word")
+        self._scroll, self._position = scroll, None
+        self._check_frameskip()
+
+    def _check_frameskip(self):
+        if self.unwrapped.frameskip % self._scroll.every:
+            raise ValueError("this game's clock needs observations of a multiple of %d frames, not %d" % (self._scroll.every, self.unwrapped.frameskip))
+
+    def _moved(self):
+        self._check_frameskip()  # it can be set between steps
+        memory = self.unwrapped.memory(SYSTEM_RAM)
+        position = [bytes(memory[w : w + 2]) for w in self._scroll.words]
+        if any(len(p) != 2 for p in position):
+            raise ValueError("a scroll word of %s is outside the %d bytes of system RAM" % (self._scroll.words, len(memory)))
+        before, self._position = self._position, position
+        return position != before

@@ -69,8 +69,10 @@ GAMES = {
     # Found in Zoey's 18 recordings (6 games, all five characters): both character bytes are
     # constant through each game, its continues included, and agree with the select screens.
     # 0x27d goes to 255 as the dialogue before a boss opens and back to 0 as the next stage
-    # starts, once in every stage. The delays are games/gunbird/game.toml's: its reset ends 90
-    # frames after `playing` rises, its continue 97 after `lives` does.
+    # starts, once in each of loop 1's first five stages. In the sixth it never rises, so that boss
+    # is missing from a demo set's events and start points; in the seventh it rises twice, once
+    # per boss. The delays are games/gunbird/game.toml's: its reset ends 90 frames after
+    # `playing` rises, its continue 97 after `lives` does.
     "gunbird": DemoGame(
         characters=("Ash", "Marion", "Valnus", "Yuan-Nang", "Tetsu"),
         character=0x3E50,
