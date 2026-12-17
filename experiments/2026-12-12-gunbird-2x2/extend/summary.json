@@ -1,0 +1,554 @@
+[
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 1672.1,
+   "se": 115.19348243308616
+  },
+  "first_ship_reached_boss": 1,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 1,
+  "outside_clock_frames": {
+   "mean": 2321.0,
+   "se": 195.21202148774887
+  },
+  "reached_boss": 9,
+  "score": {
+   "mean": 31120.0,
+   "se": 3100.709596205359
+  },
+  "ships_left_at_boss": 1.4444444444444444,
+  "snapshot": 2000000,
+  "step": 2000896
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 1939.5666666666668,
+   "se": 73.44044450361729
+  },
+  "first_ship_reached_boss": 0,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 2750.6,
+   "se": 162.87331136670474
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 35700.0,
+   "se": 3772.414493545362
+  },
+  "ships_left_at_boss": 1.7,
+  "snapshot": 3000000,
+  "step": 3000320
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2075.166666666667,
+   "se": 55.46998409773046
+  },
+  "first_ship_reached_boss": 2,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3023.4,
+   "se": 138.51299176932426
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 42330.0,
+   "se": 3092.501684181703
+  },
+  "ships_left_at_boss": 2.2,
+  "snapshot": 4000000,
+  "step": 4001792
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2120.9,
+   "se": 90.10220602662399
+  },
+  "first_ship_reached_boss": 4,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3228.2,
+   "se": 217.1555919406892
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 47410.0,
+   "se": 3289.79735951421
+  },
+  "ships_left_at_boss": 2.3,
+  "snapshot": 5000000,
+  "step": 5001216
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2053.5666666666666,
+   "se": 99.13548591650336
+  },
+  "first_ship_reached_boss": 4,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3280.2,
+   "se": 187.43442112435545
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 46560.0,
+   "se": 2722.139681288314
+  },
+  "ships_left_at_boss": 2.2,
+  "snapshot": 6000000,
+  "step": 6000640
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2092.633333333333,
+   "se": 41.33731910292786
+  },
+  "first_ship_reached_boss": 2,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3008.6,
+   "se": 139.67893343108133
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 44460.0,
+   "se": 2444.7312963004974
+  },
+  "ships_left_at_boss": 2.2,
+  "snapshot": 7000000,
+  "step": 7000064
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2177.166666666667,
+   "se": 49.32047505102985
+  },
+  "first_ship_reached_boss": 5,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3200.6,
+   "se": 148.7959975566846
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 44660.0,
+   "se": 2592.990551467552
+  },
+  "ships_left_at_boss": 2.5,
+  "snapshot": 8000000,
+  "step": 8001536
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2252.1,
+   "se": 38.28299593524229
+  },
+  "first_ship_reached_boss": 7,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3443.8,
+   "se": 152.07489382976183
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 51420.0,
+   "se": 3065.2822962258397
+  },
+  "ships_left_at_boss": 2.7,
+  "snapshot": 9000000,
+  "step": 9000960
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2234.42,
+   "se": 12.799520912049882
+  },
+  "first_ship_reached_boss": 64,
+  "games": 100,
+  "kind": "final",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3532.6,
+   "se": 67.52627621746944
+  },
+  "reached_boss": 100,
+  "score": {
+   "mean": 50664.0,
+   "se": 767.686436409075
+  },
+  "ships_left_at_boss": 2.62,
+  "snapshot": 10000000,
+  "step": 10000384
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2240.1,
+   "se": 42.22008912740386
+  },
+  "first_ship_reached_boss": 6,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 1,
+  "outside_clock_frames": {
+   "mean": 3375.4,
+   "se": 216.72897565597657
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 50870.0,
+   "se": 2525.4724530493518
+  },
+  "ships_left_at_boss": 2.6,
+  "snapshot": 11000000,
+  "step": 11001856
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2281.166666666667,
+   "se": 27.972042921195186
+  },
+  "first_ship_reached_boss": 8,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3549.8,
+   "se": 162.14100859025967
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 51200.0,
+   "se": 2583.4086010540414
+  },
+  "ships_left_at_boss": 2.8,
+  "snapshot": 12000000,
+  "step": 12001280
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2244.766666666667,
+   "se": 40.122806851336186
+  },
+  "first_ship_reached_boss": 7,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3736.6,
+   "se": 225.14504954214146
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 52670.0,
+   "se": 2097.514402016507
+  },
+  "ships_left_at_boss": 2.7,
+  "snapshot": 13000000,
+  "step": 13000704
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2292.1,
+   "se": 30.67950818090509
+  },
+  "first_ship_reached_boss": 9,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3599.0,
+   "se": 179.3224284168975
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 51530.0,
+   "se": 1069.5845507070076
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 14000000,
+  "step": 14000128
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2291.3133333333335,
+   "se": 9.903830296680903
+  },
+  "first_ship_reached_boss": 88,
+  "games": 100,
+  "kind": "final",
+  "late_boss": 1,
+  "outside_clock_frames": {
+   "mean": 3690.44,
+   "se": 54.14705065790283
+  },
+  "reached_boss": 100,
+  "score": {
+   "mean": 55064.0,
+   "se": 503.8849475862922
+  },
+  "ships_left_at_boss": 2.88,
+  "snapshot": 15000000,
+  "step": 15001600
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2322.9,
+   "se": 0.348010216963685
+  },
+  "first_ship_reached_boss": 10,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 4541.0,
+   "se": 221.36385331746362
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 58140.0,
+   "se": 1339.5853421446834
+  },
+  "ships_left_at_boss": 3.0,
+  "snapshot": 16000000,
+  "step": 16001024
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2300.366666666667,
+   "se": 22.52490802381848
+  },
+  "first_ship_reached_boss": 9,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3721.8,
+   "se": 143.6647950380793
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 55350.0,
+   "se": 1539.3541214129746
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 17000000,
+  "step": 17000448
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2293.0333333333333,
+   "se": 29.857581703567114
+  },
+  "first_ship_reached_boss": 9,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3839.0,
+   "se": 177.5630091607546
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 54680.0,
+   "se": 2642.1708246566245
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 18000000,
+  "step": 18001920
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2322.9,
+   "se": 0.348010216963685
+  },
+  "first_ship_reached_boss": 10,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3874.6,
+   "se": 191.82973932341378
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 57410.0,
+   "se": 1211.8351556397613
+  },
+  "ships_left_at_boss": 3.0,
+  "snapshot": 19000000,
+  "step": 19001344
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2296.62,
+   "se": 9.084316377163669
+  },
+  "first_ship_reached_boss": 90,
+  "games": 100,
+  "kind": "final",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3979.12,
+   "se": 72.62671028254444
+  },
+  "reached_boss": 100,
+  "score": {
+   "mean": 57458.0,
+   "se": 517.726537543487
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 20000000,
+  "step": 20000768
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2300.9,
+   "se": 22.10251368308843
+  },
+  "first_ship_reached_boss": 9,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3916.6,
+   "se": 327.2726080807864
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 56110.0,
+   "se": 1515.7286476587203
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 21000000,
+  "step": 21000192
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2304.5,
+   "se": 18.5030027593121
+  },
+  "first_ship_reached_boss": 9,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3715.0,
+   "se": 157.03842417276945
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 54800.0,
+   "se": 2785.7973125600265
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 22000000,
+  "step": 22001664
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2301.7,
+   "se": 21.080296223935964
+  },
+  "first_ship_reached_boss": 9,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3865.4,
+   "se": 189.71740387569437
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 55770.0,
+   "se": 2168.3608760741117
+  },
+  "ships_left_at_boss": 2.9,
+  "snapshot": 23000000,
+  "step": 23001088
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2322.9,
+   "se": 0.348010216963685
+  },
+  "first_ship_reached_boss": 10,
+  "games": 10,
+  "kind": "eval",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 3996.6,
+   "se": 201.58787441488417
+  },
+  "reached_boss": 10,
+  "score": {
+   "mean": 59030.0,
+   "se": 932.148056909416
+  },
+  "ships_left_at_boss": 3.0,
+  "snapshot": 24000000,
+  "step": 24000512
+ },
+ {
+  "cleared_stage1": 0,
+  "distance": {
+   "mean": 2311.1666666666665,
+   "se": 7.333009634729133
+  },
+  "first_ship_reached_boss": 97,
+  "games": 100,
+  "kind": "final",
+  "late_boss": 0,
+  "outside_clock_frames": {
+   "mean": 4141.48,
+   "se": 58.360392823429926
+  },
+  "reached_boss": 100,
+  "score": {
+   "mean": 58759.0,
+   "se": 345.4760878450595
+  },
+  "ships_left_at_boss": 2.97,
+  "snapshot": 24999936,
+  "step": 24999936
+ }
+]

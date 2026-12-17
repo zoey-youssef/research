@@ -1,0 +1,59 @@
+{
+ "minutes": 642.9835466663043,
+ "starts": 1,
+ "late": [
+  {
+   "step": 2000000,
+   "seed": 1008,
+   "clock": 2392,
+   "ships": [
+    1392,
+    1884,
+    2392
+   ]
+  },
+  {
+   "step": 11000000,
+   "seed": 1007,
+   "clock": 2431,
+   "ships": [
+    2091,
+    2431,
+    2431
+   ]
+  },
+  {
+   "step": 15000000,
+   "seed": 1096,
+   "clock": 2442,
+   "ships": [
+    2094,
+    2442,
+    2442
+   ]
+  }
+ ],
+ "recorded_games": 24,
+ "recorded_cleared": 0,
+ "worker_deaths": [
+  {
+   "time": "2026-12-17T11:32:08Z",
+   "exit_code": 3221225477,
+   "task": [
+    "lstm-kick-seed3",
+    24999936,
+    "final",
+    1091,
+    "4f9b31468a984b24bac0687a4bb1482a"
+   ],
+   "try": 1
+  }
+ ],
+ "end": {
+  "iteration": 12207,
+  "global_step": 24999936,
+  "lr": 2.0480052428939465e-08,
+  "entropy": 2.555358409881592,
+  "explained_variance": 0.9975875616073608
+ }
+}

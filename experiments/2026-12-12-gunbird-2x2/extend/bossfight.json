@@ -1,0 +1,3968 @@
+{
+ "games": {
+  "10000000": [
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1000,
+    "ships_at_boss": [
+     324,
+     179,
+     127
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 23800,
+    "seed": 1001,
+    "ships_at_boss": [
+     358,
+     165
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1002,
+    "ships_at_boss": [
+     319,
+     268,
+     109
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1003,
+    "ships_at_boss": [
+     329,
+     147,
+     283
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1004,
+    "ships_at_boss": [
+     370,
+     270
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1005,
+    "ships_at_boss": [
+     315,
+     197,
+     245
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 22800,
+    "seed": 1006,
+    "ships_at_boss": [
+     351,
+     358,
+     104
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1007,
+    "ships_at_boss": [
+     330,
+     182,
+     172
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1008,
+    "ships_at_boss": [
+     317,
+     168,
+     157
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 20000,
+    "seed": 1009,
+    "ships_at_boss": [
+     416,
+     155,
+     141
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1010,
+    "ships_at_boss": [
+     425,
+     244,
+     139
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29800,
+    "seed": 1011,
+    "ships_at_boss": [
+     529,
+     156,
+     219
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26400,
+    "seed": 1012,
+    "ships_at_boss": [
+     317,
+     124,
+     529
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1013,
+    "ships_at_boss": [
+     418,
+     186,
+     476
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 11000,
+    "seed": 1014,
+    "ships_at_boss": [
+     403,
+     157
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17600,
+    "seed": 1015,
+    "ships_at_boss": [
+     317,
+     134,
+     59
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17600,
+    "seed": 1016,
+    "ships_at_boss": [
+     545,
+     155
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19800,
+    "seed": 1017,
+    "ships_at_boss": [
+     319,
+     184,
+     169
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 5000,
+    "seed": 1018,
+    "ships_at_boss": [
+     328,
+     51
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1019,
+    "ships_at_boss": [
+     324,
+     208,
+     132
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16000,
+    "seed": 1020,
+    "ships_at_boss": [
+     331,
+     181
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17800,
+    "seed": 1021,
+    "ships_at_boss": [
+     321,
+     171
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1022,
+    "ships_at_boss": [
+     465,
+     199,
+     349
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 11400,
+    "seed": 1023,
+    "ships_at_boss": [
+     324
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 5000,
+    "seed": 1024,
+    "ships_at_boss": [
+     744
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1025,
+    "ships_at_boss": [
+     318,
+     157,
+     178
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1026,
+    "ships_at_boss": [
+     338,
+     220,
+     138
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17800,
+    "seed": 1027,
+    "ships_at_boss": [
+     331,
+     106,
+     162
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19400,
+    "seed": 1028,
+    "ships_at_boss": [
+     431,
+     270
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17600,
+    "seed": 1029,
+    "ships_at_boss": [
+     317,
+     111
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18800,
+    "seed": 1030,
+    "ships_at_boss": [
+     352,
+     158
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18400,
+    "seed": 1031,
+    "ships_at_boss": [
+     329,
+     115,
+     144
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1032,
+    "ships_at_boss": [
+     330,
+     188,
+     138
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 21600,
+    "seed": 1033,
+    "ships_at_boss": [
+     479,
+     165
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1034,
+    "ships_at_boss": [
+     436,
+     259,
+     159
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1035,
+    "ships_at_boss": [
+     362,
+     220,
+     379
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 21800,
+    "seed": 1036,
+    "ships_at_boss": [
+     394,
+     189
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16000,
+    "seed": 1037,
+    "ships_at_boss": [
+     326,
+     183
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1038,
+    "ships_at_boss": [
+     331,
+     196,
+     187
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1039,
+    "ships_at_boss": [
+     330,
+     163,
+     143
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 8200,
+    "seed": 1040,
+    "ships_at_boss": [
+     324,
+     104
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1041,
+    "ships_at_boss": [
+     314,
+     214,
+     131
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1042,
+    "ships_at_boss": [
+     509,
+     257,
+     202
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1043,
+    "ships_at_boss": [
+     346,
+     198,
+     124
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1044,
+    "ships_at_boss": [
+     355,
+     256,
+     52
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1045,
+    "ships_at_boss": [
+     317,
+     192,
+     174
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 12800,
+    "seed": 1046,
+    "ships_at_boss": [
+     318,
+     147
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24600,
+    "seed": 1047,
+    "ships_at_boss": [
+     330,
+     180,
+     185
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1048,
+    "ships_at_boss": [
+     330,
+     226,
+     167
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 21200,
+    "seed": 1049,
+    "ships_at_boss": [
+     354,
+     221,
+     206
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16600,
+    "seed": 1050,
+    "ships_at_boss": [
+     316,
+     108
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1051,
+    "ships_at_boss": [
+     429,
+     285
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19000,
+    "seed": 1052,
+    "ships_at_boss": [
+     331,
+     68,
+     155
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29600,
+    "seed": 1053,
+    "ships_at_boss": [
+     421,
+     231,
+     168
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24200,
+    "seed": 1054,
+    "ships_at_boss": [
+     318,
+     195,
+     142
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18600,
+    "seed": 1055,
+    "ships_at_boss": [
+     323,
+     116
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18200,
+    "seed": 1056,
+    "ships_at_boss": [
+     340,
+     89
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 20000,
+    "seed": 1057,
+    "ships_at_boss": [
+     330,
+     255,
+     105
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1058,
+    "ships_at_boss": [
+     315,
+     157,
+     137
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1059,
+    "ships_at_boss": [
+     346,
+     286,
+     197
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 20000,
+    "seed": 1060,
+    "ships_at_boss": [
+     557,
+     179,
+     57
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1061,
+    "ships_at_boss": [
+     444,
+     161,
+     375
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 4200,
+    "seed": 1062,
+    "ships_at_boss": [
+     326,
+     54
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1063,
+    "ships_at_boss": [
+     335,
+     198,
+     152
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 23400,
+    "seed": 1064,
+    "ships_at_boss": [
+     325,
+     293,
+     88
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24600,
+    "seed": 1065,
+    "ships_at_boss": [
+     315,
+     146,
+     167
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1066,
+    "ships_at_boss": [
+     327,
+     201,
+     173
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1067,
+    "ships_at_boss": [
+     318,
+     358,
+     299
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18600,
+    "seed": 1068,
+    "ships_at_boss": [
+     320,
+     123
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1069,
+    "ships_at_boss": [
+     357,
+     220
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27400,
+    "seed": 1070,
+    "ships_at_boss": [
+     368,
+     224,
+     133
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24600,
+    "seed": 1071,
+    "ships_at_boss": [
+     352,
+     164
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 10800,
+    "seed": 1072,
+    "ships_at_boss": [
+     329,
+     241
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1073,
+    "ships_at_boss": [
+     356,
+     135,
+     242
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18200,
+    "seed": 1074,
+    "ships_at_boss": [
+     327,
+     107
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 12600,
+    "seed": 1075,
+    "ships_at_boss": [
+     315,
+     132
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1076,
+    "ships_at_boss": [
+     328,
+     191,
+     155
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1077,
+    "ships_at_boss": [
+     335,
+     202,
+     155
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1078,
+    "ships_at_boss": [
+     323,
+     178,
+     167
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24600,
+    "seed": 1079,
+    "ships_at_boss": [
+     316,
+     162
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17800,
+    "seed": 1080,
+    "ships_at_boss": [
+     317,
+     148
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29800,
+    "seed": 1081,
+    "ships_at_boss": [
+     331,
+     324,
+     173
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 8400,
+    "seed": 1082,
+    "ships_at_boss": [
+     324,
+     93
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24200,
+    "seed": 1083,
+    "ships_at_boss": [
+     316,
+     112,
+     162
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1084,
+    "ships_at_boss": [
+     328,
+     202,
+     204
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1085,
+    "ships_at_boss": [
+     332,
+     256,
+     142
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1086,
+    "ships_at_boss": [
+     434,
+     231,
+     326
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 10200,
+    "seed": 1087,
+    "ships_at_boss": [
+     401,
+     135
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27800,
+    "seed": 1088,
+    "ships_at_boss": [
+     501,
+     195,
+     53
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29800,
+    "seed": 1089,
+    "ships_at_boss": [
+     316,
+     198,
+     484
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1090,
+    "ships_at_boss": [
+     327,
+     126,
+     191
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1091,
+    "ships_at_boss": [
+     315,
+     368,
+     358
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 15000,
+    "seed": 1092,
+    "ships_at_boss": [
+     324,
+     105
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 11600,
+    "seed": 1093,
+    "ships_at_boss": [
+     333,
+     127,
+     55
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 12000,
+    "seed": 1094,
+    "ships_at_boss": [
+     318,
+     131
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1095,
+    "ships_at_boss": [
+     329,
+     110,
+     161
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 12200,
+    "seed": 1096,
+    "ships_at_boss": [
+     326,
+     95
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1097,
+    "ships_at_boss": [
+     530,
+     169,
+     208
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1098,
+    "ships_at_boss": [
+     316,
+     176,
+     225
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18800,
+    "seed": 1099,
+    "ships_at_boss": [
+     470,
+     138
+    ]
+   }
+  ],
+  "15000000": [
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1000,
+    "ships_at_boss": [
+     316,
+     396,
+     261
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18600,
+    "seed": 1001,
+    "ships_at_boss": [
+     310,
+     117,
+     115
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16000,
+    "seed": 1002,
+    "ships_at_boss": [
+     328,
+     125
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1003,
+    "ships_at_boss": [
+     404,
+     250,
+     167
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27400,
+    "seed": 1004,
+    "ships_at_boss": [
+     344,
+     127,
+     163
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1005,
+    "ships_at_boss": [
+     358,
+     204,
+     234
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1006,
+    "ships_at_boss": [
+     317,
+     180,
+     151
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1007,
+    "ships_at_boss": [
+     319,
+     104,
+     244
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1008,
+    "ships_at_boss": [
+     328,
+     134,
+     208
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 11800,
+    "seed": 1009,
+    "ships_at_boss": [
+     316,
+     97
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1010,
+    "ships_at_boss": [
+     350,
+     187,
+     102
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1011,
+    "ships_at_boss": [
+     332,
+     163,
+     337
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1012,
+    "ships_at_boss": [
+     318,
+     110,
+     269
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1013,
+    "ships_at_boss": [
+     407,
+     363,
+     201
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1014,
+    "ships_at_boss": [
+     348,
+     105,
+     183
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1015,
+    "ships_at_boss": [
+     338,
+     167,
+     164
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1016,
+    "ships_at_boss": [
+     335,
+     116,
+     191
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1017,
+    "ships_at_boss": [
+     346,
+     106,
+     234
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1018,
+    "ships_at_boss": [
+     316,
+     121,
+     247
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1019,
+    "ships_at_boss": [
+     320,
+     110,
+     323
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1020,
+    "ships_at_boss": [
+     321,
+     109,
+     291
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28600,
+    "seed": 1021,
+    "ships_at_boss": [
+     357,
+     206,
+     101
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32000,
+    "seed": 1022,
+    "ships_at_boss": [
+     436,
+     264,
+     248
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1023,
+    "ships_at_boss": [
+     321,
+     225,
+     127
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27000,
+    "seed": 1024,
+    "ships_at_boss": [
+     406,
+     178,
+     55
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28600,
+    "seed": 1025,
+    "ships_at_boss": [
+     418,
+     181,
+     159
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32400,
+    "seed": 1026,
+    "ships_at_boss": [
+     428,
+     320,
+     238
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1027,
+    "ships_at_boss": [
+     367,
+     288,
+     197
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1028,
+    "ships_at_boss": [
+     422,
+     249
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28600,
+    "seed": 1029,
+    "ships_at_boss": [
+     325,
+     175,
+     141
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1030,
+    "ships_at_boss": [
+     325,
+     121,
+     241
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27000,
+    "seed": 1031,
+    "ships_at_boss": [
+     353,
+     173,
+     139
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1032,
+    "ships_at_boss": [
+     332,
+     202,
+     91
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1033,
+    "ships_at_boss": [
+     335,
+     130,
+     211
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1034,
+    "ships_at_boss": [
+     329,
+     217,
+     140
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1035,
+    "ships_at_boss": [
+     315,
+     146,
+     260
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1036,
+    "ships_at_boss": [
+     580,
+     110,
+     91
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1037,
+    "ships_at_boss": [
+     490,
+     116,
+     342
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1038,
+    "ships_at_boss": [
+     319,
+     153,
+     191
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27000,
+    "seed": 1039,
+    "ships_at_boss": [
+     412,
+     156,
+     143
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1040,
+    "ships_at_boss": [
+     329,
+     170,
+     145
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1041,
+    "ships_at_boss": [
+     319,
+     151,
+     306
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 21800,
+    "seed": 1042,
+    "ships_at_boss": [
+     405,
+     186
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1043,
+    "ships_at_boss": [
+     320,
+     70,
+     332
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19800,
+    "seed": 1044,
+    "ships_at_boss": [
+     319,
+     152,
+     307
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16600,
+    "seed": 1045,
+    "ships_at_boss": [
+     392,
+     192
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1046,
+    "ships_at_boss": [
+     430,
+     228,
+     96
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1047,
+    "ships_at_boss": [
+     327,
+     149,
+     135
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1048,
+    "ships_at_boss": [
+     322,
+     205,
+     162
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1049,
+    "ships_at_boss": [
+     328,
+     206,
+     165
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1050,
+    "ships_at_boss": [
+     540,
+     202,
+     229
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1051,
+    "ships_at_boss": [
+     317,
+     145,
+     188
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18800,
+    "seed": 1052,
+    "ships_at_boss": [
+     336,
+     154,
+     193
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29400,
+    "seed": 1053,
+    "ships_at_boss": [
+     400,
+     192,
+     165
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16800,
+    "seed": 1054,
+    "ships_at_boss": [
+     318,
+     149
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1055,
+    "ships_at_boss": [
+     320,
+     269,
+     502
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1056,
+    "ships_at_boss": [
+     327,
+     183,
+     267
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32000,
+    "seed": 1057,
+    "ships_at_boss": [
+     440,
+     199,
+     384
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24600,
+    "seed": 1058,
+    "ships_at_boss": [
+     315,
+     166,
+     131
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29600,
+    "seed": 1059,
+    "ships_at_boss": [
+     350,
+     175,
+     286
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28800,
+    "seed": 1060,
+    "ships_at_boss": [
+     361,
+     198,
+     94
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1061,
+    "ships_at_boss": [
+     328,
+     274,
+     52
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1062,
+    "ships_at_boss": [
+     338,
+     69,
+     192
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19200,
+    "seed": 1063,
+    "ships_at_boss": [
+     317,
+     207,
+     61
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1064,
+    "ships_at_boss": [
+     323,
+     112,
+     246
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1065,
+    "ships_at_boss": [
+     404,
+     158,
+     250
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19400,
+    "seed": 1066,
+    "ships_at_boss": [
+     312,
+     77,
+     169
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1067,
+    "ships_at_boss": [
+     313,
+     120,
+     211
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 11000,
+    "seed": 1068,
+    "ships_at_boss": [
+     396,
+     301
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1069,
+    "ships_at_boss": [
+     325,
+     344,
+     297
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26400,
+    "seed": 1070,
+    "ships_at_boss": [
+     326,
+     322
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1071,
+    "ships_at_boss": [
+     322,
+     77,
+     172
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18800,
+    "seed": 1072,
+    "ships_at_boss": [
+     315,
+     167
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1073,
+    "ships_at_boss": [
+     335,
+     117,
+     234
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18400,
+    "seed": 1074,
+    "ships_at_boss": [
+     334,
+     71,
+     102
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 23000,
+    "seed": 1075,
+    "ships_at_boss": [
+     316,
+     74,
+     285
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1076,
+    "ships_at_boss": [
+     323,
+     161,
+     211
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1077,
+    "ships_at_boss": [
+     315,
+     161,
+     184
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1078,
+    "ships_at_boss": [
+     334,
+     198,
+     354
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1079,
+    "ships_at_boss": [
+     328,
+     77,
+     157
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26400,
+    "seed": 1080,
+    "ships_at_boss": [
+     326,
+     103,
+     317
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1081,
+    "ships_at_boss": [
+     328,
+     156,
+     270
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 22800,
+    "seed": 1082,
+    "ships_at_boss": [
+     324,
+     137,
+     172
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1083,
+    "ships_at_boss": [
+     316,
+     80,
+     147
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26800,
+    "seed": 1084,
+    "ships_at_boss": [
+     314,
+     189,
+     306
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1085,
+    "ships_at_boss": [
+     310,
+     419,
+     248
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19000,
+    "seed": 1086,
+    "ships_at_boss": [
+     328,
+     128,
+     132
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1087,
+    "ships_at_boss": [
+     325,
+     103,
+     259
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24600,
+    "seed": 1088,
+    "ships_at_boss": [
+     324,
+     123,
+     196
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1089,
+    "ships_at_boss": [
+     331,
+     199,
+     111
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29400,
+    "seed": 1090,
+    "ships_at_boss": [
+     424,
+     205,
+     54
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1091,
+    "ships_at_boss": [
+     322,
+     187,
+     154
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18400,
+    "seed": 1092,
+    "ships_at_boss": [
+     326,
+     184,
+     174
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1093,
+    "ships_at_boss": [
+     333,
+     212,
+     152
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31600,
+    "seed": 1094,
+    "ships_at_boss": [
+     534,
+     179,
+     264
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1095,
+    "ships_at_boss": [
+     338,
+     68,
+     288
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16800,
+    "seed": 1096,
+    "ships_at_boss": [
+     315,
+     134
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29600,
+    "seed": 1097,
+    "ships_at_boss": [
+     324,
+     294,
+     99
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18000,
+    "seed": 1098,
+    "ships_at_boss": [
+     340,
+     118
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 12600,
+    "seed": 1099,
+    "ships_at_boss": [
+     315,
+     125
+    ]
+   }
+  ],
+  "20000000": [
+   {
+    "cleared": false,
+    "score_at_boss": 33200,
+    "seed": 1000,
+    "ships_at_boss": [
+     517,
+     466,
+     167
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28600,
+    "seed": 1001,
+    "ships_at_boss": [
+     437,
+     179,
+     98
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28200,
+    "seed": 1002,
+    "ships_at_boss": [
+     314,
+     117,
+     341
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1003,
+    "ships_at_boss": [
+     426,
+     159,
+     55
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1004,
+    "ships_at_boss": [
+     319,
+     283,
+     99
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 21800,
+    "seed": 1005,
+    "ships_at_boss": [
+     382,
+     165
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29400,
+    "seed": 1006,
+    "ships_at_boss": [
+     472,
+     68,
+     185
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31800,
+    "seed": 1007,
+    "ships_at_boss": [
+     425,
+     266,
+     246
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1008,
+    "ships_at_boss": [
+     421,
+     69,
+     192
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26400,
+    "seed": 1009,
+    "ships_at_boss": [
+     310,
+     111,
+     270
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28400,
+    "seed": 1010,
+    "ships_at_boss": [
+     304,
+     261,
+     315
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24400,
+    "seed": 1011,
+    "ships_at_boss": [
+     315,
+     100,
+     153
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 15600,
+    "seed": 1012,
+    "ships_at_boss": [
+     327,
+     103
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1013,
+    "ships_at_boss": [
+     347,
+     126,
+     164
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1014,
+    "ships_at_boss": [
+     338,
+     112,
+     136
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1015,
+    "ships_at_boss": [
+     335,
+     122,
+     490
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1016,
+    "ships_at_boss": [
+     343,
+     314,
+     238
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1017,
+    "ships_at_boss": [
+     363,
+     192,
+     218
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28800,
+    "seed": 1018,
+    "ships_at_boss": [
+     331,
+     180,
+     174
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18400,
+    "seed": 1019,
+    "ships_at_boss": [
+     315,
+     112
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19200,
+    "seed": 1020,
+    "ships_at_boss": [
+     329,
+     72,
+     152
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1021,
+    "ships_at_boss": [
+     343,
+     178,
+     130
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24200,
+    "seed": 1022,
+    "ships_at_boss": [
+     423,
+     169
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27400,
+    "seed": 1023,
+    "ships_at_boss": [
+     340,
+     224,
+     161
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18400,
+    "seed": 1024,
+    "ships_at_boss": [
+     343,
+     73,
+     88
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19000,
+    "seed": 1025,
+    "ships_at_boss": [
+     332,
+     69,
+     153
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1026,
+    "ships_at_boss": [
+     315,
+     272,
+     125
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28800,
+    "seed": 1027,
+    "ships_at_boss": [
+     329,
+     352,
+     127
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1028,
+    "ships_at_boss": [
+     352,
+     387
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 33800,
+    "seed": 1029,
+    "ships_at_boss": [
+     413,
+     588,
+     269
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1030,
+    "ships_at_boss": [
+     408,
+     215,
+     206
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1031,
+    "ships_at_boss": [
+     316,
+     117,
+     164
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1032,
+    "ships_at_boss": [
+     414,
+     235,
+     337
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28400,
+    "seed": 1033,
+    "ships_at_boss": [
+     330,
+     118,
+     404
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1034,
+    "ships_at_boss": [
+     427,
+     364,
+     233
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19000,
+    "seed": 1035,
+    "ships_at_boss": [
+     334,
+     70,
+     148
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1036,
+    "ships_at_boss": [
+     350,
+     231,
+     360
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1037,
+    "ships_at_boss": [
+     471,
+     390,
+     162
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32000,
+    "seed": 1038,
+    "ships_at_boss": [
+     447,
+     177,
+     409
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 21200,
+    "seed": 1039,
+    "ships_at_boss": [
+     376,
+     100
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1040,
+    "ships_at_boss": [
+     417,
+     285
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31600,
+    "seed": 1041,
+    "ships_at_boss": [
+     422,
+     236,
+     222
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31800,
+    "seed": 1042,
+    "ships_at_boss": [
+     398,
+     261,
+     326
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 17800,
+    "seed": 1043,
+    "ships_at_boss": [
+     326,
+     116
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28800,
+    "seed": 1044,
+    "ships_at_boss": [
+     326,
+     168,
+     96
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 15400,
+    "seed": 1045,
+    "ships_at_boss": [
+     396,
+     297
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1046,
+    "ships_at_boss": [
+     425,
+     165,
+     226
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1047,
+    "ships_at_boss": [
+     397,
+     422,
+     158
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1048,
+    "ships_at_boss": [
+     395,
+     245,
+     165
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29600,
+    "seed": 1049,
+    "ships_at_boss": [
+     375,
+     294,
+     151
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30000,
+    "seed": 1050,
+    "ships_at_boss": [
+     418,
+     246,
+     101
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18800,
+    "seed": 1051,
+    "ships_at_boss": [
+     336,
+     121,
+     53
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1052,
+    "ships_at_boss": [
+     326,
+     290,
+     231
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1053,
+    "ships_at_boss": [
+     355,
+     191,
+     391
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27000,
+    "seed": 1054,
+    "ships_at_boss": [
+     312,
+     104,
+     352
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18600,
+    "seed": 1055,
+    "ships_at_boss": [
+     324,
+     128,
+     128
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29600,
+    "seed": 1056,
+    "ships_at_boss": [
+     346,
+     179,
+     137
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1057,
+    "ships_at_boss": [
+     316,
+     325,
+     203
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1058,
+    "ships_at_boss": [
+     340,
+     494,
+     158
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1059,
+    "ships_at_boss": [
+     330,
+     437,
+     130
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26400,
+    "seed": 1060,
+    "ships_at_boss": [
+     320,
+     543,
+     190
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1061,
+    "ships_at_boss": [
+     358,
+     207,
+     417
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31800,
+    "seed": 1062,
+    "ships_at_boss": [
+     342,
+     202,
+     563
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30000,
+    "seed": 1063,
+    "ships_at_boss": [
+     318,
+     349,
+     217
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1064,
+    "ships_at_boss": [
+     325,
+     283,
+     206
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28400,
+    "seed": 1065,
+    "ships_at_boss": [
+     337,
+     394,
+     51
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31600,
+    "seed": 1066,
+    "ships_at_boss": [
+     430,
+     295,
+     197
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1067,
+    "ships_at_boss": [
+     322,
+     282,
+     229
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1068,
+    "ships_at_boss": [
+     338,
+     66,
+     225
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1069,
+    "ships_at_boss": [
+     330,
+     253,
+     318
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29600,
+    "seed": 1070,
+    "ships_at_boss": [
+     400,
+     197,
+     131
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1071,
+    "ships_at_boss": [
+     411,
+     107,
+     179
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27800,
+    "seed": 1072,
+    "ships_at_boss": [
+     453,
+     188,
+     271
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26800,
+    "seed": 1073,
+    "ships_at_boss": [
+     326,
+     125,
+     372
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31600,
+    "seed": 1074,
+    "ships_at_boss": [
+     415,
+     258,
+     236
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1075,
+    "ships_at_boss": [
+     431,
+     72,
+     243
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1076,
+    "ships_at_boss": [
+     326,
+     129,
+     213
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28400,
+    "seed": 1077,
+    "ships_at_boss": [
+     335,
+     156,
+     367
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1078,
+    "ships_at_boss": [
+     331,
+     158,
+     214
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18600,
+    "seed": 1079,
+    "ships_at_boss": [
+     323,
+     69,
+     156
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19000,
+    "seed": 1080,
+    "ships_at_boss": [
+     329,
+     111,
+     54
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18400,
+    "seed": 1081,
+    "ships_at_boss": [
+     311,
+     141,
+     51
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31800,
+    "seed": 1082,
+    "ships_at_boss": [
+     424,
+     205,
+     388
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 19000,
+    "seed": 1083,
+    "ships_at_boss": [
+     350,
+     73,
+     140
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1084,
+    "ships_at_boss": [
+     368,
+     371,
+     198
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 16600,
+    "seed": 1085,
+    "ships_at_boss": [
+     388,
+     104
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1086,
+    "ships_at_boss": [
+     398,
+     355,
+     208
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1087,
+    "ships_at_boss": [
+     355,
+     331,
+     199
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31800,
+    "seed": 1088,
+    "ships_at_boss": [
+     428,
+     476,
+     105
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30000,
+    "seed": 1089,
+    "ships_at_boss": [
+     333,
+     191,
+     292
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1090,
+    "ships_at_boss": [
+     336,
+     121,
+     210
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1091,
+    "ships_at_boss": [
+     318,
+     218,
+     392
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18000,
+    "seed": 1092,
+    "ships_at_boss": [
+     339,
+     118,
+     53
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28800,
+    "seed": 1093,
+    "ships_at_boss": [
+     338,
+     167,
+     62
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27800,
+    "seed": 1094,
+    "ships_at_boss": [
+     315,
+     226,
+     103
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1095,
+    "ships_at_boss": [
+     337,
+     129,
+     150
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1096,
+    "ships_at_boss": [
+     342,
+     258,
+     243
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31600,
+    "seed": 1097,
+    "ships_at_boss": [
+     493,
+     169,
+     389
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1098,
+    "ships_at_boss": [
+     336,
+     278,
+     303
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1099,
+    "ships_at_boss": [
+     338,
+     344,
+     232
+    ]
+   }
+  ],
+  "24999936": [
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1000,
+    "ships_at_boss": [
+     317,
+     152,
+     387
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1001,
+    "ships_at_boss": [
+     317,
+     209,
+     146
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1002,
+    "ships_at_boss": [
+     320,
+     120,
+     341
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1003,
+    "ships_at_boss": [
+     337,
+     206,
+     298
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1004,
+    "ships_at_boss": [
+     427,
+     260,
+     328
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31600,
+    "seed": 1005,
+    "ships_at_boss": [
+     424,
+     225,
+     378
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1006,
+    "ships_at_boss": [
+     360,
+     119,
+     149
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1007,
+    "ships_at_boss": [
+     326,
+     118,
+     241
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1008,
+    "ships_at_boss": [
+     361,
+     128,
+     373
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1009,
+    "ships_at_boss": [
+     402,
+     112,
+     130
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1010,
+    "ships_at_boss": [
+     332,
+     150,
+     144
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1011,
+    "ships_at_boss": [
+     457,
+     182,
+     203
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30000,
+    "seed": 1012,
+    "ships_at_boss": [
+     360,
+     254,
+     130
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1013,
+    "ships_at_boss": [
+     339,
+     206,
+     138
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32200,
+    "seed": 1014,
+    "ships_at_boss": [
+     417,
+     343,
+     197
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1015,
+    "ships_at_boss": [
+     427,
+     108,
+     229
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1016,
+    "ships_at_boss": [
+     449,
+     208,
+     160
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29800,
+    "seed": 1017,
+    "ships_at_boss": [
+     355,
+     596,
+     135
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1018,
+    "ships_at_boss": [
+     449,
+     503,
+     123
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18200,
+    "seed": 1019,
+    "ships_at_boss": [
+     328,
+     106,
+     100
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1020,
+    "ships_at_boss": [
+     336,
+     303,
+     169
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1021,
+    "ships_at_boss": [
+     382,
+     182,
+     97
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1022,
+    "ships_at_boss": [
+     338,
+     121,
+     172
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1023,
+    "ships_at_boss": [
+     424,
+     203,
+     166
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30000,
+    "seed": 1024,
+    "ships_at_boss": [
+     336,
+     326,
+     299
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26800,
+    "seed": 1025,
+    "ships_at_boss": [
+     340,
+     207,
+     58
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1026,
+    "ships_at_boss": [
+     347,
+     72,
+     417
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32000,
+    "seed": 1027,
+    "ships_at_boss": [
+     448,
+     284,
+     270
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27000,
+    "seed": 1028,
+    "ships_at_boss": [
+     398,
+     76,
+     313
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1029,
+    "ships_at_boss": [
+     328,
+     82,
+     387
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1030,
+    "ships_at_boss": [
+     334,
+     137,
+     132
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1031,
+    "ships_at_boss": [
+     349,
+     213,
+     307
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1032,
+    "ships_at_boss": [
+     400,
+     204,
+     414
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29400,
+    "seed": 1033,
+    "ships_at_boss": [
+     319,
+     119,
+     471
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1034,
+    "ships_at_boss": [
+     317,
+     122,
+     204
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1035,
+    "ships_at_boss": [
+     371,
+     411,
+     207
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1036,
+    "ships_at_boss": [
+     340,
+     127,
+     186
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32000,
+    "seed": 1037,
+    "ships_at_boss": [
+     439,
+     286,
+     201
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1038,
+    "ships_at_boss": [
+     441,
+     76,
+     242
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1039,
+    "ships_at_boss": [
+     372,
+     410,
+     174
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1040,
+    "ships_at_boss": [
+     318,
+     132,
+     482
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29400,
+    "seed": 1041,
+    "ships_at_boss": [
+     315,
+     254,
+     215
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1042,
+    "ships_at_boss": [
+     518,
+     122,
+     229
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28200,
+    "seed": 1043,
+    "ships_at_boss": [
+     336,
+     507,
+     124
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31800,
+    "seed": 1044,
+    "ships_at_boss": [
+     518,
+     189,
+     328
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28800,
+    "seed": 1045,
+    "ships_at_boss": [
+     431,
+     236,
+     102
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1046,
+    "ships_at_boss": [
+     330,
+     275,
+     274
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1047,
+    "ships_at_boss": [
+     368,
+     317,
+     94
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27600,
+    "seed": 1048,
+    "ships_at_boss": [
+     398,
+     115,
+     226
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1049,
+    "ships_at_boss": [
+     360,
+     216,
+     401
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32600,
+    "seed": 1050,
+    "ships_at_boss": [
+     328,
+     406,
+     309
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1051,
+    "ships_at_boss": [
+     335,
+     207,
+     185
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1052,
+    "ships_at_boss": [
+     318,
+     186,
+     130
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29400,
+    "seed": 1053,
+    "ships_at_boss": [
+     342,
+     340,
+     129
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25200,
+    "seed": 1054,
+    "ships_at_boss": [
+     338,
+     159,
+     140
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1055,
+    "ships_at_boss": [
+     314,
+     123,
+     302
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25000,
+    "seed": 1056,
+    "ships_at_boss": [
+     346,
+     225
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1057,
+    "ships_at_boss": [
+     425,
+     182,
+     303
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1058,
+    "ships_at_boss": [
+     350,
+     204,
+     261
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1059,
+    "ships_at_boss": [
+     371,
+     292,
+     263
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1060,
+    "ships_at_boss": [
+     412,
+     178,
+     371
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1061,
+    "ships_at_boss": [
+     455,
+     77,
+     146
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1062,
+    "ships_at_boss": [
+     328,
+     260,
+     380
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28600,
+    "seed": 1063,
+    "ships_at_boss": [
+     369,
+     201,
+     106
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25600,
+    "seed": 1064,
+    "ships_at_boss": [
+     322,
+     112,
+     214
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 18000,
+    "seed": 1065,
+    "ships_at_boss": [
+     316,
+     86,
+     156
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1066,
+    "ships_at_boss": [
+     368,
+     359,
+     199
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1067,
+    "ships_at_boss": [
+     315,
+     205,
+     153
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1068,
+    "ships_at_boss": [
+     411,
+     224,
+     201
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1069,
+    "ships_at_boss": [
+     356,
+     324,
+     98
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24000,
+    "seed": 1070,
+    "ships_at_boss": [
+     387,
+     370
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1071,
+    "ships_at_boss": [
+     329,
+     261,
+     244
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1072,
+    "ships_at_boss": [
+     343,
+     409,
+     211
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25400,
+    "seed": 1073,
+    "ships_at_boss": [
+     338,
+     136,
+     163
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30800,
+    "seed": 1074,
+    "ships_at_boss": [
+     599,
+     414
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1075,
+    "ships_at_boss": [
+     335,
+     293,
+     228
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 25800,
+    "seed": 1076,
+    "ships_at_boss": [
+     361,
+     169,
+     117
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30200,
+    "seed": 1077,
+    "ships_at_boss": [
+     456,
+     187,
+     166
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31200,
+    "seed": 1078,
+    "ships_at_boss": [
+     509,
+     135,
+     353
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1079,
+    "ships_at_boss": [
+     351,
+     293,
+     290
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32800,
+    "seed": 1080,
+    "ships_at_boss": [
+     424,
+     387,
+     303
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1081,
+    "ships_at_boss": [
+     366,
+     418,
+     238
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30000,
+    "seed": 1082,
+    "ships_at_boss": [
+     410,
+     171,
+     337
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1083,
+    "ships_at_boss": [
+     348,
+     227,
+     333
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1084,
+    "ships_at_boss": [
+     318,
+     124,
+     305
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1085,
+    "ships_at_boss": [
+     454,
+     220,
+     100
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 28000,
+    "seed": 1086,
+    "ships_at_boss": [
+     411,
+     174,
+     124
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 24800,
+    "seed": 1087,
+    "ships_at_boss": [
+     326,
+     121,
+     138
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 27200,
+    "seed": 1088,
+    "ships_at_boss": [
+     351,
+     183,
+     57
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30400,
+    "seed": 1089,
+    "ships_at_boss": [
+     358,
+     288,
+     103
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26600,
+    "seed": 1090,
+    "ships_at_boss": [
+     310,
+     170,
+     235
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29200,
+    "seed": 1091,
+    "ships_at_boss": [
+     341,
+     127,
+     376
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 30600,
+    "seed": 1092,
+    "ships_at_boss": [
+     331,
+     304,
+     202
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31000,
+    "seed": 1093,
+    "ships_at_boss": [
+     342,
+     261,
+     241
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29800,
+    "seed": 1094,
+    "ships_at_boss": [
+     347,
+     175,
+     198
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26000,
+    "seed": 1095,
+    "ships_at_boss": [
+     325,
+     128,
+     163
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 29800,
+    "seed": 1096,
+    "ships_at_boss": [
+     352,
+     219,
+     218
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 26200,
+    "seed": 1097,
+    "ships_at_boss": [
+     325,
+     126,
+     156
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 31400,
+    "seed": 1098,
+    "ships_at_boss": [
+     350,
+     177,
+     403
+    ]
+   },
+   {
+    "cleared": false,
+    "score_at_boss": 32200,
+    "seed": 1099,
+    "ships_at_boss": [
+     343,
+     198,
+     615
+    ]
+   }
+  ]
+ },
+ "run": "lstm-kick-seed3",
+ "steps_a_ship": {
+  "10000000": {
+   "mean": 255.83666666666667,
+   "se": 6.724644350343615
+  },
+  "15000000": {
+   "mean": 243.70833333333331,
+   "se": 4.260048775822946
+  },
+  "20000000": {
+   "mean": 266.41,
+   "se": 5.7176138253944
+  },
+  "24999936": {
+   "mean": 274.60833333333335,
+   "se": 5.401004486842344
+  }
+ }
+}

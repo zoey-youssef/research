@@ -568,6 +568,7 @@ metrics are unchanged.
     stay inside the budget, with nothing to spare in the worst case. The other stops are the runs' own.
 - **2026-12-16, the run that goes on to 25M is `lstm-kick` seed 3, not `stack-kick` seed 2 (Zoey, 2026-12-16, after
   seeing the 2x2's results).** Everything in the entry above holds for it, except what this entry changes.
+  The question is now whether `lstm-kick` ever can clear stage 1.
   - *Why:* it brings the most ships to the boss. All 3 ships get there in 64 of its 100 final games, against 30 for
     `stack-kick` seed 2, and 262 ships in all against 223. When `stack-kick` seed 2 was picked, this run hadn't finished.
   - *What the pick costs:* it was made by hand, after the results, and it is the best of 12 runs. Part of its lead
@@ -588,6 +589,10 @@ metrics are unchanged.
     slowest speed it had for 1M steps (367). The last games take about 6 more. That leaves over 200 of the 900 minutes.
     The GPU test, the copy and the replay come on top, about 30 minutes. The 2x2 used 4,644 of the 5,760 minutes, so
     even the full 900 fit.
+- **2026-12-17, the extension's boss replay ran on the Mac.** The run ended as planned, but the replay's process
+  pool crashed twice on TheaterPC. The same `extend/bossfight.py` then replayed the four 100-game sets on the Mac's
+  CPU, where the 10M baseline came from. The outcome table and its measures didn't change. Results:
+  [extend/results.md](extend/results.md).
 - **2026-12-13, wording and checks (code review 1).**
   - *Extra ships:* a ship the game gives as a bonus counts like the first 3, so a game's distance is the mean
     over all its ships. `games.csv` lists them all.
