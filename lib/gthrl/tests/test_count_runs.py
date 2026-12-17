@@ -281,7 +281,7 @@ def test_an_option_is_in_the_key_unless_it_is_named():
     a, _ = count_runs.parse(["--cells", "stack", "--cache", "-", "--margin", "0.12", "--scale", "smoke", "--testcore", "-", "--at", "start", "--ram-cap-gb", "99", "--card-cap-gb", "9"])
     assert count_runs.NOT_IN_KEY <= set(vars(a))
     assert set(vars(a)) - count_runs.NOT_IN_KEY == {
-        "cells", "margin", "scale", "at", "ram_cap_gb", "card_cap_gb", "evaluator", "update_share", "take_turns", "conv_tf32", "warmup_iterations", "plain_s", "profile_s", "trace_s"}
+        "cells", "margin", "scale", "at", "ram_cap_gb", "card_cap_gb", "evaluator", "update_share", "take_turns", "conv_tf32", "encoder_kernels", "warmup_iterations", "plain_s", "profile_s", "trace_s"}
 
 
 def test_an_answer_in_doubt_isnt_kept(command):

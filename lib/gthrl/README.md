@@ -199,7 +199,8 @@ the pooling's bytes, so a run also needs less GPU memory.
 
 - **A setting, recorded.** `Trainer(..., encoder_kernels="torch")` is the default, and the same for `kickstart.Imitation`.
   The log rows and the checkpoint have it, `load` goes on with the checkpoint's, and a checkpoint from before it was
-  recorded used PyTorch's.
+  recorded used PyTorch's. `profile_run.py --encoder-kernels fused` measures with it, from any checkpoint, and
+  with `--demos` phase 1 too.
 - **Same method, other rounding.** Features differ from fp64's by 2e-7 to 7e-7 (relative norm), as PyTorch's do. Two passes
   over the same data give the same bits, which the backward of PyTorch's pooling on CUDA doesn't. A NaN or an infinity goes
   where it goes with PyTorch's own convolutions (a ReLU and its gradient keep a NaN, the pooling takes the last NaN of a
@@ -739,8 +740,12 @@ Each case goes through these phases, every run in the same one at the same time:
   checkpoint; stack-kick at 6% from a checkpoint, though it passed at 2% with phase 1, since what fits depends
   on how the memory happened to be cut up. It cost no speed. Measure it again when the network or the batch changes.
 - **What the needs cover.** With `--demos` a kickstarted run first trains a short phase 1 with all it keeps on
-  the GPU: on the Gunbird recordings 2.6 GB live, below PPO's 3.2, so PPO sets the cap. That part grows with
-  the recordings. Without `--demos`, phase 1 isn't in them. They also leave out the snapshots and the
+  the GPU, with the case's `--conv-tf32` and `--encoder-kernels`, as PPO. On the Gunbird recordings with PyTorch's
+  kernels phase 1 took 2.6 GB live, below PPO's 3.2, so PPO set the cap (measured before the TF32 setting, with it on;
+  PPO's 3.2 holds without it too). With `--encoder-kernels fused` PPO takes 2.0 GB live (stack-kick, measured),
+  which is below phase 1's 2.6 with PyTorch's: phase 1 with ours isn't measured yet, so a kickstarted run's cap
+  for the fused kernels has to come from a case with `--demos`. Phase 1's part grows with the recordings.
+  Without `--demos`, phase 1 isn't in them. They also leave out the snapshots and the
   evaluator's recorded games, and they come from minutes of training on Windows, not from a whole run.
 - **What a faster GPU would do:** `--update-share 0.5` or `0.25` trains each update on that part of its
   minibatches, so the CPU launches as much while the GPU computes less. For speed only; such a case gives

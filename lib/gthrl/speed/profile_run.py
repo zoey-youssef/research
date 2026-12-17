@@ -66,6 +66,7 @@ def parse(argv):
                    help="stands in for a faster GPU: an update trains on this part of each minibatch, so the CPU launches as much and the GPU computes less. For speed only: it isn't the same training")
     p.add_argument("--take-turns", action="store_true", help="only one run updates at a time; the others collect steps or wait. The training is the same")
     p.add_argument("--conv-tf32", choices=("on", "off"), default="off", help="whether PPO's convolutions, and with --demos phase 1's, may use TF32 on CUDA (README.md, \"TF32\"), whatever a copied checkpoint was trained with")
+    p.add_argument("--encoder-kernels", choices=("torch", "fused"), default="torch", help="what computes the encoder in PPO's update, and with --demos in phase 1's (README.md, \"The encoder's kernels\"), whatever a copied checkpoint was trained with")
     p.add_argument("--warmup-iterations", type=int, default=5)
     p.add_argument("--plain-s", type=float, default=90.0, help="how long the undisturbed speed is measured at the least; a slow machine takes longer, until every run has a speed")
     p.add_argument("--profile-s", type=float, default=10.0)
@@ -331,7 +332,7 @@ class Case:
         sampler = Sampler(0.25, a.device == "cuda")
         sampler.start()
         time.sleep(2.0)
-        result = {"cells": self.cells, "update_share": a.update_share, "take_turns": a.take_turns, "conv_tf32": a.conv_tf32, "usable_cpus": usable_cpus(), "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
+        result = {"cells": self.cells, "update_share": a.update_share, "take_turns": a.take_turns, "conv_tf32": a.conv_tf32, "encoder_kernels": a.encoder_kernels, "usable_cpus": usable_cpus(), "gpu_memory_before_bytes": max(sampler.gpu_memory(), default=None)}
         self.runs = []
         self.games, self.played, self.snapshot = 0, [], None
         phases = [*a.phases, "end"]
@@ -351,7 +352,7 @@ class Case:
                 self.trainers.start({
                     "name": name, "cell": cell, "seed": seed, "throwaway": True, "phase1_only": False, "stop_steps": self.ctx.scale.schedule_steps, "pretrain_steps": self.ctx.scale.measure_pretrain_steps if a.demos else None,
                     "gpu_cap_gb": (cap or 0) / GB, "beside": names,
-                    "probe": {"phases": phases, "update_share": a.update_share, "turns": a.take_turns, "conv_tf32": a.conv_tf32 == "on", "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
+                    "probe": {"phases": phases, "update_share": a.update_share, "turns": a.take_turns, "conv_tf32": a.conv_tf32 == "on", "encoder_kernels": a.encoder_kernels, "seconds": {"cprofile": a.profile_s, "trace": a.trace_s}},
                 })
             files = [os.path.join(self.ctx.run_dir(n), "curve.jsonl") for n in names]
             self.wait(lambda: all(lines(f) > a.warmup_iterations for f in files), 900, "warming up")
@@ -599,7 +600,7 @@ def needs(has, results):
         peaks = r["peaks"].get("undisturbed") or r["peaks"].get("until it stopped") or {}
         before, peak = r["gpu_memory_before_bytes"], peaks.get("gpu_bytes")
         cases.append({
-            "cells": r["cells"], "update_share": r["update_share"], "take_turns": r["take_turns"], "conv_tf32": r["conv_tf32"], "fits": r["fits"], "why_not": r.get("why_not"), "sps": sps, "sps_total": sum(sps) if whole else None, "gpu_bytes_with_everything": peak,
+            "cells": r["cells"], "update_share": r["update_share"], "take_turns": r["take_turns"], "conv_tf32": r["conv_tf32"], "encoder_kernels": r["encoder_kernels"], "fits": r["fits"], "why_not": r.get("why_not"), "sps": sps, "sps_total": sum(sps) if whole else None, "gpu_bytes_with_everything": peak,
             "gpu_busy_share": plain.get("gpu", {}).get("busy_share"), "ram_bytes": peaks.get("ram_bytes"), "busy_cores": plain.get("cpu", {}).get("busy_cores_mean"),
         })
         if len(r["cells"]) != 1 or not plain or not whole or r["update_share"] != 1:
@@ -672,6 +673,8 @@ def markdown(results):
             out += ["Each update trained on %s of its minibatches, to stand in for a faster GPU: speed only." % share(r["update_share"]), ""]
         if r["conv_tf32"] == "on":
             out += ["PPO's convolutions, and phase 1's, could use TF32.", ""]
+        if r["encoder_kernels"] == "fused":
+            out += ["The encoder's update ran with the fused kernels.", ""]
         if r.get("together"):
             t = r["together"]
             out += ["GPU busy while all were traced (%.1f s): %s each, %s with any." % (t["window_s"], " + ".join(share(x) for x in t["each_share"]), share(t["any_share"])), ""]

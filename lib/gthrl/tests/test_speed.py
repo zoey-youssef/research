@@ -288,7 +288,7 @@ def train(testcore, device, tmp_path, probed, update_share=1.0, recurrent=16, se
         for k in range(len(phases)):
             (tmp_path / ("phase-%d" % k)).touch()
         (tmp_path / "phase-1").unlink()  # made after some plain iterations, below
-        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "update_share": update_share, "turns": str(tmp_path / "turn"), "conv_tf32": False, "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
+        cls = probe.make_probed(probe.Probe(str(tmp_path), {"phases": phases, "update_share": update_share, "turns": str(tmp_path / "turn"), "conv_tf32": False, "encoder_kernels": "torch", "seconds": {"cprofile": 0.0, "trace": 0.0}}, {}))
         factory = envclock.Clocked(factory, str(tmp_path))
     envs = overlap.make_groups(factory, ENVS, 2, 0.0)
     try:
@@ -461,19 +461,20 @@ smoke.make_demos(dict(game=games.TESTCORE, protocol=games.SMOKE_PROTOCOL, core_p
 
 @pytest.mark.parametrize("device", [d for d in ("cpu", "cuda") if d == "cpu" or torch.cuda.is_available()])
 def test_phase_1_is_measured_too(testcore, tmp_path, device):
+    kernels = "fused" if device == "cuda" else "torch"
     made = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", MAKE_DEMOS, profile_run._SRC, profile_run._LIB, testcore, str(tmp_path / "demos")], capture_output=True, text=True, timeout=300)
     assert made.returncode == 0, made.stdout + made.stderr
     out = tmp_path / "out"
     done = subprocess.run(
         [sys.executable, "-I", "-B", "-X", "utf8", PROFILE_RUN, "--out", str(out), "--scale", "smoke", "--device", device, "--testcore", testcore, "--at", "start", "--demos", str(tmp_path / "demos" / "set"),
          "--cases", "lstm-kick", "stack", "--phases", "plain", "--ram-cap-gb", "8", "--card-cap-gb", "9", "--gpu-cap-gb", "0", "--plain-s", "0", "--warmup-iterations", "2",
-         "--conv-tf32", "on"],
+         "--conv-tf32", "on", "--encoder-kernels", kernels],
         capture_output=True, text=True, timeout=600,
     )
     assert done.returncode == 0, done.stdout + done.stderr
     for log in ("imitation.jsonl", "blind-imitation.jsonl"):  # phase 1 is measured with the settings PPO is
         rows = [json.loads(line) for line in (next((out / "lstm-kick" / "state" / "runs").iterdir()) / log).read_text().splitlines()]
-        assert rows and all(r["conv_tf32"] is True for r in rows), log
+        assert rows and all(r["conv_tf32"] is True and r["encoder_kernels"] == kernels for r in rows), log
     kick, stack = (json.loads((out / n / "report.json").read_text()) for n in ("lstm-kick", "stack"))
     assert kick["fits"] and stack["fits"] and "phase1" not in stack["runs"][0]
     phase1 = kick["runs"][0]["phase1"]
