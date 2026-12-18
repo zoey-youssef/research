@@ -415,66 +415,85 @@ class Trainer:
             return None
         return (self.initial_state[0][:, envs], self.initial_state[1][:, envs])
 
+    def _batch(self, advantages, returns):
+        """The rollout flattened to [T*N], as the update reads it."""
+        cfg, p = self.cfg, self.policy
+        return {
+            "obs": self.obs.reshape(-1, *self.obs.shape[2:]),
+            "actions": self.actions.reshape(-1),
+            "logprobs": self.logprobs.reshape(-1),
+            "adv": advantages.reshape(-1),
+            "ret": returns.reshape(-1),
+            "values": self.values.reshape(-1),
+            "dones": self.dones.reshape(-1),
+            "game": self.game.repeat(cfg.num_steps),
+            "tlogits": [t.reshape(-1, p.n_actions) for t in self.teacher_logits],
+            "tvalid": [v.repeat(cfg.num_steps) for v in self.teacher_valid],
+        }
+
+    def _loss(self, b, mb, envs):
+        """The update's loss on the minibatch ``mb`` (with ``envs``, as `_minibatches` gives them) of `_batch`'s ``b``,
+        its parts for the log, and each sample's ratio of new to old probability; the last two detached."""
+        cfg, p = self.cfg, self.policy
+        parts = {}
+        b_obs, b_actions, b_logprobs, b_adv, b_ret, b_values, b_dones, b_game, b_tlogits, b_tvalid = (b[k] for k in ("obs", "actions", "logprobs", "adv", "ret", "values", "dones", "game", "tlogits", "tvalid"))
+        state = self._minibatch_state(envs)
+        with self.core.used(), fused.used(self.fused):
+            _, newlogprob, entropy, newvalue, logits, _ = p.act(b_obs[mb], state, b_dones[mb], b_game[mb], b_actions[mb])
+        logratio = newlogprob - b_logprobs[mb]
+        ratio = logratio.exp()
+        with torch.no_grad():
+            old_approx_kl = (-logratio).mean()
+            approx_kl = ((ratio - 1) - logratio).mean()
+            clipfrac = ((ratio - 1.0).abs() > cfg.clip_coef).float().mean()
+        mb_adv = b_adv[mb]
+        if cfg.norm_adv:
+            mb_adv = (mb_adv - mb_adv.mean()) / (mb_adv.std() + 1e-8)
+        pg_loss = torch.max(-mb_adv * ratio, -mb_adv * torch.clamp(ratio, 1 - cfg.clip_coef, 1 + cfg.clip_coef)).mean()
+        if cfg.clip_vloss:
+            unclipped = (newvalue - b_ret[mb]) ** 2
+            clipped = b_values[mb] + torch.clamp(newvalue - b_values[mb], -cfg.clip_coef, cfg.clip_coef)
+            v_loss = 0.5 * torch.max(unclipped, (clipped - b_ret[mb]) ** 2).mean()
+        else:
+            v_loss = 0.5 * ((newvalue - b_ret[mb]) ** 2).mean()
+        entropy_loss = entropy.mean()
+        loss = pg_loss - cfg.ent_coef * entropy_loss + cfg.vf_coef * v_loss
+        for k, weight in enumerate(self.teacher_weight):
+            if weight == 0:
+                continue
+            valid = b_tvalid[k][mb].float()
+            # The recorded logits are already divided by the temperature.
+            kl = distill_kl(b_tlogits[k][mb], logits, 1.0)
+            kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
+            loss = loss + weight * kl
+            parts["distill_kl_%d" % k] = kl.detach()
+        for k, v in (("pg_loss", pg_loss), ("v_loss", v_loss), ("entropy", entropy_loss), ("approx_kl", approx_kl), ("old_approx_kl", old_approx_kl), ("clipfrac", clipfrac)):
+            parts[k] = v.detach()
+        return loss, parts, ratio.detach()
+
     def _update(self, advantages, returns):
         cfg, p = self.cfg, self.policy
-        b_obs = self.obs.reshape(-1, *self.obs.shape[2:])
-        b_actions = self.actions.reshape(-1)
-        b_logprobs = self.logprobs.reshape(-1)
-        b_adv = advantages.reshape(-1)
-        b_ret = returns.reshape(-1)
-        b_values = self.values.reshape(-1)
-        b_dones = self.dones.reshape(-1)
-        b_game = self.game.repeat(cfg.num_steps)
-        b_tlogits = [t.reshape(-1, p.n_actions) for t in self.teacher_logits]
-        b_tvalid = [v.repeat(cfg.num_steps) for v in self.teacher_valid]
+        b = self._batch(advantages, returns)
         sums = {k: torch.zeros((), device=self.device) for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "old_approx_kl", "clipfrac")}
         sums.update({"distill_kl_%d" % k: torch.zeros((), device=self.device) for k, w in enumerate(self.teacher_weight) if w})
         count, epochs = 0, 0
         for _ in range(cfg.update_epochs):
             epochs += 1
             for mb, envs in self._minibatches():
-                state = self._minibatch_state(envs)
-                with self.core.used(), fused.used(self.fused):
-                    _, newlogprob, entropy, newvalue, logits, _ = p.act(b_obs[mb], state, b_dones[mb], b_game[mb], b_actions[mb])
-                logratio = newlogprob - b_logprobs[mb]
-                ratio = logratio.exp()
-                with torch.no_grad():
-                    old_approx_kl = (-logratio).mean()
-                    approx_kl = ((ratio - 1) - logratio).mean()
-                    clipfrac = ((ratio - 1.0).abs() > cfg.clip_coef).float().mean()
-                mb_adv = b_adv[mb]
-                if cfg.norm_adv:
-                    mb_adv = (mb_adv - mb_adv.mean()) / (mb_adv.std() + 1e-8)
-                pg_loss = torch.max(-mb_adv * ratio, -mb_adv * torch.clamp(ratio, 1 - cfg.clip_coef, 1 + cfg.clip_coef)).mean()
-                if cfg.clip_vloss:
-                    unclipped = (newvalue - b_ret[mb]) ** 2
-                    clipped = b_values[mb] + torch.clamp(newvalue - b_values[mb], -cfg.clip_coef, cfg.clip_coef)
-                    v_loss = 0.5 * torch.max(unclipped, (clipped - b_ret[mb]) ** 2).mean()
-                else:
-                    v_loss = 0.5 * ((newvalue - b_ret[mb]) ** 2).mean()
-                entropy_loss = entropy.mean()
-                loss = pg_loss - cfg.ent_coef * entropy_loss + cfg.vf_coef * v_loss
-                for k, weight in enumerate(self.teacher_weight):
-                    if weight == 0:
-                        continue
-                    valid = b_tvalid[k][mb].float()
-                    # The recorded logits are already divided by the temperature.
-                    kl = distill_kl(b_tlogits[k][mb], logits, 1.0)
-                    kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
-                    loss = loss + weight * kl
-                    sums["distill_kl_%d" % k] += kl.detach()
+                loss, parts, _ = self._loss(b, mb, envs)
+                approx_kl = parts["approx_kl"]
+                for k, v in parts.items():
+                    sums[k] += v
                 self.optimizer.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(p.parameters(), cfg.max_grad_norm)
                 self.optimizer.step()
-                for k, v in (("pg_loss", pg_loss), ("v_loss", v_loss), ("entropy", entropy_loss), ("approx_kl", approx_kl), ("old_approx_kl", old_approx_kl), ("clipfrac", clipfrac)):
-                    sums[k] += v.detach()
                 count += 1
             # CleanRL checks the last minibatch's approximate KL after each epoch.
             if cfg.target_kl is not None and approx_kl.item() > cfg.target_kl:
                 break
-        var_y = torch.var(b_ret)
-        explained = 1 - torch.var(b_ret - b_values) / var_y
+        var_y = torch.var(b["ret"])
+        explained = 1 - torch.var(b["ret"] - b["values"]) / var_y
         # One synchronisation for every statistic of the update.
         values = torch.stack([*sums.values(), var_y, explained]).cpu().tolist()
         stats = {k: v / count for k, v in zip(sums.keys(), values)}
