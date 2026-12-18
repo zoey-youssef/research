@@ -101,6 +101,8 @@ first, then terms of art.
   pre-train visual encoders
 - AtariARI: Atari Annotated RAM Interface: a benchmark of Atari 2600 games whose state variables, read
   from the console's memory, are the targets of linear probes
+- AUC: area under the curve: a score that integrates a performance curve over its thresholds or
+  settings, higher being better
 - AV: Audio-visual: using sound together with video
 - AVA: bounding-box annotations of 80 atomic visual actions in 430 fifteen-minute movie clips
 - AVAE: Associative VAE: a variational autoencoder per modality with a term pulling their latent

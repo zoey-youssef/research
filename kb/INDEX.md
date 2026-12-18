@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 41 (0 skimmed, 41 read, 0 verified)
+Notes: 42 (0 skimmed, 42 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -70,6 +70,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - dosovitskiy2021image (2021): An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale
 - dwibedi2019cycle (2019): Temporal Cycle-Consistency Learning
 - esser2021taming (2021): Taming Transformers for High-Resolution Image Synthesis
+- fry2026active (2026): Active Vision Transformers
 - gatys2016style (2016): Image Style Transfer Using Convolutional Neural Networks
 - hansen2023pretraining (2023): On Pre-Training for Visuo-Motor Control: Revisiting a Learning-from-Scratch Baseline
 - he2016deep (2016): Deep Residual Learning for Image Recognition
