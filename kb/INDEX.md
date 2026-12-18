@@ -601,7 +601,7 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
@@ -609,6 +609,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 - gabor1971holography (1971): Holography, 1948-1971
 - guenter2012foveated (2012): Foveated 3D Graphics
 - kajiya1986rendering (1986): The Rendering Equation
+- maimone2017holographic (2017): Holographic Near-Eye Displays for Virtual and Augmented Reality
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars
 - vengurlekar2026eikonal (2026): Eikonal Splines: Efficient Inverse Rendering of Time-Varying Refractive Media
