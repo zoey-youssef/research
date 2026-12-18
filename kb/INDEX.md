@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 51 (0 skimmed, 51 read, 0 verified)
+Notes: 52 (0 skimmed, 52 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -103,6 +103,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - simonyan2015very (2015): Very Deep Convolutional Networks for Large-Scale Image Recognition
 - srinivas2020curl (2020): CURL: Contrastive Unsupervised Representations for Reinforcement Learning
 - stooke2021decoupling (2021): Decoupling Representation Learning from Reinforcement Learning
+- toukam2026invariant (2026): Invariant Multi-Marginal Optimal Transport
 - vandenoord2017discrete (2017): Neural Discrete Representation Learning
 - vandenoord2019contrastive (2019): Representation Learning with Contrastive Predictive Coding
 - wang2020eca (2020): ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks
