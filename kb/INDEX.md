@@ -385,7 +385,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 31 (0 skimmed, 31 read, 0 verified)
+Notes: 32 (0 skimmed, 32 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -406,6 +406,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - hafner2022spectrum (2022): Benchmarking the Spectrum of Agent Capabilities
 - hessel2019popart (2019): Multi-task Deep Reinforcement Learning with PopArt
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
+- kakade2001natural (2001): A Natural Policy Gradient
 - kostrikov2021augmentation (2021): Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels
 - machado2018revisiting (2018): Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents
 - mnih2015human (2015): Human-level control through deep reinforcement learning
