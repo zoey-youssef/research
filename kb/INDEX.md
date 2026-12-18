@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 43 (0 skimmed, 43 read, 0 verified)
+Notes: 44 (0 skimmed, 44 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -78,6 +78,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - hewitt2019control (2019): Designing and Interpreting Probes with Control Tasks
 - hu2018squeeze (2018): Squeeze-and-Excitation Networks
 - huang2017arbitrary (2017): Arbitrary Style Transfer in Real-time with Adaptive Instance Normalization
+- itti1998saliency (1998): A Model of Saliency-Based Visual Attention for Rapid Scene Analysis
 - johnson2016perceptual (2016): Perceptual Losses for Real-Time Style Transfer and Super-Resolution
 - khosla2020supervised (2020): Supervised Contrastive Learning
 - kline2025gameinvariant (2025): Game-invariant Features Through Contrastive and Domain-adversarial Learning
