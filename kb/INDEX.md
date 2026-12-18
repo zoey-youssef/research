@@ -597,10 +597,11 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 6 (0 skimmed, 6 read, 0 verified)
+Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
+- dick2026korobov (2026): Quasi-polynomial tractability of the star discrepancy via Korobov's p-sets
 - guenter2012foveated (2012): Foveated 3D Graphics
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars
