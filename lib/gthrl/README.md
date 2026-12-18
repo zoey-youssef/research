@@ -280,6 +280,41 @@ maps only), then gives the non-finite gradients as fp32 would. bf16 maps need co
 - **The audit**: `speed/precision.py` (its docstring has the commands) compares candidates on real minibatches at
   fixed weights, with rules written down before any result (`precision.RULES`).
 
+**Result (TheaterPC, an RTX 3080, 2026-12-17): every candidate is ruled out.** Gunbird, stack-kick and lstm-kick, each
+with its early and late weights, 64 minibatches each. Time and live memory per minibatch, saved against the baseline
+(the kernels in fp32, 49 to 57 ms and 1.8 to 1.9 GB); the gradient error as a share of the difference between two
+minibatches; the PPO ratio error against 1% of the clip range (0.1).
+
+| Candidate | Time saved | Memory saved | Worst layer's gradient error | Ratio samples over | Ruled out by |
+|---|---|---|---|---|---|
+| kernels, bf16 maps | 3 to 4% | 30 to 32% | 49% | 49% | zeros, gradient, ratio |
+| kernels, fp16 maps | 3 to 4% | 30 to 32% | 13% | 4.6% | gradient, ratio |
+| kernels, bf16 maps and gradient maps | 5 to 6% | 42 to 44% | 47% | 49% | zeros, gradient, ratio |
+| kernels, fp16 maps and gradient maps | 5% | 42 to 44% | 13% | 4.6% | gradient, ratio |
+| PyTorch fp32 | -73 to -86% | -61% | 0.4% | 0 | time |
+| PyTorch TF32 | -97 to -125% | -61% | 0.4% | 0 | time |
+| PyTorch autocast bf16 | -32 to -45% | -5 to 4% | 257% | 88% | all but NaN |
+| PyTorch autocast fp16 | -25 to -30% | -5 to 4% | inf | 22% | all (its overflows: below) |
+
+- **The forward pass decides it.** The maps are the activations each layer passes on, so rounding them changes the
+  policy's output: the ratio is off by up to 6e-3 with fp16 and 5.5e-2 with bf16, where the rule allows 1e-3. The gradient
+  maps add nothing visible: the errors are the same with and without them.
+- **Late weights are hit hardest.** fp16 maps fail on lstm-kick late (21 of 64 minibatches with a layer over 5%, 18% of
+  ratios over) and stack-kick late (0.6% of ratios); with the early weights they stay under both limits but for 2
+  stack-kick minibatches.
+- **bf16's zeros are few:** over 1% of a layer's values became 0 in 6 of 256 minibatches (7 layers, 5 of them weights;
+  the worst 1 of a 16-value bias), none with fp16. The gradient and ratio rules rule bf16 out without them.
+- **Autocast fp16's overflows are the audit's own.** It scales the loss by a fixed 2^16 (`precision.LOSS_SCALE`,
+  GradScaler's first scale) with no back-off, where GradScaler would skip the step and halve the scale. So the 92
+  minibatches and the infinite error don't show that fp16 autocast overflows in training; its time rules it out anyway.
+- **The yardsticks:** fp32 is within 1.4e-5 to 9.2e-5 of fp64 (relative, whole gradient). PyTorch with TF32 allowed,
+  which every earlier run was trained with, passes every error rule, but that says little about TF32 itself: its PPO
+  ratios are bit-identical to PyTorch fp32's in all 256 minibatches and its gradients almost so, so cuDNN most likely
+  didn't use TF32 in the forward convolutions for these shapes (`allow_tf32` only permits it; not checked). On this
+  card the setting was slower than fp32 in PyTorch's path.
+- **Not tried:** a forward pass in fp32 that keeps only the backward's copy in 16 bits, which would leave the ratio
+  exact and save most of the memory. Its gradient error is unknown.
+
 ## Taking turns
 
 Runs that share a GPU drift into step: they update at the same moments, each at half speed, then collect steps
