@@ -1,171 +1,229 @@
 ---
 id: 2026-12-15-gunbird-gamma
-title: gunbird-gamma - PPO's gamma and GAE lambda on Gunbird, for both kickstarted networks, on rented GPUs
-claims: [andrychowicz2021matters#C21, burda2019exploration#C16]
-assumptions: [andrychowicz2021matters#A1, andrychowicz2021matters#A2, andrychowicz2021matters#A3, andrychowicz2021matters#A4, andrychowicz2021matters#A5, andrychowicz2021matters#A6, andrychowicz2021matters#A7, andrychowicz2021matters#A8, andrychowicz2021matters#A9, andrychowicz2021matters#A11, burda2019exploration#A1, burda2019exploration#A3, burda2019exploration#A4, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2]
+title: gunbird-gamma - how far back PPO passes credit (gamma, GAE lambda, rollout length) and the critic's value clipping, on stack-kick, 20M steps
+claims: [andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21]
+assumptions: [andrychowicz2021matters#A1, andrychowicz2021matters#A2, andrychowicz2021matters#A3, andrychowicz2021matters#A4, andrychowicz2021matters#A5, andrychowicz2021matters#A6, andrychowicz2021matters#A7, andrychowicz2021matters#A8, andrychowicz2021matters#A9, andrychowicz2021matters#A11, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2]
 status: proposed
 gpu: yes
-budget_wall_min: 3000
-budget_downloads_mb: 110000
+budget_wall_min: 9400
+budget_downloads_mb: 1000
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
 approved:
 ---
 
-# gunbird-gamma - PPO's gamma and GAE lambda on Gunbird, for both kickstarted networks, on rented GPUs
+# gunbird-gamma - how far back PPO passes credit, and the critic's value clipping
 
-Does the agent get farther if it looks further ahead? PPO has two settings for that:
+Does the agent learn to look further ahead if PPO passes credit further back? Three settings decide how far a reward
+reaches back to the step that earned it, and one decides how fast the critic may follow:
 
-- **Gamma** sets how much later rewards count. At 0.995 the agent cares about roughly the next 200 steps
-  (13 seconds), at 0.999 about the next 1,000 (67 seconds). A game lasts about 1,200 steps.
-- **Lambda** sets how far back a surprise is credited directly, before the critic has learned to
-  expect it.
+- **Gamma** (0.995 now): how much later rewards count at all.
+- **GAE lambda** (0.95 now): how much of a later surprise is handed back directly, instead of through the critic.
+- **Rollout length** (128 steps, 8.6 s of play, now): GAE stops at the rollout's end and takes the critic's guess there,
+  so nothing later than that is handed back directly, whatever lambda is.
+- **Value clipping** (on now): the critic's prediction may move by at most 0.1 per update in PPO's value loss.
 
-| | Lambda 0.95 | Lambda 0.98 |
-|---|---|---|
-| **Gamma 0.995** | `g995-l95`, the 2x2's setting: credit reaches back about 18 steps | `g995-l98`: 40 steps |
-| **Gamma 0.999** | `g999-l95`: 20 steps | `g999-l98`: 48 steps |
+The 25M run's replays (`2026-12-12-gunbird-2x2/powerups/README.md`, "the power-up report") found that the agent
+leaves power-ups at the boss, that a quarter to a half of what power is worth comes more than 10 s later, that the
+run's settings hand back 0.7% of a reward 5 s later and none from 10 s, and that the critic reacts to power slowly and
+too little. This plan tests whether passing credit further back, or letting the critic move faster, makes the agent
+get farther and do better at the boss.
 
-Each of the 4 settings is trained on `stack-kick` and `lstm-kick` from `2026-12-12-gunbird-2x2` ("the 2x2"),
-3 seeds each, 10M steps a run: **24 runs**. Lambda decides most of the direct credit, and gamma almost
-none of it, so the two settings test different things.
+**Six arms, all `stack-kick`, 6 seeds each, 20M steps a run: 36 runs, about 122 hours of TheaterPC expected (5 days),
+up to 142 in the slow case, budget 157.**
 
-**Settled by the user before this plan:** tune both settings; distance counts more than score; first the 3080,
-then RunPod; the demo set stays as it is; a trial of one run with a low limit before the rest; the cheapest
-setup per finished run, even if each run is slower.
+| Arm | Gamma | Lambda | Rollout | Value clipping | Credit handed back from 5 s later / 10 s later |
+|---|---|---|---|---|---|
+| `C`, the control | 0.995 | 0.95 | 128 | on | 0.7% / 0 |
+| `L` | 0.995 | **0.99** | 128 | on | 14% / 0 |
+| `R` | 0.995 | 0.95 | **512** | on | 1.3% / 0.02% |
+| `LR` | 0.995 | **0.99** | **512** | on | 28% / 7.7% |
+| `GLR` | **0.999** | **0.99** | **512** | on | 38% / 14% |
+| `V` | 0.995 | 0.95 | 128 | **off** | as `C` |
 
-**For the user to choose** (the plan is written for the recommended options):
+The shares are the power-up report's, averaged over a step's place in the rollout.
 
-| # | Choice | Recommended | Alternative |
+**Settled by the user before this plan:** tune gamma and lambda; distance counts more than score; TheaterPC first,
+RunPod only if the runs need more than a few days there; new Marion recordings replace the old demo set; no reward for
+power-ups; assess every hyperparameter and name those worth trying; consider runs past 10M; the 30M continuation
+(ZOE-162) is dropped and the PC goes to this.
+
+**For the user to choose** (the plan is written for the recommended options; hours are TheaterPC's, two runs at a time,
+expected; the slow case adds about 16%):
+
+| # | Choice | Recommended | Alternatives |
 |---|---|---|---|
-| 1 | Trial | **Yes, with $10 of credit** | - |
-| 2 | Control runs on the rented machines | **Both networks: 24 runs** | `stack-kick` only: 21 runs, about $6 to $12 less, but `lstm-kick` would be compared across machines |
-| 3 | Phase 1 | **Reuse the 2x2's networks, refit only the critic** | Train it again for each gamma: `lstm-kick`'s is fragile and can fail its check |
-| 4 | Reproduction | **None**, results marked exploratory | A second run of everything, at the same cost again |
-| 5 | Limit for the rest | **1.3 times the trial's projection, never over $120.** Decided after the trial | - |
-| 6 | Second stage, the LSTM's memory | **Decide after the results** | Approve now: 12 more runs |
+| 1 | Network | **`stack-kick` only,** `lstm-kick` in the second stage (choice 7). The case and what it loses: "Which network" below | (b) Add `lstm-kick` at 128 steps, arms `C`, `L` and `V`, 6 seeds: 18 more runs, no change to the LSTM's training, about 65 more hours (about 187 in all, 8 days). (c) `lstm-kick` with the 512-step arms too: needs the LSTM trained through 512 steps, untested, about 17% slower a run by our guess; not recommended before (b) |
+| 2 | Length | **20M steps**, the learning rate falling to 0 at 20M. Distance judged at 10M, the boss fight at 20M | 10M steps, distance only: about 65 hours. At 10M few first ships reach the boss, so the boss measures say little |
+| 3 | Arms | **All 6** | Without `V`: 30 runs, about 103 hours |
+| 4 | Seeds | **6 per arm** | 4: about 83 hours, and only effects of about 2.5 seed spreads are found. 8: about 162 hours |
+| 5 | Where | **TheaterPC only** | Also RunPod: about half the days, after the one-pod trial of ZOE-171 and its own approval of a spending limit |
+| 6 | Reproduction | **None**, results marked exploratory | A second run of everything: 122 to 142 more hours |
+| 7 | Second stage, `lstm-kick` | **Decide after the results**: the winner against `C` on `lstm-kick`, 6 seeds each, about 45 hours at 128 steps, about 52 at 512 | Approve now |
+| 8 | Imitation set | **Wait for about 40 minutes of usable Marion play; at least 30** | Start with what there is (26 minutes before the new warm-up rule) |
+| 9 | When a winner on one measure may be behind on the other | **By no more than the margin** (rule below). A version that won one measure by luck and is truly 1 spread worse on the other still wins 74% of the time at the pooled spread, 85% to 94% at `stack-kick`'s own | Must be ahead on the other too: that slip-through falls to 21% to 31%, but a real gain on one measure alone is found 47% of the time instead of 81% |
 
 ## Hypothesis
 
-- **Gamma:** we expect 0.999 to get farther. At 0.995 a lost ship costs the agent little more than its -1, because
-  most of the scoring that ship would have done lies beyond the horizon. Gamma is among the settings
-  that matter most for PPO in continuous control [[andrychowicz2021matters#C21]].
-- **Network:** 0.999 may help the LSTM more. On Montezuma's Revenge recurrent policies were worse than plain
-  ones at gamma 0.99 and better at 0.999 [[burda2019exploration#C16]].
-- **Lambda:** no expectation. Papers found good values on both sides of 0.95 (P3, P4).
-- **The risk:** at 0.999 the critic's targets are about 2.7 times larger, which may slow its learning
-  ("What else changes with gamma").
+- **Lambda and rollout length together:** we expect `LR` to get farther than `C` and to do better at the boss, by
+  fetching power-ups after a lost ship. Lambda 0.99 at 128 steps (`L`) or 512 steps at lambda 0.95 (`R`) alone hand back
+  little of a reward 10 s later, so each alone should do less than both. A large study of on-policy RL found lambda's tuning to bring
+  modest gains in continuous control [[andrychowicz2021matters#C15]], and shorter experience fragments and earlier
+  bootstrapping to cost performance [[andrychowicz2021matters#C18]]: the first predicts little from lambda, the second
+  a gain from 512 steps.
+- **Gamma:** 0.999 on top of `LR` (`GLR`) may help further, since a lost ship costs the rest of the game. Gamma was among
+  the most important settings in continuous control [[andrychowicz2021matters#C21]]. The risk: the critic's targets
+  grow about 2.7 times, and value clipping then slows it more.
+- **Value clipping:** without it (`V`) the critic may follow the returns faster. Value-loss clipping hurt PPO at every
+  threshold tried in continuous control [[andrychowicz2021matters#C16]].
 
-Both claims come from other games, so this asks whether they carry over to Gunbird. No claim about lambda in
-the knowledge base can be tested with these two values.
+All four claims come from robots with state vectors, so this asks whether they carry over to an arcade shooter learned
+from pictures.
 
 ## Premises
 
 - P1: Gamma below 1 biases the policy gradient however good the critic is, while lambda below 1 does so only when the critic is inaccurate [[schulman2016generalized#C2]]
-- P2: Gamma below 1 amounts to dropping an action's effects more than about 1/(1 - gamma) steps later [[schulman2016generalized#C6]] (prior: in this game such effects don't fade that fast, since a lost ship is missing for the rest of the game)
-- P3: On a simulated 3D biped the best settings were gamma 0.99 to 0.995 and lambda 0.96 to 0.99 [[schulman2016generalized#C8]] (prior: TRPO on robots, so for us only a hint that lambda 0.98 is worth trying)
-- P4: In continuous control lambda 0.9 did well on all five tasks, with modest gains from tuning it [[andrychowicz2021matters#C15]] (prior: we try 0.98 instead because a ship is often lost to a position taken more than a second earlier, which is our belief)
-- P5: On Montezuma's Revenge, raising the game reward's gamma from 0.99 to 0.999 greatly improved PPO's return with an exploration bonus [[burda2019exploration#C5]] (prior: a sparse-reward game with a bonus and billions of frames, so for us a hypothesis)
-- P6: Fixing gamma at 0.9999 for every game was unstable in a value-based Atari agent [[badia2020agent57#C12]], so we stop at 0.999
-- P7: With 3 runs, bootstrap intervals are too narrow [[agarwal2021deep#C6]], and averages over 5 seeds can still mislead [[henderson2018matters#C6]]
-- P8: Fixed seeds do not make GPU training runs repeat [[agarwal2021deep#C15]] (prior: shown for JAX on Atari 100k, assumed for our PyTorch runs)
-- P9: Seeds of one 2x2 cell differ with a standard deviation of about 33 frames of distance (prior: pooled over the 9 final evaluations known on 2026-12-15, so itself uncertain)
-- P10: In phase 1 the encoder, the LSTM and the policy learn from the recorded actions alone, so they don't depend on gamma (prior: lib/gthrl/kickstart.py gives the critic's gradient and its clipping to the critic heads only)
-- P11: A training run keeps about 5 of TheaterPC's 16 threads busy, and its speed depends on the GPU and on one main thread (prior: our trainer profile and a live sample of the 2x2)
+- P2: Gamma below 1 amounts to dropping an action's effects more than about 1/(1 - gamma) steps later [[schulman2016generalized#C6]] (prior: in this game a lost ship's cost does not fade that fast)
+- P3: On a simulated 3D biped the best settings were gamma 0.99 to 0.995 and lambda 0.96 to 0.99 [[schulman2016generalized#C8]] (prior: TRPO on robots, so only a hint that lambda 0.99 is not too high)
+- P4: Fixing gamma at 0.9999 for every game was unstable in a value-based Atari agent [[badia2020agent57#C12]], so we stop at 0.999
+- P5: The agent leaves power-ups at the boss, the gain from power comes over 10 s and more, the run's settings hand back almost none of it directly, and the critic reacts to power slowly and too little (prior: our power-up report on one 25M run, measured, not trained)
+- P6: The learning rate changes results strongly [[andrychowicz2021matters#C25]], and annealing it to 0 helps a little [[andrychowicz2021matters#C27]], [[engstrom2020implementation#C2]]
+- P7: PPO's clip threshold matters little between 0.1 and 0.3 [[andrychowicz2021matters#C3]] (prior: 0.1 is the usual Atari value and ours since the first pilot)
+- P8: Several passes over the data matter [[andrychowicz2021matters#C17]]; the minibatch's size hardly does, the iteration's size does [[andrychowicz2021matters#C19]]
+- P9: Advantage normalisation and the gradient clip's threshold matter little [[andrychowicz2021matters#C13]], and no policy regulariser helps much [[andrychowicz2021matters#C28]]
+- P10: The pull toward the teacher must fade fast [[schmitt2018kickstarting#C6]], [[schmitt2018kickstarting#C7]] (prior: ours is gone at 2.5M, which the 2x2 used)
+- P11: An LSTM trained through 100 steps did much worse than through 40 [[vezhnevets2017feudal#C5]], and hidden states cached over a 512-step rollout may go stale [[pleines2025memorygym#C12]]; hence no LSTM in this stage
+- P12: With 3 runs, bootstrap intervals are too narrow [[agarwal2021deep#C6]], and two groups of 5 seeds of one setting can differ significantly [[henderson2018matters#C6]]
+- P13: Fixed seeds do not make GPU training runs repeat [[agarwal2021deep#C15]] (prior: shown for JAX, assumed for our PyTorch runs)
+- P14: Seeds of one 2x2 cell differ in distance with a pooled standard deviation of 68 frames, 42 for `stack-kick` alone (prior: 12 runs of the 2x2, so itself uncertain)
+- P15: Two `stack-kick` runs at once train at about 1,916 steps/s together on TheaterPC, and each holds about 2.4 GB of GPU memory (prior: measured on bare trainers at 128 steps per rollout on the speed branches, without the evaluator and not yet at 512)
+- P16: Distance on `ScrollClock` equals the 2x2's in stage 1 when the boss comes on time, and is lower when a bomb or a lost ship delays it (prior: measured in the distance fix on replayed games)
+- P17: By 20M a good run's distance nears the boss's 2,324, so distance alone can't tell runs apart there (prior: the 25M run reached 2,297 at 20M and 2,311 at 25M)
 
 ## Success criteria
 
-Distance is the 2x2's `distance_mean`, unchanged: the mean over a game's ships of how far each got, boss fights not
-counted, averaged over the 100 final games (environment seeds 1000 to 1099) of a run's 10M checkpoint. A
-setting's value is the mean of its 3 runs.
+### The measures, fixed now
 
-**The measure has little room left.** In the 2x2's four seed 1 runs, no final game out of 400 cleared stage 1.
-The first boss stands at about 2,324 frames and the runs average 1,968 to 2,089. The second and third ships
-nearly always reach the boss, so almost all of the difference is how far the *first* ship gets. A setting can gain about
-285 frames at most before it must beat the boss.
+Each run's checkpoints at **10M and 20M** play the same **100 final games** (environment seeds 1000 to 1099). Per run and
+checkpoint:
+
+| Measure | What | Use |
+|---|---|---|
+| `distance_mean` | Mean over a game's ships of how far each got, on `gthrl.distance.ScrollClock`, asked for by name with Gunbird's `SCROLLS` entry, never the 2x2's `StageClock` | **Decides at 10M** |
+| `boss_points` | Points a game makes from the first boss's entrance until the game ends or the stage is cleared | **Decides at 20M** |
+| `ships_at_boss` | Ships left as the first boss enters: the mean, and the games with 1, 2 and 3 | Reported, with its own reading below |
+| `first_ship_at_boss` | Games whose first ship reaches the boss | Reported |
+| `boss_steps_later` | Agent steps a second or third ship lasts at the boss, from control to its loss | Reported |
+| `clears` | Games that clear stage 1 | Reported; any clear is named in the results |
+| `p_after_loss` | Of the power-ups a lost ship drops, the share the next ship takes, anywhere, by where the loss happened (before the boss, most of them in the hard stretch at 1,200 to 1,599, or at it); and of the second ships at the boss, the share that takes one | Reported: the cause the arms aim at |
+| `power_at_boss` | Each ship's shot level as the boss enters, and the share of boss steps at level 0 | Reported |
+| `bomb_delay` | Agent steps from a new ship's control to its first bomb | Reported |
+| `score_mean` | Points a game | Reported |
+
+Shot level, items and bombs come from the harness's Gunbird RAM readouts, for measuring only; the policy sees frames
+alone. A distance is not comparable with the 2x2's when a boss came late (P16); the results count such games.
+
+**Why two deciding measures.** Distance still has room at 10M (the 2x2's `stack-kick` averaged 2,046, the boss stands at
+2,324), but not at 20M (P17). What the arms aim at, power-ups after a lost ship, shows at the boss, and there only once
+ships reach it: at 10M the 2x2's `stack-kick` first ship got there in 7, 30 and 4 of 100 games.
 
 ### The rule
 
-**1. Does each setting matter?** Compare runs that differ only in that setting, with the same network: 4 groups of 9
-pairs, so 36 pairs. A tie counts as half.
+**1. Does an arm beat the control?** For each of the 5 arms against `C`, 6 runs against 6, on each deciding measure: the
+difference of the means, and the one-sided exact permutation p over all 924 ways to split the 12 runs.
 
-- `gamma_wins`: how many the 0.999 run wins.
-- `lambda_wins`: how many the 0.98 run wins.
+- It **passes** a measure when it is ahead by at least the margin (50 frames of distance; 2,000 boss points) and p is
+  0.025 or less.
+- It **wins** when it passes at least one deciding measure and, on the other, isn't behind the control by more than
+  that measure's margin (its mean difference is -50 frames or more; -2,000 points or more).
 
-| Wins out of 36 | Reading |
+| Outcome | What follows |
 |---|---|
-| 28 or more | The higher value gets **clearly farther** |
-| 8 or fewer | It gets **clearly less far** |
-| Otherwise | **Not settled** |
+| **One or more arms win** | The winner with the larger standardised lead (lead over the control's seed spread, on the measure it passed) becomes `stack-kick`'s setting for further training, and goes to the second stage on `lstm-kick` if approved |
+| **None wins** | `stack-kick` keeps `C`'s settings, with the learning rate's new schedule. The readings in step 2 are reported as reasons for more seeds, not to switch |
 
-If the setting made no difference, either "clear" reading would come up by luck 3.6% of the time (counted
-exactly over all arrangements).
+**2. What each setting does on its own** (reported beside the rule, and used for the claims). With all 36 runs and a
+spread pooled over the 6 arms (30 degrees of freedom), 95% t intervals of:
 
-**2. Which setting should each network use?** A new setting *wins* when both hold against that network's
-`g995-l95` runs on the rented machines:
+- lambda's effect at 512 steps, where the rollout doesn't cut it off: `LR` against `R` (6 against 6). This one is the
+  claim's (C15), since at 128 steps lambda 0.99 hands back nothing from 10 s later and could look useless for that reason
+  alone;
+- lambda's effect over both lengths: `L` and `LR` against `C` and `R` (12 runs against 12), and at 128 steps alone, `L`
+  against `C`;
+- the rollout's effect: `R` and `LR` against `C` and `L` (12 against 12);
+- gamma's effect: `GLR` against `LR` (6 against 6);
+- value clipping's effect: `V` against `C` (6 against 6).
 
-- its `distance_mean` is at least 50 frames higher;
-- it wins at least 8 of their 9 run pairs.
+Each on distance at 10M (the claims') and on boss points at 20M (reported). The lambda-by-rollout interaction is
+reported too.
 
-| Outcome, per network | What follows |
+**The seeds pair the arms.** The five arms at gamma 0.995 of a seed start from the same phase 1 network. The tests above
+treat the runs as unpaired, which stays valid and is conservative if the pairing makes a seed's arms alike. Step 2 also
+reports a paired analysis (seed as a block) beside the unpaired one, and the within-seed correlation as a result. The
+seed spreads used here (P14) come from the 2x2, whose phase 1s weren't shared.
+
+**What 6 seeds can and can't show,** by simulation with normally distributed seeds (an effect in units of the seed
+spread; the throwaway script is reproduced by `check_rule`):
+
+| | |
 |---|---|
-| **One or more win** | The one with the highest distance becomes that network's setting for further training. If its score is over 20% below the control's, the user decides |
-| **None wins** | The network keeps 0.995/0.95. A "clear" reading in step 1 is reported as a reason for more seeds, not as a reason to switch |
-| **The networks disagree** | Each keeps its own setting |
+| A false winner when no arm helps, on one measure, counted over the 5 arms | 9% |
+| A false winner on either measure (measures correlated 0.5), over the 5 arms | 15% |
+| A true effect of 1 seed spread wins | 35% |
+| 1.5 seed spreads | 65% |
+| 2 seed spreads | 88% |
+| 2.5 seed spreads | 97% |
 
-Reported beside it, deciding nothing: `past_stage1_rate`, `score_mean`, the first ship's distance, frames, and all 24 runs
-one by one.
+- **In frames of distance:** with the pooled spread of 68 (P14), 6 seeds find gains of about 135 frames 88% of the time,
+  and 100 frames 65%. With `stack-kick`'s own spread of 42 those are 85 and 63 frames.
+- **What it would take to find 50 frames** 80% of the time, one arm against the control: about 30 seeds an arm with
+  the spread of 68, 12 with 42. That is 180 or 72 runs for six arms, so this plan doesn't aim at gains that small.
+- **The effects in step 2** use twice the runs: lambda's and the rollout's 95% intervals are about ±57 frames wide with
+  the spread of 68, ±35 with 42.
+- **Boss points** have no seed spread yet: the 2x2 replayed the boss fight for one run. The 2x2's score varied by about
+  2,500 between `stack-kick` seeds, so the margin of 2,000 is less than one spread; what 6 seeds can find there is known
+  only after the runs, and the results give it.
+- **Ships at the boss** varied by 0.16 between `stack-kick` seeds (0.20 pooled), so 6 seeds find about 0.3 ships.
+- **A false winner isn't guaranteed harmless.** The rule lets a winner be behind on the other measure by up to its
+  margin, and 6 seeds can't show a small loss. By simulation (measures correlated 0.5), an arm that truly gains
+  nothing on one measure and loses 1 spread on the other wins 1.5% of the time; but **once it has passed the first
+  measure by luck, it slips through 74% of the time** with margins of 0.75 spreads (the distance margin against the
+  pooled spread of 68), and **85% to 94%** with `stack-kick`'s own spreads, where the margins are 1.19 spreads of
+  distance (50 of 42) and 0.8 of boss points (2,000 of about 2,500): 85% when the lucky pass is on distance, 94% when it
+  is at the boss. If "worse" needed p of 0.025 it would be 91% at 0.75 spreads; if the winner had to be ahead on both,
+  21% at 0.75 spreads and 22% to 31% at `stack-kick`'s. Requiring it to be ahead on both would find a true 2-spread gain on one measure only
+  47% of the time instead of 81%. Recommended: the margin, as above (choice 9). The results always report the
+  winner's other measure with its interval, and the second stage on `lstm-kick` tests the winner again.
+- "None wins" doesn't mean the arms are equal.
 
-**What 3 seeds can and can't show,** by simulation with normally distributed seeds:
+### The claims
 
-| | Seeds vary by 33 (P9) | Seeds vary by 45 |
-|---|---|---|
-| A network gets a false winner when nothing helps | 7% | 14% |
-| A setting that is truly 50 frames better wins | 46% | 38% |
-| 75 frames better | 79% | 64% |
-| 100 frames better | 95% | 83% |
-| Step 1 sees a 50-frame effect shared by both networks | 87% | 60% |
+Metrics, on distance at 10M, with the t intervals of step 2 (`_lo` and `_hi` their ends; `_clear` the estimate's size
+when the interval excludes 0, else 0; `_reach` the larger end, sign ignored). `lambda_` is lambda's effect at 512 steps
+(`LR` against `R`), `rollout_` the rollout's over both lambdas, `gamma_` `GLR` against `LR`, `vclip_` `V` against `C`:
 
-So 3 seeds find gains of about 75 frames or more, which is about 225 frames for the first ship. They miss most gains
-under 50. "None wins" doesn't mean the settings are equal. If the finished 2x2 puts P9 above 45, the
-user hears that before approving the rest.
+- andrychowicz2021matters#C15: supports if lambda_reach < 75; contradicts if lambda_clear >= 75; otherwise inconclusive.
+- andrychowicz2021matters#C16: supports if vclip_lo > 0; contradicts if vclip_hi < 0; otherwise inconclusive.
+- andrychowicz2021matters#C18: supports if rollout_lo > 0; contradicts if rollout_hi < 0; otherwise inconclusive.
+- andrychowicz2021matters#C21: supports if gamma_clear >= 50; contradicts if gamma_reach < 75; otherwise inconclusive.
+- tolerance lambda_reach: 80
+- tolerance lambda_clear: 80
+- tolerance vclip_lo: 80
+- tolerance vclip_hi: 80
+- tolerance rollout_lo: 60
+- tolerance rollout_hi: 60
+- tolerance gamma_clear: 80
+- tolerance gamma_reach: 80
 
-### The two claims
+`vclip_lo > 0` means removing value clipping clearly helps, as C16 says clipping hurts. C18 varies the number of
+environments at a fixed iteration size; here the environments stay and the iteration grows four times with the
+fragments, and iteration size matters too [[andrychowicz2021matters#C19]]. So C18's outcome can't be pinned on fragment
+length: its evidence line names that, whatever it reads. C15's and C21's "supports" and "contradicts" that need an
+interval within ±75 frames are reachable with 6 against 6 only if the seeds vary by about 60 or less.
 
-- `gamma_gap` is the distance of `gamma_wins` from 18. `gamma_reach` is the larger end, sign ignored, of the 95%
-  interval of gamma's average effect on distance (t interval, spread pooled over the 8 cells, 16 degrees of freedom).
-- `lstm_wins_low` and `lstm_wins_high`: of the 18 pairs of an `lstm-kick` and a `stack-kick` run with the same
-  lambda, how many the LSTM wins at gamma 0.995 and at 0.999.
-
-- andrychowicz2021matters#C21: supports if gamma_gap >= 10; contradicts if gamma_gap < 10 and gamma_reach < 40; otherwise inconclusive.
-- burda2019exploration#C16: supports if lstm_wins_low <= 3 and lstm_wins_high >= 15; contradicts if lstm_wins_high <= 3; otherwise inconclusive.
-- tolerance gamma_gap: 8
-- tolerance gamma_reach: 40
-- tolerance lstm_wins_low: 6
-- tolerance lstm_wins_high: 6
-- tolerance distance_mean: 30%
-- tolerance score_mean: 40%
-- tolerance past_stage1_rate: 0.2
-
-The results are exploratory, so both verdicts are recorded as `inconclusive`, with the criterion's outcome in the evidence.
-That is also right for the knowledge base: a result on one shooter shouldn't mark a paper about robots
-as verified. The tolerances apply only if the user asks for a reproduction.
-
-### Against the 2x2
-
-The 2x2's own runs never enter the rule. They show whether rented machines give similar results. Distance / score over
-100 games:
-
-| | Seed 1 | Seed 2 | Seed 3 |
-|---|---|---|---|
-| `stack-kick` | 2042 / 51,374 | 2089 / 46,462 | *pending, due 2026-12-16* |
-| `lstm-kick` | 2040 / 45,607 | 2013 / 44,847 | *pending, due 2026-12-16* |
-| `lstm` | 2038 / 50,330 | 1968 / 46,302 | *pending, due 2026-12-16* |
-| `stack` | 1994 / 45,430 | 1987 / 46,032 | 2036 / 49,414 |
-
-Three runs against three can show only a difference of about 75 frames. Showing that the machines agree within 40
-would take about 11 runs a side. **That is why `lstm-kick` needs its own control too:** without it, a difference
-between machines, or from a speed change, would look like an effect of gamma or lambda.
+The results are exploratory (choice 6), so every verdict is recorded as `inconclusive`, with the criterion's outcome in
+the evidence. That also suits the knowledge base: one shooter shouldn't mark a paper about robots verified. The
+tolerances apply only if the user asks for a reproduction.
 
 ## Method
 
@@ -173,319 +231,248 @@ between machines, or from a speed change, would look like an effect of gamma or 
 
 ```mermaid
 flowchart TD
-  A["2x2 finished and merged"] --> S["speed task ZOE-172 on the 3080"]
-  A --> K["pod tool, tools/pods: its own task,<br/>tested without an account"]
-  S --> M["Mac smoke, Linux CI"]
-  K --> M
-  M --> P["3080: refit critics, CUDA checks, short runs"]
-  P --> T1["trial part 1: Linux checks and speed<br/>on one 3090 and one A5000"]
-  T1 -->|"a check fails"| X["stop: blocked"]
-  T1 --> T2["trial part 2: one whole run,<br/>stack-kick g995-l95 seed 1"]
-  T2 --> U["second approval: result, speed, cost"]
-  U --> R1["the other 7 runs of seed 1"]
-  R1 --> R2["seeds 2 and 3, 16 runs"]
-  R2 --> E["rule, results.json, results.md"]
+  A["gthrl-speed-2 and acting-calls merged into main"] --> B["code: src/ from the 2x2's, Mac smoke, code review"]
+  B --> S["shake-down on TheaterPC: CUDA checks, every arm for a short run,<br/>speed and GPU memory at 512 steps, kill and resume"]
+  S -->|"a check fails, or the projection is over 142 h"| X["stop: report"]
+  R["Zoey records Marion play: the set is final"] --> P
+  S --> P["phase 1 for every seed and gamma: 12 networks, each must pass its check"]
+  P --> F["36 runs, two at a time, seed by seed"]
+  F --> E["rule, results.json, results.md"]
 ```
+
+**Preconditions of the full run, not of this plan:** the imitation set is final (below); `gthrl-speed-2` and
+`gthrl-acting-calls` are merged; the shake-down passed. The code and the shake-down can go ahead on the current
+recordings, which then don't count.
 
 ### Settings
 
-Everything not named here is the 2x2's: game, reward, PPO, networks (with the LayerNorm in the LSTM), learning rate, the pull's
-strength and end at 2.5M steps, phase 1 counted inside the 10M, evaluations and the recorded game.
-Seeds 1, 2 and 3.
+Everything not named here is the 2x2's `stack-kick` (`2026-12-12-gunbird-2x2`, "the 2x2"): game, reward
+(`ScoreRiseReward`, no reward for power-ups), the 4-frame IMPALA network, 16 environments in 2 groups, the pull's weight
+and its end at 2.5M, phase 1's length and rate, phase 1 counted inside the run's steps, evaluations every 1M (10 games),
+and the recorded game. Seeds 1 to 6. The code is `main` after the speed work, with its recorded settings: TF32 off,
+`encoder_kernels="fused"`, acting recorded as CUDA graphs, one update at a time between the two runs (`Turns`).
 
-**Phase 1 is reused.** The picture-to-action part of a phase 1 network doesn't depend on gamma (P10), so
-each run starts from the 2x2's phase 1 network of the same network and seed, which is also the frozen copy it is
-pulled toward. Only the critic head depends on gamma, because it learned returns at 0.995.
+**Changed for every arm, the control included:**
 
-- The head is fitted again on the recorded play, with everything else frozen, for each network, seed and gamma:
-  12 short fits on the 3080. The 0.995 heads are refitted too, so that all settings get the same treatment.
-- The recordings suffice: 98.7% of the usable steps have a known return at 0.999, against 98.8% at 0.995.
-- The four settings of a seed then start from the same policy, and the recordings never leave our machines.
-- *The cost:* the control differs from the 2x2 in its refitted critic, one more reason not to mix the two.
+- **20M steps,** and the learning rate falls on a line from 2.5e-4 to 0 at 20M, the run's end. The 2x2 fell to 0 at
+  25M and stopped at 10M, where its rate was still 60% of the start; the 25M run had almost no rate left in its last
+  millions. Tying the line to the run's end means each checkpoint compared has the same rate in every arm (50% at 10M,
+  0 at 20M), and the final one is settled [[andrychowicz2021matters#C27]].
+- **The new imitation set** (below), so the control is a new control: no arm is compared with the 2x2's runs.
+- **`ScrollClock`** for distance (P16).
 
-**What else changes with gamma.** On the recorded play, returns average 21.6 at 0.999 and 7.9 at 0.995, and spread 2.7
-times as wide. The critic's squared error grows about sevenfold with them. PPO here shares one gradient clip
-between policy and critic, and limits how far a value may move per update to 0.1, whatever the returns' size. So 0.999 may
-learn more slowly for reasons that aren't about looking ahead. We keep the recipe, since it is what we would
-train on with, and log the value loss, explained variance and gradient norm. If 0.999 loses and its
-critic explains clearly less, the results say that scaling the returns is the next thing to try, not that
-a long horizon is bad.
+**Changed per arm:** the table at the top.
 
-### Which machine, and how many runs on it
+- **512 steps a rollout** (`R`, `LR`, `GLR`): 16 environments of 512 steps, 16 minibatches. A minibatch stays 512 steps
+  and an update sees as many steps as before (4 epochs, 16 minibatches per 2,048 steps), but each rollout gives 64
+  updates in a row instead of 16, so the last are made on older data. The clip of 0.1 bounds that. Phase 1's 499,712
+  steps are 61 rollouts of 8,192 as they are 244 of 2,048, so phase 1 is unchanged.
+- **Value clipping off** (`V`): PPO's value loss is the plain squared error (`clip_vloss=False`).
+- **Gamma 0.999** (`GLR`): phase 1 teaches the critic returns at 0.999, so `GLR` has its own phase 1 per seed.
 
-The cheapest setup per finished run wins. **Measured** (TheaterPC's 3080): training takes 5.4 h for `stack-kick` and 6.1 h for
-`lstm-kick`; two runs at once reach 1.27 to 1.34 times one run's speed and use 9.6 to 9.8 GB of GPU memory.
-**Prices** are RunPod's public Secure Cloud prices, read 2026-12-15. **Everything else is a guess:** rollouts 1.5
-times slower on a rented CPU, a 3090 as fast as the 3080, an A5000's updates 1.2 times slower.
+**Phase 1 is shared** by the five arms at gamma 0.995 of a seed: the same network, trained once, starts them and is the
+teacher they are pulled toward. Phase 1 doesn't depend on lambda, the rollout or value clipping. So the arms of a seed
+differ only by their own setting from the same start, and 12 phase 1s are trained (6 seeds, 2 gammas), each judged by
+the 2x2's check on held-out play before its runs start.
 
-| GPU | Runs at once | Combined speed | Hours for the pod | Dollars per run | The other 23 runs |
-|---|---|---|---|---|---|
-| 3090, $0.50/h, 16 vCPUs, 125 GB | 1 | 1 | 8.0 | 4.00 | $92 |
-| | 2 | 1.3, as measured on the 3080 | 12.2 | 3.04 | $70 |
-| | 2 with Nvidia MPS | 1.5, guess | 10.7 | 2.69 | $62 |
-| | 3 with MPS | 1.5 to 1.8, guess | 13.5 to 15.8 | 2.25 to 2.64 | $52 to $61 |
-| **A5000, $0.27/h, 9 vCPUs, 25 GB** | **1** | 1 | 8.6 | **2.31** | **$53** |
-| | 2 | 1.1 to 1.3, guess | 13.0 to 15.2 | 1.76 to 2.05 | $41 to $47 |
+### Every hyperparameter, and why it is or isn't an arm
 
-A 4090 ($0.89/h, 6 vCPUs, 41 GB) would have to finish a run in under about 2.6 hours to match an A5000. It can't, since the
-rollout alone takes longer. Three runs on an A5000 are ruled out: they need about 15 threads and it has 9. Even two may not fit
-in its 25 GB of RAM. That depends on what a run really uses on Linux, which the trial measures.
+| Setting | Now | Call | Why |
+|---|---|---|---|
+| Gamma | 0.995 | **Arm `GLR`** | P2, P5: a lost ship costs the rest of the game. Only on top of `LR`: the power-up report found gamma alone changes the targets almost not at all at lambda 0.95 (+0.34 to +0.36 for power level 3 against 0) |
+| GAE lambda | 0.95 | **Arms `L`, `LR`** | P5. 0.99, not 0.98: at 0.98 a reward 5 s later passes about half as much as at 0.99, and P3's best range reaches 0.99 |
+| Rollout length | 128 | **Arms `R`, `LR`** | Nothing later than the rollout's end is handed back directly (P5). 512 steps is 34 s. Longer would put a whole stage in one rollout and multiply the buffer again |
+| Environments | 16 | Kept | The CPU and the GPU are set up for 16 in 2 groups (P15). Fewer per rollout would mean fewer games in a batch; C18 found more environments with shorter fragments worse |
+| Value clipping | on, 0.1 | **Arm `V`** | P5's slow critic: a prediction may move by 0.1 per update while returns run to about 8 (21 at gamma 0.999). C16 found clipping hurt everywhere |
+| Learning rate | 2.5e-4 | Kept, **its line now ends at the run's end** | P6. A rate arm is worth it, but second: the line's end changes the rate at every checkpoint and is applied to all |
+| Learning rate's line | to 0 at 25M | **To 0 at 20M** | Above |
+| PPO clip | 0.1 | Kept | P7. With 64 updates per rollout in the 512-step arms, a tighter clip is the safer side. A candidate for a later stage, with the rate |
+| Epochs | 4 | Kept | P8 |
+| Minibatches | 4 of 512 steps | 16 of 512 at 512 steps | P8: the minibatch's size is kept, not their number |
+| Entropy weight | 0.01 | Kept | P9. Our policy's entropy is logged; the power-up report found steering, not exploration, the problem |
+| Value weight | 0.5 | Kept | With value clipping in `V` the critic's step is the arm; changing both would mix two things |
+| Gradient clip | 0.5, shared | Kept | P9. At gamma 0.999 the critic's larger loss takes a larger share of the shared clip: logged as the gradient norm, read if `GLR` loses |
+| Advantage normalisation | per minibatch | Kept | P9 |
+| Kickstart weight and end | 0.5, gone at 2.5M | Kept | P10. With 20M steps the pull is 12% of the run instead of 25%; it is not lengthened, since the recordings are the human's, not a better teacher |
+| Phase 1 | 0.5M steps from 2.5e-4, on the shared line (it falls 2.5% over phase 1) | Kept | Always passed for `stack-kick` in the 2x2. Over a set of about 36,000 steps it makes about 14 passes; the held-out recording picks the network to keep |
+| Frameskip, frames, picture | 4, 4 stacked, 160x112 grey, sticky 0.25 | Kept | The recordings are exported at these; changing them changes the game the demos show |
+| Reward | `ScoreRiseReward` | Kept | The user's decision: no reward for power-ups |
+| Adam epsilon | 1e-5 | Kept | No sign of a problem |
 
-**Expected choice: the A5000, with one or two runs.** The trial decides by rule: the lowest projected dollars per
-finished run among setups that pass every check, leave 15% of GPU memory and RAM free, and finish within 18 hours.
-Sharing a GPU must save at least 15% over not sharing, because a lost pod then loses two runs. All 24 runs use
-one GPU type.
+**Worth trying later, in this order:** the learning rate (half and double, at the winner's settings), the clip (0.2),
+the entropy weight (0.003 and 0.03), and the critic's returns scaled to unit spread if `GLR` loses with a weak critic.
 
-**What a pod must have:** 8 or more vCPUs (a run keeps about 5 threads busy, P11), 24 GB of RAM (a run committed 13 GB on
-Windows), 10 GB of GPU memory per run, CUDA 12.8 or newer, and Ubuntu 24.04, because our Linux emulator build needs its glibc.
-RunPod can filter on vCPUs, RAM and CUDA version but not on the CPU model, so every pod's CPU and speed are
-recorded. A pod that runs under 60% of the trial's speed is deleted and replaced.
+### The imitation set
 
-**Input from ZOE-172, *pending*.** It measures, on the 3080, sharing a GPU, per-step overhead, mixed precision and
-`torch.compile`. Its numbers replace the guesses above.
+- **Marion only, recorded from the agent's reset** (`gth-play gunbird --record-from-reset --rewind-seconds 0`), so every
+  recording opens on the agent's stage. The old demo set (other characters, other first stages, phone play) is left
+  out, and so is the old Marion play.
+- **Warm-up rule (the user's, 2026-12-17), made exact here:** a session starts after a break of an hour or more. Each
+  attempt's opening is stage 1 from the reset to the first boss: the ships lost before it and the time to reach it.
+  - *Baseline:* the medians of those two over the kept openings of all earlier sessions. The first session (the M30
+    session of 2026-12-16 morning) is judged against the medians of all sessions' openings pooled.
+  - *Warmed up:* an attempt that reaches the boss with no more ships lost than the baseline's and within the baseline's
+    time plus 10 s. An attempt that doesn't reach the boss isn't warmed up.
+  - *Kept:* every attempt from the session's first warmed-up one on, failures included. Only the leading attempts are
+    dropped, and only by their opening, so nothing later is chosen by its outcome.
+  - Also dropped: the runs the user calls inattentive, named before the set is frozen.
+  - *Who:* the supervisor applies it by script from the recordings' replays before export; the user confirms the list.
+    The kept and dropped recordings, with each opening's numbers, are listed by id in results.md.
+  - The rule is fixed now, before the rest of the play is recorded.
+- **Two recordings are held out,** the last two exported: one picks which phase 1 update to keep, the other judges it,
+  as in the 2x2.
+- **Size: about 40 minutes of usable play wanted, at least 30** (about 27,000 steps, the held-out pair apart). If the final
+  set has 20 to 30 minutes, the user decides whether to run or record more; under 20, it waits. The length of phase 1
+  isn't changed for a smaller set: the held-out pick guards against overfitting it.
+- **What changes if more is recorded later:** nothing, once the runs start. The set is frozen with its hashes in
+  `results.json` before phase 1, and a later recording waits for another experiment.
 
-- A speed change is used only if it is merged before the trial. Nothing changes between the trial and the
-  rest, or the trial's run is done again.
-- Changes that keep the arithmetic the same need nothing more.
-- Mixed precision and `torch.compile` change the rounding. Each run then goes its own way, like another seed, and
-  mixed precision could also shift all results a little. All 24 runs, controls included, would use it, so the rule stays fair
-  **and no extra controls are needed**. With only the 2x2's runs as controls it wouldn't be fair. The comparison with the
-  2x2 would then mix the machine and the speed change, and the results would say so.
+### Which network
 
-### The trial ($10)
+**Recommended: `stack-kick` in this stage, `lstm-kick` in the second.** What the 2x2 showed:
 
-**Part 1, two short pods, about $1.50.** One 3090 and one A5000, at most 2 hours each, with throwaway runs of
-`g999-l98`, since it is the farthest from what has been tested:
-
-1. **Same game?** The harness pins a Linux build of the FBNeo emulator from the same source as the Windows one. Recordings have been shown
-   to replay exactly between macOS and Windows, but **nobody has tested Linux**. The 2x2's twelve 10M
-   games must replay with the same RAM and picture on every frame. One difference stops everything.
-2. The checks, the CUDA smoke, and a kill and resume. Also the pod tool against the real service: one tiny pod left to its
-   own timer must be gone afterwards.
-3. Speed, 300,000 steps each: one run; two runs; two with MPS; on the 3090 also three with MPS if memory allows. MPS
-   may not be allowed inside RunPod's containers. If it fails to start, it is dropped.
-4. Copy everything back, compare hashes, delete the pod, and check that it is gone.
-
-**Part 2, one whole run, about $2 to $5.** `stack-kick` at `g995-l95`, seed 1, alone on the chosen GPU, with its recorded and
-final games. It counts as the first control run whatever its result.
-
-This keeps the trial at one arm and one seed. Sharing a GPU is only tested briefly in part 1, so the first shared
-pods of the rest are its long test: seeds 2 and 3 wait until seed 1's runs are done.
-
-**Stop and report** if a check fails, the $10 is used up, the run projects past 18 hours, or its distance is outside 1,900 to
-2,200, about four standard deviations from the 2x2's `stack-kick`. Then the user sees the result, speed, real cost per
-run and the projection for the rest, and decides.
-
-### From one Windows PC to many Linux pods
-
-| | 2x2 | Here |
+| | `stack-kick` | `lstm-kick` |
 |---|---|---|
-| Scheduler | One process runs all 12 runs in turn | The pod tool (below), as a job of TheaterPC's launcher, called the **controller** here. It holds the list of runs. Each pod gets its run or runs and knows nothing of the others |
-| Start | Clone from a bundle | The same, on RunPod's Ubuntu 24.04 image: bundle, emulator, game data and start networks copied over ssh, then `run.sh` |
-| Interruption | Resume from the last checkpoint, about every 7 minutes | The same on a live pod. If a pod is lost, a new one resumes from the last copy. At most 3 pods per run |
-| Results | Stay on the disk | Copied every 30 minutes and at the end, each file checked by SHA-256. Only then is the pod deleted |
-| End | Nothing | Delete through the API, then list the pods until it is gone. The billing record gives the run's cost |
+| Distance by seed (10M) | 2,042, 2,089, 2,006: spread 42 | 2,040, 2,013, 2,234: spread 121 |
+| Ships left at the boss by seed | 2.03, 2.23, 1.92 | 2.01, 2.00, **2.62** |
+| First ships at the boss, of 100 games by seed | 7, 30, 4 | 1, 12, **64** |
+| Phase 1 | passed every time at 0.5M | 2 of 3 failed; passed with a longer, gentler 1.5M |
+| Speed alone, one run (latest code, the acting-calls head, as P15; steps/s) | 1,280 | 1,190 (7% slower); two at once not measured |
+| PC hours for a 20M run, two at a time | about 2.9 | about 3.1 (guess from the 7%) |
 
-Pods are on demand: RunPod says they can't be displaced by another customer. Hosts can still fail, or have
-maintenance announced by email. Direct ssh needs a public address and port 22 open, since RunPod's
-proxied ssh can't copy files.
+- **For `lstm-kick`:** its seed 3 is the best run of the 2x2, still rising at 9M (2,252 in the last 10-game evaluation),
+  and at 25M its first ship reached the boss in 97 of 100 games. Without that seed `lstm-kick` is like `stack-kick`
+  (2,026 against 2,046). If the LSTM sometimes finds a better way through, that is worth knowing, and on Montezuma's
+  Revenge recurrent policies gained more from gamma 0.999 than plain ones [[burda2019exploration#C16]].
+- **Against it in this stage:** one seed out of three can't say how often that happens. A spread of 121 means 6 seeds
+  find only gains of about 240 frames, near the boss's limit, against about 85 for `stack-kick` (2 spreads). And the
+  512-step arms would train the LSTM through 512 steps in one environment per minibatch, against 128 steps in 4 now: an
+  LSTM got much worse with a longer window (P11), and our guess is 17% slower a run. Untested either way.
+- **What this choice loses:** whether the arms act differently on the LSTM, and the chance that `lstm-kick` gains where
+  `stack-kick` doesn't. The second stage tests the winner on `lstm-kick`; if no arm wins, the user may still want
+  `lstm-kick`'s own `C`, `L` and `V`.
+- **Alternative (b), choice 1:** add `lstm-kick` with the three arms that keep 128 steps (`C`, `L`, `V`), 6 seeds, its
+  own 1.5M phase 1 per seed. No change to the LSTM's training. About 65 more hours, 187 in all.
 
-### The pod tool: a task of its own, before the trial
+### Running on TheaterPC
 
-Renting a pod, running a job on it and getting the results back isn't about Gunbird, so it is built as a shared tool with
-its own branch, tests and review, and merged before the trial. It can be written while ZOE-172 is measured.
+- **Two runs at a time** (P15), in pairs of the same seed, in the order `C`+`V`, `L`+`R`, `LR`+`GLR`, then the next
+  seed. So each arm meets the machine's drift alike, and pairs at 128 and at 512 steps share a GPU in only one pair.
+  The shake-down's `count_runs` checks that 2 is right at 512 steps; a third run at once is used only if it gains over
+  3%, which the GPU's 90% busy time makes unlikely.
+- **GPU memory:** at 512 steps the rollout's frames on the GPU grow from 147 MB to 588 MB a run: about 2.9 GB a run held,
+  about 7.1 GB for two with the desktop (6.2 GB measured at 128 steps), under the 8.5 GB stop and the 9 GB limit. The shake-down measures it.
+- **The launcher** (`docs/pc-launcher.md`) runs the scheduler as one resumable job. Runs checkpoint every 100 updates and
+  resume after a reboot.
 
-**Where:** `tools/pods/`, next to the PC launcher in `tools/pc/`, with its rules in `docs/pods.md`. `lib/gthrun` is the wrong
-place: it is code that runs *inside* an experiment and is part of the results' fingerprint. This tool only decides where a
-job runs. Like the rest of `tools/`, it uses Python's standard library only.
+### The shake-down (on TheaterPC, before the recordings are final)
 
-**What it is given:** a job list, one JSON file. Per job: a name, the files to copy in, the start and resume commands, the
-folder to bring back, and the time it may take. For the whole list: what a pod must have, how many pods at
-once, how many replacements per job, and the spending cap. A job here is one pod's work, so two runs on one GPU are one
-job, and the tool never needs to know.
+On the current Marion recordings, which don't count:
 
-| Command | Does |
-|---|---|
-| `run <list>` | Starts pods, copies in, starts jobs, copies back every 30 minutes, resumes on a new pod if one is lost, deletes each pod once its files match their SHA-256, and confirms that it is gone. Started again, it carries on from its state files |
-| `status <list>` | Jobs, pods, and money spent, from RunPod's billing record |
-| `strays <list>` | Any pod on the account that the list doesn't expect. Needs only the read-only key, and is the hourly check under "Money" |
+1. `lib/gthrl/check.sh --cuda` and the experiment's CUDA checks.
+2. Every arm for 300,000 steps, in the planned pairs, **with the evaluator running** as in the full run (a 10-game
+   evaluation, and a 100-game final set during one pair): speed, GPU memory, RAM and the turns' wait. P15's speed was
+   measured on bare trainers.
+3. A run killed and resumed, at 512 steps.
+4. `count_runs` for the mix of arms.
 
-**The cap** is required, with no default. `run` starts no pod if the money spent, plus what the running pods may still
-cost, plus the new pod's longest time, would pass it.
-
-**Reused from the PC launcher:**
-
-- *As it is:* `run` is itself a resumable launcher job, so it survives dropped connections and reboots on TheaterPC with no
-  new code. It exits 0 only when every job's results are back and no pod is left.
-- *As a pattern:* start and resume commands with a maximum number of resumes; a job's exit code written to a file by a small wrapper
-  on the pod, so it survives a lost connection; numbered logs per attempt; the same status names.
-- *Not shared:* `launcher.ps1` is PowerShell for one Windows PC, and `launch.py` speaks to it. Nothing there
-  is worth turning into a common library for two users.
-
-**Left out until something needs it:** other providers, network volumes, several GPUs per pod, choosing the cheapest GPU, a web
-page, and more than one list at a time. The GPU choice by price stays in this experiment.
-
-**Tests without an account,** in `tools/pods/tests`, run by CI on Linux and Windows. A small local server plays RunPod's API,
-and stand-ins for `ssh` and `scp` use a local folder as the pod:
-
-- the normal path, and two jobs at once;
-- a pod that never starts, one lost midway, and one out of replacements;
-- a copy that fails or has a wrong hash: the pod is not deleted;
-- a delete that fails or doesn't take: it is repeated, and reported if the pod stays;
-- `run` killed at every step and started again: no second pod for a job, and none forgotten;
-- the cap: reached before a start, and while pods are running;
-- no key in any log, state file, error message or command line.
-
-What only the real service can show (its actual answers, ssh, the timers that delete a pod) is checked in part 1 of the
-trial, on pods that cost cents.
-
-**Linux changes needed:**
-
-- `lib/gthrl/check.sh` and `lib/gthrun` refuse Linux today. They get a Linux CUDA venv with the same package versions, and a CI
-  job on Ubuntu 24.04 with the test core, which costs nothing and proves the build before we pay.
-- Thread counts are set by hand, because a container may report the whole host's CPUs. The memory guard
-  gets an explicit cap for the same reason.
-- The environments pass pictures through shared memory, which containers often limit to 64 MB. The first
-  check on a pod measures it.
-- TheaterPC does the copying because the Mac has too little free disk. Its launcher runs one job at a time, so
-  **nothing else can be queued there while the controller runs**, though its GPU is idle.
-
-### Money: what can stop a forgotten pod
-
-1. The pod tool deletes a pod as soon as its results are checked.
-2. Every pod has its own timer, at 1.5 times the projected time. When it ends, the container exits and RunPod
-   deletes the pod (`terminateOnExit`, with restarts off).
-3. RunPod stops the pod at a set time (`stopAt`), an hour after that. Pods have no volume, so a
-   stopped one has nothing left to bill.
-4. An hourly check from the Mac, with a read-only key, reports any pod that shouldn't be there.
-5. **The credit is the hard limit.** It is prepaid, with auto-pay off. At $0 RunPod deletes pods without a network volume, and their
-   data is lost, hence the 30-minute copies. The user adds $10 for the trial, and the rest only
-   after the second approval. Credit isn't refundable.
-
-RunPod's own spending limit doesn't help: it is a rate, $80 an hour by default, and is raised by payment tier. The
-pod tool's own cap, set to the approved limit, refuses a new pod before that point.
-
-### Security
-
-| Key | Who holds it | Use |
-|---|---|---|
-| RunPod account | The user only. She creates it, adds credit and makes the keys | - |
-| API key: pods read and write, billing read | A file on TheaterPC that only the worker account can read, put there by the user | The controller |
-| API key, read only | The same on the Mac | The hourly check |
-| ssh key made for this experiment | TheaterPC; pods get the public half | Copying and starting |
-
-- Both API keys are revoked and the ssh key deleted at the end. No API, GitHub or other key of ours goes to a pod.
-- RunPod puts a key of its own in every pod, and its scope isn't documented. The start script removes it from the
-  run's environment, and no script prints its environment.
-- Keys are read from files, never given as arguments. A check scans logs and results for keys and
-  absolute paths before anything is committed.
-- Pods are Secure Cloud only, which RunPod describes as T3/T4 data centers. Game data goes to the pod's own
-  disk and is deleted with it. It is never in an image, template or shared volume, and never committed.
+**Stop and report** if a check fails, the GPU memory of a pair passes 8.5 GB, or the projection for the whole run
+(the 36 runs with the evaluator, phase 1 and results) passes **142 hours**, the slow case below. That leaves 10% of the
+157-hour budget for restarts, a failed phase 1 or a trainer's death. Otherwise the full run starts once the recordings
+are final, without asking again.
 
 ### When it stops
 
-As in the 2x2: a failed load check, a loss or weight that isn't finite, or a fourth death of one run's trainer stops
-that run and reports. Poor play stops nothing. No setting is dropped, added or retuned midway. The
-rule isn't applied until all 24 runs have their 100 games.
+As in the 2x2: a failed phase 1 check, a loss or weight that isn't finite, or a fourth death of one run's trainer stops
+that run and reports. Poor play stops nothing. No arm is dropped, added or retuned midway. The rule isn't applied until
+all 36 runs have their games at 20M.
 
-### Optional second stage: the LSTM's memory
+### If RunPod is chosen (choice 5)
 
-A separate yes or no, on `lstm-kick` at its winning setting. An LSTM trained on 100-step windows did much worse than one on 40
-[[vezhnevets2017feudal#C5]], and ours uses 128. But in `gthrl` the window is also PPO's rollout length, so
-changing one changes both. The fix is to cut a rollout into shorter windows, each starting from the state
-stored when it was played:
+The runs move as pairs to rented machines through `tools/pods` (`docs/pods.md`), after the one-pod trial of ZOE-171
+with its own spending limit. The pod setup, keys, costs and checks are in the first version of this plan (2026-12-15,
+in this branch's history) and would come back as a plan change for approval. The Linux emulator's game must first be
+shown equal to the Windows one.
 
-| Arm | Rollout | Environments | Window | Compared with | Shows |
-|---|---|---|---|---|---|
-| Winner of stage 1 | 128 | 16 | 128 | - | - |
-| `short` | 128 | 16 | 32 | the winner | A shorter window alone |
-| `long-rollout` | 256 | 8 | 128 | the winner | A longer rollout alone, with half the environments |
-| `long` | 256 | 8 | 256 | `long-rollout` | A longer window alone |
-| `stacked` | 128 | 16 | 128 | the winner | 4 stacked frames into the LSTM |
+### Second stage: `lstm-kick`, a separate yes or no
 
-Every update still uses 2,048 steps. `stacked` needs its own phase 1. For Q-learning, stacking frames into the LSTM didn't
-help [[hausknecht2015deep#C10]], so it is the first to drop. That makes 12 runs, about $21 to $48 at the table's prices,
-with its own plan change, rule and limit. **Recommended: decide after the results,** because the winning setting
-may not exist.
+The winner against `C` on `lstm-kick`, 6 seeds each, 12 runs, about 45 hours (`lstm-kick` pairs are unmeasured; a longer phase 1). If the winner has 512-step rollouts, the
+LSTM is trained through 512 steps in one minibatch per environment, against 128 now (P11). That needs its own choice: either
+accept it, or cut a rollout into 128-step windows that start from the stored state, a change to `lib/gthrl` of its own.
+Recommended: decide after the results.
 
 ### Assumptions
 
 | Assumption | Here |
 |---|---|
-| [[andrychowicz2021matters#A1]], [[andrychowicz2021matters#A3]], [[andrychowicz2021matters#A4]] MuJoCo tasks, state vectors, small networks with continuous actions | **Broken on purpose:** one arcade shooter, images, a CNN, 36 discrete actions. Whether the claim carries over is the question |
-| [[andrychowicz2021matters#A2]], [[andrychowicz2021matters#A8]], [[andrychowicz2021matters#A9]] on-policy data, the PPO loss, parallel environments stepped together | **Met,** with 2,048 steps per update as in the paper, but from 16 environments, not 256 |
-| [[andrychowicz2021matters#A5]], [[andrychowicz2021matters#A6]], [[andrychowicz2021matters#A7]] 1M to 2M steps scored over all of training, the best of many random settings, the rest at a base setting | **Broken:** 10M steps scored at the end, and a small grid with everything else fixed |
+| [[andrychowicz2021matters#A1]], [[andrychowicz2021matters#A3]], [[andrychowicz2021matters#A4]] MuJoCo tasks, state vectors, small networks with continuous actions | **Broken on purpose:** one arcade shooter, pictures, a CNN, 36 distinct discrete actions. Whether the claims carry over is the question |
+| [[andrychowicz2021matters#A2]], [[andrychowicz2021matters#A8]], [[andrychowicz2021matters#A9]] on-policy data, the PPO loss, parallel environments stepped together | **Met,** with 2,048 or 8,192 steps per iteration from 16 environments |
+| [[andrychowicz2021matters#A5]], [[andrychowicz2021matters#A6]], [[andrychowicz2021matters#A7]] 1M to 2M steps scored over all of training, the best of many random settings, the rest at a base setting | **Broken:** 20M steps scored at two checkpoints, and a small set of arms with everything else fixed |
 | [[andrychowicz2021matters#A11]] trained from scratch | **Broken:** kickstarted from recorded play |
-| [[burda2019exploration#A1]] Atari with sticky actions and an 18K-frame cap | **Partly:** sticky actions at 0.25, but another game and another cap |
-| [[burda2019exploration#A3]] billions of frames from many copies | **Broken:** 40M frames from 16 |
-| [[burda2019exploration#A4]] PPO with its Table 5 settings | **Partly:** PPO with the 2x2's settings and no exploration bonus; our lower gamma is 0.995, not 0.99 |
-| [[schulman2017proximal#A1]] to [[schulman2017proximal#A6]] PPO's conditions | **Met,** as in the 2x2 |
-| [[schmitt2018kickstarting#A1]], [[schmitt2018kickstarting#A2]] a trained teacher that can be queried anywhere; actor-critic with shared actions | **Partly** and **met,** as in the 2x2 |
-
-The two networks also differ in phase 1 (0.5M steps against 1.5M), so `lstm_wins_low` and `lstm_wins_high` don't compare the
-networks alone.
+| [[schulman2017proximal#A1]] to [[schulman2017proximal#A6]] PPO's conditions | **Met,** as in the 2x2; `V` drops one of the implementation's details, value clipping, on purpose |
+| [[schmitt2018kickstarting#A1]], [[schmitt2018kickstarting#A2]] a trained teacher that can be queried anywhere; actor-critic with shared actions | **Partly** (the teacher is phase 1's network, trained on human play) and **met** |
 
 ### Code and checks
 
-`src/` adapts the 2x2's, which stays frozen: the scheduler for one pod's run or runs, the job lists for the pod tool, the
-GPU choice, the critic refit, the rule and the report. The pod tool is a task of its own, and the Linux support goes into
-`lib/` in commits of its own. This branch stands on the 2x2's, so that one must be merged
-first.
+`src/` adapts the 2x2's, which stays frozen: the six arms, the shared phase 1, the pairs and their order, the new
+measures, the rule and the report. No change to `lib/` is needed for this stage: `PPOConfig` already takes the rollout,
+the minibatches, lambda, gamma and value clipping, and `ScrollClock` and the harness's power readouts are merged. The
+evaluation's boss measures read RAM through the harness's readouts in `src/`.
 
 In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 
-- `check_settings`: the 24 runs differ only in network, gamma, lambda and seed, and everything else equals the 2x2's.
-- `check_gae` (Hypothesis): advantages and returns against a sum worked out term by term, at all four settings.
-- `check_refit`: refitting changes the critic head and nothing else, bit for bit.
-- `check_rule`: every outcome on and beside each boundary, the 3.6% by counting all arrangements, and the simulated table above.
-- `check_jobs`: the job lists hold each of the 24 runs exactly once, pairs share a network and a seed, and the caps are the approved
-  ones.
-- `check_secrets`: planted keys and paths are found in results before they are committed.
-- `check_replay` (needs the game, so not in the smoke): the recorded games replay exactly.
-- Kept from the 2x2: distance, reward, actions, restart, spawned processes, and two runs at once giving the same weights
-  as each alone.
+- `check_arms`: the 36 runs differ only in seed and their arm's settings, and everything else equals the 2x2's
+  `stack-kick` apart from the changes above.
+- `check_gae`: advantages and returns against a sum worked out term by term, at 128 and 512 steps, both lambdas and
+  both gammas.
+- `check_schedule`: the learning rate is 2.5e-4 at step 0, half at 10M and 0 at 20M, on the one line phase 1 and PPO
+  share (phase 1 follows it too, as in the 2x2, so it falls by 2.5% over phase 1's 0.5M steps).
+- `check_vclip`: with value clipping off, the value loss equals the plain squared error.
+- `check_phase1_shared`: the five arms at gamma 0.995 of a seed start from the same network, bit for bit, and
+  `GLR`'s critic learned returns at 0.999.
+- `check_measures`: boss points, ships at the boss, the boss steps, power and the power-ups taken, on short made-up
+  games with known answers, and on two of the power-up report's stored games against its numbers.
+- `check_clock`: the evaluation uses `ScrollClock`, never `StageClock`.
+- `check_rule`: every outcome on and beside each boundary, the permutation p by counting all 924 splits, and the
+  simulated table above.
+- `check_set`: the imitation set's recordings, their hashes, the warm-up list and the held-out pair are those
+  recorded in `results.json`.
+- Kept from the 2x2: reward, actions, restart, spawned processes, the phase 1 check's ability to fail, and two runs at
+  once giving the same weights as each alone.
 
-No loss or gradient is new, so no finite-difference check applies.
+No loss or gradient is new (value clipping off is a flag `gthrl` tests), so no finite-difference check applies.
 
-**Smoke:** on the CPU with the test core, all 8 cells run tiny versions of every stage, one and two at once, with a killed
-trainer, a resume from a copied folder, a memory-guard trip and a non-finite weight. The pod tool has its own tests. **On the 3080:** the CUDA checks and 300,000 steps of `g999-l98` on both
-networks, alone and as a pair, with saving and resuming.
+**Smoke:** on the CPU with the test core and a made-up recording, all 6 arms run tiny versions of every stage, one and
+two at once, with a killed trainer, a resume, a memory-guard trip and a non-finite weight. **On TheaterPC:** the
+shake-down above.
 
 ## Budget
 
-**Wall clock: 3,000 minutes,** counted as time passing, not added up over pods:
+**Wall clock: 9,400 minutes (157 hours),** time passing on TheaterPC, which holds its GPU throughout:
 
-| Item | Hours |
-|---|---|
-| Mac smoke, then the 3080: refits, checks, short runs | 3 |
-| Trial, part 1 | 2 |
-| Trial, part 2 | 7 to 10 |
-| Seed 1's other 7 runs, then seeds 2 and 3 together | 17 to 31 |
-| Results, copies, checks | 2 |
-| **Total** | **31 to 48; budget 50** |
-
-The user's decision after the trial isn't counted. If RunPod lacks pods, seeds 2 and 3 run one after the other and the projection is
-reported first.
-
-**Money** (RunPod's public prices, 2026-12-15; no price is for a reserved or interruptible pod, as it sells neither):
-
-| Item | Expected | Limit |
+| Item | Expected | Slow case |
 |---|---|---|
-| Trial | $4 to $7 | **$10** |
-| The other 23 runs | $41 to $92, by setup | 1.3 times the trial's projection, **at most $120** |
-| **Both** | **$45 to $99** | **$130** |
+| Mac smoke | 0.5 | 0.5 |
+| Shake-down on TheaterPC | 3 | 3 |
+| Phase 1: 12 networks of up to 15 minutes, with their checks and blind controls | 3 | 3 |
+| Training: 18 runs at 128 steps, two at a time at 1,916 steps/s together (P15) | 52 | 52 |
+| Training: 18 runs at 512 steps | 52, the same speed | 60, 15% slower |
+| The evaluator during training and the 72 sets of 100 final games, on the same CPU | +10% | +20% |
+| Results | 1 | 1 |
+| **Total** | **122** | **142** |
+| Margin for restarts, a failed phase 1, a trainer's death: 10% of the slow case | | 15 |
+| **Budget** | | **157** |
 
-- The hours behind these numbers include 0.6 h of setup per pod and 0.4 h per run for its final games and copying.
-- The factor of 1.3 covers failed runs and slow machines. If the projection is over $92, the plan goes back
-  to the user.
-- Disk costs $0.10 per GB a month, so under 1 cent an hour for 40 GB. Transfers are free. Billing is per second.
+- **The speed is the bare trainers'.** P15 was measured without the evaluator. At the 2x2's old speed the evaluator
+  cost nothing measurable (503 steps/s bare against about 514 in its real runs), but the rollout now waits on the games
+  for most of its time, so the evaluator's games may cost more: 10% expected, 20% in the slow case. The 512-step arms
+  are unmeasured. The shake-down measures both, and a projection past 142 hours stops before the run.
+- Per run: about 2.9 hours of training at two at a time, about 3.4 to 3.9 with its share of the rest.
+- The user's wait for the recordings isn't counted.
+- **Reproduction: none planned,** so its share is 0. It would take as long again and be a new sample, not a repeat
+  (P13). The 6 seeds already repeat each arm. The approval should confirm this.
 
-**Reproduction: none planned,** so its share is 0. It would cost as much again and be a new sample, not a repeat
-(P8). The 3 seeds already repeat each cell. The approval should confirm this.
+**Downloads: 1,000 MB at most.** The pinned packages for a new venv on TheaterPC, nearly all in its uv cache already,
+and none on the Mac, whose cache holds them. No data is downloaded: the recordings are made here.
 
-**Downloads: 110 GB, nearly all from the internet to the pods.** Each pod installs its packages, about 3.5 GB (our estimate), up to 31
-times with one run per pod and spares, half that with two. Container images come on top; their size isn't on the pages
-read. Our own machines download under 1 GB of packages. **This is over the 1 GB that needs the user's OK.**
-
-**GPU:** needed for PPO. TheaterPC's GPU is needed for about 3 hours before the trial. During the rented runs only its
-launcher is taken ("From one Windows PC to many Linux pods").
+**GPU:** TheaterPC's 3080 for the whole run, 5 to 6 days. The Mac's GPU isn't used.
