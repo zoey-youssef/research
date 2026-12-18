@@ -169,6 +169,8 @@ gradients and RMSProp non-stationary objectives; Adam aims at both (Sec. 1, pp. 
 - related [[mnih2016asynchronous]]: RMSProp with shared statistics in asynchronous deep RL.
 - related [[vanhasselt2016magnitude]]: rescaling targets to keep update sizes steady, the problem
   Adam's gradient-scale invariance addresses per parameter.
+- related [[bottou2018optimization]]: review of stochastic optimisation that places adaptive diagonal
+  scalings among second-order-style methods and gives the SG rates to compare the regret bound with.
 
 ## Experiments
 

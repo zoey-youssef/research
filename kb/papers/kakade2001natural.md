@@ -160,6 +160,8 @@ to the large changes of greedy policy iteration (Sec. 1, p. 1, Sec. 5, p. 6).
   solve, is compared with PPO on the same code-level optimizations.
 - related [[bouammar2015autonomous]]: uses one natural-gradient step to approximate each task's
   optimal policy in lifelong policy-gradient learning.
+- related [[bottou2018optimization]]: derives the natural gradient from a KL trust region and relates
+  the Fisher matrix to Gauss-Newton and Newton for log-loss fits ([[bottou2018optimization#C17]]).
 
 ## Experiments
 

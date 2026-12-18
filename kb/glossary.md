@@ -771,6 +771,8 @@ first, then terms of art.
 - SECS: Speaker Embedding Cosine Similarity: how similar two voices are, from speaker-recognition
   embeddings
 - SFL: Sampling For Learnability: a baseline for choosing which training levels to sample
+- SG: stochastic gradient (method): updating parameters with the gradient of one sample or a small
+  batch; the same family as SGD
 - SGD: Stochastic Gradient Descent: the basic optimiser that updates weights using gradients on
   small data batches
 - SGI: SGI (SPR, Goal-conditioned RL and Inverse modeling): a pretraining recipe combining three
