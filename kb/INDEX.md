@@ -594,13 +594,14 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 4 (0 skimmed, 4 read, 0 verified)
+Notes: 5 (0 skimmed, 5 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
 - guenter2012foveated (2012): Foveated 3D Graphics
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars
+- ye2026gsfilter (2026): GS-Filter: Neural Filtering for Anti-Aliased 3D Gaussian Splatting
 - zielonka2025drivable (2025): Drivable 3D Gaussian Avatars
 
 ## Experiments
