@@ -601,11 +601,12 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 8 (0 skimmed, 8 read, 0 verified)
+Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
 - dick2026korobov (2026): Quasi-polynomial tractability of the star discrepancy via Korobov's p-sets
+- gabor1971holography (1971): Holography, 1948-1971
 - guenter2012foveated (2012): Foveated 3D Graphics
 - kajiya1986rendering (1986): The Rendering Equation
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
