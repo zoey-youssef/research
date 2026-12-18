@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 55 (0 skimmed, 55 read, 0 verified)
+Notes: 56 (0 skimmed, 56 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -63,6 +63,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - alain2017probes (2017): Understanding intermediate layers using linear classifier probes
 - anand2019unsupervised (2019): Unsupervised State Representation Learning in Atari
 - assran2023joint (2023): Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture
+- carlsson2009topology (2009): Topology and Data
 - caron2021emerging (2021): Emerging Properties in Self-Supervised Vision Transformers
 - castro2020scalable (2020): Scalable methods for computing state similarity in deterministic Markov Decision Processes
 - chen2020contrastive (2020): A Simple Framework for Contrastive Learning of Visual Representations
