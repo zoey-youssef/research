@@ -132,6 +132,7 @@ first, then terms of art.
 - BEATs: Bidirectional Encoder representation from Audio Transformers: a self-supervised audio
   pre-training model with an acoustic tokenizer
 - BERT: Bidirectional Encoder Representations from Transformers: a pre-trained transformer text encoder
+- BFGS | L-BFGS: Broyden-Fletcher-Goldfarb-Shanno: a quasi-Newton optimiser that estimates curvature from past gradients; L-BFGS keeps only a short history
 - BiLM: bidirectional language model: here a forward and a backward language model whose hidden states
   are concatenated
 - BLEU: Bilingual Evaluation Understudy: a machine-translation score from word-sequence overlap with
