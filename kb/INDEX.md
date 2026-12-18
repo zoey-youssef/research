@@ -161,7 +161,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 61 (0 skimmed, 60 read, 1 verified)
+Notes: 62 (0 skimmed, 61 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -212,6 +212,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - pfau2024dot (2024): Let's Think Dot by Dot: Hidden Computation in Transformer Language Models
 - pleines2025memorygym (2025): Memory Gym: Towards Endless Tasks to Benchmark Memory Capabilities of Agents
 - rae2020compressive (2020): Compressive Transformers for Long-Range Sequence Modelling
+- ramsauer2021hopfield (2021): Hopfield Networks is All You Need
 - ryoo2023turing (2023): Token Turing Machines
 - samsami2024mastering (2024): Mastering Memory Tasks with World Models
 - sarthi2024raptor (2024): RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval
