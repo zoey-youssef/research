@@ -388,7 +388,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 32 (0 skimmed, 32 read, 0 verified)
+Notes: 33 (0 skimmed, 33 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -398,6 +398,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
 - antos2008learning (2008): Learning near-optimal policies with Bellman-residual minimization based fitted policy iteration and a single sample path
 - audibert2007plugin (2007): Fast learning rates for plug-in classifiers
+- barron1993universal (1993): Universal Approximation Bounds for Superpositions of a Sigmoidal Function
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
 - engstrom2020implementation (2020): Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO
