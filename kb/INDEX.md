@@ -115,7 +115,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Learned generative or predictive models of environments, from video with or without actions.
 
-Notes: 11 (0 skimmed, 11 read, 0 verified)
+Notes: 12 (0 skimmed, 12 read, 0 verified)
 
 Area page: [areas/world-models.md](areas/world-models.md)
 
@@ -126,6 +126,7 @@ Area page: [areas/world-models.md](areas/world-models.md)
 - gao2025adaworld (2025): AdaWorld: Learning Adaptable World Models with Latent Actions
 - huang2025self (2025): Self Forcing: Bridging the Train-Test Gap in Autoregressive Video Diffusion
 - jiang2026olaf (2026): Olaf-World: Orienting Latent Actions for Video World Modeling
+- lusch2018universal (2018): Deep learning for universal linear embeddings of nonlinear dynamics
 - shin2026remember (2026): A Mesh to Remember: Persistent Appearance for Interactive Video Worlds
 - spaitialteam2026echo (2026): Introducing Echo-3 and the SpAItial app: your world, faithfully reconstructed
 - wang2026audiovisual (2026): Audio-Visual World Models: Learning Physically Grounded Multisensory Dynamics
