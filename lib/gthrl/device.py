@@ -48,27 +48,38 @@ class Upload:
 
     def __init__(self, device):
         self.device = torch.device(device)
-        self.host, self.there, self.copied = None, None, None
+        self.host, self.there, self.copied, self.layout = None, None, None, None
 
     def __call__(self, *arrays):
         if self.device.type != "cuda":
             return [torch.from_numpy(a.copy()).to(self.device) for a in arrays]
-        starts, size = [], 0
-        for a in arrays:
-            starts.append(size)
-            size += -(-a.nbytes // 16) * 16  # a tensor of any type can start there
         if self.copied is not None:
             self.copied.synchronize()  # the last copy may still read what is written next
+        key = tuple((a.shape, a.dtype) for a in arrays)
+        if self.layout is None or self.layout[0] != key:
+            self._lay_out(key)
+        _, into, here, there, _ = self.layout
+        for a, mine in zip(arrays, into):
+            mine[...] = a
+        there.copy_(here, non_blocking=True)
+        self.copied.record()
+        return self.layout[4]
+
+    def _lay_out(self, key):
+        """Where arrays of these shapes and types go, in memory that grows when they need more. Kept from call to
+        call, with the views on both sides, rather than worked out again each step."""
+        starts, size = [], 0
+        for shape, dtype in key:
+            starts.append(size)
+            size += -(-int(np.prod(shape, dtype=np.int64)) * dtype.itemsize // 16) * 16  # any type can start there
         if self.host is None or len(self.host) < size:
             self.host = torch.empty(size, dtype=torch.uint8, pin_memory=True)
             self.there = torch.empty(size, dtype=torch.uint8, device=self.device)
             self.copied = torch.cuda.Event()
         bytes_ = self.host.numpy()
-        for a, at in zip(arrays, starts):
-            np.frombuffer(bytes_, a.dtype, a.size, at).reshape(a.shape)[...] = a
-        self.there[:size].copy_(self.host[:size], non_blocking=True)
-        self.copied.record()
-        return [self.there[at : at + a.nbytes].view(torch.from_numpy(a[:0].copy()).dtype).reshape(a.shape) for a, at in zip(arrays, starts)]
+        into = [np.frombuffer(bytes_, dtype, int(np.prod(shape, dtype=np.int64)), at).reshape(shape) for (shape, dtype), at in zip(key, starts)]
+        out = [self.there[at : at + x.nbytes].view(torch.from_numpy(x[:0].copy()).dtype).reshape(x.shape) for x, at in zip(into, starts)]
+        self.layout = (key, into, self.host[:size], self.there[:size], out)
 
 
 @contextlib.contextmanager

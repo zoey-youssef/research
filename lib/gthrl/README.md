@@ -149,7 +149,8 @@ replayed, for the policy and for the teachers.
   Four ordinary copies each waited until the GPU had done everything before them, and beside another run's update such a
   wait can cost a time slice: with two stack-kick runs on TheaterPC a rollout went from 1.65 to 1.21 s and the two from 1,479
   to 1,715 steps/s in all; one run alone gained 1%. The same bits. The copy lands in the same GPU memory every time, so
-  what `Upload` returns is overwritten by its next call.
+  what `Upload` returns is overwritten by its next call. It keeps where each array goes, and the views on both sides,
+  from call to call: working them out took about half of its 215 microseconds a call on TheaterPC.
 - **A group's step is recorded whole.** On CUDA `OverlapTrainer` records each group's two halves of a step as CUDA graphs:
   what follows the games' answer (the rewards into the buffers, the start flags, the frame stack) and what leads to the next
   action (the observation and flags into the buffers, the policy's pass and its sampling, each teacher's pass, the LSTM
