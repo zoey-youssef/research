@@ -300,7 +300,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 22 (0 skimmed, 22 read, 0 verified)
+Notes: 23 (0 skimmed, 23 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
@@ -322,6 +322,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 - pathak2019assembling (2019): Learning to Control Self-Assembling Morphologies: A Study of Generalization via Modularity
 - raychaudhuri2021crossdomain (2021): Cross-domain Imitation from Observations
 - serrano2024crossdomain (2024): Knowledge Transfer for Cross-Domain Reinforcement Learning: A Systematic Review
+- tobin2017domain (2017): Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World
 - zakka2021xirl (2021): XIRL: Cross-embodiment Inverse Reinforcement Learning
 - zhang2020correspondence (2020): Learning Cross-Domain Correspondence for Control with Dynamics Cycle-Consistency
 - zhao2019invariant (2019): On Learning Invariant Representation for Domain Adaptation
