@@ -56,7 +56,7 @@ def decisions(f, x):
     """What the kernels decided on ``x``: per stage which of its window's pixels each pooled one took and where its four
     ReLUs were open, then the two ReLUs after the stages. Maps as [image, channel, row, column]."""
     t, out = f.encoder.trunk, []
-    y = fused._Trunk.apply(x, f.stages, *fused._parameters(t[:3]))
+    y = fused._Trunk.apply(x, f.stages, f.formats, *fused._parameters(t[:3]))
     for k in range(3):
         _, won, *maps = (m.permute(0, 3, 1, 2) if k or i else m for i, m in enumerate(y.grad_fn.saved_tensors[6 * k : 6 * k + 6]))
         out += [won.long(), *(m > 0 for m in maps)]
@@ -148,6 +148,101 @@ def test_the_gradient_of_fp64(channels, hw, n, kind):
     with torch.no_grad():
         free = exact.head(exact.trunk(x.double() / 255))
     assert off(ours[0], free) < 2e-6
+
+
+class _Kept(torch.autograd.Function):
+    """``kept`` (a map as the kernels stored it) in ``v``'s place: forward its value, backward the gradient rounded to
+    ``fmt`` as the kernels keep it. fp16's scale (a list of one) is set as the kernels set it, from the first gradient
+    to come back: the stages' output's."""
+
+    @staticmethod
+    def forward(ctx, v, kept, fmt, scale):
+        ctx.fmt, ctx.scale = fmt, scale
+        return kept.to(v.dtype)
+
+    @staticmethod
+    def backward(ctx, g):
+        if ctx.scale[0] is None:
+            top = float(g.abs().max().clamp(min=2.0**-100))
+            ctx.scale[0] = min(max(2.0 ** np.floor(np.log2(fused.GRAD_RANGE / top)), 2.0**-60), 2.0**60) if ctx.fmt == "fp16" else 1.0
+        s = ctx.scale[0]
+        return (g * s).to(fused.FORMATS[ctx.fmt][1]).to(g.dtype) / s, None, None, None
+
+
+def rounding_off(v, stored, dtype):
+    """How far ``stored`` is from the exact ``v`` rounded to ``dtype``: the largest |stored - v| beyond half a unit in the last
+    place of ``dtype`` at v, relative to the map's largest value (what fp32's arithmetic may add), and the share of values that
+    aren't v's nearest."""
+    v = v.double()
+    exponent = torch.floor(torch.log2(v.abs().clamp(min=torch.finfo(dtype).smallest_normal)))
+    beyond = ((stored.double() - v).abs() - 0.5 * torch.exp2(exponent) * torch.finfo(dtype).eps).clamp(min=0)
+    return float(beyond.max() / v.abs().max()), float((stored != v.to(dtype)).float().mean())
+
+
+@needs_cuda
+@pytest.mark.parametrize("maps, grad_maps", [("bf16", "fp32"), ("fp16", "fp32"), ("bf16", "bf16"), ("fp16", "fp16")])
+@pytest.mark.parametrize("channels, hw, n", [SIZES[0], SIZES[2]])
+def test_16_bit_maps_are_the_layers_rounded(channels, hw, n, maps, grad_maps):
+    """Each map the kernels keep is its layer's exact (fp64) output from the kept inputs, rounded to the nearest, but for
+    fp32's rounding: by at most 1e-6 of the map's largest value beyond that, and other than the nearest rarely. The gradients are then the
+    exact ones of that computation, given its decisions, with the gradient maps rounded where they are kept.
+    Against PyTorch's fp32 they differ by far more: one rounding that goes the other way changes the next layer's
+    input, and so on (README.md, "Precision")."""
+    e, x = encoder(channels, hw), frames("noise", n, channels, hw)
+    weight = torch.randn(n, 256, generator=torch.Generator().manual_seed(2)).cuda() * 1e-3
+    f, dtype = fused.Fused(e, (channels, *hw), "cuda", maps=maps, grad_maps=grad_maps), fused.FORMATS[maps][1]
+    ours = gradients(e, x, weight, f)
+    y = fused._Trunk.apply(x, f.stages, f.formats, *fused._parameters(e.trunk[:3]))
+    kept = [m.permute(0, 3, 1, 2) if m.dim() == 4 and k else m for k, m in enumerate(y.grad_fn.saved_tensors[:18])]
+    exact = make_encoder("impala", in_channels=channels, obs_hw=hw).cuda().double()
+    exact.load_state_dict(e.state_dict())
+    scale, worst, rare = [None], 0.0, []
+    def keep(v, stored):
+        nonlocal worst
+        beyond, other = rounding_off(v.detach(), stored, dtype)
+        worst = max(worst, beyond)
+        rare.append(other)
+        return _Kept.apply(v, stored, grad_maps, scale)
+    h = x.double() / 255
+    nexts = [kept[6], kept[12], y.detach()]
+    for k, s in enumerate(list(exact.trunk)[:3]):
+        won = kept[6 * k + 1].long()
+        conv = s.conv(h)
+        rows, cols = (2 * torch.arange(m, device=x.device) - 1 for m in won.shape[2:])
+        at = (rows.view(-1, 1) + won // 3) * conv.shape[3] + cols + won % 3
+        h = keep(conv.flatten(2).gather(2, at.flatten(2)).view(won.shape), kept[6 * k + 2])
+        for b, r in enumerate((s.res0, s.res1)):
+            middle = keep(r.conv0(torch.relu(h)), kept[6 * k + 3 + 2 * b])
+            out = h + r.conv1(torch.relu(middle))
+            h = keep(out, kept[6 * k + 4 + 2 * b] if b == 0 else nexts[k])
+    want = exact.head(torch.relu(h.flatten(1)))
+    (want * weight.double()).sum().backward()
+    assert worst < 1e-6 and max(rare) < 0.01, (worst, rare)
+    # fp32 and fp64 round a gradient map's sum to different neighbours now and then, and the step goes on: limits by the
+    # unit in the last place of the gradient maps. The fp32 case shows the arrangement exactly, and the 16-bit ones
+    # differ from it only in Map<GS>.
+    limit = 2e-5 if grad_maps == "fp32" else 2 * torch.finfo(fused.FORMATS[grad_maps][1]).eps
+    for name, a, b in zip(["features", *(k for k, _ in e.named_parameters())], ours, [want.detach(), *(p.grad for p in exact.parameters())], strict=True):
+        assert off(a, b) < limit, (name, off(a, b))
+
+
+@needs_cuda
+def test_fp16_gradient_maps_back_off_where_they_overflow(monkeypatch):
+    """With the gradient scaled so far that its maps overflow fp16 (GRAD_RANGE at 2^30), the backward is done again
+    with smaller scales until none does, and gives the gradients of the usual scale: a power of two changes no
+    rounding while nothing overflows or becomes subnormal."""
+    channels, hw, n = SIZES[0]
+    e, x = encoder(channels, hw), frames("noise", n, channels, hw)
+    weight = torch.randn(n, 256, generator=torch.Generator().manual_seed(2)).cuda() * 1e-3
+    usual = gradients(e, x, weight, fused.Fused(e, (channels, *hw), "cuda", grad_maps="fp16"))
+    monkeypatch.setattr(fused, "GRAD_RANGE", 2.0**30)
+    monkeypatch.setattr(fused, "BACK_OFFS", 0)
+    broken = gradients(e, x, weight, fused.Fused(e, (channels, *hw), "cuda", grad_maps="fp16"))
+    assert not all(t.isfinite().all() for t in broken[1:]), "2^30 should overflow without a back-off"
+    monkeypatch.setattr(fused, "BACK_OFFS", 4)
+    ours = gradients(e, x, weight, fused.Fused(e, (channels, *hw), "cuda", grad_maps="fp16"))
+    for k, (a, b) in enumerate(zip(ours, usual, strict=True)):
+        assert a.isfinite().all() and off(a, b) < 1e-3, (k, off(a, b))
 
 
 @needs_cuda

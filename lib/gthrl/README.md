@@ -255,6 +255,29 @@ the pooling's bytes, so a run also needs less GPU memory.
 - **Not tested:** any card but an RTX 3080 (the sizes were also tuned on it, so another may prefer others), Linux, and
   a whole training to its end: learning curves with these kernels haven't been compared with PyTorch's.
 
+## Precision
+
+`Fused(encoder, obs_chw, device, maps=..., grad_maps=...)` can keep the feature maps between its kernels in 16 bits:
+`maps` for the activations, which are also what the backward keeps, and `grad_maps` for the backward's gradient
+maps. Each is `"fp32"` (the default), `"bf16"` or `"fp16"`. The arithmetic stays fp32, and so do the weights, the
+biases and the weight gradients. A map is rounded to the nearest when it is written (PTX `cvt.rn`: a NaN stays a NaN,
+and a value beyond fp16's range becomes an infinity) and read back as fp32. fp16 gradient maps are scaled: the
+stages' output gradient by the power of two that brings its largest value to between 512 and 1024
+(`fused.GRAD_RANGE`), and the weights' gradients back by its inverse, both exact. That leaves a factor of 64 for the
+gradient to grow through the stages; where it grows more, a map overflows, and the backward is done again with the
+scale divided by 2^8, up to 4 times (`fused.BACK_OFF`, `BACK_OFFS`; one synchronisation per backward, fp16 gradient
+maps only), then gives the non-finite gradients as fp32 would. bf16 maps need compute capability 8.0 or later (PTX
+`cvt.rn.bf16x2.f32`): on an older card `Fused` fails to compile them and raises. No trainer setting uses these yet.
+
+- **Tested as the rounded computation.** Each kept map is its layer's fp64 result from the kept inputs, rounded to
+  the nearest, except within fp32's rounding of a midpoint. Given those maps and the kernels' decisions, the gradients
+  are fp64's to 2e-5 with fp32 gradient maps (`test_16_bit_maps_are_the_layers_rounded`). The back-off gives the
+  usual scale's gradients where the first scale overflows (`test_fp16_gradient_maps_back_off_where_they_overflow`).
+- **Far from fp32's, on made-up data.** With an untrained encoder on noise frames the 16-bit maps move the gradients by
+  2% to 13% (relative norm; bf16 the most) against fp32, and against PyTorch fp32 that rounds the same maps by about as
+  much. A rounding that goes the other way changes the next layer's input, then the next one's, so differences of one
+  unit in the last place spread through the stages.
+
 ## Taking turns
 
 Runs that share a GPU drift into step: they update at the same moments, each at half speed, then collect steps

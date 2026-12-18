@@ -4,7 +4,8 @@ ReLU, pooling, residual sum, and the same again backward. Here one kernel does a
 backward of the pooling's convolution visits only the pixels the pooling chose.
 
 The arithmetic is fp32 throughout, as PyTorch's without TF32; the results differ from it by rounding only, and
-two passes over the same data give the same bits. CUDA only. Acting keeps PyTorch's kernels."""
+two passes over the same data give the same bits. The feature maps between the kernels can be kept in 16 bits
+(``maps``, ``grad_maps``; README.md, "Precision"). CUDA only. Acting keeps PyTorch's kernels."""
 
 from __future__ import annotations
 
@@ -19,6 +20,18 @@ from .encoders import ImpalaCNN
 
 KERNELS = ("torch", "fused")
 """What a trainer's ``encoder_kernels`` may be."""
+
+FORMATS = {"fp32": (0, torch.float32), "bf16": (1, torch.bfloat16), "fp16": (2, torch.float16)}
+"""How a feature map may be kept in memory: fused.cu's number for it, and the tensors' dtype. The arithmetic is fp32."""
+GRAD_RANGE = 2.0**10
+"""fp16 gradient maps: the stages' output gradient is scaled by a power of two that brings its largest value to
+between half this and this, and the weights' gradients by its inverse. fp16 reaches 65504, so there is a factor
+of 64 for the gradient to grow through the stages. Where it grows more, a map overflows: the backward is then done
+again with the scale divided by `BACK_OFF`, up to `BACK_OFFS` times (one synchronisation per backward, fp16 only)."""
+BACK_OFF, BACK_OFFS = 2.0**8, 4
+"""fp16 gradient maps: when the incoming gradient is finite but one of the backward's isn't, the factor the scale is
+divided by before the backward is done again, and how many times at most. Then the non-finite gradients are returned,
+as fp32's would be."""
 
 # (TH, TW) of each kernel by stage: the fastest first on an RTX 3080 with Gunbird's frames and 512 images, then smaller
 # ones for a card with less shared memory. They change the speed, not the results.
@@ -49,7 +62,8 @@ def _up(a, b):
 class _Layer:
     """One kernel of fused.cu for ``ci`` channels in and ``co`` out at a convolution over ``h`` x ``w``."""
 
-    def __init__(self, kind, stage, ci, co, h, w, *, frames=False, relu=False, back=False):
+    def __init__(self, kind, stage, ci, co, h, w, *, frames=False, relu=False, back=False, stored=None):
+        """``stored``: fused.cu's XS, MS, KS, OS, GS (`FORMATS`' numbers), the format of each map argument."""
         self.ci, self.co, self.back = ci, co, back or kind == "entry_input"
         self.convolves = kind in ("entry", "entry_input", "conv")
         if co % 4 or (not frames and ci % 4):
@@ -72,7 +86,9 @@ class _Layer:
                 why = "needs %d bytes of shared memory a block, this card allows %d" % (shared, shared_limit)
                 continue
             name = "%s%s_%dx%d_%dto%d" % (kind, "_back" if back else "", h, w, ci, co)
-            defines = {"KERNEL_" + kind.upper(): 1, "NAME": name, "CI": ci, "CO": co, "H": h, "W": w, "TH": th, "TW": tw, "SAT": first, "FRAMES": int(frames), "RELU": int(relu), "CONVOLVES": int(self.convolves)}
+            if any(stored.values()):
+                name += "_" + "".join(str(stored[k]) for k in ("XS", "MS", "KS", "OS", "GS"))
+            defines = {**stored, "KERNEL_" + kind.upper(): 1, "NAME": name, "CI": ci, "CO": co, "H": h, "W": w, "TH": th, "TW": tw, "SAT": first, "FRAMES": int(frames), "RELU": int(relu), "CONVOLVES": int(self.convolves)}
             defines.update({k: n for k, n in (("S", s), ("GT", gt)) if n is not None})
             self.kernel = nvrtc.Kernel(_source(), name, defines, blocks=blocks, threads=threads, shared=shared)
             return
@@ -96,26 +112,33 @@ class _Layer:
 
 
 class _Stage:
-    def __init__(self, k, ci, co, h, w):
+    def __init__(self, k, ci, co, h, w, a, g):
+        """``a``, ``g``: fused.cu's numbers for the activations' format and the gradients'."""
         self.first = k == 1
-        self.entry = _Layer("entry", k, ci, co, h, w, frames=self.first)
-        self.entry_weights = _Layer("entry_weights", k, ci, co, h, w, frames=self.first)
-        self.entry_input = None if self.first else _Layer("entry_input", k, co, ci, h, w)
+
+        def stored(x=0, m=0, s=0, o=0, d=0):
+            return {"XS": x, "MS": m, "KS": s, "OS": o, "GS": d}
+
+        self.entry = _Layer("entry", k, ci, co, h, w, frames=self.first, stored=stored(x=a, o=a))
+        self.entry_weights = _Layer("entry_weights", k, ci, co, h, w, frames=self.first, stored=stored(x=a, d=g))
+        self.entry_input = None if self.first else _Layer("entry_input", k, co, ci, h, w, stored=stored(o=g, d=g))
         self.shape = h, w, _ = _up(h, 2), _up(w, 2), co
-        self.conv = _Layer("conv", k, co, co, h, w, relu=True)
-        self.conv_back = _Layer("conv", k, co, co, h, w, back=True)
-        self.conv_weights = _Layer("conv_weights", k, co, co, h, w, relu=True)
+        self.conv = _Layer("conv", k, co, co, h, w, relu=True, stored=stored(x=a, s=a, o=a))
+        self.conv_back = _Layer("conv", k, co, co, h, w, back=True, stored=stored(x=g, m=a, s=g, o=g))
+        self.conv_weights = _Layer("conv_weights", k, co, co, h, w, relu=True, stored=stored(x=a, d=g))
 
 
 class _Trunk(torch.autograd.Function):
-    """The three stages: frames [N, C, H, W] of bytes -> [N, C', H', W']. ``parameters``: `_parameters`'."""
+    """The three stages: frames [N, C, H, W] of bytes -> [N, C', H', W'] in fp32. ``parameters``: `_parameters`'.
+    ``formats``: (the activations', the gradients'), keys of `FORMATS`."""
 
     @staticmethod
-    def forward(ctx, frames, stages, *parameters):
+    def forward(ctx, frames, stages, formats, *parameters):
         n, x, p, saved = len(frames), frames, iter(parameters), []
         none = torch.empty(0, device=x.device)  # a null pointer
+        kept = FORMATS[formats[0]][1]
         for s in stages:
-            y = torch.empty((n, *s.shape), device=x.device)
+            y = torch.empty((n, *s.shape), dtype=kept, device=x.device)
             won = torch.empty((n, *s.shape), dtype=torch.uint8, device=x.device)
             s.entry.run(next(p), n, x, next(p), y, won)
             saved += [x, won]
@@ -125,40 +148,57 @@ class _Trunk(torch.autograd.Function):
                 s.conv.run(next(p), n, middle, next(p), none, x, y)
                 saved += [x, middle]
             x = y
-        ctx.stages, ctx.saved = stages, len(saved)
+        ctx.stages, ctx.saved, ctx.grads = stages, len(saved), formats[1]
         ctx.save_for_backward(*saved, *parameters)
-        return x.permute(0, 3, 1, 2).contiguous()
+        return x.permute(0, 3, 1, 2).float().contiguous()
 
     @staticmethod
     @once_differentiable
     def backward(ctx, g):
-        saved, p = list(ctx.saved_tensors[: ctx.saved]), list(ctx.saved_tensors[ctx.saved :])
-        g = g.permute(0, 2, 3, 1).contiguous()
-        n, grads, none = len(g), [], torch.empty(0, device=g.device)
+        saved, p = ctx.saved_tensors[: ctx.saved], ctx.saved_tensors[ctx.saved :]
+        g = g.permute(0, 2, 3, 1)
+        if ctx.grads != "fp16":
+            return (None, None, None, *_backward(ctx.stages, saved, p, g.to(FORMATS[ctx.grads][1]).contiguous()))
+        # A power of two: exact both ways. A NaN or an infinity in g leaves every gradient NaN.
+        top = g.abs().amax().clamp(min=2.0**-100)
+        scale = torch.exp2(torch.floor(torch.log2(GRAD_RANGE / top))).clamp(2.0**-60, 2.0**60)
+        finite = g.isfinite().all()
+        for _ in range(BACK_OFFS + 1):
+            grads = _backward(ctx.stages, saved, p, (g * scale).half().contiguous())
+            if not bool(finite & ~torch.stack([d.isfinite().all() for d in grads]).all()):
+                break  # no map overflowed (or g wasn't finite to begin with)
+            scale = scale / BACK_OFF
+        return (None, None, None, *(d / scale for d in grads))
 
-        def weight():
-            p.pop()  # its bias, which no gradient depends on
-            return p.pop()
 
-        for s in reversed(ctx.stages):
-            for _ in range(2):
-                middle, x = saved.pop(), saved.pop()
-                grads += reversed(s.conv_weights.sums(n, middle, g))
-                inner = torch.empty_like(x)
-                s.conv_back.run(weight(), n, g, none, middle, none, inner)
-                grads += reversed(s.conv_weights.sums(n, x, inner))
-                out = torch.empty_like(x)
-                s.conv_back.run(weight(), n, inner, none, x, g, out)
-                g = out
-                del inner, out  # a map less at the peak: the next ones are made before these names are used again
-            won, x = saved.pop(), saved.pop()
-            grads += reversed(s.entry_weights.sums(n, x, g, won))
-            w = weight()
-            if not s.first:
-                out = torch.empty_like(x)
-                s.entry_input.run(w, n, g, won, out)
-                g = out
-        return (None, None, *reversed(grads))
+def _backward(stages, saved, p, g):
+    """The weights' gradients, in `_parameters`' order, from the features' gradient ``g`` (NHWC, the gradient maps'
+    dtype). ``saved``, ``p``: the forward's kept maps and the parameters; not changed."""
+    saved, p, n, grads, none = list(saved), list(p), len(g), [], torch.empty(0, device=g.device)
+
+    def weight():
+        p.pop()  # its bias, which no gradient depends on
+        return p.pop()
+
+    for s in reversed(stages):
+        for _ in range(2):
+            middle, x = saved.pop(), saved.pop()
+            grads += reversed(s.conv_weights.sums(n, middle, g))
+            inner = torch.empty_like(g)
+            s.conv_back.run(weight(), n, g, none, middle, none, inner)
+            grads += reversed(s.conv_weights.sums(n, x, inner))
+            out = torch.empty_like(g)
+            s.conv_back.run(weight(), n, inner, none, x, g, out)
+            g = out
+            del inner, out  # a map less at the peak: the next ones are made before these names are used again
+        won, x = saved.pop(), saved.pop()
+        grads += reversed(s.entry_weights.sums(n, x, g, won))
+        w = weight()
+        if not s.first:
+            out = torch.empty(x.shape, dtype=g.dtype, device=g.device)
+            s.entry_input.run(w, n, g, won, out)
+            g = out
+    return list(reversed(grads))
 
 
 def _parameters(stages):
@@ -173,7 +213,12 @@ class Fused:
     place for passes with gradients. Raises where they can't run, so a run that asks for them never goes on
     with others."""
 
-    def __init__(self, encoder, obs_chw, device):
+    def __init__(self, encoder, obs_chw, device, *, maps="fp32", grad_maps="fp32"):
+        """``maps``: how the activations between the kernels, and those kept for the backward, are stored (a key
+        of `FORMATS`); ``grad_maps``: the same for the gradient maps of the backward."""
+        if maps not in FORMATS or grad_maps not in FORMATS:
+            raise ValueError("maps and grad_maps must be one of %s, not %r and %r" % (tuple(FORMATS), maps, grad_maps))
+        self.formats = maps, grad_maps
         if torch.device(device).type != "cuda":
             raise ValueError("the fused kernels are for CUDA, not %s" % device)
         if not isinstance(encoder, ImpalaCNN):
@@ -185,7 +230,7 @@ class Fused:
             raise ValueError("the fused kernels are for three stages, not %d" % len(stages))
         self.stages = []
         for k, s in enumerate(stages, 1):
-            self.stages.append(_Stage(k, s.conv.in_channels, s.conv.out_channels, h, w))
+            self.stages.append(_Stage(k, s.conv.in_channels, s.conv.out_channels, h, w, FORMATS[maps][0], FORMATS[grad_maps][0]))
             h, w, _ = self.stages[-1].shape
 
     @contextlib.contextmanager
@@ -200,7 +245,7 @@ class Fused:
         if x.dtype != torch.uint8 or tuple(x.shape[1:]) != self.obs_chw:
             raise ValueError("the fused kernels were made for uint8 %s frames, not %s %s" % (self.obs_chw, x.dtype, tuple(x.shape[1:])))
         t = self.encoder.trunk
-        return self.encoder.head(t[4](t[3](_Trunk.apply(x.contiguous(), self.stages, *_parameters(t[:3])))))
+        return self.encoder.head(t[4](t[3](_Trunk.apply(x.contiguous(), self.stages, self.formats, *_parameters(t[:3])))))
 
 
 def made(kernels, policy, obs_chw, device):

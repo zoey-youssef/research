@@ -1,7 +1,8 @@
-// The IMPALA encoder's layers in fp32 as kernels that each do several of PyTorch's steps in one pass over the images (fused.py).
+// The IMPALA encoder's layers, with fp32 arithmetic, as kernels that each do several of PyTorch's steps in one pass over the images (fused.py).
 // One program a kernel: KERNEL_<kind> chooses it and NAME names it. Set by fused.py: CI CO (channels in and out), H W (the
 // convolution's image), TH TW (a block's tile), SAT (where pool's second tile starts, in float4), and what each kernel says.
-// Feature maps are [image, row, column, channel]; frames [image, channel, row, column] of bytes.
+// Feature maps are [image, row, column, channel]; frames [image, channel, row, column] of bytes. How each map argument is kept in
+// memory: XS (the input), MS (mask), KS (skip), OS (out), GS (a gradient that is read); 0 fp32, 1 bf16, 2 fp16 (`Map`).
 //
 // grid = (tiles of an image, images). A block loads its tile with a border of one pixel to shared memory. Every sum is added
 // up in an order that doesn't depend on the tile, except in the two weight gradients, whose tiles are therefore the same on every card.
@@ -29,6 +30,52 @@ typedef float vec;
 #define PH TILES(H, 2)  // the pooled image
 #define PW TILES(W, 2)
 
+#ifndef XS
+#define XS 0
+#endif
+#ifndef MS
+#define MS 0
+#endif
+#ifndef KS
+#define KS 0
+#endif
+#ifndef OS
+#define OS 0
+#endif
+#ifndef GS
+#define GS 0
+#endif
+
+// Four channels of a feature map as kept in memory, F: 0 fp32, 1 bf16, 2 fp16. Read as fp32; written rounded to the nearest
+// (cvt.rn), so a NaN stays a NaN and what is beyond the range becomes an infinity, as PyTorch's conversions do.
+template <int F> struct Map {
+  typedef float4 T;
+  static __device__ __forceinline__ float4 get(T v) { return v; }
+  static __device__ __forceinline__ T put(float4 v) { return v; }
+  static __device__ __forceinline__ float one(const void* p, size_t i) { return ((const float*)p)[i]; }
+};
+template <> struct Map<1> {
+  typedef uint2 T;
+  static __device__ __forceinline__ float half(unsigned short b) { return __uint_as_float((unsigned)b << 16); }
+  static __device__ __forceinline__ float4 get(T v) { return make_float4(half(v.x & 0xffff), half(v.x >> 16), half(v.y & 0xffff), half(v.y >> 16)); }
+  static __device__ __forceinline__ unsigned pack(float a, float b) { unsigned r; asm("cvt.rn.bf16x2.f32 %0, %1, %2;" : "=r"(r) : "f"(b), "f"(a)); return r; }
+  static __device__ __forceinline__ T put(float4 v) { return make_uint2(pack(v.x, v.y), pack(v.z, v.w)); }
+  static __device__ __forceinline__ float one(const void* p, size_t i) { return half(((const unsigned short*)p)[i]); }
+};
+template <> struct Map<2> {
+  typedef uint2 T;
+  static __device__ __forceinline__ float half(unsigned short b) { float f; asm("cvt.f32.f16 %0, %1;" : "=f"(f) : "h"(b)); return f; }
+  static __device__ __forceinline__ float4 get(T v) { return make_float4(half(v.x & 0xffff), half(v.x >> 16), half(v.y & 0xffff), half(v.y >> 16)); }
+  static __device__ __forceinline__ unsigned pack(float a, float b) { unsigned r; asm("cvt.rn.f16x2.f32 %0, %1, %2;" : "=r"(r) : "f"(b), "f"(a)); return r; }
+  static __device__ __forceinline__ T put(float4 v) { return make_uint2(pack(v.x, v.y), pack(v.z, v.w)); }
+  static __device__ __forceinline__ float one(const void* p, size_t i) { return half(((const unsigned short*)p)[i]); }
+};
+typedef Map<XS>::T xmap;
+typedef Map<MS>::T mmap;
+typedef Map<KS>::T kmap;
+typedef Map<OS>::T omap;
+typedef Map<GS>::T gmap;
+
 extern __shared__ float4 pool[];
 
 // rows x cols of the input from (y0, x0), 0 outside the image.
@@ -41,12 +88,12 @@ static __device__ __forceinline__ void load(vec* to, const pixel* x, int n, int 
   }
 }
 #else
-typedef float pixel;
+typedef xmap pixel;
 static __device__ __forceinline__ void load(vec* to, const pixel* x, int n, int rows, int cols, int y0, int x0) {
   EACH(i, rows * cols * G) {
     const int p = i / G, y = y0 + p / cols, z = x0 + p % cols;
     float4 v = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
-    if (INSIDE(y, z, H, W)) v = ((const float4*)x)[(((size_t)n * H + y) * W + z) * G + i % G];
+    if (INSIDE(y, z, H, W)) v = Map<XS>::get(x[(((size_t)n * H + y) * W + z) * G + i % G]);
 #if RELU
     v = WHERE(v, v);
 #endif
@@ -80,7 +127,7 @@ static __device__ __forceinline__ void convolve(float a[CO], const vec* x, int a
 
 #ifdef KERNEL_CONV
 // out = (conv(x) + bias) where mask > 0, + skip; bias, mask and skip may be null. With RELU x goes through one first.
-extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __restrict__ bias, const float4* __restrict__ mask, const float4* __restrict__ skip, float4* __restrict__ out) {
+extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __restrict__ bias, const mmap* __restrict__ mask, const kmap* __restrict__ skip, omap* __restrict__ out) {
   const int n = blockIdx.y, r0 = blockIdx.x / TILES(W, TW) * TH, c0 = blockIdx.x % TILES(W, TW) * TW;
   load((vec*)pool, x, n, TH + 2, TW + 2, r0 - 1, c0 - 1);
   __syncthreads();
@@ -93,9 +140,9 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __res
     const size_t to = (((size_t)n * H + r) * W + c) * (CO / 4) + o;
     float4 v = make_float4(a[4 * o], a[4 * o + 1], a[4 * o + 2], a[4 * o + 3]);
     if (bias) v = make_float4(v.x + bias[o].x, v.y + bias[o].y, v.z + bias[o].z, v.w + bias[o].w);
-    if (mask) { const float4 m = mask[to]; v = WHERE(m, v); }
-    if (skip) { const float4 s = skip[to]; v = make_float4(v.x + s.x, v.y + s.y, v.z + s.z, v.w + s.w); }
-    out[to] = v;
+    if (mask) { const float4 m = Map<MS>::get(mask[to]); v = WHERE(m, v); }
+    if (skip) { const float4 s = Map<KS>::get(skip[to]); v = make_float4(v.x + s.x, v.y + s.y, v.z + s.z, v.w + s.w); }
+    out[to] = Map<OS>::put(v);
   }
 }
 #endif
@@ -105,7 +152,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __res
 // the gradient of the weights [co][ci][row][column] and, last, of the bias. One block an image; a thread takes 4 x 4 channels,
 // one of the kernel's rows and every S-th row of a tile.
 #define GO (CO / 4)
-extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __restrict__ g, float* __restrict__ part) {
+extern "C" __global__ void NAME(const pixel* __restrict__ x, const gmap* __restrict__ g, float* __restrict__ part) {
   float4 *sx = pool, *sg = pool + SAT;
   const int n = blockIdx.y, t = threadIdx.x, gi = t % G, go = t / G % GO, row = t / (G * GO) % 3, s = t / (G * GO * 3);
   float a[3][4][4];
@@ -118,7 +165,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __res
       load(sx, x, n, TH + 2, TW + 2, r0 - 1, c0 - 1);
       EACH(i, TH * TW * GO) {
         const int p = i / GO, y = r0 + p / TW, z = c0 + p % TW;
-        sg[i] = y < H && z < W ? g[(((size_t)n * H + y) * W + z) * GO + i % GO] : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
+        sg[i] = y < H && z < W ? Map<GS>::get(g[(((size_t)n * H + y) * W + z) * GO + i % GO]) : make_float4(0.0f, 0.0f, 0.0f, 0.0f);
       }
       __syncthreads();
       for (int r = s; r < TH; r += S) {
@@ -153,7 +200,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __res
 // Convolution, bias and 3x3 max-pool with stride 2: out [N, PH, PW, CO], and won: which of its window's 9 pixels it took.
 #define ROWS (2 * TH + 1)
 #define COLS (2 * TW + 1)
-extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __restrict__ bias, float4* __restrict__ out, uchar4* __restrict__ won) {
+extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __restrict__ bias, omap* __restrict__ out, uchar4* __restrict__ won) {
   float4* sc = pool + SAT;
   const int n = blockIdx.y, r0 = blockIdx.x / TILES(PW, TW) * TH, c0 = blockIdx.x % TILES(PW, TW) * TW, y0 = 2 * r0 - 1, x0 = 2 * c0 - 1;
   load((vec*)pool, x, n, ROWS + 2, COLS + 2, y0 - 1, x0 - 1);
@@ -184,7 +231,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __res
       }
     }
     const size_t to = (((size_t)n * PH + r0 + r) * PW + c0 + c) * (CO / 4) + o;
-    out[to] = make_float4(most[0], most[1], most[2], most[3]);
+    out[to] = Map<OS>::put(make_float4(most[0], most[1], most[2], most[3]));
     won[to] = make_uchar4(at[0], at[1], at[2], at[3]);
   }
 }
@@ -193,7 +240,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float4* __res
 #ifdef KERNEL_ENTRY_WEIGHTS
 // g [N, PH, PW, CO], the gradient of the entry's output -> part, as KERNEL_CONV_WEIGHTS. Only a pixel that won has a gradient, so
 // only those are visited: at most one in four. A thread takes an output channel, GT of the input's groups and every S-th pooled pixel.
-extern "C" __global__ void NAME(const pixel* __restrict__ x, const float* __restrict__ g, const unsigned char* __restrict__ won, float* __restrict__ part) {
+extern "C" __global__ void NAME(const pixel* __restrict__ x, const void* __restrict__ g, const unsigned char* __restrict__ won, float* __restrict__ part) {
   vec* sx = (vec*)pool;
   const int n = blockIdx.y, t = threadIdx.x, co = t % CO, s = t / CO % S, gi = t / (CO * S) * GT;
   float a[GT * V][9], bias = 0.0f;
@@ -208,7 +255,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float* __rest
         const int r = q / TW, c = q % TW;
         if (r0 + r >= PH || c0 + c >= PW) continue;
         const size_t i = (((size_t)n * PH + r0 + r) * PW + c0 + c) * CO + co;
-        const float d = g[i];
+        const float d = Map<GS>::one(g, i);
         const int at = won[i];
         const vec* from = sx + ((2 * r + at / 3) * (2 * TW + 3) + 2 * c + at % 3) * G + gi;
         bias += d;
@@ -231,7 +278,7 @@ extern "C" __global__ void NAME(const pixel* __restrict__ x, const float* __rest
 
 #ifdef KERNEL_ENTRY_INPUT
 // The gradient of the entry's input, [N, H, W, CO]. It runs the transposed convolution, so here CI is the entry's output channels.
-extern "C" __global__ void NAME(const float4* __restrict__ g, const uchar4* __restrict__ won, float4* __restrict__ out) {
+extern "C" __global__ void NAME(const gmap* __restrict__ g, const uchar4* __restrict__ won, omap* __restrict__ out) {
   const int n = blockIdx.y, r0 = blockIdx.x / TILES(W, TW) * TH, c0 = blockIdx.x % TILES(W, TW) * TW;
   EACH(i, (TH + 2) * (TW + 2) * G) {  // what the pooling sends back to a pixel: the gradients of the windows it won
     const int p = i / G, j = i % G, y = r0 - 1 + p / (TW + 2), z = c0 - 1 + p % (TW + 2);
@@ -243,7 +290,7 @@ extern "C" __global__ void NAME(const float4* __restrict__ g, const uchar4* __re
           const size_t q = (((size_t)n * PH + r) * PW + c) * G + j;
           const int k = (y - 2 * r + 1) * 3 + z - 2 * c + 1;
           const uchar4 at = won[q];
-          const float4 d = g[q];
+          const float4 d = Map<GS>::get(g[q]);
           if (at.x == k) v.x += d.x;
           if (at.y == k) v.y += d.y;
           if (at.z == k) v.z += d.z;
@@ -257,6 +304,6 @@ extern "C" __global__ void NAME(const float4* __restrict__ g, const uchar4* __re
   float a[CO];
   convolve(a, pool, t, TW);
 #pragma unroll
-  for (int o = 0; o < CO / 4; o++) out[(((size_t)n * H + r) * W + c) * (CO / 4) + o] = make_float4(a[4 * o], a[4 * o + 1], a[4 * o + 2], a[4 * o + 3]);
+  for (int o = 0; o < CO / 4; o++) out[(((size_t)n * H + r) * W + c) * (CO / 4) + o] = Map<OS>::put(make_float4(a[4 * o], a[4 * o + 1], a[4 * o + 2], a[4 * o + 3]));
 }
 #endif
