@@ -666,6 +666,7 @@ first, then terms of art.
 - PPO: Proximal Policy Optimization: a widely used reinforcement-learning algorithm that limits how
   far each policy update can move
 - PPR [notes: jimenezgutierrez2025nonparametric]: Personalized PageRank: PageRank whose random walk restarts at chosen seed nodes
+- PPU: picture processing unit: the 2D tile and sprite video hardware of retro game machines
 - PQ: Panoptic Quality: a segmentation score combining how well object regions are found and
   outlined
 - PSNR: Peak signal-to-noise ratio: an image or video quality score from pixel error against a
