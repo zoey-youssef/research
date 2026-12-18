@@ -619,6 +619,7 @@ first, then terms of art.
 - OCR: Optical Character Recognition: reading text from images
 - OCT: Baseline agent identical to ORBiT but without ORBiT additions such as auxiliary losses
 - ODA: A dataset in OCAtari of Atari frames with object lists and the HUD separated
+- ODE: ordinary differential equation: an equation giving how fast a state changes; a solver steps it forward in time
 - ODS: Optimal Dataset Scale: an edge-detection score using one fixed threshold for the whole
   dataset
 - OIS: Optimal Image Scale: an edge-detection score using the best threshold for each image
