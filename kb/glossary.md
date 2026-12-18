@@ -762,6 +762,7 @@ first, then terms of art.
   Squeeze-and-Excitation: a small module that pools each channel and uses the result to reweight
   the channels
 - SE [notes: lee2019gpus]: -
+- SE [notes: li2026teams]: standard error: how uncertain an estimated mean is
 - SECS: Speaker Embedding Cosine Similarity: how similar two voices are, from speaker-recognition
   embeddings
 - SFL: Sampling For Learnability: a baseline for choosing which training levels to sample
