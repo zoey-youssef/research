@@ -501,11 +501,12 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
 - bottou2018optimization (2018): Optimization Methods for Large-Scale Machine Learning
+- fong2019backprop (2019): Backprop as Functor: A compositional perspective on supervised learning
 - godbole2024playbook (2024): Deep Learning Tuning Playbook
 - henderson2018matters (2018): Deep Reinforcement Learning that Matters
 - jaderberg2017population (2017): Population Based Training of Neural Networks
