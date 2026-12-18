@@ -11,6 +11,7 @@ Primer: none yet.
 
 ## Papers
 
+- [guenter2012foveated](../papers/guenter2012foveated.md) (2012, read; foveated-rendering, eye-tracking, peripheral-vision, antialiasing, temporal-reprojection, user-study): Foveated 3D Graphics. Renders three nested layers around the tracked gaze, outer ones at lower resolution and half the rate, with temporal antialiasing. On a 1080p desktop it speeds rendering 5-6× at quality users accept, and it predicts far larger savings for wider, sharper displays.
 - [saito2024relightable](../papers/saito2024relightable.md) (2024, read; gaussian-splatting, avatars, neural-rendering, relighting, radiance-transfer, cvae, real-time-rendering): Relightable Gaussian Codec Avatars. RGCA: a CVAE expression code (z ∈ R²⁵⁶) and gaze drive 2D-CNN decoders that output one 3D Gaussian per texel of a 1024² UV map, with learned radiance transfer (SH diffuse, spherical Gaussian specular), relit in real time; beats MVP/Linear/EyeNeRF combos on most metrics, ~31 ms/frame.
 - [zielonka2025drivable](../papers/zielonka2025drivable.md) (2025, read; gaussian-splatting, avatars, neural-rendering, cage-deformation, drivable, real-time-rendering): Drivable 3D Gaussian Avatars. D3GA: full-body avatars as 3D Gaussians embedded in tetrahedral cages (body, face, garments), deformed by LBS plus small pose-conditioned MLPs, with each Gaussian's covariance warped by its tetrahedron's deformation gradient; best PSNR/SSIM vs. MVP/BD and MLP 3DGS avatars, ~26 FPS on a V100.
 

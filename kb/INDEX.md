@@ -576,10 +576,11 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 2 (0 skimmed, 2 read, 0 verified)
+Notes: 3 (0 skimmed, 3 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
+- guenter2012foveated (2012): Foveated 3D Graphics
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars
 - zielonka2025drivable (2025): Drivable 3D Gaussian Avatars
 
