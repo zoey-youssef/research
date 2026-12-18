@@ -51,7 +51,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
-| `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs") |
+| `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -276,7 +276,9 @@ maps only), then gives the non-finite gradients as fp32 would. bf16 maps need co
 - **Far from fp32's, on made-up data.** With an untrained encoder on noise frames the 16-bit maps move the gradients by
   2% to 13% (relative norm; bf16 the most) against fp32, and against PyTorch fp32 that rounds the same maps by about as
   much. A rounding that goes the other way changes the next layer's input, then the next one's, so differences of one
-  unit in the last place spread through the stages.
+  unit in the last place spread through the stages. What that does on real minibatches is the audit's question below.
+- **The audit**: `speed/precision.py` (its docstring has the commands) compares candidates on real minibatches at
+  fixed weights, with rules written down before any result (`precision.RULES`).
 
 ## Taking turns
 
