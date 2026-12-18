@@ -429,7 +429,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 56 (0 skimmed, 56 read, 0 verified)
+Notes: 57 (0 skimmed, 57 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -449,6 +449,7 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 - gale2019sparsity (2019): The State of Sparsity in Deep Neural Networks
 - green2019distillation (2019): Distillation Strategies for Proximal Policy Optimization
 - guo2014deep (2014): Deep Learning for Real-Time Atari Game Play Using Offline Monte-Carlo Tree Search Planning
+- halko2011structure (2011): Finding Structure with Randomness: Probabilistic Algorithms for Constructing Approximate Matrix Decompositions
 - han2015connections (2015): Learning both Weights and Connections for Efficient Neural Networks
 - han2016compression (2016): Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding
 - hinton2014distilling (2014): Distilling the Knowledge in a Neural Network
