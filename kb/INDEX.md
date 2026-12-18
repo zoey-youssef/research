@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 45 (0 skimmed, 45 read, 0 verified)
+Notes: 46 (0 skimmed, 46 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -92,6 +92,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - olshausen1996sparse (1996): Emergence of simple-cell receptive field properties by learning a sparse code for natural images
 - oquab2024dinov2 (2024): DINOv2: Learning Robust Visual Features without Supervision
 - parisi2022pvr (2022): The (Un)Surprising Effectiveness of Pre-Trained Vision Models for Control
+- pramod2026foveation (2026): Foveation: Past, Present, and Future
 - raghu2017svcca (2017): SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability
 - schwarzer2021pretraining (2021): Pretraining Representations for Data-Efficient Reinforcement Learning
 - simonyan2015very (2015): Very Deep Convolutional Networks for Large-Scale Image Recognition
