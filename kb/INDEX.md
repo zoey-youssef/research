@@ -742,4 +742,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-12-first-loop-continue | done |  |  |
 | 2026-12-12-gunbird-2x2 | done |  |  |
 | 2026-12-12-reward-sign-smoke | done |  |  |
-| 2026-12-15-gunbird-gamma | proposed | andrychowicz2021matters#C21, burda2019exploration#C16 |  |
+| 2026-12-15-gunbird-gamma | proposed | andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21 |  |

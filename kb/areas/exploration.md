@@ -35,4 +35,4 @@ Primer: none yet.
 
 ## Experiments
 
-- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (proposed): tests burda2019exploration#C16
+- none
