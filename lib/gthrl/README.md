@@ -159,7 +159,13 @@ replayed, for the policy and for the teachers.
   the frame stack is pushed in place, and the row of the buffers is a counter on the GPU, `g_row`, that the first half
   moves on. Before each rollout the trainer looks where all of it is (weights, buffers, states, stacks) and records again
   if anything moved, and after every new start of the games (each `train` call, a resume included), which makes new
-  stacks; the uploads' memory is in the recordings' keys. The recordings share one memory pool. The same bits
+  stacks; the uploads' memory is in the recordings' keys. The rollout's end, the bootstrap value and GAE
+  (about 800 small kernels, 33 ms a rollout on TheaterPC), is a third recording, whose advantages and returns are copied out.
+  With the sampling's recording and `Upload`'s kept layout, on TheaterPC (2026-12-17, two rounds in alternating order,
+  `--take-turns --encoder-kernels fused`, from the speed work's checkpoints): one stack-kick run went from 1,185 and 1,174
+  to 1,282 and 1,278 steps/s, one lstm-kick run from 1,109 and 1,105 to 1,190 and 1,191, two stack-kick runs from 1,727 and
+  1,716 to 1,922 and 1,910 in all. A rollout took 0.91 s alone and 1.21 s beside a second run, now 0.77 and 0.89, of which
+  0.49 is waiting for the games: they are now the larger part. GPU memory held is 0.02 GB more. The recordings share one memory pool. The same bits
   as the same work launched op by op, which is what runs where nothing is recorded (`tests/test_acting.py`, a rollout
   with and without). Under `speed/profile_run.py` the spans "policy forward", "teacher forward" and "frame stack" are
   then only in the first pass; the replays' time is in "act: the rest" and "finish: the rest".

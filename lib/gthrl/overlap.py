@@ -111,7 +111,8 @@ class OverlapTrainer(Trainer):
     On CUDA a group's two halves of a step, what follows the environments' answer (`_finished_on_device`) and
     what leads to its next action (`_act_on_device`), are each recorded as a CUDA graph and replayed, the
     rollout's buffers, the frame stack and the states read and written in place (README.md, "Acting"). The row
-    of the buffers they write is a counter on the GPU, ``g_row``, which the first moves on."""
+    of the buffers they write is a counter on the GPU, ``g_row``, which the first moves on. The rollout's
+    bootstrap value and GAE are a third recording (`_returns_on_device`)."""
 
     def __init__(self, envs, policy, config, **kw):
         if not isinstance(envs, EnvGroups):
@@ -271,7 +272,17 @@ class OverlapTrainer(Trainer):
                 self._act(g, step)
         for g in groups:
             finished += self._finish(g, cfg.num_steps - 1)
+        if not self.recording:
+            return (*self._returns_on_device(), finished)
+        adv, ret = self._replay(("returns",), self._returns_on_device, self._warm_returns)
+        return adv.clone(), ret.clone(), finished  # the next replay overwrites them
+
+    def _returns_on_device(self):
+        """The bootstrap value of the observation after the rollout, and GAE's (advantages, returns): GAE alone is
+        about 800 small kernels."""
         next_obs, next_done = torch.cat(self.g_obs), torch.cat(self.g_done)
         _, next_value, _ = self.policy(next_obs, self.state, next_done, self.game)
-        adv, ret = gae(self.rewards, self.values, self.dones, next_value, next_done, cfg.gamma, cfg.gae_lambda)
-        return adv, ret, finished
+        return gae(self.rewards, self.values, self.dones, next_value, next_done, self.cfg.gamma, self.cfg.gae_lambda)
+
+    def _warm_returns(self):
+        self.policy(torch.cat(self.g_obs), self.state, torch.cat(self.g_done), self.game)
