@@ -506,7 +506,7 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 12 (0 skimmed, 12 read, 0 verified)
+Notes: 13 (0 skimmed, 13 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
@@ -520,6 +520,7 @@ Area page: [areas/training-tuning.md](areas/training-tuning.md)
 - kingma2015adam (2015): Adam: A Method for Stochastic Optimization
 - li2018hyperband (2018): Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization
 - mei2018meanfield (2018): A Mean Field View of the Landscape of Two-Layers Neural Networks
+- reddi2018convergence (2018): On the Convergence of Adam and Beyond
 - yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
 - zecchina2026spin (2026): From Spin Glass Theory to Optimization in High Dimensions and Modern Artificial Neural Networks
 
