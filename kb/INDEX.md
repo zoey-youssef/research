@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 46 (0 skimmed, 46 read, 0 verified)
+Notes: 47 (0 skimmed, 47 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -66,6 +66,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - caron2021emerging (2021): Emerging Properties in Self-Supervised Vision Transformers
 - castro2020scalable (2020): Scalable methods for computing state similarity in deterministic Markov Decision Processes
 - chen2020contrastive (2020): A Simple Framework for Contrastive Learning of Visual Representations
+- cohen2016group (2016): Group Equivariant Convolutional Networks
 - darcet2024registers (2024): Vision Transformers Need Registers
 - dosovitskiy2021image (2021): An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale
 - dwibedi2019cycle (2019): Temporal Cycle-Consistency Learning
