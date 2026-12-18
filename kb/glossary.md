@@ -103,6 +103,7 @@ first, then terms of art.
   from the console's memory, are the targets of linear probes
 - AUC: area under the curve: a score that integrates a performance curve over its thresholds or
   settings, higher being better
+- AUC [notes: almamun2026placement]: area under the ROC curve: how well a score ranks one class above the other; 0.5 is chance
 - AV: Audio-visual: using sound together with video
 - AVA: bounding-box annotations of 80 atomic visual actions in 430 fifteen-minute movie clips
 - AVAE: Associative VAE: a variational autoencoder per modality with a term pulling their latent
@@ -628,6 +629,8 @@ first, then terms of art.
 - ORQA: an earlier open-domain question-answering system with a learned retriever, which needed costly extra pre-training; the baseline REALM and DPR compare against
 - OT: Optimal Transport: the Sinkhorn algorithm comes from it; a way of measuring the cost of
   reshaping one distribution into another
+- OU [notes: almamun2026placement, grigsby2025pokemon, karten2025pokechamp]: OverUsed: the main
+  competitive Pokémon singles tier
 - PA: GAMA variant that fits the policy on new expert demos by behavioural cloning
 - PAD: Proxy A-distance: a domain-gap measure from the test error of a domain classifier
 - PAD [notes: hansen2021stabilizing]: Policy Adaptation during Deployment: a baseline that keeps adapting

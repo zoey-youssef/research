@@ -135,12 +135,13 @@ Area page: [areas/world-models.md](areas/world-models.md)
 
 Scope: Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.
 
-Notes: 10 (0 skimmed, 10 read, 0 verified)
+Notes: 11 (0 skimmed, 11 read, 0 verified)
 
 Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
 Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md)
 
+- almamun2026placement (2026): When Better Models Play Worse: Investigating Model Accuracy, Placement, and Search Effort in Competitive Pokémon Search Agents
 - alonso2024diffusion (2024): Diffusion for World Modeling: Visual Details Matter in Atari
 - cheng2025jointly (2025): Scaling Offline Model-Based RL via Jointly-Optimized World-Action Model Pretraining
 - cowling2012information (2012): Information Set Monte Carlo Tree Search
