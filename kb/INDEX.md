@@ -161,7 +161,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 59 (0 skimmed, 58 read, 1 verified)
+Notes: 60 (0 skimmed, 59 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -219,6 +219,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - vaswani2017attention (2017): Attention Is All You Need
 - wu2022memorizing (2022): Memorizing Transformers
 - xu2022goldfish (2022): Beyond Goldfish Memory: Long-Term Open-Domain Conversation
+- yang2026phase (2026): PHASE: History-Aware Perception for Memory-Dependent Robot Manipulation
 - yu2024chainofnote (2024): Chain-of-Note: Enhancing Robustness in Retrieval-Augmented Language Models
 - zelikman2024quiet (2024): Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking
 - zeng2027cotac (2027): CoTAC: Codec-Prior-Guided Token Triage and Compression for Streaming Video Understanding
