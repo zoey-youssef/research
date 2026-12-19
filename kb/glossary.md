@@ -588,6 +588,7 @@ first, then terms of art.
 - MTBC: Baseline: JOWA without the world-model part, i.e. multi-task behavioural cloning
 - MU: State latent: the part of the model carrying a multimodal state for uncertain futures, removed
   in the ablation
+- MOS: mean opinion score: the average of listeners' ratings, usually on a 1-5 scale
 - MUSDB: a dataset of about 10 hours of full-length music tracks used for separation and codec tests
 - MUSHRA: a subjective listening test where people listen to, compare and rate compressed audio
   against the uncompressed reference
@@ -1116,6 +1117,7 @@ first, then terms of art.
 ## Not terms
 
 - AAAI: a conference name in venue mentions
+- AISHELL: Name of a Mandarin speech corpus
 - ALIGN: The name of an image-text model (Jia et al. 2021), compared as a zero-shot model
 - AT: Fragment of HTS-AT, an audio transformer model name
 - BASE: Ordinary word: the smaller HuBERT model size (BASE vs LARGE)
