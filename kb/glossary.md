@@ -922,6 +922,7 @@ first, then terms of art.
 - URDF: Universal Robot Description Format: an XML file format describing a robot's links and joints
 - URL: Uniform Resource Locator: a web address
 - US: United States
+- US8K: UrbanSound8K: a dataset of short urban sound clips in ten classes, used to test audio classifiers
 - UT [notes: dehghani2019universal, giannou2023looped]: Universal Transformer: one transformer block applied repeatedly over depth
 - UTMOS: UTokyo-SaruLab System for VoiceMOS 2022: a model that predicts speech quality scores
 - VAE: Variational Autoencoder: a network that compresses data to a probabilistic latent code and
