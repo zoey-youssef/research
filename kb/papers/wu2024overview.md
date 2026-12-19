@@ -69,6 +69,10 @@ problems and no results tables beyond these comparisons.
 - The paper states no limitations and no open problems; its conclusion only hopes the comparison inspires future work (Sec. IV, p. 4).
 - Open question: no reconstruction or downstream metrics are compared, so which codec holds up on non-speech audio (sound effects, music) cannot be read from this paper (reader's inference).
 - Open question: game audio (chiptune, FM synthesis, short effects) is not covered by any training set listed in Table I.
+- C6 reports the survey's statement that SpeechTokenizer uses HuBERT layer-9 semantic tokens as the
+  teacher (Sec. II-B, p. 2); the paper itself offers the layer-9 representation, the all-layer average
+  or HuBERT units, and its reconstruction result matches the average teacher
+  ([[zhang2024speechtokenizer#C5]]).
 
 ## Related
 
