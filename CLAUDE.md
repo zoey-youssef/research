@@ -21,8 +21,8 @@ Read the docs for the area you touch:
   doesn't cover. The saved searches and arXiv queries, and the scan log.
 - [docs/experiments.md](docs/experiments.md): before proposing, running or reviewing an
   experiment. Layout, `plan.md`, `results.json` (and its `eval` block), comparisons with
-  published numbers, reproducibility, running on TheaterPC (Windows, CUDA), budgets, the GPU
-  slot.
+  published numbers, results pages (the site's pages with clips), reproducibility, running on
+  TheaterPC (Windows, CUDA), budgets, the GPU slot.
 - [docs/pc-launcher.md](docs/pc-launcher.md): before starting a long run on TheaterPC, or
   changing `tools/pc`. The scheduled-task launcher that keeps runs alive through ssh drops and
   reboots: queueing a job, resumable jobs, status and logs, the user's one-time setup.

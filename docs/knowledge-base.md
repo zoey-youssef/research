@@ -722,31 +722,41 @@ where `GIT_DIR` and friends may be set. Commands:
   table a question page starts from, and the lint of a plan's `## Premises`; their reference
   is `docs/kb-use.md`. `kb.py pairs`, the candidate pairs of a contradiction sweep, is in
   `docs/kb-review.md`, "Contradiction sweep";
-- `kb.py browse --out <file>`: writes the KB as one self-contained HTML page for reading on a
-  phone (inline CSS and script, nothing loaded from the network; the only URLs are the notes'
-  `url` links). It reads first: a "Start here" section with every primer (in `AREAS` order;
-  its title heading, HTML comments and written-against block left out), every topic page
-  ("Topics") and every question page ("Questions"), each once as a collapsed block, the primers
-  and question pages naming their areas; then one pill per area
-  that holds papers, linking to its group (`#area-<slug>`), with the count the area filter
-  shows (papers with that `area` or `area2`) and, with the script, setting that filter; then
-  all papers in one collapsed block ("All N papers"), which opens by tap. With the script it
-  also opens itself on a search, a filter, a pill or a link or page load whose `#` target is
-  inside it; without the script a pill or link into it may need the block opened first. Inside it: papers grouped by `area` with counts, filters by area (optionally
-  matching `area2`), tag and status; the header keeps a search over id, title, TL;DR, tags and
-  claim text. The browser doesn't restore the controls, and the page filters by what they show
-  whenever it is shown (a return from history included). While a search or a filter is active, the header's count
-  line names each one and has a "clear" button that resets them all. Each paper expands to its TL;DR, claims (with assumption ids and the
-  experiments testing them), assumptions and Related links, which jump within the page (and
-  open the blocks around their target); then the experiments with their
+- `kb.py browse --out <file>` or `--site <dir>` (one of the two): writes the KB for reading on a
+  phone. `--out` writes one self-contained HTML page. `--site` writes the published site: the
+  same page as `<dir>/index.html`, plus `experiments/<id>/index.html` for each experiment with a
+  results page (docs/experiments.md, "Results pages"), linked from the top of the page's
+  experiments section. Clips missing from the directory are named on stderr and on their page; a
+  clip that isn't the listed file is an error. The page (inline CSS and script, nothing loaded
+  from the network; the only URLs are the notes' `url` links) reads first: a "Start here" section
+  with every primer (in `AREAS` order; its title heading, HTML comments and written-against block
+  left out), every topic page ("Topics") and every question page ("Questions"), each once as a
+  collapsed block, the primers and question pages naming their areas; then one pill per area that
+  holds papers, linking to its group (`#area-<slug>`), with the count the area filter shows
+  (papers with that `area` or `area2`) and, with the script, setting that filter; then all papers
+  in one collapsed block ("All N papers"), which opens by tap. With the script it also opens
+  itself on a search, a filter, a pill or a link or page load whose `#` target is inside it;
+  without the script a pill or link into it may need the block opened first. Inside it: papers
+  grouped by `area` with counts, filters by area (optionally matching `area2`), tag and status;
+  the header keeps a search over id, title, TL;DR, tags and claim text. The browser doesn't
+  restore the controls, and the page filters by what they show whenever it is shown (a return
+  from history included). While a search or a filter is active, the header's count line names
+  each one and has a "clear" button that resets them all. Each paper expands to its TL;DR, claims
+  (with assumption ids and the experiments testing them), assumptions and Related links, which
+  jump within the page (and open the blocks around their target); then the experiments with their
   verdicts. Glossary terms are marked with `<abbr title>`, so hovering shows their meaning
   without the script and screen readers read it; a tap or click shows it in a popover
-  ("Glossary"), which Escape, a tap elsewhere, a filter change or closing the paper hides.
-  Terms aren't tab stops, which would add thousands, so the popover isn't reachable from the
-  keyboard. It follows the system's light or dark theme, and the same tree gives the same
-  bytes. `--out` is required: write it outside the repo (`--out /tmp/kb.html`) and never commit
-  it, since it duplicates the notes. `.github/workflows/pages.yml` builds it on every push to
-  `main` and publishes it to GitHub Pages at <https://zoey-youssef.github.io/research/>.
+  ("Glossary"), which Escape, a tap elsewhere, a filter change or closing the paper hides. Terms
+  aren't tab stops, which would add thousands, so the popover isn't reachable from the keyboard.
+  It follows the system's light or dark theme, and the same tree gives the same bytes. Write it
+  outside the repo (`--out /tmp/kb.html`, `--site /tmp/site`) and never commit it, since it
+  duplicates the notes. `.github/workflows/pages.yml` runs `kb.py media` and `kb.py browse
+  --site` on every push to `main` and publishes the site to GitHub Pages at
+  <https://zoey-youssef.github.io/research/>;
+- `kb.py media --site <dir>`: downloads the results pages' clips from this repository's GitHub
+  releases into the site directory, keeps the files that are already right, and exits 1 at the
+  first that is missing or isn't the file its `page.json` lists (docs/experiments.md, "Results
+  pages").
 
 CI (`.github/workflows/kb.yml`) runs the tests, `kb.py check` and `kb.py index --check` on every
 push and pull request with Python 3.9 and full history. A pull request's base is its target

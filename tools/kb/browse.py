@@ -8,13 +8,14 @@ papers on a search, a filter or an area pill, opens the paper a link points to a
 glossary term's meaning on tap (on hover, the `<abbr title>` shows it without the script).
 Nothing in the page loads from the network: the only URLs in it are the notes' own `url`
 values. The output depends only on the tree (no dates, no git state), so the same tree gives
-the same bytes.
+the same bytes. As a site (`--site`) the page also links each experiment's results page
+(exppage.py).
 """
 
 import html
 import re
 
-from . import compat, glossary, stamp as stamp_mod
+from . import compat, exppage, glossary, stamp as stamp_mod
 from .index import UNKNOWN_AREA, has_results, plan_claims, tldr_text, verdict_of
 from .model import AREAS, AREA_SLUGS, LINK_TARGET_RE, NONE, NOT_READ, STATUSES, join_items
 
@@ -78,10 +79,12 @@ def area_anchor(slug):
 
 
 class Page:
-    """Renders one repository; `repo` is a loaded kb.repo.Repo."""
+    """Renders one repository; `repo` is a loaded kb.repo.Repo. `results_pages` are the
+    exppage.ExpPage objects to link: none when the page stands alone, without their files."""
 
-    def __init__(self, repo):
+    def __init__(self, repo, results_pages=()):
         self.repo = repo
+        self.results_pages = results_pages
         self.papers = repo.papers()
         self.ids = {n.id for n in self.papers}
         self.glossary = glossary.load(repo.root)
@@ -430,6 +433,11 @@ class Page:
 
     # Experiments -----------------------------------------------------------------------
 
+    def results_page_html(self, page):
+        """A results page's card, at the top of the experiments section."""
+        return ('<a class="results-page" href="%s"><span class="title">%s</span><span class="sub">%s</span></a>' % (
+            esc(exppage.page_href(page.exp.id)), esc(page.title), esc(page.summary)))
+
     def experiment_html(self, exp_id):
         exp = self.repo.experiments[exp_id]
         title = _str(exp.plan.fm.get("title")) if exp.plan is not None else ""
@@ -438,6 +446,8 @@ class Page:
             sub.append("run " + esc(_str(exp.results.get("date"))))
             if exp.results.get("exploratory") is True:
                 sub.append("exploratory")
+        sub += ['<a href="%s">results page</a>' % esc(exppage.page_href(exp_id))
+                for p in self.results_pages if p.exp.id == exp_id]
         rows = []
         for c in plan_claims(exp):
             v = verdict_of(exp, c) if has_results(exp) else None
@@ -498,12 +508,19 @@ class Page:
             "tags": self.options(tags, "All tags"),
             "statuses": self.options(statuses, "Any status"),
             "groups": "".join(groups),
+            "results_pages": "".join(self.results_page_html(p) for p in self.results_pages),
             "experiments": "".join(exps) or '<p class="muted">none</p>',
         }
 
 
-def render(repo):
-    return Page(repo).render()
+def render(repo, results_pages=()):
+    return Page(repo, results_pages).render()
+
+
+def write_site(repo, site):
+    """Writes the page as `site`/index.html with the results pages it links; returns what
+    exppage.write_site does."""
+    return exppage.write_site(repo, site, render(repo, exppage.pages(repo)))
 
 
 TEMPLATE = """<!doctype html>
@@ -537,7 +554,7 @@ TEMPLATE = """<!doctype html>
 </div>
 %(groups)s
 </details>
-<section id="experiments"><h2>Experiments</h2>%(experiments)s</section>
+<section id="experiments"><h2>Experiments</h2>%(results_pages)s%(experiments)s</section>
 </main>
 <div id="gloss" role="tooltip" hidden></div>
 <script>%(js)s</script>
@@ -643,6 +660,10 @@ border-bottom:2px solid var(--line);background:none}
 .exp{padding:12px 14px}
 .exp .title{font-weight:600}
 .exp .sub{font-size:.85rem}
+a.results-page{display:block;padding:16px 18px;margin:12px 0;border-radius:14px;text-decoration:none;
+background:#245b5b;color:#fff}
+a.results-page .title{display:block;font-weight:600;font-size:1.15rem;line-height:1.3}
+a.results-page .sub{display:block;margin-top:.35em;font-size:.9rem;color:#dcebe9}
 #experiments h2{margin-top:2.6em}
 
 header .controls{display:block}

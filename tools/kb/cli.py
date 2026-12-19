@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 
-from . import browse, check, claims, index, new, premises, primers, questions, related, search, show
+from . import browse, check, claims, exppage, index, new, premises, primers, questions, related, search, show
 from .model import AREA_SLUGS
 from .repo import Repo
 
@@ -72,9 +72,14 @@ def _main(argv, root, out):
     ps.add_argument("--limit", type=int, default=search.DEFAULT_LIMIT, help="0 for no limit")
     pw = sub.add_parser("show", help="a note's frontmatter, outline, claims and backlinks")
     pw.add_argument("id")
-    pb = sub.add_parser("browse", help="write the KB as one self-contained HTML page for reading")
-    pb.add_argument("--out", required=True,
-                    help="the HTML file to write (keep it out of the repo, or don't commit it)")
+    pb = sub.add_parser("browse", help="write the KB as HTML for reading: one page, or the whole site")
+    to = pb.add_mutually_exclusive_group(required=True)
+    to.add_argument("--out", help="write one self-contained HTML file, without the experiments' results pages "
+                                  "(keep it out of the repo, or don't commit it)")
+    to.add_argument("--site", help="write the site into this directory: index.html and a page per experiment "
+                                   "that has a results page, with the clips `kb.py media` put there")
+    pd = sub.add_parser("media", help="download the results pages' clips into a site directory and check them")
+    pd.add_argument("--site", required=True, help="the directory `kb.py browse --site` writes")
     args = p.parse_args(argv)
 
     if args.command == "new":
@@ -188,11 +193,26 @@ def _main(argv, root, out):
         return 0
     if args.command == "browse":
         try:
-            with open(args.out, "w", encoding="utf-8") as f:
-                f.write(browse.render(repo))
-        except OSError as e:
+            if args.site is not None:
+                for page, missing in browse.write_site(repo, args.site):
+                    if missing:
+                        print("kb.py browse: %s: %d of %d clip files missing, so the page says so; `kb.py media "
+                              "--site %s` downloads them" % (page.exp.id, len(missing), len(page.files), args.site),
+                              file=sys.stderr)
+            else:
+                with open(args.out, "w", encoding="utf-8") as f:
+                    f.write(browse.render(repo))
+        except (OSError, exppage.PageError, exppage.MediaError) as e:
             print("kb.py browse: %s" % e, file=sys.stderr)
             return 1
-        print(args.out, file=out)
+        print(args.out if args.site is None else os.path.join(args.site, "index.html"), file=out)
+        return 0
+    if args.command == "media":
+        try:
+            for line in exppage.fetch(repo, args.site):
+                print(line, file=out)
+        except (OSError, exppage.PageError, exppage.MediaError) as e:
+            print("kb.py media: %s" % e, file=sys.stderr)
+            return 1
         return 0
     return 2

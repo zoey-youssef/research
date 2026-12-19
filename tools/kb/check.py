@@ -16,7 +16,7 @@ from .model import (
     join_items, related_line_issue, split_full_id, top_level_items, valid_date,
 )
 from .repo import PAPERS_DIR, GitError, files_at, merge_base, rev_parse
-from . import evalblock, glossary as glossary_mod, primers as primers_mod, results as results_mod
+from . import evalblock, exppage, glossary as glossary_mod, primers as primers_mod, results as results_mod
 from . import method as method_mod, premises as premises_mod, questions as questions_mod
 
 MAX_NOTE_LINES = 250
@@ -136,6 +136,7 @@ class Checker:
                        "not an experiment id <YYYY-MM-DD>-<slug> (EXP Layout)")
         for exp in self.repo.experiments.values():
             self.check_experiment(exp)
+        exppage.check(self)
         premises_mod.check_plans(self)
         self.check_glossary()
         self.check_stability()

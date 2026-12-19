@@ -71,6 +71,7 @@ experiments/<YYYY-MM-DD>-<slug>/
   results.json       machine-readable results (schema below)
   results.md         the human summary of results.json
   figures/           PNGs made by the run, at most 500 KB each
+  page/              the published results page, optional (below, "Results pages")
   eval/              gth evaluate's outputs the results rest on (below, "The eval block")
 runs/<experiment>/   git-ignored: .venv/, logs/, smoke/, large outputs
 experiments/_reference/  reference data shared by experiments, such as published scores (below)
@@ -362,6 +363,60 @@ correctness checks, below), `## Deviations from the plan` (what was done differe
 `## Figures`, `## Reproduce` (the command, the expected wall clock, and the tolerances restated
 from the plan), and `## Notes`
 (anything surprising, experiments worth running next). It doesn't repeat the plan.
+
+## Results pages
+
+A `done` experiment can have a results page on the published site: a short write-up for a
+reader who doesn't know the repo, with gameplay clips if it has any. It is optional, and adding
+one to a finished experiment is fine: it isn't code, and no result pins it. `kb.py browse --site`
+builds it from two files in `experiments/<id>/page/` (nothing else goes there), and `kb.py check`
+checks both.
+
+**`page.json`** holds `title` and `summary` (the page's card in the site's experiments section)
+and, when the page has clips, all three of:
+
+| Key | Value |
+|---|---|
+| `release` | The GitHub release that holds the files: the tag `media-<slug>-v<n>`, used by this page only. |
+| `clips` | Per clip: `id` (kebab-case), `group` (the clips shown together), `title` (its arm), `run` (its seed and step), `caption` (what to see in it). |
+| `files` | By file name, `<clip id>.mp4` for each clip and optionally `<clip id>.jpg` (its poster frame): `bytes` and `sha256`. |
+
+**`body.html`** holds the page's `<header>`, `<section>`s and `<footer>`; the tool adds the rest
+(styles, script, the link back). It holds text, tables and links only: `kb.py check` allows a
+short list of tags and attributes (`TAGS` and `ATTRIBUTES` in `tools/kb/exppage.py`) and `https://`
+or relative links, and rejects everything else, so a body can't load, run or restyle anything.
+Write tags in lowercase with attributes in double quotes, and `&lt;` for a `<` in the text. The classes are `pale` (a tinted section), `clips`
+(a grid of clips; with `two`, two clips beside a `<div>`), `scroll` (around a table), `on` (the
+table row to notice), `read` (up to three large numbers) and `src` (a source line). Placeholders:
+
+| Placeholder | Becomes |
+|---|---|
+| `{{cell <file> \| <heading> \| <row> \| <column>}}` | That cell of the first table under the heading, by the row's first cell and the column's header, without backticks or a trailing interval in brackets. |
+| `{{find <file> \| <text with <> for the number>}}` | The number at `<>`. The text around it must occur exactly once, as typed. |
+| `{{clips <group>}}` | The group's clips with their captions. Each group goes on the page once. |
+| `{{play <group>}}` | A button that plays the group's clips together. |
+
+`<file>` is a `.md` file by its path in the experiment's directory, such as `results.md`.
+**A number that comes from the results is always a placeholder, never typed,** so a page can't
+differ from its results; one that no longer resolves fails `kb.py check`. Typed numbers are for
+what the results don't hold: the design (3 seeds, 10M steps), and in a caption what its own clip
+shows. Say on the page how the clips were picked.
+
+**Clips** are never committed: they are assets of the release. Gameplay video may be published;
+ROM and BIOS files and data read from them never are, so only `.mp4` and `.jpg` can be listed.
+Keep a clip to a few MB (H.264, `yuv420p`, `+faststart`, no sound unless it matters). To publish
+or change clips:
+
+1. Write each file's size and `sha256` into `page.json` (`shasum -a 256 *.mp4 *.jpg`).
+2. To look at the page, copy the files to `<dir>/experiments/<id>/clips/` and run
+   `python3 kb.py browse --site <dir>`. Without them the page still builds and says which clips
+   are missing.
+3. Before the merge, create the release with exactly those files:
+   `gh release create <tag> <files> --latest=false`. The pages workflow downloads them with
+   `kb.py media` and fails if one is missing or differs, so merging first stops the site from
+   updating.
+4. A released file is never replaced. Changed clips go in a new release (`-v2`), in the commit
+   that changes `page.json`.
 
 ## Reproducibility
 
