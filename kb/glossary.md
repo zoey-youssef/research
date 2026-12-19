@@ -119,6 +119,8 @@ first, then terms of art.
 - BART: Bidirectional and Auto-Regressive Transformers: a pre-trained encoder-decoder that learns to rebuild corrupted text, then is fine-tuned for generation tasks
 - BBF: Bigger, Better, Faster: an Atari agent for human-level efficiency that uses periodic network
   resets and hyperparameter scheduling
+- BADMM: Bregman Alternating Direction Method of Multipliers: the optimiser guided policy search uses to
+  make its local controllers and the neural policy agree
 - BC: Behavioural Cloning: learning a policy by supervised imitation of demonstrated actions
 - BCE: Binary cross entropy loss: a loss for multi-label or yes/no prediction
 - BCO: Behavioural Cloning from Observation: imitation from state-only demonstrations, inferring

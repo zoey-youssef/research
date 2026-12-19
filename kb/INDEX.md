@@ -330,7 +330,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 29 (0 skimmed, 29 read, 0 verified)
+Notes: 30 (0 skimmed, 30 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
@@ -358,6 +358,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 - stadie2017thirdperson (2017): Third-Person Imitation Learning
 - tobin2017domain (2017): Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World
 - tzeng2017adversarial (2017): Adversarial Discriminative Domain Adaptation
+- tzeng2020visuomotor (2020): Adapting Deep Visuomotor Representations with Weak Pairwise Constraints
 - verma2025gatn (2025): Generalized Adaptive Transfer Network: Enhancing Transfer Learning in Reinforcement Learning Across Domains
 - zakka2021xirl (2021): XIRL: Cross-embodiment Inverse Reinforcement Learning
 - zhang2020correspondence (2020): Learning Cross-Domain Correspondence for Control with Dynamics Cycle-Consistency
