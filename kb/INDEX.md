@@ -572,10 +572,11 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.
 
-Notes: 25 (0 skimmed, 25 read, 0 verified)
+Notes: 26 (0 skimmed, 26 read, 0 verified)
 
 Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
+- agostinelli2023musiclm (2023): MusicLM: Generating Music From Text
 - baade2022maeast (2022): MAE-AST: Masked Autoencoding Audio Spectrogram Transformer
 - borsos2023audiolm (2023): AudioLM: a Language Modeling Approach to Audio Generation
 - chen2023beats (2023): BEATs: Audio Pre-Training with Acoustic Tokenizers
