@@ -3,45 +3,46 @@ id: llm-search-turn-based-games
 title: What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?
 areas: [llm-agents, game-agents, model-based-rl, offline-in-context-rl]
 queries: [llm prior search game tree minimax opponent model, monte carlo tree search hidden information determinization, pokemon battle agent win rate ladder, llm agent game failure long-term planning, learned policy prior tree search action space, simultaneous moves nash equilibrium mixed strategy]
-updated: 2026-12-08
+updated: 2026-12-19
 ---
 
 # What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?
 
 ## Question
 
-When both sides choose at once and each hides part of its team, what does a reasoning LLM add inside
-MCTS or minimax (as policy, prior, opponent model, value or world model), how often, at what cost,
-and does it beat a search-free learned policy? Ours: VGC doubles with an exact simulator.
+When both sides choose at once and each hides part of its team, what does a reasoning LLM add inside MCTS or minimax (as
+policy, prior, opponent model, value or world model), how often, at what cost, and does it beat a search-free learned
+policy? Ours: VGC doubles with an exact simulator.
 
 ## Short answer
 
-- **Where the LLM sits.** As the whole policy, GPT-4 with retrieved knowledge, voting over three
-  answers, won 64% against a heuristic bot in random singles ([[hu2024pokellmon#C5]]). Inside
-  minimax over a battle simulator, proposing actions, predicting the opponent's and scoring leaves,
-  GPT-4o won 84% against the Abyssal bot in Gen 9 OU, against 44% for one-step lookahead and 40% for
-  the LLM-only agent ([[karten2025pokechamp#C1]]). As world model, action and reward source in MCTS
-  with 20 iterations, a 33B model beat GPT-4 chain-of-thought in Blocksworld
-  ([[hao2023reasoning#C1]]). No paper ablates the LLM out of a fixed search.
-- **Cost.** No Pokémon paper counts calls, tokens or seconds per decision; under the ladder clock,
-  about a third of the minimax agent's games were lost on time ([[karten2025pokechamp#C8]]).
-- **Hidden information.** The minimax agent fills hidden stats from usage statistics and LLM
-  predictions ([[karten2025pokechamp#A3]]) and predicts opponents' replay actions at 13-16% top-1
-  ([[karten2025pokechamp#C14]]). MO-ISMCTS (one tree per player) beat determinization at a fixed
-  iteration budget in two of three games; none infers beliefs ([[cowling2012information#C16]]).
-- **Simultaneous moves.** The minimax agent picks a pure max-min move ([[karten2025pokechamp#A5]]).
-  Information-set MCTS seeks a mixed policy with EXP3 at its one simultaneous step, LOTR:C combat
-  ([[cowling2012information]]); MCTS often fails to find Nash policies
-  ([[cowling2012information#C18]]).
-- **Singles vs doubles.** No note covers doubles or VGC; one paper lists doubles without testing it
-  ([[karten2025pokechamp]]). Information-set search showed no immediate benefit where information
-  sets hold very many legal moves ([[cowling2012information#C17]]), as doubles' joint actions do.
-- **The non-LLM baseline.** Metamon, offline RL without search, is estimated at the 89th-96th
-  percentile of active Gen 1-4 singles players (the paper: top decile; [[grigsby2025pokemon#C8]]),
-  beat or drew a search bot ([[grigsby2025pokemon#C4]]) and beat the LLM-only agent 69-6 or better
-  per generation ([[grigsby2025pokemon#C5]]); it never met the minimax agent.
-- **Failure modes.** Panic switching, stall and attrition, being baited by switches, an exploitable
-  opponent model; for Metamon, odd play against rare teams (table below).
+- **Where the LLM sits.** As the whole policy, GPT-4 with retrieved knowledge, voting over three answers, won 64%
+  against a heuristic bot in random singles ([[hu2024pokellmon#C5]]). Inside minimax over a battle simulator, proposing
+  actions, predicting the opponent's and scoring leaves, GPT-4o won 84% against the Abyssal bot in Gen 9 OU, against 44%
+  for one-step lookahead and 40% for the LLM-only agent ([[karten2025pokechamp#C1]]). As world model, action and reward
+  source in MCTS with 20 iterations, a 33B model beat GPT-4 chain-of-thought in Blocksworld ([[hao2023reasoning#C1]]).
+  No paper ablates the LLM out of a fixed search.
+- **Cost.** No LLM Pokémon paper counts calls, tokens or seconds per decision; under the ladder clock, about a third of
+  the minimax agent's games were lost on time ([[karten2025pokechamp#C8]]). A non-LLM search agent's win rate rose an
+  estimated 0.59 points per doubling of its iterations, interval including zero ([[almamun2026placement#C12]]).
+- **Hidden information.** The minimax agent fills hidden stats from usage statistics and LLM predictions
+  ([[karten2025pokechamp#A3]]) and predicts opponents' replay actions at 13-16% top-1 ([[karten2025pokechamp#C14]]).
+  MO-ISMCTS (one tree per player) beat determinization at a fixed iteration budget in two of three games; none infers
+  beliefs ([[cowling2012information#C16]]).
+- **A learned model, no LLM.** In Gen 4 singles against its own family, a search agent gained 9.8 points from it over a
+  scripted prior at the root, less clearly inside the tree ([[almamun2026placement#C7]]); better offline accuracy did
+  not carry over to win rate ([[almamun2026placement#C5]]).
+- **Simultaneous moves.** The minimax agent picks a pure max-min move ([[karten2025pokechamp#A5]]). Information-set MCTS
+  seeks a mixed policy with EXP3 at its one simultaneous step, LOTR:C combat ([[cowling2012information]]).
+- **Singles vs doubles.** One VGC doubles policy with open team sheets and no LLM (cloning, then PPO) wins about 55%
+  against a scripted heuristic bot ([[li2026teams#C1]]); adding depth-1 equilibrium search, with an over-predicting
+  damage estimator ([[li2026teams#C12]]), in a separate test lowered win rate from 60% to 30-36% in all eight variants
+  ([[li2026teams#C10]]).
+- **The non-LLM baseline.** Metamon, offline RL without search, is estimated at the 89th-96th percentile of active Gen
+  1-4 singles players ([[grigsby2025pokemon#C8]]), beat or drew a search bot ([[grigsby2025pokemon#C4]]) and beat the
+  LLM-only agent 69-6 or better per generation ([[grigsby2025pokemon#C5]]); it never met the minimax agent. In Gen 9 OU
+  a learned-model search agent won 48.8% [44.4, 53.2] against Metamon's Kakuna ([[almamun2026placement#C2]]).
+- **Failure modes.** Panic switching, stall, switch-baiting, exploits; odd Metamon play on rare teams (table below).
 
 ## Evidence
 
@@ -59,11 +60,11 @@ and does it beat a search-free learned policy? Ours: VGC doubles with an exact s
 | [[karten2025pokechamp#C6]] | Gen 8 random battles without Dynamax, win rate against Abyssal: PokéChamp GPT-4o 70%, Llama 64%, PokéLLMon GPT-4o 56%, one-step lookahead 44% | [[karten2025pokechamp#A1]], [[karten2025pokechamp#A2]], [[karten2025pokechamp#A3]], [[karten2025pokechamp#A4]], [[karten2025pokechamp#A5]], [[karten2025pokechamp#A6]] | read | - |
 
 Rows 1-4, 6 and 8 are singles: 1-3 and 8 against bots and each other ([[hu2024pokellmon#A2]],
-[[karten2025pokechamp#A6]]), 4 and 6 against ladder humans. In random battles the minimax agent won
-70% against Abyssal without Dynamax (row 8) and 56% with it, 14 and 20 points above the LLM-only
-agent ([[karten2025pokechamp#C7]]). Row 5 is fully observed and single-agent, the LLM predicting
-states ([[hao2023reasoning#A1]], [[hao2023reasoning#A2]]) and scoring by token probabilities
-([[hao2023reasoning#A5]]). The LLM-only agent's inference time is left out ([[hu2024pokellmon#A5]]).
+[[karten2025pokechamp#A6]]), 4 and 6 against ladder humans. In random battles the minimax agent won 70% against Abyssal
+without Dynamax (row 8) and 56% with it, 14 and 20 points above the LLM-only agent ([[karten2025pokechamp#C7]]). Row 5
+is fully observed and single-agent, the LLM predicting states ([[hao2023reasoning#A1]], [[hao2023reasoning#A2]]) and
+scoring by token probabilities ([[hao2023reasoning#A5]]). The LLM-only agent's inference time is left out
+([[hu2024pokellmon#A5]]).
 
 ### Hidden information and simultaneous moves
 
@@ -114,9 +115,9 @@ Rows 2-8 search with uniform hidden states and random rollouts ([[cowling2012inf
 
 ### Compatibility: which kind of agent is stronger
 
-Conjecture: in doubles, both an LLM inside minimax ([[karten2025pokechamp#C2]]) and a search-free
-offline-RL policy ([[grigsby2025pokemon#C5]]) beat an LLM-only agent, and their order is unknown;
-both claims conflict with S1, as each was tested in singles only.
+Conjecture: in doubles, both an LLM inside minimax ([[karten2025pokechamp#C2]]) and a search-free offline-RL policy
+([[grigsby2025pokemon#C5]]) beat an LLM-only agent, and their order is unknown; both claims conflict with S1, as each
+was tested in singles only.
 
 Assume:
 - S1: the format is VGC doubles: two active Pokémon per side, team preview, four of six brought
@@ -140,11 +141,11 @@ Union: S1, [[karten2025pokechamp#A1]], [[karten2025pokechamp#A2]], [[karten2025p
 
 ### Compatibility: an LLM prior, called rarely, in search over the exact simulator
 
-Conjecture: in doubles, search over the exact simulator with a prior from an LLM called a few times
-per battle beats it with a uniform prior. No cited claim compares a prior with uniform: the minimax
-agent has no uniform arm ([[karten2025pokechamp#C1]]), [[hubert2021learning#C3]] compares sample
-counts, [[kujanpaa2023hierarchical#C9]] and [[schrittwieser2020mastering#C5]] compare learned with
-real models, and a prior added little in one study ([[hansen2024tdmpc2#C6]]).
+Conjecture: in doubles, search over the exact simulator with a prior from an LLM called a few times per battle beats it
+with a uniform prior. No cited claim compares a prior with uniform: the minimax agent has no uniform arm
+([[karten2025pokechamp#C1]]), [[hubert2021learning#C3]] compares sample counts, [[kujanpaa2023hierarchical#C9]] and
+[[schrittwieser2020mastering#C5]] compare learned with real models, and a prior added little in one study
+([[hansen2024tdmpc2#C6]]).
 
 Assume:
 - S1: the format is VGC doubles: two active Pokémon per side, team preview, four of six brought
@@ -166,7 +167,7 @@ Union: S1, S2, S3, [[karten2025pokechamp#A1]], [[karten2025pokechamp#A2]], [[kar
 | [[karten2025pokechamp#A1]] / S1 | conflicts | singles; a doubles turn is a joint choice for two Pokémon | paper: LLM-guided search evaluated in doubles |
 | [[karten2025pokechamp#A2]] / S2 | unverified | the LLM works throughout the search and its call count is not reported | experiment: the ablation in "What it means for us", named here, not proposed |
 | [[karten2025pokechamp#A2]] / S3 | conflicts | its search uses expected values for misses and damage rolls, not sampled outcomes | paper: the same search stepping the simulator with sampled outcomes |
-| [[karten2025pokechamp#A3]] / S3 | conflicts | hidden stats come from usage statistics and LLM estimates, not sets sampled from a belief | paper: search over sets sampled from a usage-based belief |
+| [[karten2025pokechamp#A3]] / S3 | conflicts | hidden stats come from usage statistics and LLM estimates, not sets sampled from a belief | paper: the same in doubles; [[almamun2026placement]] samples sets from usage statistics in mostly singles ([[almamun2026placement#A8]]) |
 | [[karten2025pokechamp#A5]] / S1 | unverified | a pure max-min choice over two Pokémon's joint actions against two | paper: pure against mixed strategies at simultaneous nodes in doubles |
 | [[hubert2021learning#A1]] / S2 | unverified | the prior is sampled at every expanded node; a rare LLM prior needs caching or a cheap stand-in | paper: sampled search with an expensive prior queried at few nodes |
 | [[hubert2021learning#A1]] / S1 | conflicts | samples came from one player's prior in Go, fully observed and sequential; ours are joint and simultaneous with hidden sets | paper: sampled search over joint, simultaneous actions with hidden information |
@@ -178,35 +179,35 @@ Union: S1, S2, S3, [[karten2025pokechamp#A1]], [[karten2025pokechamp#A2]], [[kar
 
 ## Conflicts
 
-- **Human parity from raw win rate.** The LLM-only agent's 48.57% ladder win rate is called human-
-  parity ([[hu2024pokellmon#C7]]); near 50% is expected from matchmaking
-  ([[grigsby2025pokemon#C20]]), and the agent is uncompetitive in Gen 1-4
-  ([[grigsby2025pokemon#C19]]).
-- **One number, two values.** The minimax agent's small-model win over the LLM-only agent is 64% in
-  the text and 83% in the Gen 9 OU matrix ([[karten2025pokechamp#C3]]).
-- **Information sets or determinizations.** At a fixed budget MO-ISMCTS beat determinization in
-  LOTR:C and Phantom ([[cowling2012information#C2]], [[cowling2012information#C6]]), its Phantom
-  edge shrinking with time ([[cowling2012information#C13]]); in Dou Di Zhu SO-ISMCTS, the only
-  variant tested, was level ([[cowling2012information#C7]]) but better where hidden information
-  matters ([[cowling2012information#C8]]).
+- **Human parity from raw win rate.** The LLM-only agent's 48.57% ladder win rate is called human- parity
+  ([[hu2024pokellmon#C7]]); near 50% is expected from matchmaking ([[grigsby2025pokemon#C20]]), and the agent is
+  uncompetitive in Gen 1-4 ([[grigsby2025pokemon#C19]]).
+- **One number, two values.** The minimax agent's small-model win over the LLM-only agent is 64% in the text and 83% in
+  the Gen 9 OU matrix ([[karten2025pokechamp#C3]]).
+- **Information sets or determinizations.** At a fixed budget MO-ISMCTS beat determinization in LOTR:C and Phantom
+  ([[cowling2012information#C2]], [[cowling2012information#C6]]), its Phantom edge shrinking with time
+  ([[cowling2012information#C13]]); in Dou Di Zhu SO-ISMCTS, the only variant tested, was level
+  ([[cowling2012information#C7]]) but better where hidden information matters ([[cowling2012information#C8]]).
 
 ## Gaps
 
-- paper: any agent evaluated in Pokémon doubles or VGC.
+- paper: VGC search over an exact simulator; the only in-battle result uses a damage estimator ([[li2026teams#C10]]).
 - paper: an ablation of the LLM's roles in game search, and an LLM prior against a learned one.
 - paper: LLM calls, tokens and seconds per decision for an LLM-in-search game agent.
 - paper: opponent-set inference with a learned or LLM belief inside information-set search.
-- paper: mixed strategies at the simultaneous choice in Pokémon search.
+- paper: mixed against pure strategies at in-battle turns; the doubles preview's matrix game showed no clear effect
+  ([[almamun2026placement#C17]]) with a leaf blind to reserves ([[almamun2026placement#C16]]).
 - experiment: the ablation in "What it means for us", under the research hold: named, not proposed.
 
 ## What it means for us
 
-The parked idea, separate from the shmup agent, ablates one search over the exact simulator with an
-LLM prior, a learned-network prior and a uniform prior, calling the LLM rarely. The claims show
-search helping an LLM in singles, but none removes the LLM from a fixed search, isolates the prior,
-counts calls or tests doubles; Metamon suggests a learned prior, or no search, is the bar to beat.
+The parked idea, separate from the shmup agent, ablates one search over the exact simulator with an LLM prior, a
+learned-network prior and a uniform prior, calling the LLM rarely. The claims show search helping an LLM in singles, but
+none removes the LLM from a fixed search or counts its calls. A learned root prior beat a scripted one in Gen 4 singles,
+and shallow search hurt a doubles policy, so a learned prior, or no search, is the bar to beat.
 
 <!-- kb:written-against
+almamun2026placement status=read tldr=012bcdf4 related=7c74e638 limitations=7d77b9cc experiments=d789759b C1=2b52be09 C2=eab7b42c C3=48999556 C4=12cc5f9e C5=cbc1d074 C6=f2f9e762 C7=2ba43569 C8=1d27789e C9=785e89af C10=3a3a0c9c C11=63969bbd C12=0c38d692 C13=2fc8dab8 C14=5e5c4880 C15=42777375 C16=ff4cc8c4 C17=5948250d C18=874f37b3 A1=98b91db9 A2=97c7bb0a A3=506dda90 A4=2acda842 A5=a61b0771 A6=b034da09 A7=c5ab6635 A8=1c1b191f
 cowling2012information status=read tldr=58a558d9 related=8b95010a limitations=c47caacb experiments=d789759b C1=4f0142cb C2=be9bd328 C3=14bbb2e2 C4=d2c498d4 C5=d7217dae C6=2d70f16d C7=d9d8dc6a C8=7ba348fa C9=38a24d1b C10=fb54462b C11=0b45f1b3 C12=acc63439 C13=bd122c8e C14=f66cc2e9 C15=d0576c2c C16=50b87696 C17=3a484d8a C18=8ef7d702 A1=8b2f00f4 A2=ca9c27f9 A3=d03f91df A4=3d41e9a6 A5=81f6933c
 grigsby2025pokemon status=read tldr=1a42ae02 related=dfa3d58d limitations=e703f2c9 experiments=d789759b C1=bf626629 C2=63a3b629 C3=00cddb03 C4=3cd7e902 C5=201268c1 C6=c506b0d7 C7=3ca46c82 C8=4c1a23ea C9=6e26c80e C10=3bfd9454 C11=d8914544 C12=599d1acf C13=8f57bf34 C14=3ef37a18 C15=b4ed04ae C16=8ced0fc5 C17=69f91d75 C18=2174c400 C19=10380cfb C20=d2f5222f C21=841b8637 C22=b502cd3e C23=77929c08 A1=9aff4289 A2=1868dde4 A3=da088668 A4=195c286a A5=046272f0 A6=fd30bda7
 hansen2024tdmpc2 status=read tldr=e89c42ba related=b43277a6 limitations=4336dab5 experiments=d789759b C1=d3cbf453 C2=80f3ff92 C3=68566495 C4=e9abd5d6 C5=a5996850 C6=e6463c38 C7=980a8134 C8=8bb77133 C9=1997b32d C10=71843a77 C11=0b0cd9b6 C12=29cc4ed4 A1=42031f2d A2=8f821082 A3=6f4cc8df A4=ff784bc7 A5=b5d014ce A6=f7750ed0 A7=07707ca2
@@ -215,11 +216,12 @@ hu2024pokellmon status=read tldr=c6e1fb5e related=6ad02999 limitations=6cfa4ae4 
 hubert2021learning status=read tldr=098e0b93 related=ad8c7c1c limitations=61dce927 experiments=d789759b C1=09de9a47 C2=afa4eed5 C3=60889f72 C4=9f231c6a C5=5ae4d7bb C6=c257b117 C7=1ffc02b3 C8=539bc608 C9=92ee36ae C10=bfaf0126 C11=2987e6b9 C12=07f8bd8b A1=f3001112 A2=cc8dbebe A3=65d96448 A4=aec2c719 A5=ec39e829 A6=60a42038
 karten2025pokechamp status=read tldr=1a7f1dad related=85e3a3f0 limitations=114ff559 experiments=d789759b C1=2cf98fd6 C2=5b4184a0 C3=d6e76866 C4=a649e313 C5=cc4e787f C6=7b9753ca C7=02219abf C8=d2a0e89a C9=119cdbee C10=c471aa0a C11=5935dcd4 C12=86227570 C13=ac49fb98 C14=8e041de2 C15=df0295fb C16=46fa5645 C17=b9b6e21f C18=9e4f5b4b C19=202f4b44 C20=266b576a C21=b077a6ea A1=5deb4318 A2=3e649f79 A3=22579646 A4=aa6f5871 A5=404f2068 A6=2744150c
 kujanpaa2023hierarchical status=read tldr=851c1e3b related=c26dbfd5 limitations=862c7749 experiments=d789759b C1=60d6a60b C2=f9bc5eca C3=982d53a1 C4=dd7e2ce8 C5=4218856f C6=43ce2aa6 C7=c118df5c C8=51eb98b0 C9=437f0657 A1=0bfe7191 A2=a63d676b A3=3cb8bc58 A4=18f44589 A5=5b664b42 A6=ebea77fc A7=ba06f3f0
+li2026teams status=read tldr=06f43615 related=1c5973a7 limitations=a37aaae5 experiments=d789759b C1=59a138b1 C2=f0ee26f8 C3=bbfa05d8 C4=3017605e C5=6045ab9a C6=331cd2e4 C7=e7c6d02f C8=99759e0c C9=7590a5ad C10=ac9b5241 C11=f069ab18 C12=182b6508 C13=a76fa57f C14=3b483a6a C15=12268cdd A1=f0c90eee A2=60be4815 A3=9cd61382 A4=a53858b3 A5=6189f115 A6=4437d973 A7=62072404 A8=00202e41
 schrittwieser2020mastering status=read tldr=1fac835b related=60e977dd limitations=4570035f experiments=d789759b C1=3fe6b849 C2=03993e78 C3=2539ef40 C4=025baeab C5=aadd6665 C6=0f8d356b C7=bdea3c70 C8=eb9a4707 C9=5878aa02 C10=58aa30bf C11=2cf7d019 C12=978faa3b A1=a6011510 A2=28ff6be4 A3=2c4c8d31 A4=68e16502 A5=af0480c2 A6=55bffaa7
-query "llm prior search game tree minimax opponent model": cowling2012information karten2025pokechamp
-query "monte carlo tree search hidden information determinization": cai2019proxylessnas cowling2012information hu2026memory lee2020randomization sarthi2024raptor ye2021mastering
-query "pokemon battle agent win rate ladder": grigsby2025pokemon hu2024pokellmon karten2025pokechamp
-query "llm agent game failure long-term planning": assran2025vjepa cheng2025jointly cobbe2020procedural delfosse2023continuity fang2026coder gao2025adaworld grigsby2024amago grigsby2025pokemon hu2024pokellmon hu2026memory jiang2023importance maharana2024evaluating ni2023decoupling sen2026chronos shinn2023reflexion tan2025cradle wang2024voyager yao2023react zhao2024expel zielonka2025drivable
-query "learned policy prior tree search action space": baker2022video castro2020scalable chen2021embeddings cheng2025jointly cowling2012information grigsby2024amago gupta2022metamorph hansen2024tdmpc2 hu2026memory hubert2021learning karten2025pokechamp kujanpaa2023hierarchical machado2018revisiting schrittwieser2020mastering vandenoord2017discrete zhang2020correspondence
-query "simultaneous moves nash equilibrium mixed strategy": anil2022path badia2020never bai2019equilibrium cowling2012information elsayed2022savi gulrajani2021search hu2024pokellmon karten2025pokechamp magne2026nitrogen mnih2016asynchronous nadeem2021musical vanhasselt2016magnitude
+query "llm prior search game tree minimax opponent model": almamun2026placement cowling2012information karten2025pokechamp
+query "monte carlo tree search hidden information determinization": almamun2026placement cowling2012information dick2013quasi kajiya1986rendering lee2020randomization ye2021mastering
+query "pokemon battle agent win rate ladder": almamun2026placement grigsby2025pokemon hu2024pokellmon karten2025pokechamp li2026teams
+query "llm agent game failure long-term planning": cheng2025jointly cobbe2020procedural delfosse2023continuity fang2026coder gao2025adaworld grigsby2024amago grigsby2025pokemon hu2024pokellmon hu2026memory jiang2023importance maharana2024evaluating ni2023decoupling sen2026chronos shinn2023reflexion tan2025cradle wang2024voyager yao2023react zhao2024expel zielonka2025drivable
+query "learned policy prior tree search action space": almamun2026placement baker2022video chen2021embeddings cheng2025jointly cowling2012information gupta2022metamorph hansen2024tdmpc2 hu2026memory hubert2021learning levine2016visuomotor machado2018revisiting schrittwieser2020mastering vandenoord2017discrete
+query "simultaneous moves nash equilibrium mixed strategy": almamun2026placement anil2022path bai2019equilibrium cowling2012information elsayed2022savi hart2000adaptive hu2024pokellmon karten2025pokechamp li2026teams magne2026nitrogen tang2026koopman
 -->
