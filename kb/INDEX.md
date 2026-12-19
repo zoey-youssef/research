@@ -572,7 +572,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.
 
-Notes: 27 (0 skimmed, 27 read, 0 verified)
+Notes: 28 (0 skimmed, 28 read, 0 verified)
 
 Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
@@ -596,6 +596,7 @@ Area page: [areas/audio-representation.md](areas/audio-representation.md)
 - kreuk2023audiogen (2023): AudioGen: Textually Guided Audio Generation
 - kumar2023rvqgan (2023): High-Fidelity Audio Compression with Improved RVQGAN
 - laquatra2024benchmarking (2024): Benchmarking Representations for Speech, Music, and Acoustic Events
+- liu2024semanticodec (2024): SemantiCodec: An Ultra Low Bitrate Semantic Audio Codec for General Sound
 - mousavi2025discrete (2025): Discrete Audio Tokens: More Than a Survey!
 - niizumi2021byol (2021): BYOL for Audio: Self-Supervised Learning for General-Purpose Audio Representation
 - saito2025soundreactor (2025): SoundReactor: Frame-level Online Video-to-Audio Generation
