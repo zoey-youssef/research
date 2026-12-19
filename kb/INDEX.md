@@ -615,13 +615,14 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 18 (0 skimmed, 18 read, 0 verified)
+Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
 - dick2013quasi (2013): High-dimensional integration: the quasi-Monte Carlo way
 - dick2026korobov (2026): Quasi-polynomial tractability of the star discrepancy via Korobov's p-sets
 - gabor1971holography (1971): Holography, 1948-1971
+- greengard1987particle (1987): A Fast Algorithm for Particle Simulations
 - guenter2012foveated (2012): Foveated 3D Graphics
 - hurvich1957opponent (1957): An Opponent-Process Theory of Color Vision
 - jordan1998variational (1998): The Variational Formulation of the Fokker-Planck Equation
