@@ -8,6 +8,7 @@ gpu: yes
 budget_wall_min: 4860
 budget_downloads_mb: 1000
 ci_smoke: true
+ci_smoke_args: --device cpu --ram-cap-gb 1.2
 uses_lib: [gthrl, gthrun]
 approved: Zoey 2026-12-18
 ---
@@ -484,8 +485,8 @@ In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 No loss or gradient is new (value clipping off is a flag `gthrl` tests), so no finite-difference check applies.
 
 **Smoke:** on the CPU with the test core and a made-up recording, all 6 arms run tiny versions of every stage, one and
-two at once, with a killed trainer, a resume, a memory-guard trip and a non-finite weight. **On TheaterPC:** the
-shake-down above.
+two at once, with a killed trainer, a resume, a memory-guard trip and a non-finite weight. It takes about 3 minutes on the Mac, over the minute docs/experiments.md asks
+for, because each of its dozen stops starts every process again. **On TheaterPC:** the shake-down above.
 
 ## Budget
 
