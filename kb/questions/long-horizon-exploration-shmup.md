@@ -3,7 +3,7 @@ id: long-horizon-exploration-shmup
 title: What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?
 areas: [exploration, memory, hierarchical-rl]
 queries: [episodic memory intrinsic reward exploration bonus, long-horizon exploration hard exploration, memory benchmark horizon length recurrent, Crafter score achievements]
-updated: 2026-12-10
+updated: 2026-12-19
 ---
 
 # What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?
@@ -28,6 +28,10 @@ read against that setting; where its assumptions break ours it is a hypothesis f
   ([[badia2020never#C9]]); the ablations credit RND and the mixtures
   ([[badia2020never#C4]], [[badia2020never#C5]]), and the single-policy version failed on Pong
   ([[badia2020never#C7]]).
+- Exploring with a frozen, reward-free pretrained policy gave median scores of 193 (NGU) and 145 (RND) on six
+  hard-exploration Atari games at 5 B frames, against 104 for εz-greedy and 32 for plain R2D2
+  ([[campos2021behavior#C4]]). The 5 B count leaves out 16 B reward-free pretraining frames ([[campos2021behavior#A2]]),
+  and it assumes an off-policy learner and billions of frames ([[campos2021behavior#A5]], [[campos2021behavior#A6]]).
 - A cheaper episodic bonus exists for PPO: reachability in steps, in 3D mazes at 20M steps, ahead of
   ICM and PPO on the harder levels, without ICM's firing behaviour, ahead of ICM in the randomized-TV
   settings, and not significantly deteriorating PPO on two dense-reward tasks, in the authors' words
@@ -65,7 +69,7 @@ read against that setting; where its assumptions break ours it is a hypothesis f
 | [[badia2020never#C5]] | Using more mixtures helps hard-exploration games on average (N = 2 and N = 8 have lower mean human-normalised score than N = 16 or 32 on the 3 hard games of Table 3), and sharing data across mixtures (CMR = 0.5) slightly hurts them, which the authors read as the benefit coming from shared weights rather than shared data; CMR = 0.5 scores best on Montezuma's Revenge (12.0k against 10.4k) | [[badia2020never#A1]], [[badia2020never#A4]] | read | - |
 | [[badia2020never#C7]] | NGU(N=1) fails catastrophically on some dense-reward games (Pong -9.4±2.6 against 21.0 for R2D2), because the intrinsic reward can be misaligned with the goal and there is no purely exploitative mode; NGU(N=32) recovers Pong (19.6±0.1) but stays below R2D2 on Breakout (532.8 vs 837.7) and Beam Rider (68.7k vs 188.2k) | [[badia2020never#A1]], [[badia2020never#A4]] | read | - |
 | [[badia2020agent57#C3]] | On the 10-game challenging set (Beam Rider, Freeway, Montezuma's Revenge, Pitfall!, Pong, Private Eye, Skiing, Solaris, Surround, Venture) each of the three changes to NGU (separate networks, meta-controller with longer trace) raises final CHNS, and all are needed for the consistent 100% | [[badia2020agent57#A1]], [[badia2020agent57#A2]], [[badia2020agent57#A4]] | read | - |
-| [[badia2020agent57#C11]] | The separate-network parameterisation fixes NGU's failure when intrinsic reward scale grows, shown on a 15x15 "random coin" task after 150M frames, and on Surround, where NGU scores like random and the new parameterisation is near-optimal | [[badia2020agent57#A1]], [[badia2020agent57#A2]] | read | - |
+| [[campos2021behavior#C4]] | The gains are largest on the six hard-exploration games: at 5 B frames median 193.15 (NGU) and 144.78 (RND) against 103.62 for εz-greedy and 32.49 for R2D2 | [[campos2021behavior#A1]], [[campos2021behavior#A3]], [[campos2021behavior#A4]], [[campos2021behavior#A5]], [[campos2021behavior#A6]] | read | - |
 | [[hafner2022director#C1]] | In egocentric Ant Maze S/M/L/XL (sparse reward for touching the goal, first-person camera plus proprioception, 3000-step episodes at 50 Hz), Director learns to reach the goal on all four mazes, while flat Dreamer succeeds only on the smallest and Plan2Explore on none reliably | [[hafner2022director#A1]], [[hafner2022director#A2]], [[hafner2022director#A3]], [[hafner2022director#A5]] | read | - |
 | [[hafner2022director#C7]] | An exploration bonus on the manager is needed for Ant Maze, and a bonus on the worker hurts (chaotic leg movements); on short-horizon standard tasks it is not needed | [[hafner2022director#A1]], [[hafner2022director#A2]], [[hafner2022director#A3]] | read | - |
 
@@ -92,8 +96,6 @@ emulator's state during training.
 | [[pasukonis2023mazes#C2]] | After 100M steps the scores (9x9 / 11x11 / 13x13 / 15x15) are IMPALA 23.4 / 28.2 / 27.5 / 17.7, Dreamer 28.2 / 20.4 / 11.6 / 4.1, Dreamer (TBTT) 33.2 / 31.4 / 21.4 / 5.6; the agents beat the human on 9x9 (26.4) with Dreamer and Dreamer (TBTT), and fall far below it on 15x15 (67.7) | [[pasukonis2023mazes#A1]], [[pasukonis2023mazes#A2]], [[pasukonis2023mazes#A3]], [[pasukonis2023mazes#A7]], [[pasukonis2023mazes#A8]] | read | - |
 | [[pasukonis2023mazes#C3]] | Training Dreamer with truncated backpropagation through time (TBTT, carrying the recurrent state across batches) improves it on all four sizes (9x9 28.2 to 33.2; 11x11 20.4 to 31.4; 13x13 11.6 to 21.4; 15x15 4.1 to 5.6); the authors call it "a clear boost" across all sizes | [[pasukonis2023mazes#A1]], [[pasukonis2023mazes#A3]], [[pasukonis2023mazes#A7]] | read | - |
 | [[pasukonis2023mazes#C4]] | Dreamer (TBTT) beats IMPALA on 9x9 and 11x11 but IMPALA is best on 13x13 and 15x15; the authors speculate that a model-free objective makes the encoder and RNN keep only task-relevant information, while the world model tries to remember everything | [[pasukonis2023mazes#A1]], [[pasukonis2023mazes#A3]], [[pasukonis2023mazes#A7]], [[pasukonis2023mazes#A8]] | read | - |
-| [[pasukonis2023mazes#C5]] | Adding an auxiliary object-location probe loss to Dreamer (TBTT) raises scores to 33.9 / 44.5 / 37.3 / 14.7 (from 33.2 / 31.4 / 21.4 / 5.6), the authors take this as evidence that memory is the bottleneck; it is privileged and not a baseline | [[pasukonis2023mazes#A1]], [[pasukonis2023mazes#A3]] | read | - |
-| [[pasukonis2023mazes#C9]] | Trained for 400M steps, IMPALA makes steady progress beyond 100M steps on 15x15, reaching 27.7±0.2, but it is "flattening out far below the Human baseline" (67.7) | [[pasukonis2023mazes#A1]], [[pasukonis2023mazes#A8]] | read | - |
 | [[cobbe2020procedural#C11]] | Procgen's default games need little to no memory: non-recurrent policies reach about the same performance as recurrent ones | [[cobbe2020procedural#A1]], [[cobbe2020procedural#A2]], [[cobbe2020procedural#A3]] | read | - |
 | [[grigsby2024amago#C2]] | In 9 recall-intensive POPGym environments the GRU baseline gets a normalised score of 0.19 against AMAGO's 0.999; swapping AMAGO's trajectory encoder for a GRU, with the rest of the update unchanged, loses the gain | [[grigsby2024amago#A1]], [[grigsby2024amago#A2]], [[grigsby2024amago#A4]], [[grigsby2024amago#A8]] | read | - |
 | [[ni2023decoupling#C4]] | Transformer (GPT-2) agents consistently solve Passive T-Maze at memory lengths 50 to 1500, which the authors believe may be the longest memory length an RL agent has solved; LSTM agents falter from 250 and fall below the optimal Markovian policy's return of 0.5 | [[ni2023decoupling#A1]], [[ni2023decoupling#A2]], [[ni2023decoupling#A3]], [[ni2023decoupling#A4]], [[ni2023decoupling#A6]], [[ni2023decoupling#A8]] | read | - |
@@ -110,7 +112,6 @@ emulator's state during training.
 |---|---|---|---|---|
 | [[hafner2022spectrum#C1]] | At 1M steps the Crafter score (success-rate geometric mean) and return are: human experts 50.5±6.8% and 14.3±2.3; DreamerV2 10.0±1.2% and 9.0±1.7; PPO 4.6±0.3% and 4.2±1.2; Rainbow 4.3±0.2% and 5.0±1.3; Plan2Explore (no reward) 2.1±0.1% and 2.1±1.5; RND (no reward) 2.0±0.1% and 0.7±1.3; random 1.6±0.0% and 2.1±1.3 | [[hafner2022spectrum#A1]], [[hafner2022spectrum#A2]], [[hafner2022spectrum#A4]], [[hafner2022spectrum#A5]], [[hafner2022spectrum#A7]], [[hafner2022spectrum#A8]] | read | - |
 | [[hafner2022spectrum#C2]] | With reward, the success rate of Collect Iron, Collect Diamond, Make Iron Pickaxe and Make Iron Sword is 0.0% (rounded) for Rainbow, PPO and DreamerV2, and the authors say none of the agents learned to collect and use iron (the training curves show isolated iron collections by PPO and DreamerV2); DreamerV2 reaches Collect Coal 14.7%, Collect Stone 42.7%, Make Wood Pickaxe 59.6%, Place Furnace 1.8%, Make Stone Pickaxe 0.2%, Make Stone Sword 0.3%, Eat Plant 0.1%; PPO gets coal 0.4% and Place Furnace 0.1%; Rainbow 0.0% on both | [[hafner2022spectrum#A1]], [[hafner2022spectrum#A2]], [[hafner2022spectrum#A3]], [[hafner2022spectrum#A4]], [[hafner2022spectrum#A7]] | read | - |
-| [[hafner2022spectrum#C3]] | Without reward, Plan2Explore and RND beat the random agent on some achievements (Collect Drink 48.7% and 52.1% against 9.3%; Make Wood Pickaxe 3.3% and 2.5% against 0.3%; RND collects stone 0.6% and places a furnace 0.1%), while random is far ahead on Wake Up (93.6% against 7.8% for RND and 47.8% for Plan2Explore); random leads also on Collect Sapling (50.2% against 34.1% for RND and 25.5% for Plan2Explore) and Place Plant (44.6% against 21.4% for RND and 14.0% for Plan2Explore); no agent unlocks an iron or diamond achievement | [[hafner2022spectrum#A1]], [[hafner2022spectrum#A2]], [[hafner2022spectrum#A4]], [[hafner2022spectrum#A7]] | read | - |
 | [[badia2020never#C9]] | Costs: 256 actors and 35 B frames per run (R2D2 baselines the same; DQN+PixelCNN and DQN+CTS use 150 M and 1 actor, RND 16 B or 2 B and PPO+CoEx 2 B, both with 1024 actors), "several days" of wall-clock time, with a single GPU learner at about 5 updates per second | [[badia2020never#A2]] | read | - |
 | [[savinov2019episodic#C11]] | Cost: EC runs 1.84 times slower than PPO (ICM 1.09), the R-network adds 13M parameters (PPO 1.7M, ICM 2M); the algorithm is "reasonably fast" at memory 200, and much larger memories would need better parallelised reachability queries | [[savinov2019episodic#A3]] | read | - |
 | [[pasukonis2023mazes#C8]] | Compute: Dreamer takes 14 days per run on one GPU learner with 8 CPU actors and IMPALA 20 hours with 128 CPU actors and one GPU learner, for 100M steps each | [[pasukonis2023mazes#A3]], [[pasukonis2023mazes#A7]], [[pasukonis2023mazes#A8]] | read | - |
@@ -124,7 +125,9 @@ Each assumption read against pixel shmups, one credit, PPO, a Mac with 16 GB or 
 - Breaks: 256 actors and 35 B frames per run ([[badia2020never#A2]]); billions of frames per game from
   many parallel copies ([[burda2019exploration#A3]]); a simulator whose state can be saved and
   restored during exploration ([[ecoffet2021return#A1]]); first-person 3D navigation where steps
-  between views measure novelty ([[savinov2019episodic#A1]]).
+  between views measure novelty ([[savinov2019episodic#A1]]); an off-policy learner of the data a
+  pretrained explorer collects ([[campos2021behavior#A5]]), and 256 actors with billions of frames again
+  ([[campos2021behavior#A6]]).
 - Can't tell: a one-credit episode spans several lives and so is long, which presses on a
   200-entry episodic memory whose larger sizes need faster queries ([[savinov2019episodic#A3]],
   [[savinov2019episodic#C11]]) and on the 1024-step episode cap of the PPO memory comparison
@@ -168,15 +171,13 @@ Union: S1, S2, S3, S4, [[badia2020never#A1]], [[badia2020never#A2]], [[badia2020
 
 ## Conflicts
 
-- Burda et al. do not cut the intrinsic return at game over and find more rooms
-  ([[burda2019exploration#C2]]), while NGU and Savinov et al. empty a novelty memory every episode
-  (the method of [[badia2020never]], [[savinov2019episodic#A3]]). The word "episodic" means two different
-  things (the return, against the novelty memory), so these don't disagree; whether both together
-  is better is not tested in these notes.
-- A memory-free MLP beats every memory model on the POPGym navigation tasks
-  ([[morad2023popgym#C5]]), while memory-less PPO fails where cues are hidden in Memory Gym
-  ([[pleines2025memorygym#C14]]). The setting explains it: POPGym's authors attribute the MLP's
-  wins to wall-following strategies in mazes ([[morad2023popgym#C5]]), and Memory Gym hides
+- Burda et al. do not cut the intrinsic return at game over and find more rooms ([[burda2019exploration#C2]]), while NGU
+  and Savinov et al. empty a novelty memory every episode (the method of [[badia2020never]],
+  [[savinov2019episodic#A3]]). The word "episodic" means two different things (the return, against the novelty memory),
+  so these don't disagree; whether both together is better is not tested in these notes.
+- A memory-free MLP beats every memory model on the POPGym navigation tasks ([[morad2023popgym#C5]]), while memory-less
+  PPO fails where cues are hidden in Memory Gym ([[pleines2025memorygym#C14]]). The setting explains it: POPGym's
+  authors attribute the MLP's wins to wall-following strategies in mazes ([[morad2023popgym#C5]]), and Memory Gym hides
   commands on purpose.
 - The GRU is the best general PPO core in POPGym ([[morad2023popgym#C3]]) and beats transformers in
   Endless Mortar Mayhem ([[pleines2025memorygym#C4]]), while a transformer solves T-Maze to length
@@ -199,17 +200,17 @@ Union: S1, S2, S3, S4, [[badia2020never#A1]], [[badia2020never#A2]], [[badia2020
 
 ## What it means for us
 
-NGU's recipe is out of reach as published (256 actors, 35 B frames), so the candidate to test first
-is a per-episode novelty bonus on a recurrent PPO policy, treated as a hypothesis because its
-evidence comes from Atari at scale and first-person 3D mazes. Whether a shmup needs long memory at
-all is not known: tasks a simple strategy solves are won by memory-free policies, so measure the
-history a policy needs before paying for a larger memory core. Hierarchy and Go-Explore-style
-restoration are not warranted by this evidence for a one-credit game.
+NGU's recipe is out of reach as published (256 actors, 35 B frames), so the candidate to test first is a per-episode
+novelty bonus on a recurrent PPO policy, treated as a hypothesis because its evidence comes from Atari at scale and
+first-person 3D mazes. Whether a shmup needs long memory at all is not known: tasks a simple strategy solves are won by
+memory-free policies, so measure the history a policy needs before paying for a larger memory core. Hierarchy and
+Go-Explore-style restoration are not warranted by this evidence for a one-credit game.
 
 <!-- kb:written-against
 badia2020agent57 status=read tldr=efd5ae98 related=e8de111c limitations=2229f7a9 experiments=d789759b C1=ff3d2351 C2=f80a0c5c C3=4ce665dc C4=0b16f1f8 C5=02609dc0 C6=f543cd11 C7=d1698a09 C8=db8e4870 C9=984427a3 C10=d11a709c C11=30d0609b C12=7a9773a6 C13=490f2e52 C14=53c53be6 A1=a33baa0d A2=bb7acfe2 A3=7ea111ec A4=4512e29a A5=978ff191
 badia2020never status=read tldr=6839490e related=d4fdab42 limitations=7bb68980 experiments=d789759b C1=9a2407a6 C2=9f8eff3e C3=a8b2f5cc C4=b52a4336 C5=fb5fb377 C6=0a231249 C7=f4ed3061 C8=24eaf0f3 C9=d29935ba C10=d0918214 C11=c7495ba0 C12=9563ab75 C13=9e2626e9 A1=402c04d1 A2=17a2aa39 A3=b9af41ce A4=21ac127b A5=b3421a74 A6=5a6f8a5c A7=81ade955 A8=c6b6f28d A9=524a22f9
 burda2019exploration status=read tldr=2990af1b related=962a1e23 limitations=9e4f4266 experiments=d789759b C1=c6baab68 C2=b0a09f48 C3=2573dfe8 C4=cb92c282 C5=ad45f108 C6=c78e7d6f C7=8e881674 C8=a51b8b2a C9=4a8d61b2 C10=792e2456 C11=f0402a87 C12=962685b0 C13=9e8feda0 C14=96761770 C15=7c0fc180 C16=752fa052 C17=e2c3c295 C18=535407c7 C19=fc7eb1f3 A1=b6dc237c A2=fd1f7a7d A3=4adb9ebc A4=52fbe4d7
+campos2021behavior status=read tldr=c1db6561 related=07c28b87 limitations=4f4a221a experiments=d789759b C1=c9dc54b6 C2=2e49c1d2 C3=83ba9568 C4=08a18fe3 C5=fc962fdb C6=348adbed C7=514f6364 C8=375afe0c C9=df19f8c4 C10=1f0cdcfd C11=542d0e1d A1=33a56cb8 A2=8c583429 A3=1a7f7696 A4=8016af0b A5=253ec6a5 A6=f1f02521
 cobbe2020procedural status=read tldr=e40935ca related=c50272ec limitations=c6215dea experiments=d789759b C1=d53b4c2d C2=210b5a5e C3=ecc772f6 C4=59c0a253 C5=39a8e8ef C6=d3123936 C7=a0c2c4f1 C8=5bc0580f C9=fe545479 C10=1ad09449 C11=181aef52 A1=336902a9 A2=f4e57739 A3=696d3e0a A4=a72b0cc1 A5=e8bdb1d4 A6=84b55e2e A7=2ee21ef2
 ecoffet2021return status=read tldr=4ae89a34 related=fcab61b2 limitations=4809c4e2 experiments=d789759b C1=2845ccf7 C2=9a5d87a1 C3=a6852f1f C4=af15ee1c C5=0e4490cf C6=e8210950 C7=718bc84d C8=9b1cc3fa C9=b982b272 C10=8d21eb64 C11=be450264 C12=b666a468 C13=76aa227b C14=bfca0e01 C15=78fa02cc A1=fa864fcb A2=ddfdd52b A3=5f1c1287 A4=c5ae0665 A5=35c30026 A6=5e0828e4 A7=22be160b
 grigsby2024amago status=read tldr=2d2c069c related=8b35b133 limitations=dd79d038 experiments=d789759b C1=bb300341 C2=9c7aadff C3=e55696d0 C4=e7c33703 C5=ee65b41d C6=b7a50caf C7=950f0860 C8=a1599d6f C9=7e993106 C10=cb17c983 C11=0835d446 C12=6a9b7482 C13=e3c704d7 C14=14d71032 C15=ae1852d7 C16=9e456ad2 C17=97e988c8 C18=24b2197f C19=48446763 C20=42855ecb A1=dcd8586e A2=13ec36c4 A3=b3a6af84 A4=75a23835 A5=c5c70433 A6=cccacf7c A7=03ce102a A8=401c7cec
@@ -223,7 +224,7 @@ pleines2025memorygym status=read tldr=dcdaae76 related=2b4390be limitations=7900
 samsami2024mastering status=read tldr=2d679e8e related=d83bfd2a limitations=5b61fa31 experiments=d789759b C1=d395ced2 C2=a2e692b3 C3=51922e84 C4=ffd4acc9 C5=3971202b C6=0f351982 C7=3230857c C8=073cb4e2 C9=ad5afe25 C10=cc43093e C11=113cd7b7 C12=fc4cd6ca C13=2045aa9f C14=158f3490 C15=156c713c C16=04412db8 C17=e3e4e6f2 A1=10022e49 A2=d643d45a A3=ac49de95 A4=f5b4c496 A5=a04d94ab A6=82c9eb09 A7=737ed8e6 A8=075d9c6d
 savinov2019episodic status=read tldr=27c2ad55 related=59e1d855 limitations=9f9d28b0 experiments=d789759b C1=896adcf9 C2=bdd69891 C3=3efaac47 C4=a327249e C5=594db0d6 C6=cfe4c5ab C7=076d07eb C8=4e3c23a8 C9=2fb0c9b7 C10=0d91ee24 C11=0ebffa00 A1=2d6320df A2=e96a63c5 A3=85ae2bd2 A4=3563714e A5=6937a75a A6=cfc32098 A7=b3caa853
 query "episodic memory intrinsic reward exploration bonus": badia2020agent57 badia2020never burda2019exploration dean2020hear ecoffet2021return gan2020noisy hafner2022director jiang2023importance liu2025prototypes savinov2019episodic shinn2023reflexion
-query "long-horizon exploration hard exploration": assran2025vjepa aytar2018youtube badia2020never burda2019exploration correia2023hierarchical dean2020hear gan2020noisy grigsby2024amago grigsby2025pokemon hafner2022director hafner2022spectrum hester2018demonstrations jiang2023importance kirk2023survey laskin2023incontext samsami2024mastering sen2026chronos uchendu2023jump
-query "memory benchmark horizon length recurrent": assran2025vjepa bulatov2022recurrent cherepanov2026recurrent cobbe2020procedural dehghani2019universal gu2022efficiently gu2024mamba hochreiter1997long katharopoulos2020transformers morad2023popgym ni2023decoupling ryoo2023turing samsami2024mastering uchendu2023jump vaswani2017attention
+query "long-horizon exploration hard exploration": assran2025vjepa badia2020never bruce2024genie burda2019exploration campos2021behavior correia2023hierarchical dean2020hear gan2020noisy grigsby2024amago grigsby2025pokemon hafner2022director hester2018demonstrations jiang2023importance kirk2023survey laskin2023incontext samsami2024mastering sen2026chronos
+query "memory benchmark horizon length recurrent": assran2025vjepa bulatov2022recurrent cherepanov2026recurrent cobbe2020procedural dehghani2019universal gu2022efficiently gu2024mamba hochreiter1997long katharopoulos2020transformers ni2023decoupling ryoo2023turing samsami2024mastering sen2026chronos uchendu2023jump vaswani2017attention
 query "Crafter score achievements": gan2020noisy grigsby2024amago hafner2022director hafner2022spectrum hafner2024mastering jiang2023importance
 -->
