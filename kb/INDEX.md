@@ -169,7 +169,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 66 (0 skimmed, 65 read, 1 verified)
+Notes: 67 (0 skimmed, 66 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -202,6 +202,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - gu2024mamba (2024): Mamba: Linear-Time Sequence Modeling with Selective State Spaces
 - hao2025continuous (2025): Training Large Language Models to Reason in a Continuous Latent Space
 - hausknecht2015deep (2015): Deep Recurrent Q-Learning for Partially Observable MDPs
+- hawthorne2022perceiver (2022): General-purpose, long-context autoregressive modeling with Perceiver AR
 - hochreiter1997long (1997): Long Short-Term Memory
 - hutchins2022block (2022): Block-Recurrent Transformers
 - jimenezgutierrez2024hipporag (2024): HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models
