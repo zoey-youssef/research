@@ -9,8 +9,8 @@ arxiv:
 doi: 10.1017/S0962492904000236
 pdf_sha256: 9201d5719640bbaa162cd0d22f3906d450ccfb39058f31cf91403ca2b99360fd
 tags: [random-matrices, eigenvalues, initialization, survey, foundational]
-area: training-tuning
-area2: rl-algorithms
+area: maths-foundations
+area2: training-tuning
 status: read
 read: 2026-12-17
 ---

@@ -9,7 +9,7 @@ arxiv:
 doi:
 pdf_sha256: c29d8a08451da883afaf5f4bb6e052e7554889407ae79b2cd50f6757527a0971
 tags: [kernel-methods, random-features, fourier-features, monte-carlo, large-scale-learning]
-area: representation-learning
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

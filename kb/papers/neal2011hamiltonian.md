@@ -9,7 +9,7 @@ arxiv: 1206.1901
 doi: 10.1201/b10905-6
 pdf_sha256: 0582743db6913dd05ef7204a76fcd041fffdd86a7ca6c9580fb0fd5fdbf19f13
 tags: [monte-carlo, mcmc, hamiltonian-monte-carlo, sampling, symplectic-integration]
-area: graphics
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

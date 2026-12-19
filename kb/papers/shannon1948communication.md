@@ -9,8 +9,8 @@ arxiv:
 doi: 10.1002/j.1538-7305.1948.tb01338.x
 pdf_sha256: 6e4e3411984f3edf99dbfe8b941cb5e8a321379ff0cae6ae5c1f592ad8882ca8
 tags: [information-theory, entropy, channel-capacity, compression, foundational]
-area: distillation-compression
-area2: representation-learning
+area: maths-foundations
+area2: distillation-compression
 status: read
 read: 2026-12-17
 ---

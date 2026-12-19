@@ -37,6 +37,7 @@ AREAS = (
     ("audio-representation", "Audio representation and generation"),
     ("audio-visual-agents", "Audio-visual agents"),
     ("graphics", "Graphics and neural rendering"),
+    ("maths-foundations", "Mathematical foundations"),
 )
 AREA_SLUGS = tuple(slug for slug, _ in AREAS)
 # Each area's scope, the table's third column (the area index pages show it).
@@ -61,6 +62,7 @@ AREA_SCOPES = {
     "audio-representation": "Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.",
     "audio-visual-agents": "Agents and environments that use sound alongside vision: audio-visual navigation, game sound.",
     "graphics": "Rendering, sampling, avatars and Gaussian splatting.",
+    "maths-foundations": "Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.",
 }
 NOTE_SECTIONS = (
     "TL;DR", "Problem", "Method", "Assumptions", "Claims", "Implementation notes",

@@ -9,8 +9,8 @@ arxiv:
 doi: 10.1115/1.3662552
 pdf_sha256: 843702a802f72ff71417bd122fd4e82644a51bbd0f2fd7941601880079052c3b
 tags: [kalman-filter, state-space, filtering, prediction, recursive-estimation, control, duality, gaussian, theory]
-area: memory
-area2:
+area: maths-foundations
+area2: memory
 status: read
 read: 2026-12-17
 ---

@@ -9,7 +9,7 @@ arxiv:
 doi: 10.1137/S0036141096303359
 pdf_sha256: 8efddcce32d0b51c8d0b3d8c15bd9c16f37d65b817c3675fc0c50ffc631c9c21
 tags: [fokker-planck, wasserstein, optimal-transport, gradient-flow, free-energy, diffusion, langevin, theory]
-area: graphics
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

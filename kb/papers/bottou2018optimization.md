@@ -9,8 +9,8 @@ arxiv: 1606.04838
 doi: 10.1137/16M1080173
 pdf_sha256: 6d09a78cc225e29a10fcff75974692e1900810fb04222076bf69dfbbf35931d2
 tags: [optimization, sgd, convergence-theory, second-order, natural-gradient, variance-reduction, survey]
-area: training-tuning
-area2:
+area: maths-foundations
+area2: training-tuning
 status: read
 read: 2026-12-17
 ---

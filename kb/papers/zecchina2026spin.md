@@ -9,8 +9,8 @@ arxiv: 2611.34713
 doi: 10.1017/9781009709620.014
 pdf_sha256: 62d1a33cd87ee88757db6cc50658a4c14eae414bc66e1a76855257ff5567e8a4
 tags: [statistical-physics, replica-symmetry-breaking, loss-landscape, flat-minima, overparametrization, survey, optimization]
-area: training-tuning
-area2: generalization
+area: maths-foundations
+area2: training-tuning
 status: read
 read: 2026-12-17
 ---

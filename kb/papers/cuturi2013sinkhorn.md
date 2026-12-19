@@ -9,7 +9,7 @@ arxiv: 1306.0895
 doi:
 pdf_sha256: ec3bb83fc9cc12be1c703d0b1bf99c170eb19c08a585ad910a696f25f596c78b
 tags: [optimal-transport, entropic-regularisation, sinkhorn, distances, gpu]
-area: representation-learning
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

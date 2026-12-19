@@ -9,7 +9,7 @@ arxiv:
 doi: 10.1017/S0962492913000044
 pdf_sha256: 4a74dcf7d574148d7a78eae81a469a5e25cf6a4cc474ba065a6b659ad6c33ca1
 tags: [quasi-monte-carlo, monte-carlo, numerical-integration, low-discrepancy, lattice-rules, digital-nets, survey]
-area: graphics
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

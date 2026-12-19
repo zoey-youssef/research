@@ -155,6 +155,7 @@ and reassigns the notes it affects in the same commit.
 | `audio-representation` | Audio representation and generation | Audio and speech self-supervision, codecs and tokenizers, audio language models and generation. |
 | `audio-visual-agents` | Audio-visual agents | Agents and environments that use sound alongside vision: audio-visual navigation, game sound. |
 | `graphics` | Graphics and neural rendering | Rendering, sampling, avatars and Gaussian splatting. |
+| `maths-foundations` | Mathematical foundations | Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory. |
 
 ### Method outline
 

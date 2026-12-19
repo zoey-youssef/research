@@ -9,8 +9,8 @@ arxiv: 1802.03690
 doi:
 pdf_sha256: 7f454ca24a78f68e3f0339549651cb54fba651fb90912bb3ee1da447310e2f01
 tags: [theory, equivariance, group-convolution, representation-theory]
-area: representation-learning
-area2:
+area: maths-foundations
+area2: representation-learning
 status: read
 read: 2026-12-17
 ---

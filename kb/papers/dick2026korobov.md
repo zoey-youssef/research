@@ -9,7 +9,7 @@ arxiv: 2612.23944
 doi:
 pdf_sha256: 669af3377cfecc3db13a86a5265f158e1aa0f7e9bbdfe10a22a8ace73c70d70b
 tags: [discrepancy, quasi-monte-carlo, sampling, tractability, number-theory, theory]
-area: graphics
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

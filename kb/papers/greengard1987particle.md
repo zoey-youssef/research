@@ -9,7 +9,7 @@ arxiv:
 doi: 10.1016/0021-9991(87)90140-9
 pdf_sha256: 91815870cec7d9373bc1a6178bef3eb1f018447ba47a70090c992a25b2788697
 tags: [fast-multipole, n-body, hierarchical-algorithms, numerical-methods, foundational]
-area: graphics
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

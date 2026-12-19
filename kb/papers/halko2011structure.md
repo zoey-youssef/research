@@ -9,8 +9,8 @@ arxiv: 0909.4061
 doi: 10.1137/090771806
 pdf_sha256: d5d99d95b3d9657de6413f4c26d635238103ef9cf1a28ff1b7fde531cf11f6be
 tags: [randomized-linear-algebra, low-rank-approximation, svd, random-projection, compression]
-area: distillation-compression
-area2: representation-learning
+area: maths-foundations
+area2: distillation-compression
 status: read
 read: 2026-12-17
 ---

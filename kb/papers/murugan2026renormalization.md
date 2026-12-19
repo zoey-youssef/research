@@ -9,7 +9,7 @@ arxiv: 2612.24768
 doi:
 pdf_sha256: ed421d8235b389473805600523989f3f0c5335ebde4e687b9f33c72d90e972df
 tags: [persistent-homology, topological-data-analysis, renormalization-group, fractal-dimension, theory]
-area: representation-learning
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

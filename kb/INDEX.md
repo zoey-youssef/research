@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 57 (0 skimmed, 57 read, 0 verified)
+Notes: 50 (0 skimmed, 50 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -63,14 +63,11 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - alain2017probes (2017): Understanding intermediate layers using linear classifier probes
 - anand2019unsupervised (2019): Unsupervised State Representation Learning in Atari
 - assran2023joint (2023): Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture
-- carlsson2009topology (2009): Topology and Data
 - caron2021emerging (2021): Emerging Properties in Self-Supervised Vision Transformers
 - castro2020scalable (2020): Scalable methods for computing state similarity in deterministic Markov Decision Processes
 - chen2020contrastive (2020): A Simple Framework for Contrastive Learning of Visual Representations
 - cohen2016group (2016): Group Equivariant Convolutional Networks
-- cuturi2013sinkhorn (2013): Sinkhorn Distances: Lightspeed Computation of Optimal Transport
 - darcet2024registers (2024): Vision Transformers Need Registers
-- donoho2006compressed (2006): Compressed Sensing
 - dosovitskiy2021image (2021): An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale
 - dwibedi2019cycle (2019): Temporal Cycle-Consistency Learning
 - esser2021taming (2021): Taming Transformers for High-Resolution Image Synthesis
@@ -86,7 +83,6 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - johnson2016perceptual (2016): Perceptual Losses for Real-Time Style Transfer and Super-Resolution
 - khosla2020supervised (2020): Supervised Contrastive Learning
 - kline2025gameinvariant (2025): Game-invariant Features Through Contrastive and Domain-adversarial Learning
-- kondor2018equivariance (2018): On the Generalization of Equivariance and Convolution in Neural Networks to the Action of Compact Groups
 - kornblith2019similarity (2019): Similarity of Neural Network Representations Revisited
 - krizhevsky2012imagenet (2012): ImageNet Classification with Deep Convolutional Neural Networks
 - kumar2022finetuning (2022): Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution
@@ -95,20 +91,17 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - liu2022convnet (2022): A ConvNet for the 2020s
 - liu2025prototypes (2025): Cross-domain Random Pre-training with Prototypes for Reinforcement Learning
 - mnih2014recurrent (2014): Recurrent Models of Visual Attention
-- murugan2026renormalization (2026): Renormalization Group Flow in Persistent Homology
 - nair2022r3m (2022): R3M: A Universal Visual Representation for Robot Manipulation
 - olshausen1996sparse (1996): Emergence of simple-cell receptive field properties by learning a sparse code for natural images
 - oquab2024dinov2 (2024): DINOv2: Learning Robust Visual Features without Supervision
 - parisi2022pvr (2022): The (Un)Surprising Effectiveness of Pre-Trained Vision Models for Control
 - pramod2026foveation (2026): Foveation: Past, Present, and Future
 - raghu2017svcca (2017): SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability
-- rahimi2007features (2007): Random Features for Large-Scale Kernel Machines
 - schwarzer2021pretraining (2021): Pretraining Representations for Data-Efficient Reinforcement Learning
 - sennrich2016subword (2016): Neural Machine Translation of Rare Words with Subword Units
 - simonyan2015very (2015): Very Deep Convolutional Networks for Large-Scale Image Recognition
 - srinivas2020curl (2020): CURL: Contrastive Unsupervised Representations for Reinforcement Learning
 - stooke2021decoupling (2021): Decoupling Representation Learning from Reinforcement Learning
-- toukam2026invariant (2026): Invariant Multi-Marginal Optimal Transport
 - vandenoord2017discrete (2017): Neural Discrete Representation Learning
 - vandenoord2019contrastive (2019): Representation Learning with Contrastive Predictive Coding
 - wang2020eca (2020): ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks
@@ -168,7 +161,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 64 (0 skimmed, 63 read, 1 verified)
+Notes: 62 (0 skimmed, 61 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -202,7 +195,6 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - hutchins2022block (2022): Block-Recurrent Transformers
 - jimenezgutierrez2024hipporag (2024): HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models
 - jimenezgutierrez2025nonparametric (2025): From RAG to Memory: Non-Parametric Continual Learning for Large Language Models
-- kalman1960filtering (1960): A New Approach to Linear Filtering and Prediction Problems
 - kapturowski2019recurrent (2019): Recurrent Experience Replay in Distributed Reinforcement Learning
 - katharopoulos2020transformers (2020): Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention
 - kim2024compressed (2024): Compressed Context Memory For Online Language Model Interaction
@@ -226,7 +218,6 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - sarthi2024raptor (2024): RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval
 - shi2015convolutional (2015): Convolutional LSTM Network: A Machine Learning Approach for Precipitation Nowcasting
 - staniszewski2026transform (2026): KV Cache Transform Coding for Compact Storage in LLM Inference
-- takens1981turbulence (1981): Detecting strange attractors in turbulence
 - vaswani2017attention (2017): Attention Is All You Need
 - wu2022memorizing (2022): Memorizing Transformers
 - xu2022goldfish (2022): Beyond Goldfish Memory: Long-Term Open-Domain Conversation
@@ -301,7 +292,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 16 (0 skimmed, 16 read, 0 verified)
+Notes: 15 (0 skimmed, 15 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
@@ -320,7 +311,6 @@ Area page: [areas/generalization.md](areas/generalization.md)
 - mediratta2024generalization (2024): The Generalization Gap in Offline Reinforcement Learning
 - raileanu2021automatic (2021): Automatic Data Augmentation for Generalization in Reinforcement Learning
 - schwarzschild2021algorithm (2021): Can You Learn an Algorithm? Generalizing from Easy to Hard Problems with Recurrent Networks
-- watanabe2010waic (2010): Asymptotic Equivalence of Bayes Cross Validation and Widely Applicable Information Criterion in Singular Learning Theory
 
 ### Cross-domain and cross-embodiment transfer (`cross-domain-transfer`)
 
@@ -392,7 +382,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 34 (0 skimmed, 34 read, 0 verified)
+Notes: 32 (0 skimmed, 32 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -401,8 +391,6 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
 - antos2008learning (2008): Learning near-optimal policies with Bellman-residual minimization based fitted policy iteration and a single sample path
-- audibert2007plugin (2007): Fast learning rates for plug-in classifiers
-- barron1993universal (1993): Universal Approximation Bounds for Superpositions of a Sigmoidal Function
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
 - engstrom2020implementation (2020): Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO
@@ -437,7 +425,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 58 (0 skimmed, 58 read, 0 verified)
+Notes: 56 (0 skimmed, 56 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -457,7 +445,6 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 - gale2019sparsity (2019): The State of Sparsity in Deep Neural Networks
 - green2019distillation (2019): Distillation Strategies for Proximal Policy Optimization
 - guo2014deep (2014): Deep Learning for Real-Time Atari Game Play Using Offline Monte-Carlo Tree Search Planning
-- halko2011structure (2011): Finding Structure with Randomness: Probabilistic Algorithms for Constructing Approximate Matrix Decompositions
 - han2015connections (2015): Learning both Weights and Connections for Efficient Neural Networks
 - han2016compression (2016): Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding
 - hinton2014distilling (2014): Distilling the Knowledge in a Neural Network
@@ -484,7 +471,6 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 - sandler2018mobilenetv2 (2018): MobileNetV2: Inverted Residuals and Linear Bottlenecks
 - sanh2019distilbert (2019): DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter
 - schmitt2018kickstarting (2018): Kickstarting Deep Reinforcement Learning
-- shannon1948communication (1948): A Mathematical Theory of Communication
 - sun2019realtime (2019): Real-time Policy Distillation in Deep Reinforcement Learning
 - sun2020mobilebert (2020): MobileBERT: a Compact Task-Agnostic BERT for Resource-Limited Devices
 - tan2019efficientnet (2019): EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks
@@ -506,23 +492,17 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 13 (0 skimmed, 13 read, 0 verified)
+Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
-- absil2008manifolds (2008): Optimization Algorithms on Matrix Manifolds
-- bottou2018optimization (2018): Optimization Methods for Large-Scale Machine Learning
-- edelman2005random (2005): Random matrix theory
-- fong2019backprop (2019): Backprop as Functor: A compositional perspective on supervised learning
 - godbole2024playbook (2024): Deep Learning Tuning Playbook
 - henderson2018matters (2018): Deep Reinforcement Learning that Matters
 - jaderberg2017population (2017): Population Based Training of Neural Networks
 - kingma2015adam (2015): Adam: A Method for Stochastic Optimization
 - li2018hyperband (2018): Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization
-- mei2018meanfield (2018): A Mean Field View of the Landscape of Two-Layers Neural Networks
 - reddi2018convergence (2018): On the Convergence of Adam and Beyond
 - yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
-- zecchina2026spin (2026): From Spin Glass Theory to Optimization in High Dimensions and Modern Artificial Neural Networks
 
 ### LLM agents (`llm-agents`)
 
@@ -617,21 +597,16 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 19 (0 skimmed, 19 read, 0 verified)
+Notes: 14 (0 skimmed, 14 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
-- dick2013quasi (2013): High-dimensional integration: the quasi-Monte Carlo way
-- dick2026korobov (2026): Quasi-polynomial tractability of the star discrepancy via Korobov's p-sets
 - gabor1971holography (1971): Holography, 1948-1971
-- greengard1987particle (1987): A Fast Algorithm for Particle Simulations
 - guenter2012foveated (2012): Foveated 3D Graphics
 - hurvich1957opponent (1957): An Opponent-Process Theory of Color Vision
-- jordan1998variational (1998): The Variational Formulation of the Fokker-Planck Equation
 - kajiya1986rendering (1986): The Rendering Equation
 - land1971retinex (1971): Lightness and Retinex Theory
 - maimone2017holographic (2017): Holographic Near-Eye Displays for Virtual and Augmented Reality
-- neal2011hamiltonian (2011): MCMC using Hamiltonian dynamics
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
 - peng2020holography (2020): Neural Holography with Camera-in-the-loop Training
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars
@@ -640,6 +615,40 @@ Area page: [areas/graphics.md](areas/graphics.md)
 - vengurlekar2026eikonal (2026): Eikonal Splines: Efficient Inverse Rendering of Time-Varying Refractive Media
 - ye2026gsfilter (2026): GS-Filter: Neural Filtering for Anti-Aliased 3D Gaussian Splatting
 - zielonka2025drivable (2025): Drivable 3D Gaussian Avatars
+
+### Mathematical foundations (`maths-foundations`)
+
+Scope: Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.
+
+Notes: 25 (0 skimmed, 25 read, 0 verified)
+
+Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
+
+- absil2008manifolds (2008): Optimization Algorithms on Matrix Manifolds
+- audibert2007plugin (2007): Fast learning rates for plug-in classifiers
+- barron1993universal (1993): Universal Approximation Bounds for Superpositions of a Sigmoidal Function
+- bottou2018optimization (2018): Optimization Methods for Large-Scale Machine Learning
+- carlsson2009topology (2009): Topology and Data
+- cuturi2013sinkhorn (2013): Sinkhorn Distances: Lightspeed Computation of Optimal Transport
+- dick2013quasi (2013): High-dimensional integration: the quasi-Monte Carlo way
+- dick2026korobov (2026): Quasi-polynomial tractability of the star discrepancy via Korobov's p-sets
+- donoho2006compressed (2006): Compressed Sensing
+- edelman2005random (2005): Random matrix theory
+- fong2019backprop (2019): Backprop as Functor: A compositional perspective on supervised learning
+- greengard1987particle (1987): A Fast Algorithm for Particle Simulations
+- halko2011structure (2011): Finding Structure with Randomness: Probabilistic Algorithms for Constructing Approximate Matrix Decompositions
+- jordan1998variational (1998): The Variational Formulation of the Fokker-Planck Equation
+- kalman1960filtering (1960): A New Approach to Linear Filtering and Prediction Problems
+- kondor2018equivariance (2018): On the Generalization of Equivariance and Convolution in Neural Networks to the Action of Compact Groups
+- mei2018meanfield (2018): A Mean Field View of the Landscape of Two-Layers Neural Networks
+- murugan2026renormalization (2026): Renormalization Group Flow in Persistent Homology
+- neal2011hamiltonian (2011): MCMC using Hamiltonian dynamics
+- rahimi2007features (2007): Random Features for Large-Scale Kernel Machines
+- shannon1948communication (1948): A Mathematical Theory of Communication
+- takens1981turbulence (1981): Detecting strange attractors in turbulence
+- toukam2026invariant (2026): Invariant Multi-Marginal Optimal Transport
+- watanabe2010waic (2010): Asymptotic Equivalence of Bayes Cross Validation and Widely Applicable Information Criterion in Singular Learning Theory
+- zecchina2026spin (2026): From Spin Glass Theory to Optimization in High Dimensions and Modern Artificial Neural Networks
 
 ## Experiments
 

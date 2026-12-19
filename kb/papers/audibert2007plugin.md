@@ -9,7 +9,7 @@ arxiv: 0708.2321
 doi: 10.1214/009053606000001217
 pdf_sha256: 4a88d698af7711f5bdf073bfe512a45ca29d8dae9847fac13a0d7e0547c6f1d5
 tags: [margin-condition, low-noise-condition, plug-in-classifiers, minimax-rates, classification, theory]
-area: rl-algorithms
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-05

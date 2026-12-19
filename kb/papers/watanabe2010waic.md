@@ -9,8 +9,8 @@ arxiv: 1004.2316
 doi:
 pdf_sha256: d9675fff30dbc348b15349560837a4510f1adfb6789048273abfc031ec3ae714
 tags: [theory, singular-learning-theory, model-selection, cross-validation, bayesian]
-area: generalization
-area2:
+area: maths-foundations
+area2: generalization
 status: read
 read: 2026-12-17
 ---

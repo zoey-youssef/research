@@ -9,7 +9,7 @@ arxiv: 2612.16592
 doi:
 pdf_sha256: cd22e2b8837797925cd787a2899fa3d997c67e80276df70e57dd913803a0618a
 tags: [optimal-transport, multi-marginal, invariance, procrustes, barycenters, theory]
-area: representation-learning
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

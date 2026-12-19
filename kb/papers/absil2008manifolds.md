@@ -9,8 +9,8 @@ arxiv:
 doi: 10.1515/9781400830244
 pdf_sha256: ad475b6e6f4304bdd29a60497ac5e1e790a564ee879c63eb4f02b1eeb5bdb182
 tags: [manifold-optimization, riemannian, retraction, newton, trust-region, book, foundational]
-area: training-tuning
-area2:
+area: maths-foundations
+area2: training-tuning
 status: read
 read: 2026-12-17
 ---

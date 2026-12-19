@@ -9,7 +9,7 @@ arxiv: 1711.10455
 doi: 10.1109/LICS.2019.8785665
 pdf_sha256: 1c5fe132e696e4a6b2d8e9ca8c45ca1c30a65c501e8f45a234548f05e14abb13
 tags: [theory, category-theory, backpropagation, compositionality]
-area: training-tuning
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

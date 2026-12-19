@@ -9,8 +9,8 @@ arxiv: 1804.06561
 doi: 10.1073/pnas.1806579115
 pdf_sha256: 9728a2be8430c21f7b6efd661d507f0ad4b630fecc3755ebc9c908e870b7d435
 tags: [theory, mean-field, sgd-dynamics, optimal-transport, two-layer-networks]
-area: training-tuning
-area2:
+area: maths-foundations
+area2: training-tuning
 status: read
 read: 2026-12-17
 ---

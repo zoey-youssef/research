@@ -9,7 +9,7 @@ arxiv:
 doi: 10.1090/S0273-0979-09-01249-X
 pdf_sha256: 2de3d429436aebfa1f0b4fc88f5d2b6b24d4a8045354cb4ee517f7697da3972a
 tags: [topological-data-analysis, persistent-homology, mapper, clustering, survey]
-area: representation-learning
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

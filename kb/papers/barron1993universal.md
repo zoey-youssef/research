@@ -9,7 +9,7 @@ arxiv:
 doi: 10.1109/18.256500
 pdf_sha256: a62ff05de58e165aa35505b4f2b9cc80e48c611f6db7aa589aa26440ec0e72de
 tags: [theory, approximation-theory, universal-approximation, curse-of-dimensionality]
-area: rl-algorithms
+area: maths-foundations
 area2:
 status: read
 read: 2026-12-17

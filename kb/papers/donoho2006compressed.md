@@ -9,8 +9,8 @@ arxiv:
 doi: 10.1109/TIT.2006.871582
 pdf_sha256: 68be031bc125df2fd0ce3cdc71c8b493cf1347bf7dae13b0ac87157d1f3349d4
 tags: [sparsity, compressed-sensing, random-matrices, l1-minimization, foundational]
-area: representation-learning
-area2: distillation-compression
+area: maths-foundations
+area2: representation-learning
 status: read
 read: 2026-12-17
 ---

@@ -9,8 +9,8 @@ arxiv:
 doi: 10.1007/BFb0091924
 pdf_sha256: 20603bb2151fb5db8a4cc5cee032482a095754e60d6d9712e0f00540740170af
 tags: [delay-embedding, dynamical-systems, takens-theorem, attractor, state-reconstruction, partial-observability, chaos, theory]
-area: memory
-area2:
+area: maths-foundations
+area2: memory
 status: read
 read: 2026-12-17
 ---
