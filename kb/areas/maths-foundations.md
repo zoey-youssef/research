@@ -40,7 +40,7 @@ Primer: none yet.
 
 ## Also in this area (`area2`)
 
-- none
+- [johansson2019support](../papers/johansson2019support.md) (2019, read; domain-adaptation, domain-invariance, generalization-bounds, dann): Support and Invertibility in Domain-Invariant Representations. Domain-invariant representations can have zero training objective and maximal target error: old bounds hold for a fixed representation and ignore information lost by it. Gives a bound for any representation using lack of source support instead of density distance, plus DANN label-shift tests.
 
 ## Experiments
 

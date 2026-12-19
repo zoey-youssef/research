@@ -329,7 +329,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 24 (0 skimmed, 24 read, 0 verified)
+Notes: 25 (0 skimmed, 25 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
@@ -345,6 +345,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 - hejna2020morphological (2020): Hierarchically Decoupled Imitation for Morphological Transfer
 - huang2018multimodal (2018): Multimodal Unsupervised Image-to-Image Translation
 - huang2020modular (2020): One Policy to Control Them All: Shared Modular Policies for Agent-Agnostic Control
+- johansson2019support (2019): Support and Invertibility in Domain-Invariant Representations
 - kim2020domain (2020): Domain Adaptive Imitation Learning
 - kurin2021cage (2021): My Body is a Cage: the Role of Morphology in Graph-Based Incompatible Control
 - mansour2009domain (2009): Domain Adaptation: Learning Bounds and Algorithms
