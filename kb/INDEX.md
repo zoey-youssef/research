@@ -648,13 +648,14 @@ Area page: [areas/graphics.md](areas/graphics.md)
 
 Scope: Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.
 
-Notes: 25 (0 skimmed, 25 read, 0 verified)
+Notes: 26 (0 skimmed, 26 read, 0 verified)
 
 Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 
 - absil2008manifolds (2008): Optimization Algorithms on Matrix Manifolds
 - audibert2007plugin (2007): Fast learning rates for plug-in classifiers
 - barron1993universal (1993): Universal Approximation Bounds for Superpositions of a Sigmoidal Function
+- bendavid2010theory (2010): A theory of learning from different domains
 - bottou2018optimization (2018): Optimization Methods for Large-Scale Machine Learning
 - carlsson2009topology (2009): Topology and Data
 - cuturi2013sinkhorn (2013): Sinkhorn Distances: Lightspeed Computation of Optimal Transport
