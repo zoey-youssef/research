@@ -570,7 +570,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.
 
-Notes: 20 (0 skimmed, 20 read, 0 verified)
+Notes: 21 (0 skimmed, 21 read, 0 verified)
 
 Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
@@ -587,6 +587,7 @@ Area page: [areas/audio-representation.md](areas/audio-representation.md)
 - hsu2021hubert (2021): HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units
 - huang2022masked (2022): Masked Autoencoders that Listen
 - ji2025wavtokenizer (2025): WavTokenizer: An Efficient Acoustic Discrete Codec Tokenizer for Audio Language Modeling
+- koutini2022patchout (2022): Efficient Training of Audio Transformers with Patchout
 - kumar2023rvqgan (2023): High-Fidelity Audio Compression with Improved RVQGAN
 - laquatra2024benchmarking (2024): Benchmarking Representations for Speech, Music, and Acoustic Events
 - mousavi2025discrete (2025): Discrete Audio Tokens: More Than a Survey!
