@@ -169,7 +169,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 62 (0 skimmed, 61 read, 1 verified)
+Notes: 63 (0 skimmed, 62 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -183,6 +183,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - cheng2024compressed (2024): Compressed Chain of Thought: Efficient Reasoning through Dense Representations
 - cherepanov2026recurrent (2026): Recurrent Action Transformer with Memory
 - chevalier2023adapting (2023): Adapting Language Models to Compress Contexts
+- child2019sparse (2019): Generating Long Sequences with Sparse Transformers
 - chung2014empirical (2014): Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling
 - dai2019transformerxl (2019): Transformer-XL: Attentive Language Models Beyond a Fixed-Length Context
 - daroczy2026shape (2026): The Shape of Memory: Topological Realization Theory for State-Affine Systems
