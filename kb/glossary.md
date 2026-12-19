@@ -18,6 +18,7 @@ first, then terms of art.
   the query and of each passage
 - LAMBADA: a benchmark where a model must predict the last word of a passage that needs the wider
   context
+- LMM: large multimodal model: a large model that takes images as well as text
 - MCP [notes: hu2026memory, wang2025gametars]: Model Context Protocol: an open standard through which agents discover and call external tools and data
 - RAG: retrieval-augmented generation: fetching relevant text and giving it to a language model as context for its answer
 - S4D: Diagonal State Space Model: a sequence layer that treats memory as a linear state space model with a diagonal state matrix, computable as a convolution or a recurrence

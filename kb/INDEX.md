@@ -372,7 +372,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -384,6 +384,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - magne2026nitrogen (2026): NitroGen: An Open Foundation Model for Generalist Gaming Agents
 - reed2022generalist (2022): A Generalist Agent
 - simateam2024instructable (2024): Scaling Instructable Agents Across Many Simulated Worlds
+- simateam2025sima (2025): SIMA 2: A Generalist Embodied Agent for Virtual Worlds
 - tuyls2024scaling (2024): Scaling Laws for Imitation Learning in Single-Agent Games
 - wang2025gametars (2025): Game-TARS: Pretrained Foundation Models for Scalable Generalist Multimodal Game Agents
 - zhang2020atarihead (2020): Atari-HEAD: Atari Human Eye-Tracking and Demonstration Dataset
