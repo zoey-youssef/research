@@ -517,7 +517,7 @@ Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
 Scope: Language-model agents that act through prompts, memory and code, without weight updates.
 
-Notes: 32 (0 skimmed, 30 read, 2 verified)
+Notes: 33 (0 skimmed, 31 read, 2 verified)
 
 Area page: [areas/llm-agents.md](areas/llm-agents.md)
 
@@ -554,6 +554,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - yao2022webshop (2022): WebShop: Towards Scalable Real-World Web Interaction with Grounded Language Agents
 - yao2023react (2023): ReAct: Synergizing Reasoning and Acting in Language Models
 - zhang2018personalizing (2018): Personalizing Dialogue Agents: I have a dog, do you have pets too?
+- zhang2026videogamebench (2026): VideoGameBench: Can Vision-Language Models complete popular video games?
 - zhao2024expel (2024): ExpeL: LLM Agents Are Experiential Learners
 
 ### Audio representation and generation (`audio-representation`)
