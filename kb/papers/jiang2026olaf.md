@@ -90,7 +90,6 @@ AdaWorld (0.625 vs 0.482 and 0.590 vs 0.500), as does pose error after LoRA adap
 - related [[baker2022video]]: the labelled inverse-dynamics alternative to latent actions
 - related [[magne2026nitrogen]]: recovers real action labels from gameplay video, whereas this work infers latents
 - related [[wang2025gametars]]: unified action space across games by design rather than learned latents
-- Decodable, Not Transferable (NeurIPS 2026, not in the KB: PDF unreachable) evaluates AdaWorld and Olaf-World with probes across 193 Stable Retro games; its abstract reports weak linear separability and a large drop on unseen environments
 
 ## Experiments
 
