@@ -294,7 +294,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 16 (0 skimmed, 16 read, 0 verified)
+Notes: 17 (0 skimmed, 17 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
@@ -314,6 +314,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 - raileanu2021automatic (2021): Automatic Data Augmentation for Generalization in Reinforcement Learning
 - schwarzschild2021algorithm (2021): Can You Learn an Algorithm? Generalizing from Easy to Hard Problems with Recurrent Networks
 - wortsman2022robust (2022): Robust fine-tuning of zero-shot models
+- yuan2022pretrained (2022): Pre-Trained Image Encoder for Generalizable Visual Reinforcement Learning
 
 ### Cross-domain and cross-embodiment transfer (`cross-domain-transfer`)
 

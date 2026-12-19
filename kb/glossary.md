@@ -733,6 +733,8 @@ first, then terms of art.
 - ROM: Read-Only Memory: the stored game program of an Atari cartridge or console
 - ROUGE: Recall-Oriented Understudy for Gisting Evaluation: text-overlap scores between generated
   text and a reference (ROUGE-L uses the longest common subsequence)
+- RRL [notes: wang2022vrl3, yuan2022pretrained]: ResNet as representation for Reinforcement Learning: Shah and Kumar's method that trains a control policy on a frozen ImageNet-pretrained ResNet
+- RRL [notes: zambaldi2018relational]: relational reinforcement learning: reinforcement learning over first-order, object-and-relation representations
 - RSSM: Recurrent State-Space Model: the latent world model in Dreamer, combining a recurrent state
   with stochastic latents
 - RTE: Recognizing Textual Entailment: say whether one sentence follows from another
