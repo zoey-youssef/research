@@ -1119,6 +1119,7 @@ first, then terms of art.
 - COMP: A special compression token <COMP> in the CCM method, not an abbreviation
 - DE: Language code for German in the EN-DE translation pair
 - EN: Language code for English in the EN-DE and EN-FR translation pairs
+- FAQ: ordinary abbreviation
 - FR: Language code for French in the EN-FR translation pair
 - GO: Fragment of CS:GO (Counter-Strike: Global Offensive), a video game
 - GTX: part of NVIDIA GPU product names
