@@ -118,11 +118,12 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Learned generative or predictive models of environments, from video with or without actions.
 
-Notes: 18 (0 skimmed, 18 read, 0 verified)
+Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/world-models.md](areas/world-models.md)
 
 - assran2025vjepa (2025): V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning
+- bar2025navigation (2025): Navigation World Models
 - bruce2024genie (2024): Genie: Generative Interactive Environments
 - chen2018neural (2018): Neural Ordinary Differential Equations
 - chi2026agentgarten (2026): AgentGarten: Code Worlds for Evolving Agents
