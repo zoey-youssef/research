@@ -418,7 +418,7 @@ Notes: 32 (0 skimmed, 32 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
@@ -527,6 +527,8 @@ Scope: Hyperparameter search and tuning practice, scaling recipes and transfer o
 Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
+
+Questions: [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md)
 
 - godbole2024playbook (2024): Deep Learning Tuning Playbook
 - henderson2018matters (2018): Deep Reinforcement Learning that Matters

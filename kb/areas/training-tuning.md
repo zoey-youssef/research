@@ -7,7 +7,7 @@ Primer: none yet.
 
 ## Questions
 
-- none
+- [How many runs, and which statistics, does it take to say one RL agent beats another?](../questions/enough-runs-compare-agents.md)
 
 ## Papers
 
