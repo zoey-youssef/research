@@ -104,7 +104,11 @@ general audio under consistent conditions, and tokenizers are trained on mixed d
 - related [[wu2024overview]]: earlier short overview of codecs and codec-based LMs.
 - related [[guo2025discrete]]: speech-only token review with its own reconstruction benchmark; cited by this paper.
 - related [[he2021masked]]: MAE-style audio features are a continuous alternative to the discrete tokens benchmarked here.
-- Not on main yet: EnCodec, DAC, SoundStream, SNAC, WavTokenizer, Moshi/Mimi notes (branch papers-audio-codecs); audio-in-RL notes (papers-audio-agents).
+- related [[defossez2023encodec]]: EnCodec, several of whose checkpoints are benchmarked here (C2).
+- related [[kumar2023rvqgan]]: DAC, benchmarked here and the backbone of the ablation (C2, C18).
+- related [[siuzdak2024snac]]: SNAC, listed among the tokenizers that cover speech, music and audio (C1).
+- related [[ji2025wavtokenizer]]: WavTokenizer, benchmarked here (C2).
+- related [[defossez2024moshi]]: Mimi, the codec of Moshi, is benchmarked here (C2, C6).
 
 ## Experiments
 

@@ -77,7 +77,12 @@ problems and no results tables beyond these comparisons.
 ## Related
 
 - related [[he2021masked]]: MAE-style masked audio modelling is an alternative to codec tokens for audio inputs, not discussed here.
-- Not on main yet: sibling notes on SoundStream, EnCodec, DAC, AudioLM, SNAC, WavTokenizer, Moshi (branch papers-audio-codecs), and the other two surveys in this batch.
+- related [[zeghidour2022soundstream]]: the codec behind several of the language models surveyed (C9).
+- related [[defossez2023encodec]]: one of the compared codecs (C2, C3).
+- related [[kumar2023rvqgan]]: DAC, one of the compared codecs (C3, C4).
+- related [[zhang2024speechtokenizer]]: SpeechTokenizer, one of the compared codecs (C6).
+- related [[yang2023hificodec]]: the AcademiCodec group-residual quantizer (C7).
+- related [[borsos2023audiolm]]: AudioLM, among the codec-based language models (C9).
 
 ## Experiments
 

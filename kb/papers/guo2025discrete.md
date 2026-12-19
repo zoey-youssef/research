@@ -91,7 +91,11 @@ A survey (pp. 1-18) plus one experiment (Sec. VI, pp. 12-14, App. II, pp. 24-26)
 
 - related [[wu2024overview]]: earlier overview of codecs and codec-based LMs (this review cites it as [8]); same batch.
 - related [[he2021masked]]: masked-autoencoder features are a continuous alternative to discrete tokens, which this review says retain higher fidelity or better understanding performance (Sec. I, p. 1).
-- Not on main yet: notes on SNAC, WavTokenizer, Moshi/Mimi, EnCodec, DAC (branch papers-audio-codecs).
+- related [[defossez2023encodec]]: EnCodec, one of the acoustic tokenizers in the benchmark (C1).
+- related [[kumar2023rvqgan]]: DAC, also benchmarked (C1).
+- related [[siuzdak2024snac]]: SNAC, the multi-resolution codec in the benchmark (C1, C10).
+- related [[ji2025wavtokenizer]]: WavTokenizer, the single-codebook codec in the benchmark (C1).
+- related [[defossez2024moshi]]: Mimi, the semantically distilled codec of Moshi, is benchmarked here (C3).
 
 ## Experiments
 
