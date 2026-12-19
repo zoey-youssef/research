@@ -83,4 +83,4 @@ Primer: none yet.
 ## Experiments
 
 - [2026-12-09-first-loop](../../experiments/2026-12-09-first-loop/results.md): espeholt2018impala#C10 inconclusive, hausknecht2015deep#C4 inconclusive
-- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (proposed): tests andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21
+- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (approved): tests andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21
