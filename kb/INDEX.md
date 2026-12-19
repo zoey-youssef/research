@@ -585,7 +585,7 @@ Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
 Scope: Agents and environments that use sound alongside vision: audio-visual navigation, game sound.
 
-Notes: 12 (0 skimmed, 12 read, 0 verified)
+Notes: 13 (0 skimmed, 13 read, 0 verified)
 
 Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
@@ -594,6 +594,7 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 - chen2021waypoints (2021): Learning to Set Waypoints for Audio-Visual Navigation
 - chen2022soundspaces (2022): SoundSpaces 2.0: A Simulation Platform for Visual-Acoustic Learning
 - dean2020hear (2020): See, Hear, Explore: Curiosity via Audio-Visual Association
+- gaina2019audio (2019): "Did You Hear That?" Learning to Play Video Games from Audio Cues
 - gan2020look (2020): Look, Listen, and Act: Towards Audio-Visual Embodied Navigation
 - gan2020noisy (2020): Noisy Agents: Self-supervised Exploration by Predicting Auditory Events
 - hegde2021listen (2021): Agents that Listen: High-Throughput Reinforcement Learning with Multiple Sensory Systems
