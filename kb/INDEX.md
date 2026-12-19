@@ -302,7 +302,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 18 (0 skimmed, 18 read, 0 verified)
+Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
@@ -317,6 +317,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 - hansen2021stabilizing (2021): Stabilizing Deep Q-Learning with ConvNets and Vision Transformers under Data Augmentation
 - jiang2021prioritized (2021): Prioritized Level Replay
 - kirk2023survey (2023): A Survey of Zero-shot Generalisation in Deep Reinforcement Learning
+- krueger2021extrapolation (2021): Out-of-Distribution Generalization via Risk Extrapolation
 - lee2020randomization (2020): Network Randomization: A Simple Technique for Generalization in Deep Reinforcement Learning
 - mediratta2024generalization (2024): The Generalization Gap in Offline Reinforcement Learning
 - nichol2018gotta (2018): Gotta Learn Fast: A New Benchmark for Generalization in RL

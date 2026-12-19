@@ -267,6 +267,7 @@ first, then terms of art.
   world model
 - MFLOP: million floating-point operations: a count of a network's arithmetic, not a measured speed
 - NAS: Neural Architecture Search: choosing a network's structure by an automatic search
+- SEM: Structural Equation Model: writes each variable as a function of its causes plus noise
 - ST-DIM: Spatio-Temporal Deep InfoMax: a method using temporal contrastive losses on local
   intermediate-layer features
 - DINO: a self-distillation method (Caron et al., 2021) where a student ViT matches a teacher's
@@ -435,6 +436,7 @@ first, then terms of art.
 - ICLR: International Conference on Learning Representations: a machine-learning conference
 - ICM: Intrinsic Curiosity Module: gives an agent a bonus reward for states its forward model
   predicts badly
+- ICP [notes: arjovsky2020invariant, krueger2021extrapolation]: Invariant Causal Prediction: finds a target's direct causes as the predictors whose model stays the same across environments
 - ID: In-Distribution: data drawn from the same distribution as training data
 - IDM: Inverse Dynamics Model: predicts which action happened between two observations, used to
   label unlabelled video
@@ -460,6 +462,7 @@ first, then terms of art.
 - IQN: Implicit quantile networks: a distributional RL agent that learns the return distribution
 - IR: Impulse Response: how a room transforms a sound, used to render realistic audio
 - IRL: Inverse Reinforcement Learning: infer the reward function from expert behaviour
+- IRM: Invariant Risk Minimisation: trains features so that one classifier is optimal in every training environment
 - IS: Inception Score: an image-generation quality measure from a classifier's confidence and
   diversity
 - JAT: Jack of All Trades: a multi-purpose transformer agent trained across many tasks
