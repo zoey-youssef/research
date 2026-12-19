@@ -9,6 +9,7 @@ Primer: none yet.
 
 - [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
 - [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](../questions/efficient-architectures.md)
+- [What keeps a pixel policy working when colours, backgrounds or art change?](../questions/policy-survives-change-of-look.md)
 
 ## Papers
 

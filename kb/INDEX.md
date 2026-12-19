@@ -58,7 +58,7 @@ Notes: 53 (0 skimmed, 53 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md), [What keeps a pixel policy working when colours, backgrounds or art change?](questions/policy-survives-change-of-look.md)
 
 - alain2017probes (2017): Understanding intermediate layers using linear classifier probes
 - anand2019unsupervised (2019): Unsupervised State Representation Learning in Atari
@@ -311,7 +311,7 @@ Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
-Questions: [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
+Questions: [What keeps a pixel policy working when colours, backgrounds or art change?](questions/policy-survives-change-of-look.md), [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
 
 - anil2022path (2022): Path Independent Equilibrium Models Can Better Exploit Test-Time Computation
 - arjovsky2020invariant (2020): Invariant Risk Minimization

@@ -7,6 +7,7 @@ Primer: none yet.
 
 ## Questions
 
+- [What keeps a pixel policy working when colours, backgrounds or art change?](../questions/policy-survives-change-of-look.md)
 - [Does training on other games make a new game cheaper to learn, and when does it hurt?](../questions/pretraining-new-game.md)
 
 ## Papers
