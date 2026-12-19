@@ -540,6 +540,11 @@ Frontmatter: `id` (the file name), `title`, `tags`, `updated` (`YYYY-MM-DD`). Th
 markdown; its `[[id]]`, `[[id#C2]]` and `[[id#A1]]` links are checked like a note's, and any
 statement about a paper's results cites the claim.
 
+`kb.py browse` shows each topic page once, collapsed, in its "Start here" section, between the
+primers and the question pages. It renders what a question page may hold ("Questions"),
+numbered lists (`1. `) and lists nested in either kind (indented by two spaces or more). Other
+markdown isn't rendered: its marks show in the text.
+
 ### Combining claims
 
 A statement that combines claims from more than one paper ("A's encoder with B's adversarial
@@ -720,8 +725,9 @@ where `GIT_DIR` and friends may be set. Commands:
 - `kb.py browse --out <file>`: writes the KB as one self-contained HTML page for reading on a
   phone (inline CSS and script, nothing loaded from the network; the only URLs are the notes'
   `url` links). It reads first: a "Start here" section with every primer (in `AREAS` order;
-  its title heading, HTML comments and written-against block left out) and every question
-  page ("Questions"), each once as a collapsed block naming its areas; then one pill per area
+  its title heading, HTML comments and written-against block left out), every topic page
+  ("Topics") and every question page ("Questions"), each once as a collapsed block, the primers
+  and question pages naming their areas; then one pill per area
   that holds papers, linking to its group (`#area-<slug>`), with the count the area filter
   shows (papers with that `area` or `area2`) and, with the script, setting that filter; then
   all papers in one collapsed block ("All N papers"), which opens by tap. With the script it

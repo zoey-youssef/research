@@ -1,8 +1,8 @@
 """`kb.py browse`: one self-contained HTML page for reading the knowledge base on a phone.
 
-The page reads first: a "Start here" section with every primer and question page once (each
-with its areas), then one pill per area, then every paper, with the filters, in one collapsed
-block. Everything is rendered here, in Python, so the page reads without JavaScript (the
+The page reads first: a "Start here" section with every primer, topic page and question page
+once (primers and question pages with their areas), then one pill per area, then every paper,
+with the filters, in one collapsed block. Everything is rendered here, in Python, so the page reads without JavaScript (the
 block opens by tap like any `<details>`); the inline script only filters, searches, opens the
 papers on a search, a filter or an area pill, opens the paper a link points to and shows a
 glossary term's meaning on tap (on hover, the `<abbr title>` shows it without the script).
@@ -20,9 +20,12 @@ from .model import AREAS, AREA_SLUGS, LINK_TARGET_RE, NONE, NOT_READ, STATUSES, 
 
 # Inline markup the page renders: `code` and [[links]]; everything else is escaped text.
 _INLINE_RE = re.compile(r"`([^`]*)`|\[\[([^\[\]]*)\]\]")
-# A question page also renders **strong** text. Code spans are matched whole, outside and inside
+# Topic and question pages also render **strong** text. Code spans are matched whole, outside and inside
 # the strong text, so that a `**` inside one stays code.
 _STRONG_RE = re.compile(r"`[^`]*`|\*\*(?=\S)((?:`[^`]*`|[^`])+?)(?<=\S)\*\*")
+# An item of a numbered list. One or two digits, so that a wrapped line starting with a year
+# isn't taken for one.
+_NUMBERED_RE = re.compile(r"^([0-9]{1,2})\. +(?=\S)")
 _TABLE_RULE_RE = re.compile(r"^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$")
 # A table column whose longest cell (as markdown) is longer than this many characters gets the
 # wider class, so that on a narrow screen its text wraps in a readable width and the table
@@ -62,6 +65,11 @@ def experiment_anchor(exp_id):
 def question_anchor(question_id):
     """A question page shows once, in the start section."""
     return "q-" + question_id
+
+
+def topic_anchor(topic_id):
+    """A topic page shows once, in the start section."""
+    return "t-" + topic_id
 
 
 def area_anchor(slug):
@@ -139,32 +147,70 @@ class Page:
         out.append(self.gloss(text[pos:], matcher, seen))
         return "".join(out)
 
-    # Primers and question pages ------------------------------------------------------
+    # Primers, topic pages and question pages --------------------------------------------
 
     def prose_blocks(self, page):
-        """[(kind, text)] of a primer's or question page's prose: kind is "h" for a `##`
-        heading, "sub" for a `###` or deeper one, "li" for a list item (indented lines continue
-        it), "p" for a paragraph and "tr" for a table row (a line starting with `|`). The title
-        heading, HTML comments and the written-against block are left out."""
+        """[(kind, text, indent)] of a primer's, topic page's or question page's prose: kind is
+        "h" for a `##` heading, "sub" for a `###` or deeper one, "li" for an item of a bulleted
+        list and "ol" for one of a numbered list (other indented lines continue the item), "p"
+        for a paragraph and "tr" for a table row (a line starting with `|`). `indent` is the
+        number of spaces before an item, which says what it is nested in, and 0 for the rest.
+        The title heading, HTML comments and the written-against block are left out."""
         blocks = []
+
+        def numbered(text, indent):
+            """Whether the line starts a numbered item. As in GFM, under a line of text only
+            "1." starts a list; another number needs a blank line or an item beside it."""
+            if not _NUMBERED_RE.match(text):
+                return False
+            if text.startswith("1. ") or not blocks or blocks[-1] is None:
+                return True
+            for b in reversed(blocks):
+                if b is None or b[0] not in ("li", "ol") or b[2] < indent:
+                    return False
+                if b[2] == indent:
+                    return b[0] == "ol"
+            return False
+
         for _, raw in compat.without_comments(stamp_mod.prose(page)):
             text = raw.strip()
+            indent = len(raw) - len(raw.lstrip(" "))
             if not text or text.startswith("# "):
                 blocks.append(None)
             elif text.startswith("###"):
-                blocks.append(("sub", text.lstrip("#").strip()))
+                blocks.append(("sub", text.lstrip("#").strip(), 0))
             elif text.startswith("#"):
-                blocks.append(("h", text.lstrip("#").strip()))
+                blocks.append(("h", text.lstrip("#").strip(), 0))
             elif text.startswith("|"):
-                blocks.append(("tr", text))
+                blocks.append(("tr", text, 0))
             elif text.startswith("- "):
-                blocks.append(("li", text[2:]))
+                blocks.append(("li", text[2:], indent))
+            elif numbered(text, indent):
+                blocks.append(("ol", _NUMBERED_RE.sub("", text), indent))
             elif blocks and blocks[-1] is not None and blocks[-1][0] != "tr" and (
-                    raw[:1] == " " or blocks[-1][0] == "p"):
-                blocks[-1] = (blocks[-1][0], blocks[-1][1] + " " + text)
+                    indent or blocks[-1][0] == "p"):
+                kind, before, at = blocks[-1]
+                blocks[-1] = (kind, before + " " + text, at)
             else:
-                blocks.append(("p", text))
+                blocks.append(("p", text, 0))
         return [b for b in blocks if b is not None]
+
+    def list_html(self, items):
+        """Nested lists from [(kind, indent, html)]: an item indented by two spaces or more
+        beyond another goes inside it."""
+        out, tag, i = [], None, 0
+        while i < len(items):
+            kind, indent, text = items[i]
+            end = i + 1
+            while end < len(items) and items[end][1] >= indent + 2:
+                end += 1
+            want = {"li": "ul", "ol": "ol"}[kind]
+            if want != tag:
+                out.append("</%s><%s>" % (tag, want) if tag else "<%s>" % want)
+                tag = want
+            out.append("<li>%s%s</li>" % (text, self.list_html(items[i + 1:end])))
+            i = end
+        return "".join(out) + ("</%s>" % tag if tag else "")
 
     def area_names(self, slugs):
         """The areas' names in AREAS order, then any unknown slugs as typed, sorted."""
@@ -185,7 +231,7 @@ class Page:
                     self.body_html(primer, self.inline)))
 
     def strong(self, text, matcher, seen):
-        """inline(), with `**text**` rendered as <strong> (question pages only)."""
+        """inline(), with `**text**` rendered as <strong> (topic and question pages)."""
         out, pos = [], 0
         for m in _STRONG_RE.finditer(text):
             if m.group(1) is None:
@@ -218,8 +264,8 @@ class Page:
         return "".join(out)
 
     def body_html(self, page, inline):
-        """The body of a primer or question page: its `##` headings as h3, deeper ones as
-        h4, lists, paragraphs and tables. `inline(text, matcher, seen)` renders the text in
+        """The body of a primer, topic page or question page: its `##` headings as h3, deeper
+        ones as h4, lists, paragraphs and tables. `inline(text, matcher, seen)` renders the text in
         them."""
         matcher, seen = self.matcher(), set()
         out, items, rows = [], [], []
@@ -230,22 +276,22 @@ class Page:
 
         def flush():
             if items:
-                out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % i for i in items))
+                out.append(self.list_html(items))
                 del items[:]
             if rows:
                 out.append(self.table_html(rows, "Table: " + heading, text_html))
                 del rows[:]
 
-        for kind, text in self.prose_blocks(page):
+        for kind, text, indent in self.prose_blocks(page):
             if kind == "tr":
                 if items:
                     flush()
                 rows.append(text)
                 continue
-            if kind == "li":
+            if kind in ("li", "ol"):
                 if rows:
                     flush()
-                items.append(text_html(text))
+                items.append((kind, indent, text_html(text)))
                 continue
             flush()
             if kind in ("h", "sub"):
@@ -254,6 +300,15 @@ class Page:
             out.append("<%s>%s</%s>" % (tag, text_html(text), tag))
         flush()
         return "".join(out)
+
+    def topic_html(self, topic):
+        """A topic page as a collapsed block in the start section. Its frontmatter names no
+        areas, so it shows none."""
+        title = _str(topic.fm.get("title")) or topic.title or topic.id
+        return ('<details class="topic" id="%s"><summary><span class="title">%s</span>'
+                '<span class="sub">What the papers say about one topic, across areas.</span></summary>'
+                '<div class="body">%s</div></details>' % (
+                    esc(topic_anchor(topic.id)), esc(title), self.body_html(topic, self.strong)))
 
     def question_html(self, question):
         """A question page as a collapsed block in the start section, with its areas' names."""
@@ -266,12 +321,13 @@ class Page:
                     self.body_html(question, self.strong)))
 
     def start_html(self):
-        """Every primer (in AREAS order, then any other by id) and every question page (by
-        id), once each, whether or not their areas hold papers."""
+        """Every primer (in AREAS order, then any other by id), every topic page and every
+        question page (both by id), once each, whether or not their areas hold papers."""
         primers = self.repo.primers
         order = [slug for slug in AREA_SLUGS if slug in primers]
         order += sorted(set(primers) - set(order))
         cards = [self.primer_html(primers[k]) for k in order]
+        cards += [self.topic_html(self.repo.topics[k]) for k in sorted(self.repo.topics)]
         cards += [self.question_html(self.repo.questions[k]) for k in sorted(self.repo.questions)]
         return '<section id="start"><h2>Start here</h2>%s</section>' % "".join(cards) if cards else ""
 
@@ -492,10 +548,10 @@ TEMPLATE = """<!doctype html>
 # Light and dark palettes (dark follows the system setting); the start section reads in a serif.
 CSS = """
 :root{--bg:#fbfbfa;--fg:#1d1d1f;--muted:#6b6e76;--faint:#8b8e96;--line:#e3e3e0;--card:#fff;
---link:#1f5fbf;--accent:#1f5fbf;--q:#a35f00;--ok:#1e7b34;--bad:#b3261e;--mid:#946200;
+--link:#1f5fbf;--accent:#1f5fbf;--t:#5b4a9e;--q:#a35f00;--ok:#1e7b34;--bad:#b3261e;--mid:#946200;
 --chip:#ececea;--shadow:0 1px 2px rgba(0,0,0,.05);--stripe:rgba(60,60,20,.06);--more:rgba(0,0,0,.18)}
 @media (prefers-color-scheme: dark){:root{--bg:#121316;--fg:#e7e7ea;--muted:#a0a3ab;--faint:#7c7f87;
---line:#2c2e34;--card:#1a1b1f;--link:#8ab4f8;--accent:#8ab4f8;--q:#e8b35a;
+--line:#2c2e34;--card:#1a1b1f;--link:#8ab4f8;--accent:#8ab4f8;--t:#b7a6f2;--q:#e8b35a;
 --ok:#6fcf86;--bad:#f28b82;--mid:#e0b552;--chip:#26282e;--shadow:none;--stripe:rgba(0,0,0,.2);
 --more:rgba(255,255,255,.16)}}
 *{box-sizing:border-box}
@@ -536,9 +592,10 @@ button{cursor:pointer}
 #shown:empty{display:none}
 .countline{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
 #clear{font-size:.9rem;min-height:36px;padding:3px 12px;margin-top:.6em;color:var(--link)}
-details.paper,details.primer,details.question,.exp{background:var(--card);border:1px solid var(--line);
+details.paper,details.primer,details.topic,details.question,.exp{background:var(--card);border:1px solid var(--line);
 border-radius:12px;margin:10px 0;box-shadow:var(--shadow)}
 details.primer{border-left:4px solid var(--accent)}
+details.topic{border-left:4px solid var(--t)}
 details.question{border-left:4px solid var(--q)}
 summary{cursor:pointer;padding:12px 14px;list-style:none;position:relative;padding-right:36px}
 summary::-webkit-details-marker{display:none}
@@ -554,8 +611,9 @@ details[open]>summary{border-bottom:1px solid var(--line)}
 .body h3{font-size:1.02rem;margin:1.3em 0 .35em}
 .body h4{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
 color:var(--muted);margin:1.3em 0 .35em}
-details.primer .body h4,details.question .body h4{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--fg)}
+details.primer .body h4,details.topic .body h4,details.question .body h4{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--fg)}
 .body ul{margin:.3em 0;padding-left:1.2em}
+.body ol{margin:.3em 0;padding-left:1.6em}
 .body li{margin:.35em 0}
 .meta{font-size:.88rem;margin:.25em 0}
 .items li,.related li{margin:.5em 0}
@@ -591,9 +649,10 @@ header .controls{display:block}
 header .controls #q{width:100%}
 #start h2,#areas h2{border:0;margin:1.6em 0 .4em;font-size:.78rem;text-transform:uppercase;
 letter-spacing:.07em;color:var(--muted)}
-#start details.primer,#start details.question{border:0;border-radius:14px;margin:12px 0;
+#start details.primer,#start details.topic,#start details.question{border:0;border-radius:14px;margin:12px 0;
 box-shadow:0 1px 3px rgba(0,0,0,.07)}
 #start details.primer{border-top:4px solid var(--accent)}
+#start details.topic{border-top:4px solid var(--t)}
 #start details.question{border-top:4px solid var(--q)}
 #start summary{padding:16px 18px;padding-right:40px}
 #start summary .title{font:600 1.22rem/1.3 Charter,"Bitstream Charter","Iowan Old Style",Georgia,"Noto Serif",serif;letter-spacing:-.005em}
@@ -682,7 +741,7 @@ function showGloss(t){
   gloss.style.top=(r.bottom+window.scrollY+4)+'px';
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hideGloss();});
-Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer,details.question,#papers'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
+Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer,details.topic,details.question,#papers'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
 document.addEventListener('click',function(e){
   var g=e.target.closest('abbr[title]');
   if(g){e.preventDefault();showGloss(g);return;}

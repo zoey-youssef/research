@@ -429,6 +429,8 @@ class Note(Document):
 class Topic(Document):
     """A topic synthesis, kb/topics/<topic>.md."""
 
+    basis_lines = None  # a topic has no written-against block (see Stamped)
+
     def __init__(self, path, text, file_id):
         self.file_id = file_id
         super().__init__(path, text)

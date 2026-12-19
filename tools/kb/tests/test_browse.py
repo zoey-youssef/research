@@ -186,7 +186,7 @@ After the table.
         page = self.browse()
         self.assertHas("<h3>Key ideas</h3><h4>Samplers</h4><p>Grids.</p>", page)
         # Styled as a heading, as on a question page, not as a note's small section label.
-        self.assertHas("details.primer .body h4,details.question .body h4{text-transform:none;", page)
+        self.assertHas("details.primer .body h4,details.topic .body h4,details.question .body h4{text-transform:none;", page)
 
     def test_reading_first_layout(self):
         self.edit("kb/papers/sample1999grid.md", "area: graphics\n", "area: memory\n")
@@ -418,6 +418,71 @@ class QuestionBrowseTest(BrowseBase):
         self.assertEqual(first, self.browse())
         hrefs = set(re.findall(r'(?:href|src|action)="([^"#][^"]*)"', first))
         self.assertEqual(hrefs, {"https://example.org/papers/jittered-grids"})
+
+
+class TopicBrowseTest(BrowseBase):
+    def setUp(self):
+        super().setUp()
+        self.write("kb/topics/sampling.md", fixtures.TOPIC)
+
+    def topic(self, page):
+        return page.split('<details class="topic" id="t-sampling">', 1)[1].split("</details>", 1)[0]
+
+    def test_once_in_the_start_section_between_primers_and_questions(self):
+        self.assertEqual(cli.main(["new", "primer", "graphics"], root=self.root, out=io.StringIO()), 0)
+        self.write(fixtures.QUESTION_PATH, fixtures.question())
+        self.write("kb/topics/another.md", fixtures.TOPIC.replace("id: sampling", "id: another"))
+        page = self.browse()
+        start = page.split('<section id="start">', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(re.findall(r'<details class="\w+" id="([^"]+)"', start),
+                         ["primer-graphics", "t-another", "t-sampling", "q-" + fixtures.QUESTION_ID])
+        self.assertEqual(page.count('id="t-sampling"'), 1)
+
+    def test_alone_it_still_makes_the_start_section(self):
+        topic = self.topic(self.browse())
+        self.assertIn('<span class="title">Sampling</span>', topic)
+        self.assertIn('Links <a href="#p-example2000jittered">example2000jittered</a>.', topic)
+        self.assertIn("<h4>Compatibility: grid timing with spacing</h4>", topic)
+        self.assertIn('<a href="#c-example2000jittered-C1">', topic)
+        self.assertNotIn("updated:", topic)
+
+    def test_numbered_lists_and_strong_text(self):
+        self.edit("kb/topics/sampling.md", "Links [[example2000jittered]].", """Stages:
+1. **First**, wrapped
+   onto a second line.
+2. Second.
+
+- A bullet.
+
+1. A new list.
+
+A paragraph wrapped so that a line starts with
+12. It is not a list, nor is
+2019. A year.""")
+        topic = self.topic(self.browse())
+        self.assertIn("<p>Stages:</p><ol><li><strong>First</strong>, wrapped onto a second line.</li>"
+                      "<li>Second.</li></ol><ul><li>A bullet.</li></ul><ol><li>A new list.</li></ol>"
+                      "<p>A paragraph wrapped so that a line starts with 12. It is not a list, nor is "
+                      "2019. A year.</p>", topic)
+
+    def test_nested_lists(self):
+        self.edit("kb/topics/sampling.md", "Links [[example2000jittered]].", """- **Main open problems:**
+  1. extracting a typed state without
+     access;
+  2. alignment;
+  3. a shared interface.
+- Nearest results:
+  - first, wrapped
+    12. onto a second line;
+    - deeper;
+  - second.
+
+- After a blank line.""")
+        topic = self.topic(self.browse())
+        self.assertIn("<ul><li><strong>Main open problems:</strong><ol><li>extracting a typed state without access;"
+                      "</li><li>alignment;</li><li>a shared interface.</li></ol></li><li>Nearest results:<ul>"
+                      "<li>first, wrapped 12. onto a second line;<ul><li>deeper;</li></ul></li><li>second.</li></ul>"
+                      "</li><li>After a blank line.</li></ul>", topic)
 
 
 class TableCellsTest(RepoTest):
