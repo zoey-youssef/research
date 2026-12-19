@@ -370,7 +370,7 @@ A `done` experiment can have a results page on the published site: a short write
 reader who doesn't know the repo, with gameplay clips if it has any. It is optional, and adding
 one to a finished experiment is fine: it isn't code, and no result pins it. `kb.py browse --site`
 builds it from two files in `experiments/<id>/page/` (nothing else goes there), and `kb.py check`
-checks both.
+checks both. `experiments/2026-12-12-gunbird-2x2/page/` is an example.
 
 **`page.json`** holds `title` and `summary` (the page's card in the site's experiments section)
 and, when the page has clips, all three of:

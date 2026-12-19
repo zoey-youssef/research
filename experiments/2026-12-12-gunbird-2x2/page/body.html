@@ -1,0 +1,163 @@
+<!-- Numbers from the results are placeholders: docs/experiments.md, "Results pages". -->
+<header>
+<p>Gunbird 2x2 experiment, 10M-step results of {{find results.md | , run on <> at research}}</p>
+<h1>Every trained agent reaches the first boss, and none beats it</h1>
+<p>Four ways of training an agent to play the arcade shooter Gunbird, each trained three times for 10 million steps. All {{find results.md | All <> final games reach the first boss and none beats it.}} final games reach the first boss and stage 1 is never cleared. The clips show the first ship each agent loses there.</p>
+{{play first}}
+<div class="clips">{{clips first}}</div>
+</header>
+
+<section>
+<h2>What was compared</h2>
+<dl>
+<div><dt>stack</dt><dd>The agent sees the last four frames of the game at once. It has no other memory.</dd></div>
+<div><dt>lstm</dt><dd>The agent has an LSTM, a network with a memory that it carries from step to step.</dd></div>
+<div><dt>stack-kick and lstm-kick</dt><dd>The same two, with a kickstart: the agent first learns to imitate recorded play, and then learns by playing.</dd></div>
+<div><dt>Seed and step</dt><dd>A seed is one separate training run of the same recipe. A step is one decision by the agent, about 0.07 seconds of play.</dd></div>
+</dl>
+</section>
+
+<section class="pale">
+<h2>How far they get: the kickstart helps, the memory is undecided</h2>
+<p>Distance counts frames of progress through the stage, averaged over a game's three ships. It stops when the boss enters, at about {{find results.md | The boss nearly always enters at about <> on the distance clock}}, so there is little room above these numbers.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="Table: distance"><table>
+<thead><tr><th>Arm</th><th>Average distance</th><th>Seed 1</th><th>Seed 2</th><th>Seed 3</th><th>Score</th></tr></thead>
+<tbody>
+<tr><th>stack</th>
+  <td><strong>{{cell results.md | The four cells | stack | Distance}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | stack-seed1 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-seed2 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-seed3 | Distance}}</td>
+  <td>{{cell results.md | The four cells | stack | Score}}</td></tr>
+<tr><th>lstm</th>
+  <td><strong>{{cell results.md | The four cells | lstm | Distance}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | lstm-seed1 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-seed2 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-seed3 | Distance}}</td>
+  <td>{{cell results.md | The four cells | lstm | Score}}</td></tr>
+<tr><th>stack-kick</th>
+  <td><strong>{{cell results.md | The four cells | stack-kick | Distance}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | stack-kick-seed1 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-kick-seed2 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-kick-seed3 | Distance}}</td>
+  <td>{{cell results.md | The four cells | stack-kick | Score}}</td></tr>
+<tr class="on"><th>lstm-kick</th>
+  <td><strong>{{cell results.md | The four cells | lstm-kick | Distance}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | lstm-kick-seed1 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-kick-seed2 | Distance}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-kick-seed3 | Distance}}</td>
+  <td>{{cell results.md | The four cells | lstm-kick | Score}}</td></tr>
+<tr><th>Random play</th>
+  <td>{{cell results.md | All runs and the baselines | Random play | Distance}}</td><td></td><td></td><td></td>
+  <td>{{cell results.md | All runs and the baselines | Random play | Score}}</td></tr>
+</tbody></table></div>
+<p class="src">{{find results.md | The readings come from <> final games a run}} final games per seed, {{cell results.md | Metrics | random.distance_mean | n}} games of random play. Source: results.md, tables “The four cells” and “All runs and the baselines”.</p>
+<div class="read">
+<p><b>{{cell results.md | Outcome | The kickstart | Run pairs won}}</b>run pairs won by the kickstart. The plan calls that clearly farther, but {{find results.md | pairs, and <> is the least that counts as clear}} is the least that counts.</p>
+<p><b>{{cell results.md | Outcome | An LSTM instead of 4 stacked frames | Run pairs won}}</b>run pairs won by the LSTM over four frames. Not settled.</p>
+<p><b>{{find results.md | beats `stack-kick` in only <> of their}} of {{find results.md | of their <> run pairs}}</b>run pairs won by lstm-kick over stack-kick. Too close to call.</p>
+</div>
+<p class="src">A run pair sets one run against another and asks which got farther. Source: results.md, “Outcome”.</p>
+</section>
+
+<section>
+<h2>Ships left at the boss: one run stands out</h2>
+<p>A game starts with three ships. This is how many are left when the first boss enters.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="Table: ships left at the boss"><table>
+<thead><tr><th>Arm</th><th>Average</th><th>Seed 1</th><th>Seed 2</th><th>Seed 3</th><th>Games with 1 / 2 / 3 ships</th></tr></thead>
+<tbody>
+<tr><th>stack</th>
+  <td><strong>{{cell results.md | Ships left at the first boss | stack | Mean}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | stack-seed1 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-seed2 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-seed3 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | Ships left at the first boss | stack | Games with 1 / 2 / 3 ships}}</td></tr>
+<tr><th>lstm</th>
+  <td><strong>{{cell results.md | Ships left at the first boss | lstm | Mean}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | lstm-seed1 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-seed2 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-seed3 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | Ships left at the first boss | lstm | Games with 1 / 2 / 3 ships}}</td></tr>
+<tr><th>stack-kick</th>
+  <td><strong>{{cell results.md | Ships left at the first boss | stack-kick | Mean}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | stack-kick-seed1 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-kick-seed2 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | stack-kick-seed3 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | Ships left at the first boss | stack-kick | Games with 1 / 2 / 3 ships}}</td></tr>
+<tr class="on"><th>lstm-kick</th>
+  <td><strong>{{cell results.md | Ships left at the first boss | lstm-kick | Mean}}</strong></td>
+  <td>{{cell results.md | All runs and the baselines | lstm-kick-seed1 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-kick-seed2 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | All runs and the baselines | lstm-kick-seed3 | Ships left at the first boss}}</td>
+  <td>{{cell results.md | Ships left at the first boss | lstm-kick | Games with 1 / 2 / 3 ships}}</td></tr>
+</tbody></table></div>
+<p class="src">{{find results.md | over each cell's <> final games}} final games per arm. This measure was chosen after the runs. Source: results.md, table “Ships left at the first boss”.</p>
+<p>Only lstm-kick seed 3 reaches the boss with all three ships in most of its games. Without each arm's best seed, lstm-kick averages {{find results.md | Without its best seed `lstm-kick` averages <> and}} and stack-kick {{find results.md | and `stack-kick` <>, close to the}}, about the same as the arms without a kickstart. Three seeds can't say whether seed 3 was luck.</p>
+</section>
+
+<section class="pale">
+<h2>How each game ends</h2>
+<p>The last ten seconds of the same four games. The boss's second part is a train car with six gun turrets, and each clip stops where the game does, when the last ship is hit.</p>
+{{play last}}
+<div class="clips">{{clips last}}</div>
+</section>
+
+<section>
+<h2>15 million more steps: it lasts a little longer, and still doesn't win</h2>
+<p>lstm-kick seed 3, the best of the {{find extend/results.md | It is the best of the 2x2's <> runs}} runs, went on to 25 million steps. It now nearly always brings all three ships to the boss, but it clears stage 1 in {{find extend/results.md | and <> of 100 at 25M}} of 100 games.</p>
+<div class="clips two">{{clips long}}<div>
+<div class="scroll" role="region" tabindex="0" aria-label="Table: the run that went on to 25M steps"><table>
+<thead><tr><th>Average of 100 games</th><th>10M</th><th>15M</th><th>20M</th><th>25M</th></tr></thead>
+<tbody>
+<tr><td>Games that clear stage 1</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games that clear stage 1 | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games that clear stage 1 | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games that clear stage 1 | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games that clear stage 1 | 25M}}</td></tr>
+<tr><td>Ships left at the boss</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Ships left at the boss | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Ships left at the boss | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Ships left at the boss | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Ships left at the boss | 25M}}</td></tr>
+<tr><td>Games whose first ship reaches the boss</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games whose first ship reaches the boss | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games whose first ship reaches the boss | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games whose first ship reaches the boss | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Games whose first ship reaches the boss | 25M}}</td></tr>
+<tr><td>Steps a ship lasts at the boss</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Agent steps a ship lasts at the boss | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Agent steps a ship lasts at the boss | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Agent steps a ship lasts at the boss | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Agent steps a ship lasts at the boss | 25M}}</td></tr>
+<tr><td>Points a game makes at the boss</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Points a game makes at the boss | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Points a game makes at the boss | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Points a game makes at the boss | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Points a game makes at the boss | 25M}}</td></tr>
+<tr><td>Distance</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Distance | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Distance | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Distance | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Distance | 25M}}</td></tr>
+<tr><td>Score</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Score | 10M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Score | 15M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Score | 20M}}</td>
+  <td>{{cell extend/results.md | The four 100-game sets | Score | 25M}}</td></tr>
+</tbody></table></div>
+<p class="src">Source: extend/results.md, table “The four 100-game sets”, without its standard errors.</p>
+</div></div>
+<p>A ship lasts {{find extend/results.md | That is <> more, and the table asks}} steps longer at the boss than at 10M, about {{find extend/results.md | about <> seconds of play a ship}} seconds. The plan asked for more than {{find extend/results.md | the table asks for more than <> (2 standard errors}}, so this only just counts as progress. With the 100 games drawn again at random, it would count in {{find extend/results.md | the 25M set passes the line in <>% of}}% of tries.</p>
+</section>
+
+<footer class="pale">
+<h2>Before you lean on this</h2>
+<ul>
+<li><strong>Each clip is one recorded game,</strong> separate from the 100 final games behind the averages. Each arm is shown by its farthest-reaching seed: stack 3, lstm 1, stack-kick 2, lstm-kick 3.</li>
+<li><strong>Three seeds show only large differences.</strong> lstm-kick leads because of one run.</li>
+<li><strong>The kickstarts weren't equal.</strong> lstm-kick imitated for {{find results.md | `lstm-kick`'s is <> steps from}} steps and stack-kick for {{find results.md | `stack-kick`'s <> from}}, at different learning rates, so their gap isn't only about the network.</li>
+<li><strong>The 25M run was picked by hand</strong> after the results. It says something about this run, not about the recipe.</li>
+<li><strong>The choice was left open.</strong> The plan's tie-breaker suggests stack-kick, on score alone.</li>
+</ul>
+<p class="src">Sources, in the research repo: <a href="https://github.com/zoey-youssef/research/blob/main/experiments/2026-12-12-gunbird-2x2/results.md">experiments/2026-12-12-gunbird-2x2/results.md</a> and <a href="https://github.com/zoey-youssef/research/blob/main/experiments/2026-12-12-gunbird-2x2/extend/results.md">extend/results.md</a>. Clips have no sound.</p>
+</footer>

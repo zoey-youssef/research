@@ -1,0 +1,99 @@
+{
+  "title": "Gunbird 2x2: every trained agent reaches the first boss, and none beats it",
+  "summary": "Four ways of training an agent to play an arcade shooter, compared over 10 million steps, with gameplay clips, and the best run taken on to 25 million.",
+  "release": "media-gunbird-2x2-v1",
+  "clips": [
+    {
+      "id": "stack-first",
+      "group": "first",
+      "title": "stack",
+      "run": "Seed 3, 10M steps",
+      "caption": "It arrives with two ships. The blue robot blows up, and the ring of bullets that follows hits the ship. The next ship drops a bomb soon after it appears."
+    },
+    {
+      "id": "lstm-first",
+      "group": "first",
+      "title": "lstm",
+      "run": "Seed 1, 10M steps",
+      "caption": "Two ships again, and almost the same loss: the blue robot goes, then the ring of bullets hits."
+    },
+    {
+      "id": "stack-kick-first",
+      "group": "first",
+      "title": "stack-kick",
+      "run": "Seed 2, 10M steps",
+      "caption": "It also has two ships. It gets through the first moments of the bullet ring and is hit about a second later than the lstm agent."
+    },
+    {
+      "id": "lstm-kick-first",
+      "group": "first",
+      "title": "lstm-kick",
+      "run": "Seed 3, 10M steps",
+      "caption": "The only one of the four with all three ships here, but it loses the first sooner, with all three robots still standing."
+    },
+    {
+      "id": "stack-last",
+      "group": "last",
+      "title": "stack",
+      "run": "Seed 3, 10M steps",
+      "caption": "It finishes the red robot with a bomb and meets the turret car. All six turrets are standing when the game ends. Final score 55,100."
+    },
+    {
+      "id": "lstm-last",
+      "group": "last",
+      "title": "lstm",
+      "run": "Seed 1, 10M steps",
+      "caption": "A long stretch of dodging with a weak shot. Two of the six turrets are gone at the end. Final score 54,600."
+    },
+    {
+      "id": "stack-kick-last",
+      "group": "last",
+      "title": "stack-kick",
+      "run": "Seed 2, 10M steps",
+      "caption": "Two bombs clear the robots quickly, but the last ship is hit as the turret car rolls in. Final score 53,100."
+    },
+    {
+      "id": "lstm-kick-last",
+      "group": "last",
+      "title": "lstm-kick",
+      "run": "Seed 3, 10M steps",
+      "caption": "It picks up power and its shot widens. Four of the six turrets are gone at the end. Final score 57,600."
+    },
+    {
+      "id": "long-first",
+      "group": "long",
+      "title": "lstm-kick, the first loss",
+      "run": "Seed 3, 25M steps",
+      "caption": "Two robots are down before the first ship is lost; at 10M none was. The next ship finishes the third."
+    },
+    {
+      "id": "long-last",
+      "group": "long",
+      "title": "lstm-kick, the end",
+      "run": "Seed 3, 25M steps",
+      "caption": "It opens with the loss of the second ship. The last one brings the count to five of six turrets. Watch the capsules marked P, which are power-ups: they drift past and it never takes one. Final score 61,000."
+    }
+  ],
+  "files": {
+    "long-first.jpg": {"bytes": 58074, "sha256": "7abd6b2eff142fc7420026c78947ddca4727cc050351d52b2476a95e67cfe44f"},
+    "long-first.mp4": {"bytes": 1914648, "sha256": "24d8c4b386d1a057cc6d65254ff121ff718749c2719b10e6c1e3aecc41aa32c2"},
+    "long-last.jpg": {"bytes": 54773, "sha256": "b80cf94384b0250152443081967f18df57770c72fe0c894e9bb4aa83901f4326"},
+    "long-last.mp4": {"bytes": 1726223, "sha256": "5ffe446fe06fbf3cac78f6003425412d2bf73f3be911f33c7867c8be97e4bcf9"},
+    "lstm-first.jpg": {"bytes": 56320, "sha256": "223e0eacce97e102188e9bcdac0240b6e84bdc1905d50900c6c731726b893a19"},
+    "lstm-first.mp4": {"bytes": 1726503, "sha256": "21c064b879539c6949bc9b21674b914097903951d7b77c4eff7be20777e8e73b"},
+    "lstm-kick-first.jpg": {"bytes": 58860, "sha256": "cf64cd9b9a899791299a30b17f0d36f906876db751636a43d7aa0d15945086d8"},
+    "lstm-kick-first.mp4": {"bytes": 1583569, "sha256": "cc6756a826ec74825591330331a8c05af695daccd1a9eca9fb6a5559634fc40a"},
+    "lstm-kick-last.jpg": {"bytes": 48885, "sha256": "571cc729ee15374742f136bad4765d237a8623705df8e98a38e2e1d4681b19b2"},
+    "lstm-kick-last.mp4": {"bytes": 1776929, "sha256": "0625b2dde03cd3339632a1f62ee4babf59764785bc1273e7100b3cfb53936d72"},
+    "lstm-last.jpg": {"bytes": 43735, "sha256": "d375be062fb6ec871fc40bd3c5b8e0be8b2d53cc5486ff55c9d5d58f4e2bc764"},
+    "lstm-last.mp4": {"bytes": 1288446, "sha256": "82fc2ab26716c27d3e669ab2ced096b256cf49c6f7bf11e9a5649b4b561578ac"},
+    "stack-first.jpg": {"bytes": 56316, "sha256": "955597f5fe746551caf6b450e9b4b58e0ef11214ee60b58a0da9e734278b89b4"},
+    "stack-first.mp4": {"bytes": 1726118, "sha256": "84b983eeee5b20db1b4ee0bcb7c5efb37db785dc82d14ce8b9e583cbeb3f849b"},
+    "stack-kick-first.jpg": {"bytes": 55905, "sha256": "daf345eaa2a4003c56fd67abf0105b7e3f29e35384fda5ad5b8c0aae2e57939b"},
+    "stack-kick-first.mp4": {"bytes": 1721988, "sha256": "53bf97b09ec077e5fb311bc91df05379736d258c03b3fde04293a5df1dac8f94"},
+    "stack-kick-last.jpg": {"bytes": 51080, "sha256": "379f39f92a8b22881ccdb5fb498d80c27c660a0ef08ad4ea1e4dd0526c1b6e96"},
+    "stack-kick-last.mp4": {"bytes": 1525001, "sha256": "ce5fa9ceab611008fba354c34fc35725617603f367c3f8aab2518cc74373efca"},
+    "stack-last.jpg": {"bytes": 54510, "sha256": "65444f78bfd303bec9d2534e43ae4c8078ed70dfb5df4ed3a9892af04098441e"},
+    "stack-last.mp4": {"bytes": 1369636, "sha256": "8f1c0c4c22172d1d82eca1525a0030687645649d8a67683f71f534a41d056565"}
+  }
+}
