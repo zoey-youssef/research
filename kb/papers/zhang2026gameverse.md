@@ -158,6 +158,8 @@ agent improves by studying its failures and tutorials, as people do (Abstract, S
   reflection here.
 - related [[wang2025gametars]]: a VLM post-trained on game trajectories, the trained alternative to
   prompt-only reflection.
+- related [[zhang2026generalist]]: the same group's survey, which recomputes this benchmark's mean
+  scores.
 - related (our setting, untested): none for training our policies; it is evidence that prompt-only
   reflection gives VLMs small gains in control games, so it would not by itself make a VLM a
   usable teacher for real-time pixel play.

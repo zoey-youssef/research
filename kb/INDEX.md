@@ -372,7 +372,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 10 (0 skimmed, 10 read, 0 verified)
+Notes: 11 (0 skimmed, 11 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -388,6 +388,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - tuyls2024scaling (2024): Scaling Laws for Imitation Learning in Single-Agent Games
 - wang2025gametars (2025): Game-TARS: Pretrained Foundation Models for Scalable Generalist Multimodal Game Agents
 - zhang2020atarihead (2020): Atari-HEAD: Atari Human Eye-Tracking and Demonstration Dataset
+- zhang2026generalist (2026): Towards Generalist Game Agents: A Survey of Foundation Models in Virtual Worlds
 
 ### RL algorithms and benchmarks (`rl-algorithms`)
 
