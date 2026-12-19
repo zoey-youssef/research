@@ -3,13 +3,13 @@ id: 2026-12-15-gunbird-gamma
 title: gunbird-gamma - how far back PPO passes credit (gamma, GAE lambda, rollout length) and the critic's value clipping, on stack-kick, 20M steps
 claims: [andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21]
 assumptions: [andrychowicz2021matters#A1, andrychowicz2021matters#A2, andrychowicz2021matters#A3, andrychowicz2021matters#A4, andrychowicz2021matters#A5, andrychowicz2021matters#A6, andrychowicz2021matters#A7, andrychowicz2021matters#A8, andrychowicz2021matters#A9, andrychowicz2021matters#A11, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2]
-status: proposed
+status: approved
 gpu: yes
-budget_wall_min: 9400
+budget_wall_min: 4860
 budget_downloads_mb: 1000
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-18
 ---
 
 # gunbird-gamma - how far back PPO passes credit, and the critic's value clipping
@@ -29,8 +29,10 @@ run's settings hand back 0.7% of a reward 5 s later and none from 10 s, and that
 too little. This plan tests whether passing credit further back, or letting the critic move faster, makes the agent
 get farther and do better at the boss.
 
-**Six arms, all `stack-kick`, 6 seeds each, 20M steps a run: 36 runs, about 122 hours of TheaterPC expected (5 days),
-up to 142 in the slow case, budget 157.**
+**Stage 1, approved 2026-12-18: six arms, all `stack-kick`, seeds 1 to 3, 20M steps a run: 18 runs, about 63 hours of
+TheaterPC expected, up to 73 in the slow case, budget 81.** The plan was proposed with 6 seeds an arm (36 runs, 122
+hours). After stage 1 the user decides whether to add seeds 4 to 6, `lstm-kick` or both, from "The interim read" below;
+each is a new approval with its own budget. Where the text below speaks of 6 seeds or 36 runs it means the whole design.
 
 | Arm | Gamma | Lambda | Rollout | Value clipping | Credit handed back from 5 s later / 10 s later |
 |---|---|---|---|---|---|
@@ -47,6 +49,9 @@ The shares are the power-up report's, averaged over a step's place in the rollou
 RunPod only if the runs need more than a few days there; new Marion recordings replace the old demo set; no reward for
 power-ups; assess every hyperparameter and name those worth trying; consider runs past 10M; the 30M continuation
 (ZOE-162) is dropped and the PC goes to this.
+
+**Chosen by the user on 2026-12-18:** `stack-kick`, 20M steps, all six arms, 3 seeds first (choices 1 to 4), and the
+imitation set listed under "The imitation set" (choice 8). The other recommendations stand. The table is as proposed.
 
 **For the user to choose** (the plan is written for the recommended options; hours are TheaterPC's, two runs at a time,
 expected; the slow case adds about 16%):
@@ -196,6 +201,27 @@ spread; the throwaway script is reproduced by `check_rule`):
   winner's other measure with its interval, and the second stage on `lstm-kick` tests the winner again.
 - "None wins" doesn't mean the arms are equal.
 
+### The interim read (stage 1, 3 seeds an arm)
+
+Made once, when all 18 runs have their games at 20M. The rule above doesn't change; this says what it gives at 3 seeds.
+
+- **The rule can't name a winner at 3 seeds.** 3 runs against 3 split in only 20 ways, so the smallest p there is is
+  0.05, above the 0.025 the rule asks for. However large an effect is, the rule reads "none wins". That says nothing
+  about the arms, and the results must not present it as a finding.
+- **So the interim read asks whether an arm separates,** which is a reason to look further, not a win. An arm separates on
+  a deciding measure when all 3 of its runs are above all 3 of the control's (p = 0.05), its mean leads by at least the
+  margin, and on the other measure it isn't behind by more than that measure's margin. The margins are the rule's.
+- **What it can show,** by simulation (normal seeds, the measures correlated 0.5, `check_rule` repeats it): with no
+  effect anywhere, at least one of the 5 arms separates 23% to 26% of the time. A true gain on one measure separates
+  about 25% of the time at 1 seed spread, 40% at 1.5, 56% at 2 and 77% at 3; a gain on both, about 39%, 61%, 80% and 97%.
+  An arm that doesn't separate isn't shown to be equal to the control. The power figures above are for 6 seeds.
+- **The effects of step 2** are reported with their intervals (12 degrees of freedom). With the spread of 68 they are
+  about ±121 frames wide for 3 runs against 3 and ±86 for 6 against 6; with 42, ±75 and ±53.
+- **What follows:** the results list which arms separate, every arm's lead on both measures and the seed spreads. No arm
+  becomes `stack-kick`'s setting from this read. If seeds 4 to 6 are added, the rule is applied to all 6 seeds of every arm;
+  if only some arms are extended because of this read, their first 3 seeds were picked for being high, and the results
+  must say so.
+
 ### The claims
 
 Metrics, on distance at 10M, with the t intervals of step 2 (`_lo` and `_hi` their ends; `_clear` the estimate's size
@@ -233,11 +259,11 @@ tolerances apply only if the user asks for a reproduction.
 flowchart TD
   A["gthrl-speed-2 and acting-calls merged into main"] --> B["code: src/ from the 2x2's, Mac smoke, code review"]
   B --> S["shake-down on TheaterPC: CUDA checks, every arm for a short run,<br/>speed and GPU memory at 512 steps, kill and resume"]
-  S -->|"a check fails, or the projection is over 142 h"| X["stop: report"]
+  S -->|"a check fails, or the projection is over 73 h"| X["stop: report"]
   R["Zoey records Marion play: the set is final"] --> P
-  S --> P["phase 1 for every seed and gamma: 12 networks, each must pass its check"]
-  P --> F["36 runs, two at a time, seed by seed"]
-  F --> E["rule, results.json, results.md"]
+  S --> P["phase 1 for seeds 1 to 3 and both gammas: 6 networks, each must pass its check"]
+  P --> F["18 runs, two at a time, seed by seed"]
+  F --> E["interim read, results.json, results.md"]
 ```
 
 **Preconditions of the full run, not of this plan:** the imitation set is final (below); `gthrl-speed-2` and
@@ -249,7 +275,7 @@ recordings, which then don't count.
 Everything not named here is the 2x2's `stack-kick` (`2026-12-12-gunbird-2x2`, "the 2x2"): game, reward
 (`ScoreRiseReward`, no reward for power-ups), the 4-frame IMPALA network, 16 environments in 2 groups, the pull's weight
 and its end at 2.5M, phase 1's length and rate, phase 1 counted inside the run's steps, evaluations every 1M (10 games),
-and the recorded game. Seeds 1 to 6. The code is `main` after the speed work, with its recorded settings: TF32 off,
+and the recorded game. Seeds 1 to 3 in stage 1. The code is `main` after the speed work, with its recorded settings: TF32 off,
 `encoder_kernels="fused"`, acting recorded as CUDA graphs, one update at a time between the two runs (`Turns`).
 
 **Changed for every arm, the control included:**
@@ -272,7 +298,7 @@ and the recorded game. Seeds 1 to 6. The code is `main` after the speed work, wi
 
 **Phase 1 is shared** by the five arms at gamma 0.995 of a seed: the same network, trained once, starts them and is the
 teacher they are pulled toward. Phase 1 doesn't depend on lambda, the rollout or value clipping. So the arms of a seed
-differ only by their own setting from the same start, and 12 phase 1s are trained (6 seeds, 2 gammas), each judged by
+differ only by their own setting from the same start, and 6 phase 1s are trained in stage 1 (3 seeds, 2 gammas), each judged by
 the 2x2's check on held-out play before its runs start.
 
 ### Every hyperparameter, and why it is or isn't an arm
@@ -327,6 +353,21 @@ the entropy weight (0.003 and 0.03), and the critic's returns scaled to unit spr
 - **What changes if more is recorded later:** nothing, once the runs start. The set is frozen with its hashes in
   `results.json` before phase 1, and a later recording waits for another experiment.
 
+**The set, fixed 2026-12-18** (16 recordings, about 55 minutes, listed by the number in their file names; each was replayed
+with no desync):
+
+| Session | Kept, in order | Left out |
+|---|---|---|
+| 2026-12-16 morning | 88658, 89507, 90068, 90491 | 87032 (keyboard), 88401 and 88460 (empty) |
+| 2026-12-16 evening | 20499, 31818 | 31134 and 31371 (inattentive, the user's), 20366 (empty) |
+| 2026-12-17 morning | 88184, 89547, 90168, 90595, 91209 | 87791 (before the warm-up) |
+| 2026-12-17 evening | 90956, 93936, 97374, 1745, 5263 | 89893 and 90321 (before the warm-up), 4803 (a 24 s restart) |
+
+- The held-out pair is the last two: 1745 picks the phase 1 update, 5263 judges it.
+- The boss enters 38.7 s after the reset in every attempt that reaches it, and all of those lost no ship before it. So the
+  warm-up rule came down to "reaches the first boss without losing a ship".
+- 4803 comes after the session's first warmed-up attempt, so the rule keeps it; the user approved leaving it out.
+
 ### Which network
 
 **Recommended: `stack-kick` in this stage, `lstm-kick` in the second.** What the 2x2 showed:
@@ -377,15 +418,15 @@ On the current Marion recordings, which don't count:
 4. `count_runs` for the mix of arms.
 
 **Stop and report** if a check fails, the GPU memory of a pair passes 8.5 GB, or the projection for the whole run
-(the 36 runs with the evaluator, phase 1 and results) passes **142 hours**, the slow case below. That leaves 10% of the
-157-hour budget for restarts, a failed phase 1 or a trainer's death. Otherwise the full run starts once the recordings
+(stage 1's 18 runs with the evaluator, phase 1 and results) passes **73 hours**, the slow case below. That leaves 10% of the
+81-hour budget for restarts, a failed phase 1 or a trainer's death. Otherwise the full run starts once the recordings
 are final, without asking again.
 
 ### When it stops
 
 As in the 2x2: a failed phase 1 check, a loss or weight that isn't finite, or a fourth death of one run's trainer stops
 that run and reports. Poor play stops nothing. No arm is dropped, added or retuned midway. The rule isn't applied until
-all 36 runs have their games at 20M.
+all 18 runs of stage 1 have their games at 20M, and then only as the interim read.
 
 ### If RunPod is chosen (choice 5)
 
@@ -421,7 +462,7 @@ evaluation's boss measures read RAM through the harness's readouts in `src/`.
 
 In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 
-- `check_arms`: the 36 runs differ only in seed and their arm's settings, and everything else equals the 2x2's
+- `check_arms`: the 18 runs differ only in seed and their arm's settings, and everything else equals the 2x2's
   `stack-kick` apart from the changes above.
 - `check_gae`: advantages and returns against a sum worked out term by term, at 128 and 512 steps, both lambdas and
   both gammas.
@@ -433,8 +474,8 @@ In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 - `check_measures`: boss points, ships at the boss, the boss steps, power and the power-ups taken, on short made-up
   games with known answers, and on two of the power-up report's stored games against its numbers.
 - `check_clock`: the evaluation uses `ScrollClock`, never `StageClock`.
-- `check_rule`: every outcome on and beside each boundary, the permutation p by counting all 924 splits, and the
-  simulated table above.
+- `check_rule`: every outcome on and beside each boundary, the permutation p by counting all 924 splits (20 at
+  3 seeds), the interim read, and the simulated figures above.
 - `check_set`: the imitation set's recordings, their hashes, the warm-up list and the held-out pair are those
   recorded in `results.json`.
 - Kept from the 2x2: reward, actions, restart, spawned processes, the phase 1 check's ability to fail, and two runs at
@@ -448,31 +489,35 @@ shake-down above.
 
 ## Budget
 
-**Wall clock: 9,400 minutes (157 hours),** time passing on TheaterPC, which holds its GPU throughout:
+**Wall clock: 4,860 minutes (81 hours)** for stage 1, time passing on TheaterPC, which holds its GPU throughout:
 
 | Item | Expected | Slow case |
 |---|---|---|
 | Mac smoke | 0.5 | 0.5 |
 | Shake-down on TheaterPC | 3 | 3 |
-| Phase 1: 12 networks of up to 15 minutes, with their checks and blind controls | 3 | 3 |
-| Training: 18 runs at 128 steps, two at a time at 1,916 steps/s together (P15) | 52 | 52 |
-| Training: 18 runs at 512 steps | 52, the same speed | 60, 15% slower |
-| The evaluator during training and the 72 sets of 100 final games, on the same CPU | +10% | +20% |
+| Phase 1: 6 networks of up to 15 minutes, with their checks and blind controls | 1.5 | 1.5 |
+| Training: 9 runs at 128 steps, two at a time at 1,916 steps/s together (P15) | 26 | 26 |
+| Training: 9 runs at 512 steps | 26, the same speed | 30, 15% slower |
+| The evaluator during training and the 36 sets of 100 final games, on the same CPU | +10%, 5 | +20%, 11 |
 | Results | 1 | 1 |
-| **Total** | **122** | **142** |
-| Margin for restarts, a failed phase 1, a trainer's death: 10% of the slow case | | 15 |
-| **Budget** | | **157** |
+| **Total** | **63** | **73** |
+| Margin for restarts, a failed phase 1, a trainer's death: 10% of the slow case | | 8 |
+| **Budget** | | **81** |
 
-- **The speed is the bare trainers'.** P15 was measured without the evaluator. At the 2x2's old speed the evaluator
-  cost nothing measurable (503 steps/s bare against about 514 in its real runs), but the rollout now waits on the games
-  for most of its time, so the evaluator's games may cost more: 10% expected, 20% in the slow case. The 512-step arms
-  are unmeasured. The shake-down measures both, and a projection past 142 hours stops before the run.
+- **Basis.** Rescaled from the proposal's 36 runs (122, 142 and 157 hours) by the run count; the shake-down, the smoke and
+  the results keep their fixed cost. Measured: the 1,916 steps/s, the mean of two 60-second tests of two bare
+  `stack-kick` trainers at 128 steps on TheaterPC. Not measured: the 512-step speed, the evaluator's share and phase 1's
+  time with the new set.
+- **The speed is the bare trainers'.** At the 2x2's old speed the evaluator cost nothing measurable (503 steps/s bare
+  against about 514 in its real runs), but the rollout now waits on the games for most of its time, so the evaluator's
+  games may cost more. The shake-down measures it and the 512-step arms, and a projection past 73 hours stops before
+  the run.
 - Per run: about 2.9 hours of training at two at a time, about 3.4 to 3.9 with its share of the rest.
-- The user's wait for the recordings isn't counted.
+- Seeds 4 to 6 would add about 58 to 69 hours, not approved here.
 - **Reproduction: none planned,** so its share is 0. It would take as long again and be a new sample, not a repeat
-  (P13). The 6 seeds already repeat each arm. The approval should confirm this.
+  (P13). The seeds already repeat each arm.
 
 **Downloads: 1,000 MB at most.** The pinned packages for a new venv on TheaterPC, nearly all in its uv cache already,
 and none on the Mac, whose cache holds them. No data is downloaded: the recordings are made here.
 
-**GPU:** TheaterPC's 3080 for the whole run, 5 to 6 days. The Mac's GPU isn't used.
+**GPU:** TheaterPC's 3080 for stage 1, about 3 days. The Mac's GPU isn't used.
