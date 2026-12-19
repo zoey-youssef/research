@@ -169,7 +169,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 64 (0 skimmed, 63 read, 1 verified)
+Notes: 65 (0 skimmed, 64 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -178,6 +178,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - bai2019equilibrium (2019): Deep Equilibrium Models
 - balazevic2024consolidation (2024): Memory Consolidation Enables Long-Context Video Understanding
 - banino2021pondernet (2021): PonderNet: Learning to Ponder
+- beltagy2020longformer (2020): Longformer: The Long-Document Transformer
 - bohlinger2026forgetmenot (2026): Forget-Me-Not: Long-horizon Visual Memory for Humanoid Control with Large-Scale Reinforcement Learning
 - bulatov2022recurrent (2022): Recurrent Memory Transformer
 - cheng2024compressed (2024): Compressed Chain of Thought: Efficient Reasoning through Dense Representations
