@@ -10,16 +10,14 @@ updated: 2026-12-19
 
 One screen often doesn't tell an agent everything it needs: a cue has scrolled away, or an enemy has left the screen.
 This is partial observability (the problem is a POMDP). A state is Markov when nothing earlier would help predict what
-happens next. Memory is whatever lets an agent act on something it saw earlier. For smooth deterministic dynamics on a
-state space of dimension m, 2m+1 readings generically pin down the state ([[takens1981turbulence#C1]]).
+happens next. Memory is whatever lets an agent act on something it saw earlier.
 
 ### The baseline with no memory: frame stacking
 Stacking the last few frames (DQN used four, [[mnih2015human#C3]]) is not a memory technique. It is part of how the
 problem is defined. One frame shows positions; several show velocity and direction too, so a single observation is
 closer to a Markov state. This state augmentation is the no-memory baseline, and it is often enough: with every frame
-visible, an LSTM on single frames scored, on average, about the same as a 4-frame DQN ([[hausknecht2015deep#C1]]).
-
-It falls short for anything older than the stack. With half of Pong's frames blanked, the LSTM agent far outscores DQN
+visible, an LSTM on single frames scored, on average, about the same as a 4-frame DQN ([[hausknecht2015deep#C1]]). It
+falls short for anything older than the stack. With half of Pong's frames blanked, the LSTM agent far outscores DQN
 ([[hausknecht2015deep#C2]]), though across ten such flickering games there is no systematic gain
 ([[hausknecht2015deep#C3]]). Where cues are hidden, stacks of 4 or 16 frames fail ([[pleines2025memorygym#C14]]), and on
 the POPGym set of memory puzzles stacking averages well below a GRU ([[morad2023popgym#C3]]).
@@ -38,25 +36,22 @@ each). It matches a query against each token's key, then blends their values by 
 | External memory: Memorizing Transformer | very many past key-value pairs | lookup grows with the store | oldest dropped when the store is full | the store gets no gradient |
 
 ### Recurrent: RNN, LSTM, GRU
-A plain RNN mixes each new input into its state. Its training gradient tends to vanish over long gaps
-([[pascanu2013difficulty#C2]]) or explode; clipping plus a regulariser stretched one to 200 steps on a recall task
-([[pascanu2013difficulty#C8]]). The LSTM adds a protected memory cell with learned gates for what to write and read; it
-bridged lags of 1000 steps on synthetic tasks ([[hochreiter1997long#C8]]). The leaner GRU and the LSTM both beat plain
-units on speech ([[chung2014empirical#C4]]), with no overall winner ([[chung2014empirical#C7]]).
-
-In RL the catch is where a replayed sequence starts: a zero state misleads the network
+A plain RNN's training gradient tends to vanish over long gaps ([[pascanu2013difficulty#C2]]) or explode; clipping plus
+a regulariser stretched one to 200 steps on a recall task ([[pascanu2013difficulty#C8]]). The LSTM adds a protected
+memory cell with learned gates for what to write and read; it bridged lags of 1000 steps on synthetic tasks
+([[hochreiter1997long#C8]]). Both it and the leaner GRU beat plain units on speech ([[chung2014empirical#C4]]), with no
+overall winner ([[chung2014empirical#C7]]). In RL, replaying a sequence from a zero state misleads the network
 ([[kapturowski2019recurrent#C1]]). R2D2 stores the state the actor had and adds burn-in, replaying a prefix only to warm
 up the state, without training on it. Both together worked best ([[kapturowski2019recurrent#C3]]). On Atari, with frame
 stacking too, the LSTM about tripled the median score ([[kapturowski2019recurrent#C7]]).
 
 ### State-space models: S4, Mamba
 A state-space model (SSM) is a recurrence whose update is linear. Training computes a whole sequence at once, and
-running steps through a fixed-size state ([[gu2022efficiently#C13]], [[gu2024mamba#C1]]). S4, with one update rule for
-all inputs, solved a 16,000-step task ([[gu2022efficiently#C6]]). Mamba lets each input decide what to keep: inside its
-block, swapping S4's fixed update for this one raised accuracy at copying marked items from 56 to 99.8 percent
-([[gu2024mamba#C2]]). In a Dreamer agent (it practises inside a learned world model), SSMs recalled across about 100
-steps in a toy test, the GRU version about 30 ([[samsami2024mastering#C1]], [[samsami2024mastering#C2]]). Under PPO, an
-S4D layer was POPGym's worst and often crashed ([[morad2023popgym#C4]]). Neither settles whether SSMs suit RL.
+running steps through a fixed-size state ([[gu2022efficiently#C13]], [[gu2024mamba#C1]]). Unlike S4, Mamba lets each
+input decide what to keep: inside its block, swapping S4's fixed update for this one raised accuracy at copying marked
+items from 56 to 99.8 percent ([[gu2024mamba#C2]]). In a Dreamer agent (it practises inside a learned world model), SSMs
+recalled across about 100 steps in a toy test, the GRU version about 30 ([[samsami2024mastering#C1]],
+[[samsami2024mastering#C2]]). Under PPO, an S4D layer was POPGym's worst and often crashed ([[morad2023popgym#C4]]).
 
 ### Attention: transformers over a window
 Compute grows with the window squared ([[vaswani2017attention#C5]]), and so does training memory
@@ -78,19 +73,25 @@ perfect at 9 segments, where a cache of the same size has failed ([[bulatov2022r
 carry gated state vectors along and beat a Transformer-XL with a much longer window ([[hutchins2022block#C2]]). RATE
 (offline RL) uses both and keeps a cue past its training length ([[cherepanov2026recurrent#C1]]).
 
+### Longer histories: less attention, or a richer memory
+On byte-level text, Sparse Transformer's fixed pattern trained faster than dense attention at a slightly lower loss,
+while its strided pattern failed ([[child2019sparse#C5]]). Longformer's local window plus a few global tokens is linear
+in length, if those are few and picked by hand for the task ([[beltagy2020longformer#C1]],
+[[beltagy2020longformer#A2]]). A span learned per head keeps one-step inference work nearly constant as the limit grows
+([[sukhbaatar2019adaptive#C6]]). Perceiver AR reads the input into fewer "latent" vectors and learned to copy across
+about 130,000 tokens ([[hawthorne2022perceiver#C1]]); on books, longer context gave little or nothing
+([[hawthorne2022perceiver#C7]], [[hawthorne2022perceiver#C8]]). Feedback memory instead merges each step's states from
+all layers into what later steps read, losing parallelism over time. It tracked a position on a grid perfectly, against
+a plain transformer's 68% ([[fan2021feedback#C5]]), and earned more reward in a small maze ([[fan2021feedback#C13]]).
+
 ## How the papers relate
 
 An SSM is a recurrence that trains in parallel. Linear attention swaps softmax for a simpler match of queries and keys,
 making each causally masked layer (one that sees only the past) an RNN with a fixed-size state
-([[katharopoulos2020transformers#C3]]). In a non-autoregressive speech model (not run step by step), its error was 8.1
-against softmax's 5.1 ([[katharopoulos2020transformers#C16]]), and generating one image at a time on a GPU it is only
-1.1 to 1.4 times faster than softmax with cached keys and values ([[katharopoulos2020transformers#C13]]). On POPGym such
-models did badly under PPO ([[morad2023popgym#C4]]). Exact softmax can't be shrunk this way
-([[katharopoulos2020transformers#C7]]): its state grows with length ([[katharopoulos2020transformers#C5]]). Truncated
+([[katharopoulos2020transformers#C3]]). On POPGym such models did badly under PPO ([[morad2023popgym#C4]]). Truncated
 BPTT keeps the state but cuts the gradient. Carrying the state across batches, not resetting it, improved Dreamer on 3D
-mazes ([[pasukonis2023mazes#C3]]). The cut has a cost: RMT's language modelling improves with gradient through more
-segments, though deep unrolls with a larger memory were unstable or ran out of memory ([[bulatov2022recurrent#C7]]). A
-linear-attention state can also blow up in training ([[zhang2026kdaplus#C3]]).
+mazes ([[pasukonis2023mazes#C3]]). RMT gains from gradient through more segments, though deep unrolls could be unstable
+([[bulatov2022recurrent#C7]]).
 
 ### Memory is not credit assignment
 Remembering a cue and learning which earlier action earned a later reward are separate problems
@@ -102,8 +103,7 @@ The Memorizing Transformer's external memory keeps paying off up to 262,000 past
 ([[wu2022memorizing#C5]]); its step time grows with the store ([[wu2022memorizing#C9]]). Exploration papers' episodic
 memory, emptied each episode, rewards novelty ([[savinov2019episodic#A3]], [[savinov2019episodic#C1]]). Context
 compression shrinks old context ([[chevalier2023adapting]], [[zhang2024beacon]], [[balazevic2024consolidation]]). LLM
-agent memory keeps text outside the model, with no method best everywhere ([[huang2026harness#C2]]). Adaptive
-computation ([[graves2017adaptive]], [[banino2021pondernet]]) spends extra steps on one input, not on memory.
+agent memory keeps text outside the model, with no method best everywhere ([[huang2026harness#C2]]).
 
 ## Open problems
 
@@ -130,18 +130,21 @@ bai2019equilibrium status=read tldr=3731b6b4 related=b09e1c35 limitations=892149
 balazevic2024consolidation status=read tldr=c5a1aee4 related=691d5198 limitations=19e2ad35 experiments=d789759b C1=29dab87a C2=2b7646da C3=5509935d C4=4e586b03 C5=1d00b926 C6=b9d2f681 C7=ee366a30 C8=fda7b8d3 C9=68c4376e C10=79cf9cf1 C11=284d19c1 C12=3e6b424d C13=691e976a C14=e801e48c A1=c525b356 A2=e3194758 A3=3c244341 A4=e548d909 A5=dedb64f2 A6=542bff9d
 banino2021pondernet status=read tldr=20a9231b related=2d5a6f32 limitations=d3fbfd87 experiments=d789759b C1=a1784d58 C2=cf23ccc2 C3=29e43a81 C4=8200b0a1 C5=1e997d92 C6=2893c748 C7=1b74c757 C8=f82a06f6 C9=6b7b1b77 C10=7a413ed6 C11=1a78c5cc A1=c6f03c31 A2=b4baf438 A3=e5d37c85 A4=27682628 A5=24c4c751 A6=81ade05e
 bansal2022overthinking status=read tldr=c133abf8 related=d805d85e limitations=6f037f81 experiments=d789759b C1=8460169c C2=1b484717 C3=f183cc30 C4=e5ccefe4 C5=de79d602 C6=dc22f49d C7=7d74a2ce C8=b3eadc04 C9=94c3a9eb C10=be01defc C11=0ec2fde8 C12=935a9b30 C13=c2de3ec1 C14=981d7583 C15=5686b4fe A1=9d63637c A2=2fa29783 A3=1d07b5e9 A4=01eea448 A5=e583159b A6=e4f262c6 A7=c382813e
+beltagy2020longformer status=read tldr=689fb6e2 related=6cf56f0e limitations=c0214f1d experiments=d789759b C1=4b68067d C2=3347db7e C3=97439a13 C4=4edc7dcb C5=8609309e C6=85f0ad98 C7=fc2ad5b1 C8=a69cf4a6 C9=87874210 C10=267740cc C11=fbc9ff11 C12=d4abc017 C13=f7403ffc C14=0eea642d C15=6d1cb920 C16=e3f44f78 A1=bd55047f A2=8cbbb6d6 A3=0025ab42 A4=544bb3c8 A5=23a78c31 A6=f2580b07
 bohlinger2026forgetmenot status=read tldr=4b22dffc related=27a63f43 limitations=d6e243d2 experiments=d789759b C1=5e30d830 C2=61ffb65a C3=be4d14bb C4=c360fd0b C5=567095cb C6=cd8157ae C7=dfdb648f C8=1310ef84 C9=b9ce6d88 C10=c1d8d6c9 C11=932f3ec5 C12=b1972b6e C13=00b3b483 C14=f94bd433 C15=aff3b7aa C16=5a45df0c A1=3bb47b63 A2=0a6a6dce A3=0dacc5b8 A4=365349e3 A5=21f49633 A6=ce330460 A7=87297e02
 bulatov2022recurrent status=read tldr=8566344f related=15c4c143 limitations=de6e88fd experiments=d789759b C1=dfd0e876 C2=e3908a55 C3=86c0f993 C4=fdc4821c C5=7358e328 C6=9b89c0a6 C7=cc204592 C8=543b7254 C9=125b3032 C10=ec0ea013 C11=e21cceb4 A1=1c1eb977 A2=205e78e1 A3=42e4a3ba A4=6b2413f4 A5=872e5090
 cheng2024compressed status=read tldr=0d409640 related=646e34d0 limitations=580bb350 experiments=d789759b C1=dc5ccc11 C2=b995809f C3=8cf6d1df C4=648f3525 C5=280185c0 C6=93c8dbc3 C7=d48ecbfa C8=3ab5d322 A1=82e7b9fd A2=f0b8eb9e A3=90b750b7 A4=737d2e8f A5=9d88e2d8 A6=86e86156
 cherepanov2026recurrent status=verified tldr=a4a1e9f2 related=95740e3b limitations=adbd17b8 experiments=a4bf2fdb C1=8316d908 C2=f70e783b C3=f6dc1eeb C4=88e94400 C5=2007e69a C6=9faa3bd1 C7=7153cf55 C8=4e1f29b6 C9=ce3e413f C10=71c24ceb C11=7548e55c C12=8d23dd53 C13=27e068ef C14=74b8bfa4 A1=578fcbe9 A2=4190e7b5 A3=496ae506 A4=fa077ac2 A5=59d2d78f A6=1c99ef47 A7=b545a3f5 A8=e816de41 A9=545da9e5
 chevalier2023adapting status=read tldr=51fb362b related=dcb9c74d limitations=ef2c28c6 experiments=d789759b C1=10727958 C2=16e4bf4c C3=905ceab3 C4=2b5d82d7 C5=6deb6f95 C6=254f792e C7=07878429 C8=18d23e73 C9=8816da15 C10=b19a2858 C11=eadf021d C12=44006f0e C13=52025101 A1=e3583ca8 A2=bc886344 A3=450d333e A4=5227cb14 A5=22a8b939
 chhikara2025mem0 status=read tldr=6153e6db related=fa53cce8 limitations=1408d6c8 experiments=d789759b C1=ff4ee55c C2=bb79b6b1 C3=d955b5ed C4=137c545e C5=216e0026 C6=260ddc15 C7=eec3bb28 C8=963454e1 C9=d03fbb1f C10=ed690901 C11=ef5edddc C12=c7105030 C13=e98383ce A1=8166d0ce A2=b517cca2 A3=9607c450 A4=dab8982d A5=4cc94e13 A6=d51bd8a1
+child2019sparse status=read tldr=11fb19bc related=149396de limitations=d0390d53 experiments=d789759b C1=294e6e2e C2=773ebd05 C3=12d808fc C4=1ec2f117 C5=5a7e6cb6 C6=abb49f9f C7=d3a030ca C8=8bf22930 C9=06868344 C10=6e66fb6e C11=019f78f1 C12=6ffbe3d3 C13=92b35681 A1=26d03ec0 A2=84aa19cc A3=c794ec57 A4=91567c23
 chung2014empirical status=read tldr=fb1a640a related=6f696695 limitations=5bb0e462 experiments=d789759b C1=a0847004 C2=d9d55dba C3=77124d3d C4=be9e6cbf C5=359714de C6=7764f2a2 C7=51e2cc95 C8=02adb795 A1=66b856f9 A2=3631a65c A3=93236bbb A4=2686e569 A5=f228b75c
 dai2019transformerxl status=read tldr=71abab47 related=32493f4e limitations=b4e65b62 experiments=d789759b C1=5416ecb9 C2=0a4142dc C3=8565102e C4=1d23f0d6 C5=0e7bb124 C6=e79c034c C7=08a63953 C8=84867987 C9=09866364 C10=c7e3404f C11=9b41dfa0 C12=8a17cb8b C13=2bf3c737 C14=56aa5faa A1=1111ff82 A2=0dae927a A3=743a8c3d A4=b885b26f
 daroczy2026shape status=read tldr=f50afa95 related=5086782b limitations=cc4c00f1 experiments=d789759b C1=50ae33f2 C2=59cb9e08 C3=9ea0d03d C4=07935085 C5=a85b3cfe C6=12f612f8 C7=39cf8ded C8=2914eb99 A1=de2cd38b A2=6d595b2f A3=88b2303d A4=0470b92f A5=a6c6c343 A6=7eb8d415
 dehghani2019universal status=read tldr=ceef7948 related=bafd5f42 limitations=c02827ae experiments=d789759b C1=4a2c3458 C2=4fa73db8 C3=e817b629 C4=e4a75c4a C5=474ebc08 C6=ce43873c C7=903000cc C8=1251c89a C9=b49aa441 C10=77ff16f3 C11=dfbd3a25 C12=4dcd294b C13=98fb2878 A1=a80a2ffd A2=61068d05 A3=5ddf9583 A4=98461437 A5=3b5a734b A6=65d50204 A7=d903daff
 deng2023implicit status=read tldr=532bdef7 related=6dcf4689 limitations=67d176c1 experiments=d789759b C1=10fd9c2a C2=54228fef C3=4d2a8ab7 C4=859523ab C5=c67bd7af C6=52751c39 C7=7d094aa5 C8=e44c9ee2 C9=72bc068e A1=ffac1772 A2=9373232e A3=1370b19e A4=deb2e715 A5=0ab7de16
 deng2024implicit status=read tldr=10b6e7bd related=cf32aec5 limitations=6718778b experiments=d789759b C1=4174b995 C2=22e1a0ac C3=f8b5340b C4=d6d55be8 C5=9517b329 C6=12870106 C7=2dc96b99 C8=69907699 C9=ea4d4a96 C10=79d53d2c C11=b1c7381c C12=d3ed40bc C13=9ebd3829 A1=4005d44e A2=d03523e2 A3=3229e5c0 A4=95cadbc0 A5=46c107fd A6=bd5b46a5 A7=77e5fb9b A8=cfa18572 A9=c7e57f1a A10=3716b6d3
+fan2021feedback status=read tldr=0af01dc5 related=f7463cd4 limitations=ddf15ade experiments=d789759b C1=b1f69bad C2=ce7d31e1 C3=14361017 C4=14c2bf09 C5=d65a4f91 C6=2d626478 C7=e3d8258a C8=1cdbd649 C9=55def03f C10=b67fad52 C11=5dcb896a C12=211c57c6 C13=d671524f C14=8b49af9b C15=95b8e1eb C16=9292dbd4 C17=e5ba31b3 C18=63eb2252 A1=56079673 A2=56d3b8fe A3=8440a486 A4=df4cd8fe A5=1306ada8
 geiping2025recurrent status=read tldr=1a61d488 related=bf222d74 limitations=01ff115c experiments=d789759b C1=57dc4f1e C2=78cbcdf9 C3=153a4c07 C4=87005a3a C5=4d81e73a C6=f83541ab C7=dd775d86 C8=b3e519c3 C9=7483bbd0 C10=30396bbc C11=e75c6a89 C12=18ceb495 C13=8f2f68a0 C14=083294db C15=133b6d25 C16=a4981a53 C17=61cb827f C18=72bd5b05 C19=66764ca4 C20=a1b3bd80 A1=2814055b A2=304630f0 A3=ceda7d5d A4=9b6aa11f A5=8327140f
 giannou2023looped status=read tldr=b9cda1f8 related=b8456f57 limitations=fe6a7392 experiments=d789759b C1=b954c82a C2=02033916 C3=a1471e9f C4=74cf343b C5=d32c4026 C6=7882acc9 C7=a16fbe87 C8=31a0a288 C9=b04fe4c1 C10=e9d3d881 C11=5a2cc6fa C12=a91076c5 C13=5724dd87 A1=38206114 A2=7e8f8c62 A3=b8136f18 A4=909bc527 A5=a5f416c7 A6=56fb5d03 A7=0769608b A8=0f44b1ec
 gladstone2026energy status=read tldr=f89628d3 related=58e92d31 limitations=bbc4c73a experiments=d789759b C1=8a8d42f3 C2=c99edbb0 C3=8bdcf2cc C4=5ce7600d C5=14f39d38 C6=51b8aaec C7=19d5ef59 C8=073095f7 C9=855f8404 C10=aeae3244 C11=2b03fbfc C12=203899ac C13=d6e4efac C14=dfa45c3a C15=65ee2760 C16=4ef80c77 C17=febc15ea C18=307f99f7 C19=1c3dc449 A1=5d08ea9b A2=91af0b49 A3=a6b84077 A4=6fab49b1 A5=b39d7152 A6=34cd9b0a A7=d0d22e37
@@ -154,6 +157,7 @@ gu2024mamba status=read tldr=1589c350 related=3bdabb0a limitations=e63ee92a expe
 guu2020realm status=read tldr=339a8e22 related=ee902f63 limitations=318dd3bb experiments=d789759b C1=34eb8052 C2=20cbc7e5 C3=3089ca89 C4=42a29385 C5=3704d8c7 C6=5f3fc952 C7=9c3f4af1 C8=b6891dfe C9=0861fa42 C10=9a657878 C11=9326149e C12=33fe7a09 A1=564fa636 A2=921fc5e8 A3=f51c0266 A4=85e47b06 A5=e08b0730 A6=098865e0
 hao2025continuous status=read tldr=dea1b297 related=3dfa705c limitations=229abf29 experiments=d789759b C1=621819d0 C2=309d8dfa C3=0bd82447 C4=f1631d20 C5=fe5f22b1 C6=f0c542bf C7=5670f741 C8=5747e343 C9=b8866ec8 C10=a7b4ecf8 C11=152db9a1 C12=e5cc6213 C13=28d00cef C14=aa327d3b C15=9ad4c845 A1=9144d7f6 A2=244e4aba A3=65730ef0 A4=23b70ca0 A5=2e7f1fbb A6=1a8f7f72
 hausknecht2015deep status=read tldr=5a6705db related=8037a988 limitations=6282cd6b experiments=caa6fa80 C1=a9ad9d42 C2=41ede016 C3=0ed62b31 C4=ba986882 C5=9cc34cca C6=d1403948 C7=ebf163be C8=29d17a90 C9=9448c82d C10=9364870a C11=b947a547 C12=26546831 A1=7525da95 A2=4491d9e5 A3=e83668c0 A4=6ef49492 A5=f0f6e56b A6=17b73ba9 A7=87e3e288
+hawthorne2022perceiver status=read tldr=b9d854e1 related=e2824f7f limitations=465870b5 experiments=d789759b C1=c34a0b06 C2=7e64f4a7 C3=85ba1890 C4=1de2c5e8 C5=f23383f2 C6=1442a937 C7=0521dc85 C8=bce8f933 C9=724497cf C10=bf83923a C11=5d1a0667 C12=e2a14eec C13=6bc16658 C14=cd7639fb C15=b8fca73a C16=d622fadc C17=bfed65bc C18=e199e1e0 A1=34f9e771 A2=66875469 A3=5cd2edd8 A4=e9c671e7
 hochreiter1997long status=read tldr=16366414 related=1375dca8 limitations=f057e95f experiments=d789759b C1=b6874c59 C2=732c2864 C3=bf0483ad C4=8fd99bcc C5=a0060456 C6=f0179ad8 C7=62028da8 C8=b248dc8e C9=0a359016 C10=674d6ca6 C11=80cd82a5 C12=6ef0d1d4 C13=a051a67e C14=11fe75aa C15=a23c8f5d C16=48e03261 C17=e2957354 A1=23dec4d0 A2=590998ba A3=0d051c85 A4=43acebde A5=d7908676
 hu2026memory status=read tldr=4917d6f2 related=719eb47f limitations=0d11cb00 experiments=d789759b C1=d21c2ce9 C2=f627225b C3=f52e5f69 C4=66000029 C5=d2a9c9cf C6=416b287a C7=f13d6414 C8=6bee15d3 C9=430ed0f1 C10=6d4fc89e C11=6ab3a8da C12=790c2913 C13=0e8cae27 C14=74c25ec1 C15=c35c5e2c C16=7d322039 C17=d37ebdb2 C18=2cc76827 C19=54290813 C20=71e0459a C21=b67f568b C22=4146b28f A1=abf622f3 A2=743203f2 A3=902967e7
 huang2026harness status=read tldr=60951b29 related=f5cc28fd limitations=79faf0ed experiments=d789759b C1=5c2da322 C2=67ef5d58 C3=29a54bd0 C4=891e8a3f C5=8f2f4356 C6=db6fb93d C7=2b2000ab C8=1efebd2b C9=d957ff78 C10=6b4b7282 C11=426c05dc C12=105c3348 C13=2ee2153f C14=2e59f7c1 C15=e1ae2795 C16=22554508 C17=3af80f5f C18=3b704493 C19=a41fcfea A1=acf31a17 A2=b7f28c04 A3=445e07bc A4=9c5817d0 A5=344d69b4 A6=bad41b36 A7=e3c1e68a A8=e6bc4f72 A9=a3354cb7
@@ -196,6 +200,7 @@ sen2026chronos status=read tldr=3c2c7fae related=e79a8ecf limitations=77214850 e
 sen2026grep status=read tldr=103ebd34 related=a7bf3fd9 limitations=f4d40a12 experiments=d789759b C1=a3157ff5 C2=6ea45c1f C3=0f83221d C4=1012936a C5=3be2317f C6=45ce815d C7=b5628cc0 C8=a160180d C9=0d6bd9b8 C10=d34e8540 C11=92614ae0 A1=869e8f95 A2=1242d960 A3=6920be11 A4=3a93731e A5=7cccbb6f
 shi2015convolutional status=read tldr=30070e34 related=a5678e3c limitations=892f8c82 experiments=d789759b C1=5f22adfa C2=4ffad8c6 C3=d87bd9a4 C4=482dcc70 C5=caa42af7 C6=75e7057f C7=091a3745 C8=7d6de661 C9=d54a68e8 A1=ef0b0377 A2=d1c0a28d A3=64670ed8 A4=bae09d68 A5=977543d7 A6=63ed74d3
 staniszewski2026transform status=read tldr=70e20cd3 related=b6f5b1ed limitations=00283d68 experiments=d789759b C1=44eb5a03 C2=19528500 C3=83dc0748 C4=f864f933 C5=d08ff415 C6=dbd86a95 C7=666777f8 C8=fffa69e1 C9=ee35155b C10=2eac50af C11=ea608688 C12=04bf8900 C13=fbe0e56c C14=99b55799 C15=75f2cb4e C16=4b307a4f C17=a73df2e7 C18=b449d8aa C19=beb2fdf6 C20=d6fdd594 C21=e0a212fc C22=58cae04b C23=5b795573 C24=fd84b871 A1=8f958c2c A2=e24c8a7c A3=f40ebef8 A4=d81b6e7c A5=fce3e573 A6=b289b093 A7=74f438d8
+sukhbaatar2019adaptive status=read tldr=ccfe403a related=1d60d8a2 limitations=822c2d72 experiments=d789759b C1=1f4d3b68 C2=dd4c82c2 C3=95ac1530 C4=ce40792d C5=242fbe48 C6=af238915 C7=b7a19d40 C8=c26ce501 C9=edf637fe C10=0be32fec C11=89afbe57 C12=35bccb30 A1=0af8df1a A2=8f8e9617 A3=4c9468d8 A4=bcc83b73
 takens1981turbulence status=read tldr=f77eadfb related=a1da968f limitations=3d6b1c9c experiments=d789759b C1=bc50bc44 C2=2c3a5b81 C3=1999a2ac C4=2594fb9a C5=5f630d55 C6=e21e6894 C7=9e8c63f1 C8=07b8699e C9=18e9e666 C10=119b2298 C11=4ec2ced8 A1=680d3ad5 A2=5eca35cc A3=4a2b5085 A4=37cfe2ce A5=759a0203 A6=fc2dfa7e A7=eef910ed
 trivedi2023interleaving status=read tldr=ee103d85 related=d03329a2 limitations=a85acafc experiments=d789759b C1=755026fb C2=ecfe9847 C3=7b2b0eef C4=71dd601d C5=47746a46 C6=743a30a9 C7=187682bd C8=e29dbd60 C9=8565da4f C10=5a1bed3c C11=dbfbff25 C12=90ebcfa5 C13=02afe7bd A1=b92f6a4d A2=2acdd4fa A3=de34fb5a A4=2d3c6872 A5=9c5c3b69 A6=16d80135
 vaswani2017attention status=read tldr=e1320333 related=bd5a386d limitations=34be06b8 experiments=d789759b C1=99a95dd5 C2=8aa31347 C3=e26d0484 C4=a27f73c7 C5=7f8bf092 C6=5ee2dbc4 C7=e17bfe39 C8=5802ddd9 C9=6c0a60d1 C10=d42d8508 C11=2dc9313f C12=e7a25061 C13=040e200a C14=8f181ac7 C15=5c08ac4c C16=f7b56a75 C17=3dca2d01 A1=c95a3ed8 A2=9be30ec1 A3=df179fdb A4=1dd8be88 A5=16580596 A6=da50890c A7=66581977 A8=5e9091cb A9=aec1192f A10=739987a8 A11=c29cbfb4 A12=9f991316 A13=4618d18d A14=594da114 A15=d486a2f9 A16=76c266a2 A17=d74bf2d8 A18=6f411c87
