@@ -570,7 +570,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.
 
-Notes: 19 (0 skimmed, 19 read, 0 verified)
+Notes: 20 (0 skimmed, 20 read, 0 verified)
 
 Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
@@ -579,6 +579,7 @@ Area page: [areas/audio-representation.md](areas/audio-representation.md)
 - chung2021w2vbert (2021): W2V-BERT: Combining Contrastive Learning and Masked Language Modeling for Self-Supervised Speech Pre-Training
 - defossez2023encodec (2023): High Fidelity Neural Audio Compression
 - defossez2024moshi (2024): Moshi: a speech-text foundation model for real-time dialogue
+- elizalde2023clap (2023): CLAP: Learning Audio Concepts From Natural Language Supervision
 - girdhar2023imagebind (2023): ImageBind: One Embedding Space To Bind Them All
 - gong2021ast (2021): AST: Audio Spectrogram Transformer
 - gong2023contrastive (2023): Contrastive Audio-Visual Masked Autoencoder
