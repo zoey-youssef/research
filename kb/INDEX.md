@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 50 (0 skimmed, 50 read, 0 verified)
+Notes: 51 (0 skimmed, 51 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -106,6 +106,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - vandenoord2019contrastive (2019): Representation Learning with Contrastive Predictive Coding
 - wang2020eca (2020): ECA-Net: Efficient Channel Attention for Deep Convolutional Neural Networks
 - wu2018compressed (2018): Compressed Video Action Recognition
+- xiao2022masked (2022): Masked Visual Pre-training for Motor Control
 - yan2025elastictok (2025): ElasticTok: Adaptive Tokenization for Image and Video
 - yu2024tokenizer (2024): Language Model Beats Diffusion — Tokenizer is Key to Visual Generation
 - zhang2018language (2018): Language Modeling Teaches You More Syntax than Translation Does: Lessons Learned Through Auxiliary Task Analysis
