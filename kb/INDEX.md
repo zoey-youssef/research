@@ -585,7 +585,7 @@ Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
 Scope: Agents and environments that use sound alongside vision: audio-visual navigation, game sound.
 
-Notes: 11 (0 skimmed, 11 read, 0 verified)
+Notes: 12 (0 skimmed, 12 read, 0 verified)
 
 Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
@@ -600,6 +600,7 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 - nadeem2021musical (2021): Learning from Musical Feedback with Sonic the Hedgehog
 - omidshafiei2018crossmodal (2018): Crossmodal Attentive Skill Learner
 - silva2019dark (2019): Playing Games in the Dark: An approach for cross-modality transfer in reinforcement learning
+- woubie2019hearing (2019): Do Autonomous Agents Benefit from Hearing?
 
 ### Graphics and neural rendering (`graphics`)
 
