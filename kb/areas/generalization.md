@@ -7,7 +7,7 @@ Primer: none yet.
 
 ## Questions
 
-- none
+- [Does training on other games make a new game cheaper to learn, and when does it hurt?](../questions/pretraining-new-game.md)
 
 ## Papers
 

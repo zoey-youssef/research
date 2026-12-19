@@ -8,6 +8,7 @@ Primer: none yet.
 ## Questions
 
 - [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](../questions/llm-search-turn-based-games.md)
+- [Does training on other games make a new game cheaper to learn, and when does it hurt?](../questions/pretraining-new-game.md)
 
 ## Papers
 

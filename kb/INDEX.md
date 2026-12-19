@@ -251,7 +251,7 @@ Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/offline-in-context-rl.md](areas/offline-in-context-rl.md)
 
-Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md)
+Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
 
 - agarwal2020optimistic (2020): An Optimistic Perspective on Offline Reinforcement Learning
 - chen2021decision (2021): Decision Transformer: Reinforcement Learning via Sequence Modeling
@@ -310,6 +310,8 @@ Scope: Zero-shot generalisation to new levels or variants, overfitting, robustne
 Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
+
+Questions: [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
 
 - anil2022path (2022): Path Independent Equilibrium Models Can Better Exploit Test-Time Computation
 - arjovsky2020invariant (2020): Invariant Risk Minimization
@@ -394,7 +396,7 @@ Notes: 11 (0 skimmed, 11 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
-Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md)
+Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
 
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
