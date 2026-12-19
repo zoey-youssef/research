@@ -508,6 +508,7 @@ first, then terms of art.
 - LP: Linear Probing: training only a linear head on frozen pretrained features
 - LPIPS: a perceptual distance between a generated image and its reference, computed from deep
   network features; lower is closer
+- LQR: Linear Quadratic Regulator: the optimal feedback controller for linear dynamics with a quadratic cost
 - LR: Learning rate: the step size of weight updates during training
 - LSD: Log-Spectral Distance: an audio-quality metric comparing the frequency content of two sounds
 - LSDT: Long-Short Decision Transformer: a transformer baseline that handles long context and drops
