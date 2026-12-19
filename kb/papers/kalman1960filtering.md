@@ -155,7 +155,7 @@ generalisation and obscured its assumptions (p. 1).
 - related [[samsami2024mastering]]: its world model uses linear state-space layers for memory; the
   state-transition form is the same, but the matrices there are learned and not an estimator of a
   known model.
-- related: Gu et al. 2020 (gu2020hippo, not on main yet) also compresses a history into a fixed-size
+- related [[gu2020hippo]]: also compresses a history into a fixed-size
   state updated by a linear recursion, for a different goal (approximating the past signal).
 - related (our setting): narrow and untested. Tracking a sprite or bullet of unknown,
   constant velocity from noisy position detections is this paper's Example 2 (Eq. 39, p. 10); the

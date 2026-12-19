@@ -154,6 +154,8 @@ group of physics (Sec. 1, p. 3).
 
 ## Related
 
+- related [[carlsson2009topology]]: survey of persistent homology and its barcodes, the same
+  information as the persistence diagrams this paper's flow acts on.
 - related (our setting, untested): none; no concrete connection to our agents, GPU kernels or graphics.
 
 ## Experiments

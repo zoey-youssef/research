@@ -144,9 +144,10 @@ gradients and RMSProp non-stationary objectives; Adam aims at both (Sec. 1, pp. 
   Fig. 3, p. 7).
 - The last term of the bound is divided by 2α(1−β1)(1−λ)² in Theorem 4.1 and 10.5, but by
   2αβ1(1−λ)² in the proof's last line (p. 4, p. 14, p. 15).
-- Open question (reader's recollection, not checked here): Reddi, Kale and Kumar ("On the
-  Convergence of Adam and Beyond", 2018) are said to show an error in this convergence proof and a
-  convex case where Adam fails to converge. Read it before relying on C5-C7.
+- Don't rely on C5-C7: Reddi, Kale and Kumar say this convergence proof is incorrect
+  ([[reddi2018convergence#C8]]) and give, for any constant β1, β2 with β1 < √β2, a convex problem
+  on which Adam keeps non-zero average regret ([[reddi2018convergence#C4]]). Their examples are
+  proven for constant β1 only, not the decaying β1 of the theorem here (not re-checked here).
 - Page 3 says "small value of β2" where its argument needs a small 1−β2 (β2 near 1); C4 uses that
   reading (reader's observation, Sec. 3, p. 3).
 - All results are training cost, not test error (reader's observation, Sec. 6, pp. 5–8).

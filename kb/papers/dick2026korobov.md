@@ -112,6 +112,9 @@ the unweighted discrepancy (Sec. 1, p. 2).
 
 - related [[godbole2024playbook]]: advises low-discrepancy sequences for quasi-random hyperparameter
   search ([[godbole2024playbook#C6]]); this paper's guarantees apply only at sizes far beyond that use.
+- related [[dick2013quasi]]: survey of quasi-Monte Carlo; it reports that point sets with star
+  discrepancy at most C sqrt(s/n) exist, without a construction ([[dick2013quasi#C8]]), the gap
+  this paper narrows with explicit sets.
 - related (our setting, untested): weak only; it touches quasi-random hyperparameter search, but
   its guarantees start beyond about e^50 points, so they say nothing about our runs.
 

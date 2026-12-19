@@ -206,6 +206,9 @@ in high or infinite dimension, and how to build the points (Abstract).
 - related [[neal2011hamiltonian]]: Markov chain Monte Carlo handles densities known only up to a
   constant, with dependent samples; this survey needs the problem mapped onto the cube and does not
   discuss Markov chains.
+- related [[dick2026korobov]]: on the unweighted star discrepancy of C8, proves that explicit
+  Korobov point sets need only quasi-polynomially many points in s and 1/ε
+  ([[dick2026korobov#C3]]), with constants far too large for practical sizes.
 - related (our setting): untested; low-discrepancy or scrambled points could replace independent
   noise where we average many samples (sampling patterns for rendering or splat jitter, Monte
   Carlo evaluation over randomised start states), and lattice points {kz/n} are computed

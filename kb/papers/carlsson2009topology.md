@@ -180,6 +180,9 @@ These are results of other papers as the survey reports them, not claims of this
 
 - related [[olshausen1996sparse]]: also studies the structure of small natural-image patches, and
   finds localised, oriented basis functions; here a cited study describes the patches' shape.
+- related [[murugan2026renormalization]]: defines a renormalisation-group flow on persistence
+  diagrams, with persistent entropy as its monotone; some of its formulas and statements don't
+  hold as printed (see its Limitations).
 - related (our setting, untested): no concrete connection found. The loose one: persistent homology
   or Mapper could describe the shape of our encoders' features or of agent states from pixels, but
   nothing here shows that this predicts play or memory, and the image-patch result is for

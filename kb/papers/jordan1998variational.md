@@ -138,7 +138,7 @@ distance between densities (Sec. 1, pp. 5-6).
 - related [[alonso2024diffusion]]: a diffusion world model, the family of models built on noising
   processes whose densities obey equations of this kind; this paper says nothing about generative
   models or sampling from them.
-- related: Cuturi 2013 (cuturi2013sinkhorn, not on main yet) computes entropy-regularised transport
+- related [[cuturi2013sinkhorn]]: computes entropy-regularised transport
   distances, one way the distance in each step could be approximated.
 - related (our setting): none (a judgement, untested). Nothing here concerns agents from pixels, PPO, memory,
   GPU kernels or splats; the free energy (energy minus temperature times entropy) has the same shape

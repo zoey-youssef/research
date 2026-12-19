@@ -186,7 +186,7 @@ are informative but their influence dies out quickly (Abstract, Sec. 1, p. 1).
 
 ## Related
 
-- contradicts kingma2015adam (not on main yet): C2, C4 and C8 reject its convergence result, its
+- contradicts [[kingma2015adam]]: C2, C4 and C8 reject its convergence result, its
   claims C5 to C7 (regret bound, average regret and sparse-feature rate).
 - related (our setting): our PPO trainer (`lib/gthrl/ppo.py`) uses `torch.optim.Adam` with default
   betas, a set ε, gradient-norm clipping and, in its Atari preset, a linearly annealed rate. No
