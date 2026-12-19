@@ -169,7 +169,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 65 (0 skimmed, 64 read, 1 verified)
+Notes: 66 (0 skimmed, 65 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -191,6 +191,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - dehghani2019universal (2019): Universal Transformers
 - deng2023implicit (2023): Implicit Chain of Thought Reasoning via Knowledge Distillation
 - deng2024implicit (2024): From Explicit CoT to Implicit CoT: Learning to Internalize CoT Step by Step
+- fan2021feedback (2021): Addressing Some Limitations of Transformers with Feedback Memory
 - geiping2025recurrent (2025): Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach
 - giannou2023looped (2023): Looped Transformers as Programmable Computers
 - gladstone2026energy (2026): Energy-Based Transformers are Scalable Learners and Thinkers
