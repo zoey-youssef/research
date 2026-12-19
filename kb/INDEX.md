@@ -330,7 +330,7 @@ Area page: [areas/generalization.md](areas/generalization.md)
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 25 (0 skimmed, 25 read, 0 verified)
+Notes: 26 (0 skimmed, 26 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
@@ -349,6 +349,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 - johansson2019support (2019): Support and Invertibility in Domain-Invariant Representations
 - kim2020domain (2020): Domain Adaptive Imitation Learning
 - kurin2021cage (2021): My Body is a Cage: the Role of Morphology in Graph-Based Incompatible Control
+- long2015adaptation (2015): Learning Transferable Features with Deep Adaptation Networks
 - mansour2009domain (2009): Domain Adaptation: Learning Bounds and Algorithms
 - pathak2019assembling (2019): Learning to Control Self-Assembling Morphologies: A Study of Generalization via Modularity
 - raychaudhuri2021crossdomain (2021): Cross-domain Imitation from Observations

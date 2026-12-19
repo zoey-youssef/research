@@ -725,6 +725,8 @@ first, then terms of art.
 - RIR: Room Impulse Response: how a room transforms a sound from source to listener
 - RITM: Reviving iterative training with mask guidance: an interactive click-based segmentation
   model
+- RKHS: reproducing kernel Hilbert space: the function space a kernel defines, in which distributions can be
+  compared through their mean embeddings
 - RL: Reinforcement Learning: learning to act by trial and error from rewards
 - RLHF: Reinforcement Learning from Human Feedback: fine-tuning a language model with RL on a reward learned from people's preferences
 - RLV: Reinforcement Learning from Videos: a baseline that learns rewards from videos
