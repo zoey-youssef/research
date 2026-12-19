@@ -368,7 +368,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
 Scope: Learning to act from action-free video: inverse dynamics, latent action models, video rewards.
 
-Notes: 6 (0 skimmed, 6 read, 0 verified)
+Notes: 7 (0 skimmed, 7 read, 0 verified)
 
 Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
@@ -377,6 +377,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 - colombo2026decodable (2026): Decodable, Not Transferable: Latent Actions Across Worlds
 - liu2018context (2018): Imitation from Observation: Learning to Imitate Behaviors from Raw Video via Context Translation
 - schmidt2024actions (2024): Learning to Act without Actions
+- sermanet2018contrastive (2018): Time-Contrastive Networks: Self-Supervised Learning from Video
 - ye2025latent (2025): Latent Action Pretraining From Videos
 
 ### Generalist game agents (`game-agents`)
