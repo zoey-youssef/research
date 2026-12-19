@@ -506,10 +506,11 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 11 (0 skimmed, 11 read, 0 verified)
+Notes: 12 (0 skimmed, 12 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
+- absil2008manifolds (2008): Optimization Algorithms on Matrix Manifolds
 - bottou2018optimization (2018): Optimization Methods for Large-Scale Machine Learning
 - edelman2005random (2005): Random matrix theory
 - fong2019backprop (2019): Backprop as Functor: A compositional perspective on supervised learning
