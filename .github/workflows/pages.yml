@@ -1,5 +1,8 @@
-# Publishes `kb.py browse`'s page to GitHub Pages on every push to main
-# (docs/knowledge-base.md, "Tools", `kb.py browse`). The page is built here, never committed.
+# Publishes `kb.py browse --site`'s pages to GitHub Pages on every push to main
+# (docs/knowledge-base.md, "Tools", `kb.py browse`). The site is built here, never committed. The
+# results pages' clips come from this repository's releases (docs/experiments.md, "Results
+# pages"): a clip that is missing, or isn't the file its page.json lists, fails the build, and
+# the site that is already up stays.
 name: pages
 
 on:
@@ -24,8 +27,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.9"
-      - name: Build the page
-        run: mkdir -p site && python kb.py browse --out site/index.html
+      - name: Download the clips
+        run: python kb.py media --site site
+      - name: Build the site
+        run: python kb.py browse --site site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
