@@ -9,6 +9,7 @@ Primer: [primers/memory.md](../primers/memory.md), the area in plain language; r
 
 - [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
 - [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](../questions/long-horizon-exploration-shmup.md)
+- [How much can a small memory hold, what is lost, and does it help an agent?](../questions/small-memory.md)
 
 ## Papers
 

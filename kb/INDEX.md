@@ -173,7 +173,7 @@ Notes: 67 (0 skimmed, 66 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md)
 
 - bai2019equilibrium (2019): Deep Equilibrium Models
 - balazevic2024consolidation (2024): Memory Consolidation Enables Long-Context Video Understanding
@@ -418,7 +418,7 @@ Notes: 32 (0 skimmed, 32 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
