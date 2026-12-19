@@ -330,11 +330,12 @@ Area page: [areas/generalization.md](areas/generalization.md)
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 27 (0 skimmed, 27 read, 0 verified)
+Notes: 28 (0 skimmed, 28 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
 - bouammar2015autonomous (2015): Autonomous Cross-Domain Knowledge Transfer in Lifelong Policy Gradient Reinforcement Learning
+- bousmalis2017pixellevel (2017): Unsupervised Pixel-Level Domain Adaptation with Generative Adversarial Networks
 - chen2018hardware (2018): Hardware Conditioned Policies for Multi-Robot Transfer Learning
 - chen2021embeddings (2021): Transfer with Action Embeddings for Deep Reinforcement Learning
 - devin2016modular (2016): Learning Modular Neural Network Policies for Multi-Task and Multi-Robot Transfer
