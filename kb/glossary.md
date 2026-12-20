@@ -10,6 +10,7 @@ first, then terms of art.
 <!-- Abbreviations. -->
 - CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
+- DMD [notes: huang2026accelerating]: dynamic mode decomposition: a least-squares fit of a linear operator that advances snapshots of a dynamical system, used as a finite-dimensional approximation of the Koopman operator
 - DNC: Differentiable Neural Computer: a recurrent controller that reads and writes an external memory matrix by differentiable operations
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
   actions and rewards
