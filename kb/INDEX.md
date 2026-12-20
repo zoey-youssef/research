@@ -146,7 +146,7 @@ Area page: [areas/world-models.md](areas/world-models.md)
 
 Scope: Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.
 
-Notes: 14 (0 skimmed, 14 read, 0 verified)
+Notes: 15 (0 skimmed, 15 read, 0 verified)
 
 Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
@@ -159,6 +159,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - danihelka2022gumbel (2022): Policy improvement by planning with Gumbel
 - hafner2024mastering (2024): Mastering Diverse Domains through World Models
 - hafner2025scalable (2025): Training Agents Inside of Scalable World Models
+- hamrick2021planning (2021): On the role of planning in model-based deep reinforcement learning
 - hansen2024tdmpc2 (2024): TD-MPC2: Scalable, Robust World Models for Continuous Control
 - hubert2021learning (2021): Learning and Planning in Complex Action Spaces
 - pan2026mhwa (2026): MHWA: Multi-timescale Hierarchical World-Action Model
