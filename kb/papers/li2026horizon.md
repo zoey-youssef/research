@@ -165,6 +165,9 @@ gap, and global top-k tokens leave step-specific high-relevance tokens uncovered
 
 ## Related
 
+- related [[xiong2026cpvla]]: another training-free visual-token pruner for OpenVLA-OFT on LIBERO,
+  scoring from HEVC coding depth rather than attention; baselines, unpruned numbers and latencies
+  differ, so results are not comparable.
 - related [[bolya2023merging]]: token reduction in vision transformers by merging rather than
   pruning; a different way to shrink the token set under a budget.
 - related (our setting, untested): a shared visual token budget for a policy that outputs a chunk
