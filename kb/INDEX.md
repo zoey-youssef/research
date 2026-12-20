@@ -678,7 +678,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 
 Scope: Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.
 
-Notes: 28 (0 skimmed, 28 read, 0 verified)
+Notes: 29 (0 skimmed, 29 read, 0 verified)
 
 Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 
@@ -706,6 +706,7 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 - peters2016causal (2016): Causal inference using invariant prediction: identification and confidence intervals
 - rahimi2007features (2007): Random Features for Large-Scale Kernel Machines
 - shannon1948communication (1948): A Mathematical Theory of Communication
+- singh2026kernelized (2026): Kernelized Koopman Representation Geometry Governs Transient Amplification in Neural Dynamical Systems
 - takens1981turbulence (1981): Detecting strange attractors in turbulence
 - toukam2026invariant (2026): Invariant Multi-Marginal Optimal Transport
 - watanabe2010waic (2010): Asymptotic Equivalence of Bayes Cross Validation and Widely Applicable Information Criterion in Singular Learning Theory
