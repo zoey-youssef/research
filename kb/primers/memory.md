@@ -1,7 +1,7 @@
 ---
 id: memory
 title: "Memory and sequence models: a primer"
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Memory and sequence models: a primer
@@ -100,10 +100,10 @@ Remembering a cue and learning which earlier action earned a later reward are se
 
 ### Also filed under memory, but different things
 The Memorizing Transformer's external memory keeps paying off up to 262,000 past pairs on maths papers, after finetuning
-([[wu2022memorizing#C5]]); its step time grows with the store ([[wu2022memorizing#C9]]). Exploration papers' episodic
-memory, emptied each episode, rewards novelty ([[savinov2019episodic#A3]], [[savinov2019episodic#C1]]). Context
-compression shrinks old context ([[chevalier2023adapting]], [[zhang2024beacon]], [[balazevic2024consolidation]]). LLM
-agent memory keeps text outside the model, with no method best everywhere ([[huang2026harness#C2]]).
+([[wu2022memorizing#C5]]); its step time grows with the store ([[wu2022memorizing#C9]]). KBLaM's key-value tokens hold prebuilt facts, not the past; memory
+grows linearly with them ([[wang2025kblam#C1]]), and synthetic answers are comparable to in-context ones where both run, weakening past 10,000 facts ([[wang2025kblam#C3]]).
+Exploration papers' episodic memory, emptied each episode, rewards novelty ([[savinov2019episodic#A3]], [[savinov2019episodic#C1]]). Context compression shrinks old
+context ([[chevalier2023adapting]], [[zhang2024beacon]], [[balazevic2024consolidation]]). LLM agent memory keeps text outside the model, with no method best everywhere ([[huang2026harness#C2]]).
 
 ## Open problems
 
@@ -204,6 +204,7 @@ sukhbaatar2019adaptive status=read tldr=ccfe403a related=1d60d8a2 limitations=82
 takens1981turbulence status=read tldr=f77eadfb related=a1da968f limitations=3d6b1c9c experiments=d789759b C1=bc50bc44 C2=2c3a5b81 C3=1999a2ac C4=2594fb9a C5=5f630d55 C6=e21e6894 C7=9e8c63f1 C8=07b8699e C9=18e9e666 C10=119b2298 C11=4ec2ced8 A1=680d3ad5 A2=5eca35cc A3=4a2b5085 A4=37cfe2ce A5=759a0203 A6=fc2dfa7e A7=eef910ed
 trivedi2023interleaving status=read tldr=ee103d85 related=d03329a2 limitations=a85acafc experiments=d789759b C1=755026fb C2=ecfe9847 C3=7b2b0eef C4=71dd601d C5=47746a46 C6=743a30a9 C7=187682bd C8=e29dbd60 C9=8565da4f C10=5a1bed3c C11=dbfbff25 C12=90ebcfa5 C13=02afe7bd A1=b92f6a4d A2=2acdd4fa A3=de34fb5a A4=2d3c6872 A5=9c5c3b69 A6=16d80135
 vaswani2017attention status=read tldr=e1320333 related=bd5a386d limitations=34be06b8 experiments=d789759b C1=99a95dd5 C2=8aa31347 C3=e26d0484 C4=a27f73c7 C5=7f8bf092 C6=5ee2dbc4 C7=e17bfe39 C8=5802ddd9 C9=6c0a60d1 C10=d42d8508 C11=2dc9313f C12=e7a25061 C13=040e200a C14=8f181ac7 C15=5c08ac4c C16=f7b56a75 C17=3dca2d01 A1=c95a3ed8 A2=9be30ec1 A3=df179fdb A4=1dd8be88 A5=16580596 A6=da50890c A7=66581977 A8=5e9091cb A9=aec1192f A10=739987a8 A11=c29cbfb4 A12=9f991316 A13=4618d18d A14=594da114 A15=d486a2f9 A16=76c266a2 A17=d74bf2d8 A18=6f411c87
+wang2025kblam status=read tldr=791b7f66 related=f13abe06 limitations=a304ddf4 experiments=d789759b C1=3cf7ac60 C2=042ff922 C3=9335a884 C4=43a232da C5=e6b7d0b3 C6=2f07ea58 C7=6108d996 C8=b6f0fb1c C9=9e7871e2 C10=45ee701d C11=d25266a0 A1=f1b7e864 A2=238daa3b A3=eb1b8137 A4=88b2b7fa A5=550e08a9 A6=13e94c1e
 wu2022memorizing status=read tldr=9835f152 related=f18cba08 limitations=ba6be238 experiments=d789759b C1=d979e7e0 C2=9da5c172 C3=4a46b611 C4=bf7889ee C5=ff76df2e C6=1ce585b2 C7=920413b6 C8=91b06a13 C9=18b8ad30 C10=a8e7d317 C11=95f78d07 C12=0484cfeb C13=0b50c823 C14=1abc1a87 A1=9ace61ec A2=6a267673 A3=d5c0e178 A4=1cc1ac63 A5=7ed59421
 wu2025longmemeval status=read tldr=3d49ca8a related=bbddee9f limitations=1555e072 experiments=d789759b C1=68bae29e C2=5ee39f63 C3=bfcf4f38 C4=e83f16bc C5=cfebc368 C6=c5daf159 C7=d432dadf C8=525ad91f C9=ae9c9a4d C10=4ce23cdd C11=47902e1c C12=f107c4ae C13=6340912f C14=cd2d7830 C15=e1a2b0ac C16=e3482647 C17=e669ae64 A1=d58371d9 A2=b74c1852 A3=98d7c2b9 A4=923dfd9d A5=9ef1b0ea
 xiong2021approximate status=read tldr=2eb130dd related=fc9ac3bd limitations=5fa0041e experiments=d789759b C1=4e10e788 C2=bc274bdd C3=ae8d124a C4=afd54c89 C5=d487af75 C6=d229b996 C7=221d3c1b C8=5f7b9d16 C9=546e0ad2 C10=461181b1 C11=c4193655 C12=9587560e C13=d8e7cad4 C14=48eba158 C15=a308f847 C16=1b551b01 A1=eb854890 A2=aa85cc1c A3=d0583f81 A4=1ca578e7 A5=8b02eb14 A6=b35286aa
