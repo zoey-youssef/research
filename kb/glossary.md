@@ -1130,6 +1130,7 @@ first, then terms of art.
 - AWS: Amazon Web Services, named as where compute was priced or hosted
 - BASE: Ordinary word: the smaller HuBERT model size (BASE vs LARGE)
 - BEAT: part of BEATs, which has its own entry
+- BUTLER: The name of the ALFWorld agent (Shridhar et al. 2021)
 - BY: The attribution element of a Creative Commons licence name such as CC BY
 - COMP: A special compression token <COMP> in the CCM method, not an abbreviation
 - DE: Language code for German in the EN-DE translation pair

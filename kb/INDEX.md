@@ -543,7 +543,7 @@ Questions: [How many runs, and which statistics, does it take to say one RL agen
 
 Scope: Language-model agents that act through prompts, memory and code, without weight updates.
 
-Notes: 34 (0 skimmed, 32 read, 2 verified)
+Notes: 35 (0 skimmed, 33 read, 2 verified)
 
 Area page: [areas/llm-agents.md](areas/llm-agents.md)
 
@@ -571,6 +571,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - skarlinski2024synthesis (2024): Language agents achieve superhuman synthesis of scientific knowledge
 - tan2025cradle (2025): Cradle: Empowering Foundation Agents Towards General Computer Control
 - trivedi2023interleaving (2023): Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions
+- wang2023describe (2023): Describe, Explain, Plan and Select: Interactive Planning with Large Language Models Enables Open-World Multi-Task Agents
 - wang2024voyager (2024): Voyager: An Open-Ended Embodied Agent with Large Language Models
 - wu2025longmemeval (2025): LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory
 - xiang2026graphs (2026): When to use Graphs in RAG: A Comprehensive Analysis for Graph Retrieval-Augmented Generation
