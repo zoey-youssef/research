@@ -3,7 +3,7 @@ id: pretraining-new-game
 title: Does training on other games make a new game cheaper to learn, and when does it hurt?
 areas: [game-agents, offline-in-context-rl, generalization]
 queries: [pretraining on other games new game fine-tune, held-out game negative transfer from pretraining, online fine-tuning pretrained agent new game from scratch]
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Does training on other games make a new game cheaper to learn, and when does it hurt?
@@ -132,6 +132,10 @@ Union: S1, S2, S3, [[lee2022multigame#A1]], [[lee2022multigame#A2]], [[lee2022mu
 - In Minecraft, RL from scratch failed where RL from a video-pretrained model worked
   ([[baker2022video#C8]]), and without a KL term to that model later skills were lost
   ([[baker2022video#C11]]).
+- Also in Minecraft, from recorded play rather than RL: goal-conditioned cloning fine-tuned from VPT beat a
+  random start after 100M frames; the latter collected dirt fairly well but could not find and chop trees
+  ([[lifshitz2023steve1#C7]]). VPT had been pretrained on a large corpus of the same game
+  ([[lifshitz2023steve1#A1]]).
 
 ### Our results
 
@@ -191,6 +195,7 @@ gupta2022metamorph status=read tldr=e490d044 related=54f4ea02 limitations=2f649b
 hansen2024tdmpc2 status=read tldr=e89c42ba related=b43277a6 limitations=4336dab5 experiments=d789759b C1=d3cbf453 C2=80f3ff92 C3=68566495 C4=e9abd5d6 C5=a5996850 C6=e6463c38 C7=980a8134 C8=8bb77133 C9=1997b32d C10=71843a77 C11=0b0cd9b6 C12=29cc4ed4 A1=42031f2d A2=8f821082 A3=6f4cc8df A4=ff784bc7 A5=b5d014ce A6=f7750ed0 A7=07707ca2
 kumar2023diverse status=read tldr=9338614e related=60af74cf limitations=8a1485f2 experiments=d789759b C1=f648817a C2=d4f01d05 C3=029cfeb9 C4=51e3b14f C5=4d3caad6 C6=3b78e18e C7=1cd7232e C8=193644c2 C9=11a8183a C10=59a73a12 C11=3a3048fd C12=60814270 C13=fcdc3ca8 C14=94d51ee5 C15=0b3278a5 C16=ee2085a0 C17=3777f35c A1=52f738f5 A2=eda4f623 A3=c2705674 A4=b11b2540 A5=43b3bc71 A6=6576714e A7=b37bb743
 lee2022multigame status=read tldr=92d613cf related=7a4df4ee limitations=c277abe3 experiments=d789759b C1=54a7bd99 C2=0fc62ac9 C3=77578f28 C4=0cd0ad6c C5=788cafb1 C6=653b49f7 C7=7c07371b C8=98d8d602 C9=3698ca2e C10=5ca83973 C11=7a768872 C12=2ae72c16 C13=c222cf00 C14=c92973c8 C15=0c208fe2 C16=4fd9a608 C17=92d80798 C18=d11e7482 C19=067d7661 C20=05172b75 C21=1f182577 C22=e8f61fc0 C23=d444066e A1=3ec6033d A2=dcecab2d A3=aaaa1f51 A4=62243a99 A5=d068cf12 A6=dde96dc3 A7=3d69eae2 A8=f69a2baa A9=97559a2b A10=f2075d48 A11=c6e3fa9b A12=10339e86 A13=591accdf A14=91db8b8d A15=b5a27f16 A16=679399fb A17=8cd585ca
+lifshitz2023steve1 status=read tldr=8e8469b2 related=cb97e38d limitations=8d3a1d3c experiments=d789759b C1=70772cbc C2=d19e13a2 C3=df734dd2 C4=01cad1ca C5=b93ddeee C6=59c3d711 C7=754932c5 C8=22ab886c C9=c7baec21 C10=053160d3 C11=51c0e558 C12=97e8aa4b C13=3e3af484 C14=a89ea69e C15=45c9e7f1 C16=08af80ef A1=39bab397 A2=7913b961 A3=a83a874f A4=7de8a9cc A5=bd68f05b
 magne2026nitrogen status=read tldr=69c50aa6 related=0b005bd1 limitations=822f99c0 experiments=cecb246a C1=1975dab3 C2=ac97e803 C3=150fb447 C4=4e85ff49 C5=a07c5a2d C6=d080a872 C7=5ed71a9f C8=9e841021 C9=b842fd49 C10=5dc40093 C11=6a5c759a C12=edaf747d C13=110f86b3 C14=3e9266cd C15=6112fc91 C16=ffe9313f C17=8b739ea7 C18=28ada93d A1=330b83e4 A2=d066f331 A3=8f73a006 A4=156ad5a0 A5=43c5fb52 A6=d26307b3 A7=f49dfc2c A8=34be3394 A9=6b7f6e89 A10=956add2d A11=ab3a1f71 A12=2dbe9144 A13=2f31db2a A14=cd92b436 A15=3c530d5c A16=eaab35e5 A17=50de5f4e A18=a1878b31 A19=665fc979 A20=fdf926af A21=c4c2e95f
 nichol2018gotta status=read tldr=57cb17e5 related=cdd90811 limitations=41e9e260 experiments=d789759b C1=61a9669d C2=365a321c C3=e7f6f5e0 C4=f56f5482 C5=9f93bcdf C6=5bff712c C7=0fbda80a C8=71ed4448 A1=782711bf A2=0691887a A3=bf0dbaff A4=ebec6054
 parisotto2016actor status=read tldr=8407b24a related=cf618c9b limitations=c0906a12 experiments=d789759b C1=96aa600b C2=194441fc C3=f3eb3753 C4=3cf3af61 C5=2fb5ac2e C6=160b57b5 C7=975aeac2 C8=284de76e C9=53415fb7 C10=c1eb889c C11=02fe0db8 C12=5fdf90f5 C13=311fc861 C14=f492d573 A1=8a0f542c A2=e91b7d6d A3=14cacf26 A4=0c1e2ea0 A5=f8411f55 A6=10e3337d A7=aff1945d A8=b646a0b3
@@ -198,7 +203,7 @@ reed2022generalist status=read tldr=c0d18e05 related=6d5789c2 limitations=424a23
 schwarzer2021pretraining status=read tldr=0350398b related=37fc2900 limitations=1ba88fbf experiments=d789759b C1=61cce867 C2=210d8232 C3=c582fe3f C4=0223c8da C5=9d9cb59c C6=feb5c950 C7=2f9c4d7e C8=40f626f6 C9=e68f3edf C10=e82d49cc C11=436ee5b7 A1=499d9712 A2=71b96e07 A3=7e58781e A4=85b0e019 A5=a027412f A6=dc7f3549 A7=72c68d91
 stooke2021decoupling status=read tldr=4ef40f0e related=276d2f2e limitations=a4df8615 experiments=d789759b C1=cff1c8a5 C2=2a4b2b41 C3=57fa05c8 C4=5666d998 C5=a146d5d0 C6=1968080e C7=a8727a67 C8=33c421f3 C9=4454ebf4 C10=72341cd4 C11=1b295101 C12=8fdebc90 C13=3b30da4b A1=23dc8ce1 A2=35b89834 A3=0f4d2109 A4=c4a0bb25 A5=1e684c88 A6=5f311144 A7=87c9b0ae
 2026-11-29-jowa-mspacman-borrow status=done plan=2c28e61c results=fc31f4ad
-query "pretraining on other games new game fine-tune": baker2022video caron2021emerging cheng2025jointly gong2023contrastive guu2020realm hansen2023pretraining he2021masked kumar2023diverse lee2022multigame liu2022convnet magne2026nitrogen nichol2018gotta reed2022generalist schwarzer2021pretraining
+query "pretraining on other games new game fine-tune": baker2022video caron2021emerging cheng2025jointly gong2023contrastive guu2020realm hansen2023pretraining he2021masked kumar2023diverse lee2022multigame lifshitz2023steve1 liu2022convnet magne2026nitrogen nichol2018gotta reed2022generalist schwarzer2021pretraining
 query "held-out game negative transfer from pretraining": cheng2025jointly colombo2026decodable devin2016modular kumar2023diverse lee2022multigame machado2018revisiting magne2026nitrogen parisotto2016actor reed2022generalist stooke2021decoupling
-query "online fine-tuning pretrained agent new game from scratch": baker2022video campos2021behavior farebrother2020generalization gupta2022metamorph hansen2024tdmpc2 hejna2020morphological kumar2022finetuning kumar2023diverse lee2022multigame liu2019rethinking magne2026nitrogen reed2022generalist schwarzer2021pretraining tuyls2024scaling wortsman2022robust
+query "online fine-tuning pretrained agent new game from scratch": baker2022video campos2021behavior farebrother2020generalization gupta2022metamorph hansen2024tdmpc2 hejna2020morphological kumar2022finetuning kumar2023diverse lee2022multigame lifshitz2023steve1 liu2019rethinking magne2026nitrogen reed2022generalist schwarzer2021pretraining tuyls2024scaling wortsman2022robust
 -->
