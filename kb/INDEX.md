@@ -54,7 +54,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 55 (0 skimmed, 55 read, 0 verified)
+Notes: 56 (0 skimmed, 56 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -92,6 +92,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - lingsch2026ariadne (2026): Ariadne: Discrete Tokenization for the Physical Sciences on Arbitrary Domains
 - liu2022convnet (2022): A ConvNet for the 2020s
 - liu2025prototypes (2025): Cross-domain Random Pre-training with Prototypes for Reinforcement Learning
+- minixhofer2026implicit (2026): Implicit Neural Tokenizers
 - mnih2014recurrent (2014): Recurrent Models of Visual Attention
 - nair2022r3m (2022): R3M: A Universal Visual Representation for Robot Manipulation
 - olshausen1996sparse (1996): Emergence of simple-cell receptive field properties by learning a sparse code for natural images
