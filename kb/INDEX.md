@@ -392,7 +392,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 11 (0 skimmed, 11 read, 0 verified)
+Notes: 12 (0 skimmed, 12 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -401,6 +401,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
 - li2026teams (2026): One Agent, Many Teams: Learning Pokémon VGC Doubles from Human Replays
+- lifshitz2023steve1 (2023): STEVE-1: A Generative Model for Text-to-Behavior in Minecraft
 - magne2026nitrogen (2026): NitroGen: An Open Foundation Model for Generalist Gaming Agents
 - reed2022generalist (2022): A Generalist Agent
 - simateam2024instructable (2024): Scaling Instructable Agents Across Many Simulated Worlds

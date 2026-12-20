@@ -1127,6 +1127,7 @@ first, then terms of art.
 - AISHELL: Name of a Mandarin speech corpus
 - ALIGN: The name of an image-text model (Jia et al. 2021), compared as a zero-shot model
 - AT: Fragment of HTS-AT, an audio transformer model name
+- AWS: Amazon Web Services, named as where compute was priced or hosted
 - BASE: Ordinary word: the smaller HuBERT model size (BASE vs LARGE)
 - BEAT: part of BEATs, which has its own entry
 - BY: The attribution element of a Creative Commons licence name such as CC BY
