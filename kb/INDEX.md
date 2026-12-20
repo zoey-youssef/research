@@ -464,7 +464,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Distilling policies and models, model compression (pruning, quantization), efficient architectures and on-device inference.
 
-Notes: 56 (0 skimmed, 56 read, 0 verified)
+Notes: 57 (0 skimmed, 57 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
@@ -496,6 +496,7 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 - lee2019gpus (2019): On-Device Neural Net Inference with Mobile GPUs
 - li2017pruning (2017): Pruning Filters for Efficient ConvNets
 - li2022efficientformer (2022): EfficientFormer: Vision Transformers at MobileNet Speed
+- li2026horizon (2026): One Set, Every Step: Horizon-Resolved Token Pruning for Vision-Language-Action Models
 - liu2019rethinking (2019): Rethinking the Value of Network Pruning
 - liu2024mobilellm (2024): MobileLLM: Optimizing Sub-billion Parameter Language Models for On-Device Use Cases
 - ma2018shufflenet (2018): ShuffleNet V2: Practical Guidelines for Efficient CNN Architecture Design
