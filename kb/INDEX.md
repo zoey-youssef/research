@@ -678,7 +678,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 
 Scope: Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.
 
-Notes: 29 (0 skimmed, 29 read, 0 verified)
+Notes: 30 (0 skimmed, 30 read, 0 verified)
 
 Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 
@@ -689,6 +689,7 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 - bottou2018optimization (2018): Optimization Methods for Large-Scale Machine Learning
 - carlsson2009topology (2009): Topology and Data
 - cuturi2013sinkhorn (2013): Sinkhorn Distances: Lightspeed Computation of Optimal Transport
+- diazortiz2026recurrent (2026): How recurrent networks learn from many patterns: a forward–backward dynamical mean-field theory
 - dick2013quasi (2013): High-dimensional integration: the quasi-Monte Carlo way
 - dick2026korobov (2026): Quasi-polynomial tractability of the star discrepancy via Korobov's p-sets
 - donoho2006compressed (2006): Compressed Sensing
