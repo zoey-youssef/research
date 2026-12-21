@@ -32,6 +32,9 @@ Read the docs for the area you touch:
   before the user approves the plan and its cap.
 - [docs/data-sources.md](docs/data-sources.md): before downloading or using third-party data
   (replays, videos, datasets). Each source's licence and terms, and its verdict.
+- [surveys/shmups-wiki/README.md](surveys/shmups-wiki/README.md): before using the survey of shmup
+  mechanics from Shmups Wiki (table, summary, schema; CC BY-SA 4.0 data) or changing
+  `tools/shmupswiki`.
 - [docs/style-pairs.md](docs/style-pairs.md): before choosing games for the input-arms
   experiment or any look-invariance work. Candidate pairs of the same game in different looks
   (ports, regional versions), whether the gameplay is identical, and each side's harness config.

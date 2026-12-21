@@ -43,6 +43,8 @@ jobs:
           fi
       - name: Unit tests
         run: python -m unittest discover -s tools/kb/tests -t tools
+      - name: Shmups Wiki survey tool tests
+        run: python -m unittest discover -s tools/shmupswiki/tests -t tools
       - name: TheaterPC launcher helper tests
         run: python -m unittest discover -s tools/pc/tests -t tools
       - name: Choose the stability base

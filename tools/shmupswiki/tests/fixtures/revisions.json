@@ -1,0 +1,31 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 1,
+    "ns": 0,
+    "title": "Sample Game",
+    "revisions": [
+     {
+      "revid": 42,
+      "timestamp": "2020-01-01T00:00:00Z",
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{GameInfobox\n|title = Sample Game\n}}\n'''Sample Game'''<ref>x</ref> is a shmup.\n[[File:a.png|thumb]]\n== Bombs ==\nThree bombs.\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 2,
+    "ns": 0,
+    "title": "Gone",
+    "missing": true
+   }
+  ]
+ }
+}
