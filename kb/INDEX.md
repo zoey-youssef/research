@@ -400,7 +400,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 12 (0 skimmed, 12 read, 0 verified)
+Notes: 13 (0 skimmed, 13 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -416,6 +416,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - simateam2025sima (2025): SIMA 2: A Generalist Embodied Agent for Virtual Worlds
 - tuyls2024scaling (2024): Scaling Laws for Imitation Learning in Single-Agent Games
 - wang2025gametars (2025): Game-TARS: Pretrained Foundation Models for Scalable Generalist Multimodal Game Agents
+- yue2026scaling (2026): Scaling Behavior Cloning Improves Causal Reasoning: An Open Model for Real-Time Video Game Playing
 - zhang2020atarihead (2020): Atari-HEAD: Atari Human Eye-Tracking and Demonstration Dataset
 - zhang2026generalist (2026): Towards Generalist Game Agents: A Survey of Foundation Models in Virtual Worlds
 
