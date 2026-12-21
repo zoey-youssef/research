@@ -13,9 +13,9 @@ from . import game as G
 OLD_RESEARCH = "0d8a456df7cdf7d808d97810fbd239e946e6fc8f"
 OLD_HARNESS = "67031fe28f7c6b32db44d508e6f9b9b1707502f3"
 """The 25M run's code and harness (~/code/research/runs/gunbird-25M/README.md)."""
-REPLAY_HARNESS = "0f82e32a5b96369f79d44849e08e1d61e56713b6"
-"""The harness every recording is replayed on: lib/gthrl/check.sh's. It can't capture sound from
-Python; one that can has to be put here before the sound bonus is scored."""
+REPLAY_HARNESS = "00208bd080d5b322c2837cebea954a4a584d0ce0"
+"""The harness every recording is replayed on: the first commit on its main whose Python `Core` and
+`Replayer` capture sound. Newer than lib/gthrl/check.sh's, which can't."""
 
 
 @dataclasses.dataclass
