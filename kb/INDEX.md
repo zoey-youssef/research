@@ -392,7 +392,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
 Scope: Learning to act from action-free video: inverse dynamics, latent action models, video rewards.
 
-Notes: 8 (0 skimmed, 8 read, 0 verified)
+Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
@@ -400,6 +400,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 - baker2022video (2022): Video PreTraining (VPT): Learning to Act by Watching Unlabeled Online Videos
 - brown2019extrapolating (2019): Extrapolating Beyond Suboptimal Demonstrations via Inverse Reinforcement Learning from Observations
 - colombo2026decodable (2026): Decodable, Not Transferable: Latent Actions Across Worlds
+- escontrela2023video (2023): Video Prediction Models as Rewards for Reinforcement Learning
 - liu2018context (2018): Imitation from Observation: Learning to Imitate Behaviors from Raw Video via Context Translation
 - schmidt2024actions (2024): Learning to Act without Actions
 - sermanet2018contrastive (2018): Time-Contrastive Networks: Self-Supervised Learning from Video
