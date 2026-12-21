@@ -3,13 +3,13 @@ id: 2026-12-21-gunbird-boss-health
 title: gunbird-boss-health - can the first boss's health be read from Gunbird's memory, and if not, does the picture show the damage
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 180
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrun]
-approved:
+approved: Zoey 2026-12-21
 ---
 
 # gunbird-boss-health - can the first boss's health be read from Gunbird's memory, and if not, does the picture show the damage
