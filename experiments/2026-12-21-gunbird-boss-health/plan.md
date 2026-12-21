@@ -76,8 +76,8 @@ when it was written. What changed is marked "(amended)".
 
 ### Amendment 2, 2026-12-21: a kill and a departure
 
-The second code review showed on made-up games that amendment 1 told them apart badly. **It waits for Zoey's OK, and the full run
-doesn't start before it.** Still no search has run and no held-out recording has been opened. The hypothesis, the other bars and
+The second code review showed on made-up games that amendment 1 told them apart badly. Zoey approved it on
+2026-12-21, except that only turrets may leave (amendment 3). Still no search has run and no held-out recording has been opened. The hypothesis, the other bars and
 the budget of 240 minutes stay. Changed passages are marked "(amendment 2)".
 
 | | Amendment 1 | Now | Why |
@@ -87,6 +87,21 @@ the budget of 240 minutes stay. Changed passages are marked "(amendment 2)".
 | Marker for leaving | Looked for on every part | Turrets only, and the frame each turret leaves at is reported | An unrelated byte could make the core "gone" |
 | `leaving_counted` | Fails a game above 5% damage | Fails a game with any damage | Next to a large core, a whole small turret is under 5% |
 
+### Amendment 3, 2026-12-21: any part may leave
+
+Zoey on amendment 2: *"turrets aren't the only thing that can leave"*. A whole boss may fly off if it isn't shot. **This waits for
+her OK, and the full run doesn't start before it.** Still no search has run and no held-out recording has been opened. The bars, the
+tolerances and the 240 minutes stay, as does the rest of amendment 2. Changed passages are marked "(amendment 3)".
+
+| | Amendment 2 | Now | Why |
+|---|---|---|---|
+| Who can leave | Turrets | Any part, the core and so the whole boss included | A boss may fly off |
+| The core's fall to 0 | Always damage | Damage only if its points come, as for a turret | Its points come with a kill, not with a departure |
+| A big hit on the core that doesn't empty it | Damage | The same | A bomb must not look like a departure |
+| Marker for leaving | Turrets only, chosen by its values | Any part, and it must also pass a shooting test | An unrelated byte must not make a part "gone" |
+| A core that left | Couldn't happen | The health it left with still counts as left | It wasn't beaten, so a lost fight must not look won |
+| Reported | The frame each turret leaves at, without shots | Every departure in every fight followed, with its frame, the health left and what showed it | |
+
 **The readout** (amended) is what the search hands over: a set of counters, one per part of the boss, each marked core or
 turret, with a fixed way to read them. A counter that counts damage upwards is turned round first. The readout is frozen
 before any held-out fight is opened. At any moment each part is in one of four states:
@@ -95,22 +110,30 @@ before any held-out fight is opened. At any moment each part is in one of four s
 |---|---|---|---|
 | Not there yet | Its counter hasn't shown its starting value in this fight | 0 | Its starting value |
 | In the fight | From then on | What its hits took | What its counter holds |
-| Destroyed (amendment 2) | A hit brought it to 0; for a turret, its points must come with it | What its hits took | 0 |
-| Gone, turrets only (amendment 2) | It left with health remaining | What its hits took before it left | None: it is out of the count |
+| Destroyed (amendments 2 and 3) | A hit brought it to 0, and its points came with it | What its hits took | 0 |
+| Gone, any part (amendment 3) | It left with health remaining | What its hits took before it left | For a core, what it left with. Any other part is out of the count |
 
 - **Starting value:** the counter's most common value just before its first hit, on the search set.
-- **The last fall of a turret (amendment 2):** the turret test shows how many points a part pays when it is destroyed, and how
-  soon. A fall to 0 with those points is a kill, whatever its size. One without them is the turret leaving, and that fall isn't
+- **The last fall of a part (amendments 2 and 3):** the turret test shows how many points a part pays when it is destroyed, and how
+  soon. A fall to 0 with those points is a kill, whatever its size. One without them is the part leaving, and that fall isn't
   damage. Points from another part in the same moment can still hide a departure. If a part's points aren't known, a fall to 0 is a
-  kill only if it is no larger than the largest hit seen at least twice on the search set.
-- **Reported (amendment 2):** turrets that left with no more health than one such hit, and every fall larger than one.
-- **If the counter just stops** when a turret leaves, a marker tells: the byte nearest the counter that keeps one value from the
+  kill only if it is no larger than the largest hit seen at least twice on the search set. So a bomb that kills a core whose points
+  aren't known would read as leaving; `results.md` names such parts.
+- **Reported (amendments 2 and 3):** every departure, how many parts left with no more health than one such hit, and how many falls
+  were larger than one.
+- **If the counter just stops** when a part leaves, a marker tells: the byte nearest the counter that keeps one value from the
   part's first hit to its last, and has another after it is destroyed and at the end of a fight without shots. It is chosen on the
   search set. A part without one stays "in the fight", and `results.md` names it.
+- **A byte that has nothing to do with leaving must not serve as marker (amendment 3).** Two safeguards:
+  - *Before it is used:* in up to 3 search-set fights without shots, shots are fired for 8 s just before the byte changes, and for
+    8 s from 1 s after. The shots before must hit the part in at least 2 fights, and those after must never hit it. Otherwise the next
+    nearest byte is tried, at most 5 for a part. If none passes, the part has no marker.
+  - *In every fight:* if the counter still stands when the marker changes, and the next thing it does is fall by a usual hit, the part
+    never left. It is back in the fight, nothing its hits took is lost, and its marker is ignored for the rest of that fight.
 - **Damage done** is the damage of all parts, divided by all their starting values. A reward would pay for this. A part
   leaving never adds to it.
 - **Share left** is the core's health left, divided by that plus the core's damage. If the search finds no core, all parts
-  count.
+  count. A core that left keeps the health it left with (amendment 3).
 
 ### Measures, all on held-out fights
 
@@ -132,8 +155,8 @@ of change with almost no damage.
 - `falls_without_shots` and `falls_with_shots` count damage, which a leaving part doesn't add to.
 - `wins_emptied` looks at the core only, so turrets that left, or were still there when the boss died, can't meet or fail it.
 - `losses_not_emptied` looks at the core only, so turrets rolling away don't make a lost fight look nearly won. A core that
-  hasn't appeared yet counts in full.
-- `leaving_counted` tests the new case directly: with no shots fired, turrets leave and no damage may be counted. The
+  hasn't appeared yet counts in full, and one that left counts with what it had (amendment 3).
+- `leaving_counted` tests the new case directly: with no shots fired, parts leave and no damage may be counted. The
   first second is left out, since shots already in the air may still land. `results.md`
   says how many parts left in these games. If none did, this bar says nothing about leaving, and `results.md` says that too.
 
@@ -321,12 +344,12 @@ downloads and no GPU: the emulator runs on the CPU.
 | Replay the 16 recordings and 42 agent games | about 400,000 | 4 | Frames counted, speed measured |
 | Windows with and without shots (amended) | about 270,000 | 5 | Counted from the fights' lengths; time for loading states is a guess |
 | Core tests on the first boss (amended) | at most 4.5M | 38 | The frame limit. The first plan's 17 minutes left out the wider pass; without a limit, review 1 worked out about 80 for both bosses |
-| Turret tests, and fights without shots (amendment 2) | at most 1.1M | 9 | The frame limit, and 13 fights of 8,000 frames |
+| Turret tests, and fights without shots (amendments 2 and 3) | at most 1.3M | 11 | The frame limit, 13 fights of 8,000 frames, and about 0.2M to test the markers |
 | Held-out changes, 16 states, 5 arms | at most 640,000 | 6 | Upper limit |
 | Later bosses (amendment 2) | at most 2.7M | 23 | Older recordings counted; the second boss's tests at their limits |
 | Picture test, if it runs | about 150,000 | 15 | Guess: the time per frame for the picture work isn't measured |
 
-- **Total (amended):** at most about 110 minutes for one full run, in one process, if every limit is reached. If the health is
+- **Total (amended):** at most about 112 minutes for one full run, in one process, if every limit is reached. If the health is
   found early in the list, about half of that (guess). Three processes would shorten it, but the plan doesn't count on that.
 - **Speed, measured earlier:** the harness's whole-game test plays about 172,000 frames of Gunbird in about 90 s, or 1,900
   frames a second. Its benchmark agrees: 1.93 ms for 4 frames.
