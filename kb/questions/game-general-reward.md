@@ -10,9 +10,7 @@ updated: 2026-12-21
 
 ## Question
 
-How should the reward be built so that one procedure serves every game, with no per-game tuning? A weighted list of events is acceptable only if every game shares the weights. The mechanics it must survive vary: several bomb types in one game, two independent shot systems, power-ups that are sidegrades rather than upgrades. It should extend to other genres later. And what can an agent learn with no hand-built reward at all?
-
-Setting: pixels in, buttons out; one credit (several lives, game over ends the episode); PPO on a 16 GB Mac or one RTX 3080, 10M to 20M agent steps a run so far. Agents are judged by how far one credit gets, never by score. The design examined here, a candidate and not a decision: **outcome terms** with the same weights in every game (progress, life lost, goal reached, game over, normalised score), plus a **typed resource state** (lives, bombs by type, power by weapon) whose value is learned, not assigned; candidates are first scored offline on recordings and agent games. In the tables, "Against our setting" says which of a claim's assumptions we meet or break; every note cited is `read`, and no claim cited has a verdict from our experiments.
+How should the reward be built so that one procedure serves every game, with no per-game tuning? A weighted list of events is acceptable only if every game shares the weights. The mechanics it must survive vary: several bomb types in one game, two independent shot systems, power-ups that are sidegrades rather than upgrades. It should extend to other genres later. And what can an agent learn with no hand-built reward at all? Setting: pixels in, buttons out; one credit (several lives, game over ends the episode); PPO on a 16 GB Mac or one RTX 3080, 10M to 20M agent steps a run so far. Agents are judged by how far one credit gets, never by score. The design examined here, a candidate and not a decision: **outcome terms** with the same weights in every game (progress, life lost, goal reached, game over, normalised score), plus a **typed resource state** (lives, bombs by type, power by weapon) whose value is learned, not assigned; candidates are first scored offline on recordings and agent games. In the tables, "Against our setting" says which of a claim's assumptions we meet or break; every note cited is `read`, and no claim cited has a verdict from our experiments.
 
 ## Short answer
 
@@ -29,7 +27,7 @@ Setting: pixels in, buttons out; one credit (several lives, game over ends the e
 
 ### What the mechanics allow (our survey)
 
-Counts are games out of 346 in `surveys/shmups-wiki/games-fields.csv`. A language model extracted them and only part was audited (8% of cells were wrong in a first audit, since partly fixed), and an unstated mechanic isn't an absent one, so read them as rough lower bounds.
+Counts are games out of 346 in `surveys/shmups-wiki/games-fields.csv`. A language model extracted them and only part was audited (8% of cells were wrong in a first audit, since partly fixed), and an unstated mechanic isn't an absent one, so read them as rough lower bounds. Types matter as much as counts: 239 games have two or more weapon systems, 45 several bomb types, and 130 a weapon choice during the run (type pickup, type select or sidegrade). GG Aleste pairs a main shot with a swappable sub-weapon; in MUSHA a hit costs the special weapon instead of the ship, so a weapon is also armour. UN Squadron has no row in the survey. So a resource state must hold a type and an amount, with no order assumed between types.
 
 | Candidate term | Same sign in every game? | Reading |
 |---|---|---|
@@ -38,8 +36,6 @@ Counts are games out of 346 in `surveys/shmups-wiki/games-fields.csv`. A languag
 | Goal reached, game over | Yes | Keep, but too rare to teach alone: our stage bonus fired 0 times in 8,052 training games (`2026-12-09-first-loop`) |
 | Normalised score | No: score can be milked in 71, and unspent stock pays a bonus in 86 | At most a small aid; never the judge |
 | Bomb used, item taken, power gained | No: stock is hoarded for a bonus in 86 and for a gate (a route, an extra life, a last boss) in 48; bombs cost another resource in 56 | No shared weight can be right |
-
-Types matter as much as counts: 239 games have two or more weapon systems, 45 several bomb types, and 130 a weapon choice during the run (type pickup, type select or sidegrade). GG Aleste pairs a main shot with a swappable sub-weapon; in MUSHA a hit costs the special weapon instead of the ship, so a weapon is also armour. UN Squadron has no row in the survey. So a resource state must hold a type and an amount, with no order assumed between types.
 
 ### Our own runs
 
@@ -60,25 +56,32 @@ Types matter as much as counts: 239 games have two or more weapon systems, 45 se
 | [[sekar2020planning#C1]], [[ecoffet2021return#C2]] | A world model explored without reward scores 563.58 against 694.77 for task-trained Dreamer. Go-Explore, with no game knowledge, beats average humans on 11 Atari games | The first needs a world model, and the reward afterwards ([[sekar2020planning#A2]]). Our emulator can restore states ([[ecoffet2021return#A1]]), but 2B + 10B frames can't be met ([[ecoffet2021return#A5]]) |
 | [[gan2020noisy#C1]], [[gan2020noisy#C2]] | Predicting sound events beats other curiosity in 15 of 20 Atari games at 10M steps, but falls short where music dominates (Time Pilot) | The only learned event list at our budget; shmup music breaks its premise ([[gan2020noisy#A3]]) |
 
-### Shaping, and rewards learned from people
+### Shaping, and rewards from videos or language models
 
 | Claim | Says | Against our setting |
 |---|---|---|
-| [[ng1999policy#C1]], [[ng1999policy#C2]] | A bonus γΦ(s') − Φ(s) never changes the optimal policy; for any other form there are games where it does | Proved for finite states and a fixed Φ ([[ng1999policy#A1]], [[ng1999policy#A8]]) |
+| [[ng1999policy#C1]], [[ng1999policy#C2]], [[czarnecki2019distilling#C15]] | A bonus γΦ(s') − Φ(s) never changes the optimal policy; for any other form there are games where it does. A teacher's value as Φ keeps the optimum too, but a weak teacher can slow training a lot | Proved for finite states and a fixed Φ ([[ng1999policy#A1]], [[ng1999policy#A8]]); the teacher result assumes accurate values ([[czarnecki2019distilling#A5]]) |
 | [[schulman2016generalized#C5]] | GAE already is shaping, with the critic as Φ | We meet it: a second Φ adds only what our critic gets wrong (our inference) |
-| [[czarnecki2019distilling#C15]] | A teacher's value as Φ keeps the optimum; a weak teacher can slow training a lot | Tabular proof; an accurate teacher value is assumed ([[czarnecki2019distilling#A5]]) |
-| [[brown2019extrapolating#C1]], [[brown2019extrapolating#C5]] | A reward fitted to 12 ranked games beats the best of them on 7 of 8 games; on Pong it prefers long, undecided games | Needs a true ranking ([[brown2019extrapolating#A1]]) and hides score and lives ([[brown2019extrapolating#A5]]) |
-| [[christiano2017deep#C4]], [[christiano2017deep#C6]] | 5,500 human clip comparisons come close to synthetic labels; labels gathered only at the start can lead to "bizarre behavior" | Cost is the user's time, during training ([[christiano2017deep#A3]]) |
 | [[aytar2018youtube#C11]], [[zakka2021xirl#C5]] | Following checkpoints of one video beats average humans on 3 hard games; a progress reward learned from videos is about as efficient as the true one | One video per game ([[aytar2018youtube#A7]]); one task, goal in view ([[zakka2021xirl#A4]]) |
 | [[ma2024eureka#C1]], [[ma2024eureka#C6]], [[klissarov2024motif#C1]] | Rewards written by an LLM match or beat human ones on 83% of 29 tasks, while often correlating weakly with them. An LLM's preferences beat the score as reward in NetHack | Eureka needs many full trainings and a true fitness ([[ma2024eureka#A3]], [[ma2024eureka#A1]]); Motif needs text captions ([[klissarov2024motif#A1]]) and 1B+ steps ([[klissarov2024motif#A8]]) |
+
+### Learning from preferences: a reward model, or the policy directly
+
+A preference says which of two pieces of play is better. It can train a reward model that RL then maximises (T-REX, Christiano et al.), or train the policy itself with no reward model between (DPO, and CPL for control). No note covers the second route yet, so its column is our reading of the idea, to be checked. Preferences could come from four places here: **(a)** games ranked automatically by one-credit progress, free and in any number, but games that all end at the first boss tie; **(b)** two continuations from one savestate, ranked by which gets further or, at the boss, does more damage; **(c)** the user's recordings over agent games, which may teach their style rather than better play; **(d)** the user judging clips. Ranking by score would bring score back as the judge.
+
+| | Reward model, then RL | Policy directly (DPO, CPL) |
+|---|---|---|
+| Evidence | A reward fitted to 12 ranked games beats the best of them on 7 of 8 Atari games, but on Pong prefers long, undecided games ([[brown2019extrapolating#C1]], [[brown2019extrapolating#C5]]). 5,500 human labels do about as well as synthetic ones, or slightly worse ([[christiano2017deep#C4]]) | None in the notes: a named gap |
+| Preferences | (a) fits T-REX: whole ranked games, no actions needed ([[brown2019extrapolating#A2]]), a true ranking ([[brown2019extrapolating#A1]]), score and lives hidden ([[brown2019extrapolating#A5]]). (d) fits Christiano: 1 to 2 s clips ([[christiano2017deep#A2]]), judged while training runs ([[christiano2017deep#A3]]), so it costs the user's time | (b) looks best: both sides start from the same state, so the pair compares the actions and not the luck of the stage. The actions must be recorded; ours are |
+| Reference policy | Not required, but useful as a brake. Limiting optimisation is advised ([[skalse2022defining#C10]]), though for a language model a KL penalty only acted like early stopping ([[gao2023scaling#C7]]). In Minecraft, RL without a pull to the pretrained policy forgot skills ([[baker2022video#C11]]) | Central: the policy starts from it and is held near it. Our imitation network is too weak: alone it reaches distance 1,422 to 1,640, against 1,532 for random play (`2026-12-12-gunbird-2x2`). The best PPO checkpoint is the better choice, and its own games can supply the pairs |
+| Main risk | Over-optimising the model, late in training ([[gao2023scaling#C1]]) | Unknown here: whether it over-optimises too, and whether staying near a policy that never beat the boss can find a win |
 
 ### How a reward gets hacked
 
 - **It can happen in a shooter, just by training longer.** In Riverraid a proxy with the right terms but wrong weights was hacked over training: the true score first rose with the proxy, then fell ([[pan2022effects#C1]], [[pan2022effects#C2]]). Shared weights that are wrong for one game are this kind of error. A second Riverraid proxy, staying alive with few shots, held up as models grew, but some agents exploited a simulator bug that halts the plane ([[pan2022effects#C6]]). In some other environments the true reward drops suddenly at a threshold, which earlier trends don't predict ([[pan2022effects#C3]]). The study has nine hand-built proxies ([[pan2022effects#A3]]).
-- **Good correlation doesn't prevent it.** Proxies positively correlated with the true reward were still hacked ([[pan2022effects#C8]]), so an offline ranking test can't clear a reward.
+- **Good correlation doesn't prevent it.** Proxies positively correlated with the true reward were still hacked ([[pan2022effects#C8]]), so an offline ranking test can't clear a reward. Games have cases of their own: a NetHack agent with a learned plus a task reward reached "success" by a hallucination trick ([[klissarov2024motif#C7]]); Pokémon agents clung on in lost positions ([[grigsby2025pokemon#C15]]), much like our first reward's stalling.
 - **No choice of weights rules it out.** Over all stationary policies, any two rewards that can't be hacked against each other are equivalent or trivial ([[skalse2022defining#C1]]). That says a hacking policy exists, not that training finds it ([[skalse2022defining#A5]]), and is proved for finite environments ([[skalse2022defining#A1]]). The authors call learned rewards almost certainly hackable, and advise limiting the policies or the optimisation, then validating ([[skalse2022defining#C10]]).
 - **A fixed learned reward is over-optimised.** Against a language reward model, the true score rises, then falls as the policy moves away from its start ([[gao2023scaling#C1]]); more data delays it ([[gao2023scaling#C3]]). That model is static ([[gao2023scaling#A2]]), like a reward fitted once to ranked play. It isn't like a resource value that keeps learning during training, which neither this result nor the potential's proof covers ([[ng1999policy#A8]]). A frozen potential is static too, but isn't a reward maximised by itself (our inference).
-- **Two game cases:** a NetHack agent with a learned plus a task reward reached "success" by a hallucination trick ([[klissarov2024motif#C7]]); Pokémon agents clung on in lost positions ([[grigsby2025pokemon#C15]]), much like our first reward's stalling.
 
 ### Reward size across games
 
@@ -158,18 +161,17 @@ Union: S5, S6, [[brown2019extrapolating#A1]], [[brown2019extrapolating#A2]], [[b
 
 - **Does reward-free APT help from pixels?** On Atari it beats methods without pretraining in the median ([[liu2021behavior#C2]]); in URLB's control tasks it is below scratch on all 12 ([[laskin2021urlb#C11]]). Domain, code and pretraining length differ; the later note records the failure to reproduce APT's own control gains.
 - **Should a lost life end the episode?** It speeds learning on the five Atari games shown ([[kapturowski2019recurrent#C14]]), but another paper advises against it as game-specific and possibly harmful ([[machado2018revisiting#C8]]). One reports speed, the other a protocol; for one-credit play it would also hide the later lives (our inference).
-- **Rescale by standard deviation?** PopArt does, and it works across Atari ([[hessel2019popart#C2]]); Dreamer's authors found return standard deviation unstable across domains ([[hafner2024mastering#C14]]). PopArt rescales the critic's targets with its outputs preserved, Dreamer the actor's returns; untested against each other here.
 - **Can a learned reward beat the true one?** Yes in NetHack ([[klissarov2024motif#C1]]) and, slightly, on MuJoCo with 1,400 labels ([[christiano2017deep#C1]]); it also failed on Hero and Pong ([[brown2019extrapolating#C5]]) and was hacked ([[klissarov2024motif#C7]]). Game and coverage of the data differ.
 
 ## Gaps
 
-- paper: rewards from video models, video-language models and adversarial imitation, as main-line methods; here they appear only as baselines ([[brown2019extrapolating#C2]]).
+- paper: training a policy directly from preferences: DPO (Rafailov et al. 2023), CPL (Hejna et al. 2024), and over-optimisation in direct alignment (Rafailov et al. 2024). Also rewards from video models, video-language models and adversarial imitation, which appear here only as baselines ([[brown2019extrapolating#C2]]).
 - paper: outcome terms with the same weights across many games, and how such a shared reward is hacked (the hacking evidence is on fixed proxies in single environments, [[pan2022effects#A3]], [[gao2023scaling#A2]]); a learned value of game resources used as a potential, or one that changes during training; a critic given game state the policy doesn't see. No claim found for any of these.
 - experiment: everything under "Open questions" below.
 
 ## What it means for us
 
-Build the reward from the few outcome terms whose sign never changes, rescale per game by a running statistic, and give no resource an assigned weight. First decide what progress means inside a boss fight, since that is where every agent stops. Treat the learned resource value and any learned reward as hypotheses: check them offline before a training run, and watch true progress during it.
+Build the reward from the few outcome terms whose sign never changes, rescale per game by a running statistic, and give no resource an assigned weight. First decide what progress means inside a boss fight, since that is where every agent stops and the outcome terms alone have given no signal to learn from. Treat the learned resource value and any learned reward as hypotheses: check them offline before a training run, and watch true progress during it.
 
 ### What the evidence supports
 
@@ -181,7 +183,6 @@ Build the reward from the few outcome terms whose sign never changes, rescale pe
 
 - Shared weights on bomb use, pickups or power, whose sign changes between games; and a plain bonus for resources even with a learned weight, since outside the potential form nothing protects the optimum ([[ng1999policy#C2]]).
 - As a first step at our budget: curiosity as the only reward, skill discovery, Go-Explore as published, and LLM reward search with full trainings.
-- Expecting the outcome terms alone to teach the boss: the goal has never been reached, and progress stops there.
 
 ### Open questions, and the cheapest check for each
 
@@ -191,7 +192,7 @@ Build the reward from the few outcome terms whose sign never changes, rescale pe
 | What signals progress inside a boss fight? | Offline: on stored boss fights, compare boss health, phase, and scoring steps with who got closest to winning |
 | Do resources predict progress, by type, and does that carry to a second game? | Offline: predict remaining progress from the typed state, then test on another game's recordings, one with sidegrades. Also set a resource in a savestate and replay, as done for power, since good players both hold more and get further |
 | Does the potential help, or does the critic already do it? | A few-seed Gunbird run with and without it, reading the critic's error on power, and whether distance falls while return still rises |
-| Can ranked recordings give a boss reward? | Offline: held-out ranking accuracy, before any policy is trained |
+| Can preferences teach the boss, by either route? | Offline: make savestate pairs at the boss with the best checkpoint; count how many aren't ties, and test a reward model's accuracy on held-out pairs. The same pairs serve both routes |
 | Would curiosity farm bullets and explosions? | Offline: score stored games with an RND bonus; see if it peaks on bombs or on new stage parts |
 
 ### Decisions for the user
@@ -203,11 +204,12 @@ Build the reward from the few outcome terms whose sign never changes, rescale pe
 | Score | (a) none; (b) small, rescaled per game; (c) sign only, as now | (b) or (c) while nothing else is dense; (a) once boss progress exists |
 | Resource value | (a) leave it to the critic; (b) typed state as extra critic input; (c) frozen learned potential | (a) as control, then (c). (c) gives power-ups a training signal, which reopens the standing choice of no reward for them; (b) needs a ruling on whether memory may feed the critic |
 | Rescaling | (a) PopArt; (b) percentile range; (c) none while training one game | (c) now, (a) or (b) at the second game |
-| Reward-free part | (a) none for now; (b) offline check of a bonus, then a small run; (c) ranked-play reward | (a) or (c) for the boss; (b) for genres that don't scroll by themselves |
+| Reward-free part | (a) none for now; (b) offline check of a bonus, then a small run; (c) a preference route: a reward model first, or the policy directly | (a) or (c) for the boss; (b) for genres that don't scroll by themselves |
 
 <!-- kb:written-against
 aytar2018youtube status=read tldr=e0efdfc2 related=748d1457 limitations=0452d4ab experiments=d789759b C1=90b1ca53 C2=133b91b7 C3=8d973f6f C4=4dee2477 C5=8b687562 C6=f8fb09b6 C7=dc0bec3f C8=b8655924 C9=91190769 C10=bade74b5 C11=229133a4 C12=3a6fca9b C13=eaa708b4 C14=99859c65 C15=88b2a933 C16=5bae689d C17=4f1d27b9 A1=e1567d4b A2=776c1df9 A3=a99dfaea A4=182a389e A5=8ead0b79 A6=341e5620 A7=3f7ff7c5 A8=892e3cf4 A9=80d03b9c A10=d231e0f8
 badia2020never status=read tldr=6839490e related=d4fdab42 limitations=7bb68980 experiments=d789759b C1=9a2407a6 C2=9f8eff3e C3=a8b2f5cc C4=b52a4336 C5=fb5fb377 C6=0a231249 C7=f4ed3061 C8=24eaf0f3 C9=d29935ba C10=d0918214 C11=c7495ba0 C12=9563ab75 C13=9e2626e9 A1=402c04d1 A2=17a2aa39 A3=b9af41ce A4=21ac127b A5=b3421a74 A6=5a6f8a5c A7=81ade955 A8=c6b6f28d A9=524a22f9
+baker2022video status=read tldr=2cbf9f76 related=46c42b98 limitations=87e5abff experiments=d789759b C1=1989db9c C2=c5d92d94 C3=bc64ab92 C4=f0a146a9 C5=05f75a04 C6=2188f63f C7=854c7981 C8=6e14a6ba C9=032c756a C10=c599a2e0 C11=0107d45e C12=3b567943 C13=af9f79b7 C14=79b166d5 C15=aa818590 C16=8d6cc0e2 C17=84e9c3b9 C18=ef0663c4 C19=940a20f2 C20=7b709d2d C21=2992ec34 A1=4c317773 A2=5e38cec8 A3=57abd26f A4=fa48e9b1 A5=331d834f A6=176a1d5c A7=31f53d13 A8=2d57de0f A9=c428774e A10=ff35d401 A11=bd37a382 A12=3f80c2e5 A13=de95212e A14=5330ace1 A15=96a5f1d2 A16=af71865e A17=64fc9915 A18=af4cbec0 A19=cf8588b8 A20=61025a48 A21=c8158222 A22=7a29fe0e A23=80cb2e30 A24=3c23781d A25=8a12cf31
 brown2019extrapolating status=read tldr=aad985b9 related=282bbcd1 limitations=379ffd76 experiments=d789759b C1=6a52f0e3 C2=d291ce6f C3=967a73ac C4=cd877213 C5=fba87b1a C6=bf409f9d C7=44508062 C8=c0658653 C9=761c9b91 C10=c22c5f03 C11=f86c6b1d A1=98f6c253 A2=87e5bbe0 A3=2c95c7c7 A4=0420ee69 A5=e93d240c A6=5e173c32 A7=1200b051 A8=341a2ab9 A9=09ffc0b4 A10=98831fd0 A11=60d563c5
 burda2019exploration status=read tldr=2990af1b related=962a1e23 limitations=9e4f4266 experiments=d789759b C1=c6baab68 C2=b0a09f48 C3=2573dfe8 C4=cb92c282 C5=ad45f108 C6=c78e7d6f C7=8e881674 C8=a51b8b2a C9=4a8d61b2 C10=792e2456 C11=f0402a87 C12=962685b0 C13=9e8feda0 C14=96761770 C15=7c0fc180 C16=752fa052 C17=e2c3c295 C18=535407c7 C19=fc7eb1f3 A1=b6dc237c A2=fd1f7a7d A3=4adb9ebc A4=52fbe4d7
 burda2019largescale status=read tldr=92dccf7b related=5ad9f2dd limitations=0886936d experiments=d789759b C1=2a9ba336 C2=8d1989c6 C3=26e1e50b C4=7ebeed70 C5=cbe75953 C6=7276725c C7=e818b938 C8=2c0ba089 C9=ca08d529 C10=0523264a C11=d91472b1 C12=e65c0fd0 C13=128f376b C14=fb6b5af7 A1=624244df A2=9fe775bd A3=a23317ef A4=0657fec7 A5=d5d72c2d A6=04b92d78 A7=0171fd06
