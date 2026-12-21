@@ -173,7 +173,7 @@ Pure theory; no model is trained. The note's claims are the paper's theorems and
   is an empirical instance of optimising a signal that diverges from the intended one.
 - related [[klissarov2024motif]]: the oracle-task hallucination hack there (C7) is an instance of the
   hackable-proxy situation C1 formalises.
-- related Pan et al. 2022 (pan2022effects, on this branch, not on main yet): the empirical study of
+- related [[pan2022effects]]: the empirical study of
   hacking in proxies that this paper's Sec. 3 calls the first peer-reviewed work on it.
 - related [[ng1999policy]]: this paper recalls its shaping result in the proof of Prop. 2 (App. B.1, p. 15, C11) and
   cites it for reward equivalence by policy ordering (Sec. 3, p. 4); a fixed-Φ shaped reward is equivalent in
