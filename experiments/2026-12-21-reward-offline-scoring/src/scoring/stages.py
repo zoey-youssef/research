@@ -117,9 +117,10 @@ class Stages:
         except BaseException:
             try:
                 os.killpg(p.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            p.wait()
+            except (ProcessLookupError, PermissionError):
+                pass  # it ended by itself; macOS says EPERM for a group of unreaped processes
+            finally:
+                p.wait()
             raise
         self.beat()
         if code:
