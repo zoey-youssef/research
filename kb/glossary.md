@@ -17,6 +17,8 @@ first, then terms of art.
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
   actions and rewards
 - ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
+- DPO: Direct Preference Optimization: trains a policy straight from preference pairs against a
+  frozen reference policy, with no separate reward model
 - DPR: Dense Passage Retrieval: a retriever that finds passages by comparing learned vectors of
   the query and of each passage
 - IMDB: Internet Movie Database: here a sentiment-classification dataset of its movie reviews

@@ -435,7 +435,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 39 (0 skimmed, 39 read, 0 verified)
+Notes: 40 (0 skimmed, 40 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -471,6 +471,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - nair2015massively (2015): Massively Parallel Methods for Deep Reinforcement Learning
 - ng1999policy (1999): Policy invariance under reward transformations: Theory and application to reward shaping
 - pan2022effects (2022): The Effects of Reward Misspecification: Mapping and Mitigating Misaligned Models
+- rafailov2023direct (2023): Direct Preference Optimization: Your Language Model is Secretly a Reward Model
 - ross2011reduction (2011): A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
 - schaul2016prioritized (2016): Prioritized Experience Replay
 - schulman2016generalized (2016): High-Dimensional Continuous Control Using Generalized Advantage Estimation
