@@ -5,7 +5,7 @@ claims: []
 assumptions: []
 status: approved
 gpu: no
-budget_wall_min: 180
+budget_wall_min: 240
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrun]
@@ -56,28 +56,76 @@ addresses").
 No claim is tested, so there are no verdict lines. The rules below are fixed now, and `results.md` records
 the outcome they give.
 
-**The readout** is what the search hands over: one address, or a sum of up to 8, with a fixed way to read
-them. **Full** is its highest value in a fight; "share left" is the value divided by full. If the game counts
-damage upwards instead, the readout is turned round first. It is frozen before any held-out fight is opened.
+### Amendment, 2026-12-21: turrets that leave
+
+Zoey asked for this after approving the plan (task file, "Change requested by Zoey"): *"\"The plan sums at most 8\" <- this
+is likely not enough. We also need to take into account that if the player survives for long enough without killing all the
+turrets, the turrets detach and roll out of frame and the boss continues"*. The first code review added to it. **This wording
+waits for her OK, and the full run doesn't start before it.** No search had run and no held-out recording had been opened
+when it was written. What changed is marked "(amended)".
+
+| | Before | Now |
+|---|---|---|
+| Counters in the readout | At most 8, summed | No limit, and each is followed as a part of its own |
+| Kinds of part | One | **Core:** setting it to 1 brings the stage clear sooner, and it was destroyed in every search-set win. **Turret:** any other part |
+| A part that leaves | Not covered: it would have looked like damage | Never counted as damage, and no longer something to destroy |
+| "Emptied" | The whole sum at 5% or less | The core at 5% or less, since the boss can be beaten with turrets alive or gone |
+| Passing the change test | From 3 savestates, without saying how many must pass | 2 of 3, from savestates just before the address's first fall |
+| Bars | Five | The same five with the same numbers, and a sixth, `leaving_counted` |
+| Budget | 180 minutes | 240 minutes |
+
+**The readout** (amended) is what the search hands over: a set of counters, one per part of the boss, each marked core or
+turret, with a fixed way to read them. A counter that counts damage upwards is turned round first. The readout is frozen
+before any held-out fight is opened. At any moment each part is in one of four states:
+
+| State | When | Its damage | Its health left |
+|---|---|---|---|
+| Not there yet | Its counter hasn't shown its starting value in this fight | 0 | Its starting value |
+| In the fight | From then on | What its hits took | What its counter holds |
+| Destroyed | A hit brought it to 0 | What its hits took | 0 |
+| Gone | It left with health remaining | What its hits took before it left | None: it is out of the count |
+
+- **Starting value:** the counter's most common value just before its first hit, on the search set.
+- **A hit** is a fall no larger than the largest one seen at least twice on the search set that left the part alive. A larger
+  fall is the game clearing or reusing the counter, so the part is gone. The error this leaves is at most one hit: a part that
+  leaves with less than that counts as destroyed.
+- **If the counter just stops** when a part leaves, a marker tells: the byte nearest the counter that keeps one value from the
+  part's first hit to its last, and has another after it is destroyed and at the end of a fight without shots. It is chosen on the
+  search set. A part without one stays "in the fight", and `results.md` names it.
+- **Damage done** is the damage of all parts, divided by all their starting values. A reward would pay for this. A part
+  leaving never adds to it.
+- **Share left** is the core's health left, divided by that plus the core's damage. If the search finds no core, all parts
+  count.
 
 ### Measures, all on held-out fights
 
 | Metric | What it is | Bar |
 |---|---|---|
-| `kills_sooner` | Of 16 savestates (8 won fights, at one third and two thirds of each), how many reach the stage clear at least 300 frames (5 s) sooner when the health is set to 1 than when it is lowered by 1 | at least 13 |
-| `falls_without_shots` | Share of the windows without shots in which the readout falls | at most 0.02 |
-| `falls_with_shots` | Share of the same windows, with the user's shots, in which it falls | at least 0.5 |
-| `wins_emptied` | Of the 8 won fights, how many have at most 5% left at the readout's last fall before the stage clear | at least 7 |
-| `losses_not_emptied` | Of the 3 fights not won, how many have more than 5% left at the end | all 3 |
+| `kills_sooner` | Of 16 savestates (8 won fights, at one third and two thirds of each), how many reach the stage clear at least 300 frames (5 s) sooner when the health is set to 1 than when it is lowered by 1. *(amended)* Every part in the fight is changed, core and turrets, and every later part as it appears | at least 13 |
+| `falls_without_shots` | Share of the windows without shots in which damage is counted *(amended)* | at most 0.02 |
+| `falls_with_shots` | Share of the same windows, with the user's shots, in which damage is counted *(amended)* | at least 0.5 |
+| `wins_emptied` | Of the 8 won fights, how many have a share left of at most 5% at the core's last damage before the stage clear *(amended)* | at least 7 |
+| `losses_not_emptied` | Of the 3 fights not won, how many have a share left above 5% at the end *(amended)* | all 3 |
+| `leaving_counted` *(amended)* | The 8 won fights, each played from the boss's entrance without shots for up to 8,000 frames, with lives topped up: in how many the damage done passes 5% | 0 |
 
 Lowering by 1 is the control because any change can send the game down another path. It makes the same kind
 of change with almost no damage.
+
+**Why each bar still means something when turrets leave (amended):**
+- `kills_sooner`: leaving on time helps only the control, whose turrets live long enough to leave. That makes the bar
+  harder to meet, not easier. If the stage ran on a timer alone, both arms would clear together and the bar would fail.
+- `falls_without_shots` and `falls_with_shots` count damage, which a leaving part doesn't add to.
+- `wins_emptied` looks at the core only, so turrets that left, or were still there when the boss died, can't meet or fail it.
+- `losses_not_emptied` looks at the core only, so turrets rolling away don't make a lost fight look nearly won. A core that
+  hasn't appeared yet counts in full.
+- `leaving_counted` tests the new case directly: with no shots fired, turrets leave and no damage may be counted. `results.md`
+  says how many parts left in these games. If none did, this bar says nothing about leaving, and `results.md` says that too.
 
 ### The rule, first match wins
 
 | Outcome | When | What follows |
 |---|---|---|
-| **found** | All five bars are met | Propose mapping it in the harness, then a training run with the page's boss term: paid once for each new lowest share of full health |
+| **found** | All six bars are met (amended) | Propose mapping it in the harness, then a training run with the page's boss term: paid once for each new lowest share of full health |
 | **partly** | `kills_sooner` and `falls_without_shots` are met, another bar isn't | It is real damage, but not the whole fight. Report which stretches it covers, run the picture test, and let the user choose |
 | **not found** | Otherwise, or the search leaves no candidate | Run the picture test. The page's advice then stands: start training games late in a recorded win |
 
@@ -102,6 +150,7 @@ since the boss entered, and points made since then. The points are a serious riv
 - tolerance falls_with_shots: 0.02
 - tolerance wins_emptied: 0
 - tolerance losses_not_emptied: 0
+- tolerance leaving_counted: 0
 - tolerance pixel_rate_without_shots: 0.02
 - tolerance pixel_losses_below: 0
 - tolerance pixel_longest_flat_s: 1
@@ -135,7 +184,8 @@ the picture signal, which has no such test.
 ### Steps
 
 **1. Replay and cut.** Each recording is replayed from its start state, comparing memory with its stored checks.
-Savestates are cut every 5 s of each fight. By the fights' lengths that is about 105 in the search set.
+Savestates are cut every 3 s of each fight (amended from 5 s, which left 2 s of every 5 unwatched: a turret could live and die
+there). By the fights' lengths that is about 175 in the search set.
 
 **2. Search.** Each savestate is played twice for 4 s from the same loaded state:
 - *with shots:* the user's own inputs;
@@ -143,31 +193,50 @@ Savestates are cut every 5 s of each fight. By the fights' lengths that is about
 
 The first second is ignored, since shots already in the air may still land. A window is dropped if the ship is hit
 in either arm. Every byte, 16-bit word and 32-bit long of work RAM is followed. An address stays if:
-- it falls in at least 5 windows with shots, from at least 3 of the 5 fights;
-- it falls in at most 2% of the windows without shots;
+- it falls in at least 3 windows with shots, from at least 3 of the 5 fights (amended from 5 windows: a turret may live
+  through only one window a fight);
+- it falls in at most 2% of the windows without shots, not counting windows where it is emptied in a single fall (amended:
+  that is what a part leaving looks like);
 - while the boss is up, it never rises except at one of at most 3 refills a fight (a new phase).
 
 The mirror image, a damage counter that only rises, is searched the same way. The score and its copies will pass as
 such a counter; the next step removes them.
 
-**3. Change it and see.** Up to 40 surviving addresses, most frequent falls first, are tested from 3 search-set
-savestates. Set to 1 (a damage counter: to its value at the kill), does the stage clear come at least 300 frames sooner
-than after lowering it by 1? Copies kept for display fail here. Addresses that pass are combined into the readout, one
-per part or phase.
+**3. Change it and see (amended).** The surviving addresses, most frequent falls first, are changed in savestates cut just
+before the address's first fall in a fight, so the game has filled it in. One savestate comes from each of 3 search-set fights.
+In each, the address is set to 1 (a damage counter: to one below its value at the kill), and against that lowered by 1.
+- *Turret test:* does the part die at the next hit? The score must be the same in both arms until the address falls, and within
+  1 s after that be higher in the arm set to 1, because the part's points come at once. Up to 600 addresses are tested:
+  a short-lived turret falls in few windows, so it comes late in the list.
+- *Core test:* does the stage clear come at least 300 frames sooner? It is run on every address that passes the turret test, and
+  on the first 40 that fail it. A turret that soaks up shots can pass it too, so a core must also have been destroyed in every
+  search-set win.
+- *Passing* means at least 2 of the 3 states. An address with fewer than 2 savestates where it holds 3 or more is **untested**,
+  not failed.
+- *Copies:* one kept for display fails both tests. One that runs exactly like a part already found is left out. The score itself isn't
+  tested.
+- *Frame limit:* the core tests stop at 4.5M frames for the first boss and 1.5M for the second.
+- *What may be missing is reported:* the addresses left untested and why, and gaps where the parts found sit at a regular
+  spacing in memory, as records in a table do.
+
+**3b. Watch them leave (amended).** Each search-set win is played from the boss's entrance without shots, for up to 8,000 frames
+with lives topped up. This shows what each counter and the 64 bytes on either side do when a part leaves. The hit sizes, starting
+values and markers come from this and from the search-set fights, and are frozen with the addresses.
 
 - *How the game is driven:* the user's recorded inputs. When they run out, the shot is tapped (3 frames on, 3 off)
   and the fight's directions repeat. Lives are topped up at each loss. A run stops at the stage clear or after 8,000 frames.
 - *If the address moves between games* (the boss's record may sit in another slot), the readout may find the record by
-  a fixed marker beside it. This is allowed only if the marker is chosen on the search set.
+  a fixed marker beside it. This is allowed only if the marker is chosen on the search set. (Amended: this isn't built. The run
+  reports that the addresses differ between fights, and the outcome is "not found".)
 - *If nothing survives,* one wider pass is allowed: windows of 8 s, and at most 10% of the windows without shots. After
   that the outcome is "not found".
 
-**4. Held-out test.** The readout is written to a file with its hash. Then the held-out fights are opened and the five
-measures computed. Beside the two arms of `kills_sooner`, three are reported, not judged: health unchanged, health
+**4. Held-out test.** The readout is written to a file with its hash. Then the held-out fights are opened and the six
+measures computed (amended). Beside the two arms of `kills_sooner`, three are reported, not judged: health unchanged, health
 doubled (the fight should last longer), and health set to 1 with no shots fired (does the boss die unaided?).
 
-**5. What agents leave.** The lowest share left in each of the 42 agent games that reaches the boss. If all games leave about the same, the
-number won't help tell them apart, and `results.md` says so.
+**5. What agents leave.** The lowest share left in each of the 42 agent games that reaches the boss. (Amended: the damage done is reported beside it.) If all games
+leave about the same, the number won't help tell them apart, and `results.md` says so.
 
 **6. Later bosses** (reported). The readout is read on the 4 second-boss wins and the older recordings. Where it doesn't
 follow the fight, steps 2 and 3 are rerun on the second boss: 2 wins to search, 2 to test.
@@ -176,6 +245,7 @@ follow the fight, steps 2 and 3 are rerun on the second boss: 2 wins to search, 
 masked. The signal is a running total of two things:
 - *hit flashes:* patches that change brightness sharply and change back within 3 frames;
 - *lasting changes:* parts of the boss that look different a second later and stay so, such as a part destroyed or a new phase.
+  (Amended: averages over half seconds are compared, so that the 4 s windows and the whole fights use the same signal.)
 
 Thresholds and the weight between the two are set on the search set, then frozen. That Gunbird's boss flashes when hit is
 a guess, looked at first.
@@ -209,7 +279,8 @@ Each finished recording, window and changed game is saved, so a stopped run resu
 
 Checks in `src/checks/`, run before anything else:
 - `check_search` (Hypothesis): a made-up game's memory holds a health value, its display copy, a score, timers, a shot
-  counter and a boss with three parts. The search and the change test must keep exactly the real health values, in
+  counter and a boss with three parts. *(amended)* Some made-up bosses have 12 parts, or
+  are filled in late, or have turrets that leave on time, with the counter cleared or left standing. Leaving must add no damage. The search and the change test must keep exactly the real health values, in
   every width and byte order, and must report "not found" when there is none.
 - `check_rule` (table): each row of both rules, and values just either side of each bar.
 - `check_split`: no held-out recording can be opened before the readout's hash is written.
@@ -224,21 +295,22 @@ hits its frame cap and a resume. With the ROM present, it also runs two real win
 
 ## Budget
 
-**180 minutes in all: 120 for the run, with its smokes and one repeat after a fix, and 60 for the reproduction.** No
+**240 minutes in all (amended from 180): 130 for the run with its smokes, and 110 for the reproduction.** No
 downloads and no GPU: the emulator runs on the CPU.
 
 | Step | Emulated frames | Minutes | Basis |
 |---|---|---|---|
 | Build the harness and the environment | | 10 | Guess, from `lib/gthrl`'s note of about 10 minutes with PyTorch |
 | Replay the 16 recordings and 42 agent games | about 400,000 | 4 | Frames counted, speed measured |
-| Windows with and without shots | about 160,000 | 3 | Counted from the fights' lengths; time for loading states is a guess |
-| Changing up to 40 addresses, 3 states, 2 arms | at most 1.9M | 17 | Upper limit, one process |
+| Windows with and without shots (amended) | about 270,000 | 5 | Counted from the fights' lengths; time for loading states is a guess |
+| Core tests on the first boss (amended) | at most 4.5M | 38 | The frame limit. The first plan's 17 minutes left out the wider pass; without a limit, review 1 worked out about 80 for both bosses |
+| Turret tests, and fights without shots (amended) | about 1.0M | 9 | Upper limit: 600 addresses, 3 states, 2 arms of 4 s, and 13 fights of 8,000 frames |
 | Held-out changes, 16 states, 5 arms | at most 640,000 | 6 | Upper limit |
-| Later bosses | about 650,000 | 6 | Older recordings counted, the second search guessed |
+| Later bosses (amended) | at most 2.2M | 19 | Older recordings counted; the second boss's core tests at their limit |
 | Picture test, if it runs | about 150,000 | 15 | Guess: the time per frame for the picture work isn't measured |
 
-- **Total:** about 60 minutes for one full run, in one process. Three processes would shorten it, but the plan doesn't
-  count on that.
+- **Total (amended):** at most about 105 minutes for one full run, in one process, if every limit is reached. If the health is
+  found early in the list, about half of that (guess). Three processes would shorten it, but the plan doesn't count on that.
 - **Speed, measured earlier:** the harness's whole-game test plays about 172,000 frames of Gunbird in about 90 s, or 1,900
   frames a second. Its benchmark agrees: 1.93 ms for 4 frames.
 - **Memory:** one replay process peaked at 126 MB when the recordings were exported (measured). Reading all of RAM every
