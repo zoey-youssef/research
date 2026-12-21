@@ -317,7 +317,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 19 (0 skimmed, 19 read, 0 verified)
+Notes: 20 (0 skimmed, 20 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
@@ -340,6 +340,7 @@ Questions: [What keeps a pixel policy working when colours, backgrounds or art c
 - nichol2018gotta (2018): Gotta Learn Fast: A New Benchmark for Generalization in RL
 - raileanu2021automatic (2021): Automatic Data Augmentation for Generalization in Reinforcement Learning
 - schwarzschild2021algorithm (2021): Can You Learn an Algorithm? Generalizing from Easy to Hard Problems with Recurrent Networks
+- taiga2023pretraining (2023): Investigating multi-task pretraining and generalization in reinforcement learning
 - wortsman2022robust (2022): Robust fine-tuning of zero-shot models
 - yuan2022pretrained (2022): Pre-Trained Image Encoder for Generalizable Visual Reinforcement Learning
 
