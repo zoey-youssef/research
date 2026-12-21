@@ -1,63 +1,75 @@
-"""The entry point behind run.sh for the experiment in plan.md, scaffolded by
-`kb.py new experiment` (docs/experiments.md, "Starting an experiment").
+"""The entry point behind run.sh for the experiment in plan.md. Its steps are in bosshealth/pipeline.py, and what is
+Gunbird's own in gunbird.py. The frame comes from lib/gthrun (`gthrun.entry`): the options, the checks in src/checks/, the
+invocations ledger, provenance, and results.json and results.md."""
 
-The frame comes from lib/gthrun (`gthrun.entry`): the options (`--smoke`, `--resume`,
-`--exploratory`, plus the experiment's own), the checks in src/checks/, seeding, the
-invocations ledger, provenance and the `inputs` fingerprint, the environment record, and
-results.json and results.md. Write the experiment in `measure` and `verdicts` (and modules of
-its own in src/), then set SCAFFOLD = False: until then only the smoke runs.
-"""
-
-# lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
+# lib/gthrun bootstrap: before importing gthrun or anything from src/
 import os
+import shutil
 import sys
 
-if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
-    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # gthrun.resume.CUBLAS_WORKSPACE
 _SRC = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
 
+import gunbird  # noqa: E402
+import smoke  # noqa: E402
+from bosshealth import pipeline, report  # noqa: E402
+from bosshealth.settings import Bars, Protocol  # noqa: E402
+from bosshealth.store import Limits, Store  # noqa: E402
 from gthrun import entry  # noqa: E402
 from gthrun import results as RES  # noqa: E402
 
-SCAFFOLD = True  # False once measure() and verdicts() implement plan.md
-SEEDS = [0]  # every seed the run uses (results.json `seeds`)
-DEVICE = "cpu"  # "cuda" or "mps" when plan.md says gpu: yes (results.json `env.gpu`)
-EXPECTED_WALL_S = 60  # the full run's wall clock, for results.md's Reproduce section
-# Why no correctness check applies, when src/checks/ has none (results.md `- none (<why>)`); a
-# full run without checks refuses while this is the placeholder.
-NO_CHECKS_WHY = "<why no correctness check applies>"
+SEEDS = [0]
+DEVICE = "cpu"
+EXPECTED_WALL_S = 3600
+LIMITS = {"ram_gb": 4, "min_free_gb": 3, "start_free_gb": 4, "minutes": 240}
+"""plan.md, "Budget"; `minutes` is twice the run's share of 120, where the run must stop and report."""
+UNITS = {"kills_sooner": "savestates", "falls_without_shots": "share", "falls_with_shots": "share", "wins_emptied": "fights", "losses_not_emptied": "fights", "pixel_rate_without_shots": "ratio", "pixel_losses_below": "fights", "pixel_longest_flat_s": "s"}
 
 
-def measure(run, args):
-    """The experiment: returns the metrics by name, as results.json records them
-    (`RES.metric(value, unit, n, ci=None)`), named as plan.md's criteria name them. A smoke
-    (`run.smoke`) does the same work on a small, synthetic, CPU-only input. Scratch, caches and
-    checkpoints go under `run.work`."""
-    return {"scaffold_seeds": RES.metric(len(SEEDS), "1", len(SEEDS))}
-
-
-def verdicts(run, metrics):
-    """Each claim's verdict as plan.md's criterion maps the metrics:
-    {claim: {"verdict": "supports" | "contradicts" | "inconclusive", "evidence": "<metric> <value>, criterion <...>"}}."""
-    return {c: {"verdict": "inconclusive", "evidence": "the scaffold measures nothing yet"} for c in run.claims}
+def metrics(r):
+    """results.json's metrics, by plan.md's names. A measure with nothing to measure is left out, and named in the notes."""
+    n = r["n"] or {}
+    of = {"kills_sooner": n.get("states"), "falls_without_shots": n.get("windows"), "falls_with_shots": n.get("windows"), "wins_emptied": n.get("wins"), "losses_not_emptied": n.get("losses")}
+    out = {k: RES.metric(v, UNITS[k], of[k]) for k, v in (r["measures"] or {}).items() if v is not None}
+    p = r["picture"]
+    if p and p["measures"]:
+        won = sum(f["won"] for f in p["fights"])
+        of = {"pixel_rate_without_shots": p["windows"], "pixel_losses_below": len(p["fights"]) - won, "pixel_longest_flat_s": won}
+        out.update({k: RES.metric(v, UNITS[k], of[k]) for k, v in p["measures"].items() if v is not None})
+    tried = sum(len(s["tried"]) for s in r["search"]["passes"])
+    out["readout_parts"] = RES.metric(len(r["parts"]), "addresses", tried)
+    return out
 
 
 def main():
-    p = entry.parser("The experiment in plan.md (run.sh's header lists the modes).")
-    args = p.parse_args()
-    if SCAFFOLD and not args.smoke:
-        sys.exit("src/main.py is still the scaffold: implement measure() and verdicts(), then set SCAFFOLD = False")
+    args = entry.parser("Finds the first boss's health in Gunbird's memory and tests it (run.sh's header lists the modes).").parse_args()
     run = entry.Run(__file__, args)
+    gunbird.FOLDER = run.runs
+    folder = os.path.join(run.work, "store")
+    if run.smoke or not args.resume:  # a smoke stops and resumes by itself
+        shutil.rmtree(folder, ignore_errors=True)
+    limits = Limits(run.work, **LIMITS, spent_s=run.invocations.total_s()) if not run.smoke else None
     checks = entry.run_checks(run)
-    if not checks:
-        if NO_CHECKS_WHY.startswith("<") and not run.smoke:
-            sys.exit("src/checks/ has no checks: add them, or say in NO_CHECKS_WHY why none applies")
-        checks = ["- none (%s)" % NO_CHECKS_WHY]
     entry.seed_all(SEEDS[0])
-    metrics = measure(run, args)
-    res = run.write(verdicts=verdicts(run, metrics), metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S)
-    print("%s: results in %s (%.1f s over %d invocation(s))" % (run.id, run.out_dir, res["wall_clock_s"], len(res["invocations"])))
+    if run.smoke:
+        r, other, game, proto, notes = smoke.run(folder)
+        metrics(other)  # the not-found branch, whose numbers aren't kept
+    else:
+        game, proto = gunbird.GUNBIRD, Protocol()
+        store = Store(folder, limits, run.invocations.beat)
+        r = pipeline.run(store, gunbird.machine(run.runs), game, proto, Bars(), gunbird.data(), lambda s: print(s, flush=True))
+        notes = ["Peak memory %.2f GB." % limits.peak_gb()]
+    found = metrics(r)
+    for k in [k for k in (r["measures"] or {}) if k not in found]:
+        notes.append("%s has no value: there was nothing to measure." % k)
+    if r["n"]:
+        notes.append("%d held-out windows were dropped because the ship was hit." % r["n"]["dropped"])
+    res = run.write(
+        verdicts={}, metrics=found, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, notes=notes,
+        sections=report.sections(r, game, proto), reproduce_extra=["With `UV_OFFLINE=1` it fails rather than download a package that isn't cached. The inputs' places are in src/gunbird.py (`PATHS`)."], extra={"outcome": r["outcome"], "readout": r["parts"]},
+        other_commits=[] if gunbird.missing() else [{"repo": "game-transformer-harness", "sha": gunbird.HARNESS_COMMIT, "dirty": False}],
+    )  # fmt: skip
+    print("%s: %s; results in %s (%.1f s over %d invocation(s))" % (run.id, r["outcome"], run.out_dir, res["wall_clock_s"], len(res["invocations"])))
 
 
 if __name__ == "__main__":
