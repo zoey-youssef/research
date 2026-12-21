@@ -152,10 +152,15 @@ def play(folder, *, skill, seed, frameskip, max_steps, quit_at=None):
         masks += [mask] * frameskip
         ends.append(len(masks))
         steps += 1
+    save(folder, core, start, masks, ends)
+    return {"score": core["score"], "stage": core["stage"], "lives": core["lives"], "length": steps, "frames": len(masks)}
+
+
+def save(folder, core, start, masks, ends):
+    """Writes the recording of a game that ``core`` has just played from the state ``start``."""
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "toy.npz"), "wb") as f:
         np.savez(f, masks=np.array(masks), ends=np.array(ends), start=np.frombuffer(start, np.uint8), digest=np.array(hashlib.sha256(core.ram).hexdigest()))
-    return {"score": core["score"], "stage": core["stage"], "lives": core["lives"], "length": steps, "frames": len(masks)}
 
 
 def check(folder):
