@@ -295,7 +295,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 Scope: Exploration strategies, intrinsic motivation and task curricula.
 
-Notes: 13 (0 skimmed, 13 read, 0 verified)
+Notes: 14 (0 skimmed, 14 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
@@ -312,6 +312,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 - pathak2017curiosity (2017): Curiosity-driven Exploration by Self-supervised Prediction
 - salimans2018learning (2018): Learning Montezuma's Revenge from a Single Demonstration
 - savinov2019episodic (2019): Episodic Curiosity through Reachability
+- sekar2020planning (2020): Planning to Explore via Self-Supervised World Models
 - uchendu2023jump (2023): Jump-Start Reinforcement Learning
 - zhang2026balanced (2026): A Balanced Data Diet: Addressing the Exploration Bottleneck in Mega-Scale RL for Robot Control
 
