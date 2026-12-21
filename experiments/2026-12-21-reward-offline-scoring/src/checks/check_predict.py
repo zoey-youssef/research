@@ -26,10 +26,12 @@ def run(smoke):
     rng = np.random.default_rng(0)
     rows = made_up(rng)
     got = predict.added(rows, predict.folds(rows), GAME, np.random.default_rng(1))
+    planted = got
     assert got["power"]["ci"][0] > 0.02 and abs(got["bombs"]["value"]) < 0.01 and abs(got["lives"]["value"]) < 0.01, got
     # The share is of the held-out variance: compare with the numbers that made the data.
     y = rows.to_come
     assert abs(got["power"]["value"] - (150**2 * 1.25) / y.var()) < 0.02
+    unshuffled = predict.Rows(rows.credit, rows.place, rows.held, rows.to_come)
     false = 0
     for i in range(20):
         rows.held = rng.permutation(rows.held)
@@ -51,6 +53,16 @@ def run(smoke):
     without = predict.added(rows, [(tr, te) for tr, te in predict.folds(rows) if 0 in rows.credit[te]], GAME, np.random.default_rng(1), n=50)
     assert with_far["rows"] == {"tested": 20, "left_out": 1} and with_far["power"]["value"] == without["power"]["value"]
     assert whole["rows"] == {"tested": 600, "left_out": 0}
+    folds = [(tr, te) for tr, te in predict.folds(far) if 0 in far.credit[te]]
+    every = predict.added(far, folds, GAME, np.random.default_rng(1), n=50, every_row=True)
+    assert every["rows"] == {"tested": 21, "left_out": 0} and every["power"]["value"] != with_far["power"]["value"]
+    ((_, out),) = predict.left_out(far, folds)
+    assert out.tolist() == [600] and not predict.left_out(rows, predict.folds(rows))
+    wrong = predict.errors(far, predict.left_out(far, folds), rng, n=50)
+    assert wrong["rows"] == 1 and -1e6 < wrong["mean"]["value"] < -9.9e5 and np.isclose(wrong["typical"]["value"], -wrong["mean"]["value"])
+    # On the places it knows, the model is off by the noise that was put in, and in neither direction.
+    mean, typical = (predict.errors(unshuffled, predict.predictable(unshuffled, predict.folds(unshuffled)), np.random.default_rng(1))[k] for k in ("mean", "typical"))
+    assert mean["ci"][0] < 0 < mean["ci"][1] and 190 < typical["value"] < 215, (mean, typical)
 
     # Effects: 100 pairs, and 104 in 13 groups that share their luck.
     base = rng.normal(0, 300, 100)
@@ -60,5 +72,7 @@ def run(smoke):
     shared = rng.normal(0, 100, 13)[start]
     grouped, alone = (predict.effect(shared, np.zeros(104), s, np.random.default_rng(3))["ci"] for s in (start, np.arange(104)))
     assert grouped[1] - grouped[0] > 2 * (alone[1] - alone[0])
-    assert rules.resource(got["power"], [e, e]) in (rules.NOTHING, rules.POTENTIAL)
+    # The planted resource passes the rule with that effect; one that adds nothing doesn't.
+    assert rules.resource(planted["power"], [e, e]) == rules.POTENTIAL
+    assert rules.resource(planted["bombs"], [e, e]) == rules.NOTHING
     return "planted effect found; %d false findings in 60 shuffled tests" % false

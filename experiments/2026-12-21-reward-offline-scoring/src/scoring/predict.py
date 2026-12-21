@@ -64,12 +64,12 @@ def fit(x, y):
     return lambda new: my + (new - mx) @ w
 
 
-def squared_errors(rows, train, test, drop):
-    """Each test row's squared error, without the resource columns ``drop``."""
+def misses(rows, train, test, drop):
+    """Each test row's prediction less its true value, without the resource columns ``drop``."""
     keep = [i for i in range(rows.held.shape[1]) if i not in drop]
     known = sorted({rows.place[i] for i in train})
     x = lambda at: design([rows.place[i] for i in at], rows.held[at][:, keep], known)  # noqa: E731
-    return (fit(x(train), rows.to_come[train])(x(test)) - rows.to_come[test]) ** 2
+    return fit(x(train), rows.to_come[train])(x(test)) - rows.to_come[test]
 
 
 def predictable(rows, splits):
@@ -90,19 +90,49 @@ def folds(rows):
         yield np.flatnonzero(rows.credit != c), np.flatnonzero(rows.credit == c)
 
 
-def added(rows, splits, game, rng, n=rank.DRAWS):
+def left_out(rows, splits):
+    """The test rows that `predictable` leaves out, in splits of their own."""
+    out = []
+    for train, test in splits:
+        known = {rows.place[i] for i in train}
+        test = np.array([i for i in test if rows.place[i] not in known], dtype=np.int64)
+        if len(test):
+            out.append((train, test))
+    return out
+
+
+def errors(rows, splits, rng, n=rank.DRAWS):
+    """How far the whole model's predictions are off, in frames, over the splits' test rows:
+    {"rows", "credits", "typical" (root mean square), "mean" (prediction less truth: near 0 for
+    noise, not for a systematic error)}, the last two as {"value", "ci", "n"} with intervals over
+    credits; or None without rows."""
+    splits = list(splits)
+    if not splits:
+        return None
+    e = np.concatenate([misses(rows, tr, te, ()) for tr, te in splits])
+    ids, credit = np.unique(rows.credit[np.concatenate([te for _, te in splits])], return_inverse=True)
+    total = lambda v: np.bincount(credit, weights=v, minlength=len(ids))  # noqa: E731
+    w = np.concatenate([np.ones((1, len(ids))), rank.draws(np.zeros(len(ids)), rng, n)])
+    count = w @ total(np.ones(len(e)))
+    mean, typical = (w @ total(e)) / count, np.sqrt((w @ total(e * e)) / count)
+    said = lambda v: {"value": float(v[0]), "ci": rank.interval(v[1:]), "n": len(ids)}  # noqa: E731
+    return {"rows": len(e), "credits": len(ids), "typical": said(typical), "mean": said(mean)}
+
+
+def added(rows, splits, game, rng, n=rank.DRAWS, *, every_row=False):
     """{resource: {"value", "ci", "n"}}: the share of the held-out variance explained by adding
     the resource to the place and the other resources. Intervals draw the test credits again; the
     fits stay. ``splits``: [(train rows, test rows)], no credit in both. "rows": how many rows
-    were tested and how many were left out (`predictable`)."""
+    were tested and how many were left out (`predictable`). ``every_row``: leave none out; the
+    model then takes an unknown place for an average one."""
     every = list(splits)
-    splits = predictable(rows, every)
+    splits = every if every_row else predictable(rows, every)
     for train, test in every:
         if set(rows.credit[train]) & set(rows.credit[test]):
             raise ValueError("a credit is in both the fit and the test")
     names = [r for r, _ in game.resources]
     tested = np.concatenate([test for _, test in splits])
-    full = np.concatenate([squared_errors(rows, tr, te, ()) for tr, te in splits])
+    full = np.concatenate([misses(rows, tr, te, ()) ** 2 for tr, te in splits])
     ids, credit = np.unique(rows.credit[tested], return_inverse=True)
     y = rows.to_come[tested]
     total = lambda v: np.bincount(credit, weights=v, minlength=len(ids))  # noqa: E731
@@ -111,7 +141,7 @@ def added(rows, splits, game, rng, n=rank.DRAWS):
     spread = w @ syy - (w @ sy) ** 2 / (w @ ones)
     out = {}
     for i, name in enumerate(names):
-        less = np.concatenate([squared_errors(rows, tr, te, (i,)) for tr, te in splits])
+        less = np.concatenate([misses(rows, tr, te, (i,)) ** 2 for tr, te in splits])
         v = (w @ total(less - full)) / spread
         out[name] = {"value": float(v[0]), "ci": rank.interval(v[1:]), "n": len(ids)}
     whole = 1 - (w @ total(full)) / spread

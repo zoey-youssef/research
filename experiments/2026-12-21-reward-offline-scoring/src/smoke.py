@@ -82,13 +82,25 @@ def _no_sound(e):
     assert a["rank"]["out+rnd"]["outcome"] != rules.NOT_SCORED
     report.sections(a, q)
     report.extra(a, q)
+    # A value the game puts back in too many of one arm's games: only that resource is lost.
+    # (The toy's idle ship is hit within a step in some games of stage 2, so an arm may fail there anyway.)
+    assert report.rule_c(a, q.game)["bombs"] != rules.NOT_SCORED
+    for c in q.changed:
+        if (c["stage"], c["arm"]) == ("s1", "bombs-high"):
+            c["kept"] = False
+    b = {**a, "resources": analysis.resources(q)}
+    assert set(b["resources"]["failed_arms"]) - set(a["resources"]["failed_arms"]) == {"s1 bombs-high"}
+    assert report.rule_c(b, q.game) == {**report.rule_c(a, q.game), "bombs": rules.NOT_SCORED}
+    names = set(report.metrics(a, q.game, lambda *v: v, 1)) - set(report.metrics(b, q.game, lambda *v: v, 1))
+    assert names == {"bombs_effect_s1"}, names
+    assert "s1 bombs-high" in str(report.sections(b, q)) and report.extra(b, q)["outcomes"]["resource"]["bombs"] == rules.NOT_SCORED
     # And a game whose boss health isn't known.
     import dataclasses
 
     r = analysis.Ranking(q.ranked, dataclasses.replace(q.game, health=None))
     assert r.measure("out+boss") is None and r.measure("out-0.1") is not None
     shutil.rmtree(folder)
-    print("smoke: without sound capture or a boss address, those parts are not scored", flush=True)
+    print("smoke: without sound capture, a boss address or a savestate arm, those parts are not scored", flush=True)
 
 
 def _desync(e, src, lib):

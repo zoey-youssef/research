@@ -32,7 +32,11 @@ NO_CHECKS_WHY = "src/checks/ has some"
 
 DEVIATIONS = [
     "The run starts with %.1f GB of disk free, not 5.5: the supervisor's brief for the run sets that. It still stops at %.1f GB." % (stages.START_FREE_GB, stages.STOP_FREE_GB),
+    "`<r>_predicts` leaves out the held-out rows at stage places that no fitted credit reached. Chosen after the trial; Zoey approved it on 2026-12-21 provided that those rows are only noise (section C reports both ways).",
+    "A changed value that is gone a step later, by a hit or a pick-up in that very step, is counted and doesn't stop the run. An arm with more than 10% of them, and at least two, is not scored. The plan has only the read-back; the limit is the experimenter's.",
 ]
+
+AFTER_THE_TRIAL = """Before the code review, src/trial.py ran every stage on 17 agent games, 3 of random play and 4 human credits, so those games' numbers were seen before the full run. What changed after its first run: (1) whole credits are judged by `reach`, approved by Zoey; (2) the outcome "no pairs" is new, and its limits are the experimenter's; (3) `<r>_predicts` leaves out rows at places no fitted credit reached, which Zoey approved on the condition given under "Deviations from the plan", and its two further tests, outside the rule, do the same; (4) the frames an agent's recording holds before its first observation no longer count as a step; (5) the timer set along with full power is not part of the read-back, since it runs down by itself; (6) recordings are replayed on a newer harness, which captures sound. After the code review: a failed savestate arm is "not scored" instead of stopping the run, and the read-back is a step after the change, as planned, not a frame. The weights, the bars and the tolerances are as first approved."""
 
 
 def full(work, *, spent, beat, cut=lambda chosen: chosen):
@@ -84,14 +88,17 @@ def main():
     deviations = list(DEVIATIONS)
     if not out.sound:
         deviations.append("The sound bonus is not scored: the harness this run replays on can't capture sound from Python.")
+    failed = a["resources"]["failed_arms"]
+    if failed:
+        deviations.append("Savestate arms that failed, whose resource is not scored: %s." % "; ".join("%s (%s)" % kv for kv in failed.items()))
     if out.game.health is None:
         deviations.append("The boss term is not scored: no address of the boss's health has been merged. The user chose to start without it.")
     if not run.smoke:
-        checks.append("- in the run: %d stored games played again exactly; %d recordings replayed without a desync, each with the totals its player reported and `current` equal to `gthrl.rewards.ScoreRiseReward` at every step; every savestate change read back at once, with nothing else changed, and again a frame later (section C)" % (len(out.exact), len(out.read_out)))
+        checks.append("- in the run: %d stored games played again exactly; %d recordings replayed without a desync, each with the totals its player reported and `current` equal to `gthrl.rewards.ScoreRiseReward` at every step; every savestate change read back at once, with nothing else changed, and again a step later (section C)" % (len(out.exact), len(out.read_out)))
     notes = [
         "Peak memory of the run and its workers: %.1f GB." % out.stages.watchdog.peak,
         "Nothing here approves a reward: stored games hold none of the tricks a reward would teach (plan.md).",
-        "Before the code review, src/trial.py ran every stage on 17 agent games, 3 of random play and 4 human credits, so those games' numbers were seen before the full run. After it, and because of it, Zoey approved judging whole credits by `reach` (plan.md, \"Plan changes\"), and predictions at stage places that no fitted credit reached were left out. Nothing else in the criteria or weights was changed.",
+        AFTER_THE_TRIAL,
         "Seeds: networks %s, bootstrap %d." % (", ".join(map(str, SEEDS)), experiment.SEED),
     ]
     res = run.write(
@@ -99,7 +106,7 @@ def main():
         sections=report.sections(a, out), extra=report.extra(a, out),
         reproduce_extra=["The Mac's folders are found from `REWARD_SCORING_HOME` (default: the home folder): `src/scoring/sets.py`."],
     )
-    report.put_first(os.path.join(run.out_dir, "results.md"), report.opening(a, candidates.KNOWN_BAD))
+    report.put_first(os.path.join(run.out_dir, "results.md"), report.opening(a, candidates.KNOWN_BAD, out.game))
     print("%s: results in %s (%.1f s over %d invocation(s))" % (run.id, run.out_dir, res["wall_clock_s"], len(res["invocations"])))
 
 

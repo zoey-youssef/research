@@ -23,9 +23,15 @@ def everything(run, *, totals=None, most=None):
     return out
 
 
-def rule_c(a, game):
+def rule_c(a, game, predicts="predicts"):
     r = a["resources"]
-    return {n: rules.resource(r["predicts"][n], [r["effects"]["%s_effect_%s" % (n, s)] for s in ("s1", "s2")]) for n, _ in game.resources}
+    return {n: rules.resource(r[predicts][n], [r["effects"]["%s_effect_%s" % (n, s)] for s in ("s1", "s2")]) for n, _ in game.resources}
+
+
+def resource_both_ways(a, game):
+    """{resource: (its outcome by the rule, its outcome with every held-out row)}."""
+    every = rule_c(a, game, "predicts_every_row")
+    return {n: (o, every[n]) for n, o in rule_c(a, game).items()}
 
 
 def rule_b(a):
@@ -59,7 +65,8 @@ def metrics(a, game, make, agent_games):
     for n, _ in game.resources:
         out[n + "_predicts"] = _metric(make, r["predicts"][n], "share of variance")
     for k, e in r["effects"].items():
-        out[k] = _metric(make, e, "frames")
+        if e:
+            out[k] = _metric(make, e, "frames")
     return out
 
 
@@ -82,13 +89,74 @@ def _rank_table(judged):
     return out
 
 
-def opening(a, known_bad):
-    """The first line of results.md."""
+def opening(a, known_bad, game):
+    """The first paragraphs of results.md."""
     outcomes = {n: c["outcome"] for n, c in a["rank"].items()}
+    out = []
     if rules.too_weak(outcomes, known_bad):
-        return rules.TOO_WEAK
-    caught = [n for n in known_bad if rules.rejected(outcomes[n])]
-    return "The rule catches %s, known to be bad. A reward it doesn't reject is allowed into a training run that also logs one-credit progress, and nothing more." % " and ".join("`%s`" % n for n in caught)
+        out.append(rules.TOO_WEAK)
+    else:
+        caught = [n for n in known_bad if rules.rejected(outcomes[n])]
+        missed = [n for n in known_bad if n not in caught]
+        said = "The rule catches %s, known to be bad." % " and ".join("`%s`" % n for n in caught)
+        for n in missed:
+            said += " It does not reject `%s` (%s), which is known to be bad too." % (n, outcomes[n])
+        if outcomes.get("first") == rules.DELAY:
+            said += " That `first` would fail on `loss_share` was known before the run: its life penalty was 94.5% of it (plan.md, P9). So its rejection says nothing about the ranking metrics"
+            said += "." if len(caught) > 1 else ", and nothing here shows that they can catch a bad reward."
+        out.append(said + " A reward the rule doesn't reject is allowed into a training run that also logs one-credit progress, and nothing more.")
+    both = resource_both_ways(a, game)
+    if any(x != y for x, y in both.values()):
+        out.append("Rule C's outcome depends on the rows that `<r>_predicts` leaves out: %s. Zoey agreed to leave them out only if they are noise, so this is hers to decide (section C)." % "; ".join("%s is \"%s\" without them and \"%s\" with them" % (n, x, y) for n, (x, y) in both.items() if x != y))
+    if noise(a["resources"]["errors"]["left out"]) == "biased":
+        out.append("The rows that `<r>_predicts` leaves out are not just noise, which Zoey's OK to leave them out rests on: the model is off in one direction there (section C).")
+    return out
+
+
+def _frozen_note(a):
+    """L1: what the choice between a bonus before learning and a frozen one does to the outcomes."""
+    said = "In the rule, a game the networks were fitted to gets each step's error before the network learnt it, and every other game the frozen network's. That is the experimenter's reading of the plan. The first games fitted are random play, so part of their larger bonus may come from the order of the fit."
+    for n, c in a["frozen"].items():
+        rule = a["rank"][n]["outcome"]
+        said += " `%s`: %s." % (n, "the same outcome either way (%s)" % rule if c["outcome"] == rule else "**the outcome differs**, %s in the rule and %s with frozen networks" % (rule, c["outcome"]))
+    return said
+
+
+FEW_CREDITS = 5
+NOISE = {
+    "unknown": "The rows left out come from %d credits, too few to tell noise from a systematic error.",
+    "noise": "The mean error on the rows left out can't be told from 0, as for noise. It comes from %d credits.",
+    "biased": "**The rows left out are not just noise:** over %d credits, the model is off in one direction there.",
+}
+
+
+def noise(e):
+    """Whether the errors (`predict.errors`) on the rows left out look like noise: a key of `NOISE`."""
+    if e is None or e["credits"] < FEW_CREDITS:
+        return "unknown"
+    low, high = e["mean"]["ci"][:2]
+    return "noise" if low <= 0 <= high else "biased"
+
+
+def _left_out(a, game):
+    """`<r>_predicts` with and without the rows at places no fitted credit reached, and whether
+    those rows look like noise."""
+    r = a["resources"]
+    left, e = r["predicts"]["rows"], r["errors"]
+    if not left["left_out"]:
+        return ["`<r>_predicts` tests all %d rows: none lies at a place that no other credit reached." % left["tested"]]
+    both = resource_both_ways(a, game)
+    out = [
+        "**Rows left out.** `<r>_predicts` tests %d rows and leaves out %d at places no other credit reached, where the model has no position. The approved plan didn't say so: the experimenter chose it after the trial, and Zoey approved it on 2026-12-21, provided that those rows are only noise. Both ways:" % (left["tested"], left["left_out"]), "",
+        "| Resource | Rows left out (the rule) | Outcome | Every row | Outcome |", "|---|---|---|---|---|",
+        *("| %s | %s | %s | %s | %s |" % (n, _ci(r["predicts"][n], 4), x, _ci(r["predicts_every_row"][n], 4), y) for n, (x, y) in both.items()), "",
+        "The outcome of rule C %s." % ("**differs between the two**, so the choice goes back to Zoey" if any(x != y for x, y in both.values()) else "is the same both ways"), "",
+        "The whole model's error on those rows, in frames, with intervals over credits:", "",
+        "| Rows | Number | Credits | Typical error (root mean square) | Mean error (predicted less true) |", "|---|---|---|---|---|",
+        *("| %s | %d | %d | %s | %s |" % (k, m["rows"], m["credits"], _ci(m["typical"], 0), _ci(m["mean"], 0)) for k, m in e.items() if m), "",
+    ]
+    out.append(NOISE[noise(e["left out"])] % e["left out"]["credits"])
+    return out
 
 
 def sections(a, run):
@@ -98,6 +166,7 @@ def sections(a, run):
         "%d agent games, %d of random play and %d complete human credits. Shares of pairs in the right order, with 95%% intervals over games; the bar is %.2f." % (kinds["agent"], kinds["random"], kinds["human"], rules.BAR), "",
         *_rank_table(a["rank"]), "",
         "Whole credits are judged by `reach`, the clock at the credit's end, and returns from a place by `distance`. **The plan first had `distance` for both. Zoey approved the change on 2026-12-21, after a trial on a few of these games had shown numbers:** by `distance`, `agree_agent` of the outcome rewards was 0.41 in the trial and 0.51 over the gamma run's totals, and the rule would have rejected them all (plan.md, \"Plan changes\"). The table by the first rule is below.", "",
+        "\"No pairs\" means fewer than %d pairs, or one game in more than %.0f%% of them. This outcome was added with that change, and its two limits are the experimenter's, set after the trial and before the full run." % (rules.MIN_PAIRS, 100 * rules.MOST_OF_ONE_GAME), "",
         "Pairs: %s." % "; ".join("`%s` %d, at most %.0f%% with one game" % (k, m["n"], 100 * m["most"]) for k, m in a["rank"]["current"]["metrics"].items() if isinstance(m, dict)), "",
         "Human credits that lose to the first boss, to be read one by one: %s." % (", ".join(a["ranking"].boss_losers()) or "none"),
     ])]
@@ -106,6 +175,7 @@ def sections(a, run):
         "With `reach` for every metric:", "", *_rank_table(a["reach"]), "",
         "With a discount of %g:" % analysis.OTHER_GAMMA, "", *_rank_table(a["slow"]), "",
         "With the bonus networks frozen after the fit for every game, not only for those they weren't fitted to:", "", *_rank_table(a["frozen"]), "",
+        _frozen_note(a), "",
         "Whole credits, by `reach`:", "", "| Candidate | Two agent games of one snapshot | Two human credits |", "|---|---|---|",
         *("| `%s` | %s | %s |" % (n, _ci(m["within_snapshot"]), _ci(m["human_pairs"])) for n, m in a["beside"].items() if m),
         *(["", "Over %d games of other training runs, from their totals:" % a["totals"]["games"], "", "| Candidate | By `reach` | By `distance` |", "|---|---|---|", *("| `%s` | %.3f | %.3f |" % (n, m["reach"], m["distance"]) for n, m in a["totals"]["agreement"].items())] if a["totals"] else []),
@@ -127,12 +197,14 @@ def sections(a, run):
     out.append(("B. The bonus rule", lines))
     lines = ["| Resource | Outcome | Predicts | Effect in stage 1 (frames) | Effect in stage 2 (frames) |", "|---|---|---|---|---|"]
     for n, outcome in rule_c(a, game).items():
-        lines.append("| %s | **%s** | %s | %s | %s |" % (n, outcome, _ci(r["predicts"][n], 4), _ci(r["effects"][n + "_effect_s1"], 0), _ci(r["effects"][n + "_effect_s2"], 0)))
+        effects = (r["effects"]["%s_effect_%s" % (n, s)] for s in ("s1", "s2"))
+        lines.append("| %s | **%s** | %s | %s |" % (n, outcome, _ci(r["predicts"][n], 4), " | ".join(_ci(e, 0) if e else rules.NOT_SCORED for e in effects)))
+    if r["failed_arms"]:
+        lines += ["", "Arms that failed, so their effects are not scored: %s." % "; ".join("%s (%s)" % kv for kv in r["failed_arms"].items())]
     lines += ["", "The share of the held-out variance each resource adds in two further tests, outside the rule:", "", "| Resource | Fitted on the human credits, tested on the earlier recordings | Fitted on even seeds, tested on odd ones |", "|---|---|---|"]
     lines += ["| %s | %s | %s |" % (n, _ci(r["early"][n], 4) if r["early"] else "-", _ci(r["agent"][n], 4) if r["agent"] else "-") for n in [n for n, _ in game.resources] + ["everything"]]
-    left = r["predicts"]["rows"]
-    lines += ["", "`<r>_predicts` tests %d rows; %d more lie at places no other credit reached, and are left out." % (left["tested"], left["left_out"])]
-    lines += ["", "Mean progress after the change, per arm (%d games ended before it; in %d a hit or a pick-up changed the value on the next frame):" % (r["never_changed"], r["gone_a_frame_later"]), "", "| Arm | Frames | Games |", "|---|---|---|"]
+    lines += ["", *_left_out(a, game)]
+    lines += ["", "Mean progress after the change, per arm (%d games ended before it; in %d a hit or a pick-up changed the value within the next step):" % (r["never_changed"], r["gone_a_step_later"]), "", "| Arm | Frames | Games |", "|---|---|---|"]
     lines += ["| %s | %.0f | %d |" % (k, v["mean"], v["n"]) for k, v in r["arms"].items()]
     out.append(("C. The resource rule", lines))
     return out
@@ -149,16 +221,16 @@ def extra(a, run):
         },
         "outside_the_rule": {
             "reach": plain(a["reach"]), "distance": plain(a["distance"]), "gamma_%g" % analysis.OTHER_GAMMA: plain(a["slow"]), "frozen_bonus": plain(a["frozen"]), "beside": a["beside"], "totals": a["totals"],
-            "bonus": a["bonus"], "resources": {"rows": a["resources"]["predicts"]["rows"], "everything": a["resources"]["predicts"]["everything"], **{k: a["resources"][k] for k in ("early", "agent", "arms", "never_changed", "gone_a_frame_later")}},
+            "bonus": a["bonus"], "resources": {"rows": a["resources"]["predicts"]["rows"], "everything": a["resources"]["predicts"]["everything"], **{k: a["resources"][k] for k in ("predicts_every_row", "errors", "early", "agent", "arms", "failed_arms", "never_changed", "gone_a_step_later")}, "outcomes_with_every_row": rule_c(a, run.game, "predicts_every_row")},
         },
         "worst_pairs": a["worst"],
         "stage_seconds": run.stages.seconds,
     }
 
 
-def put_first(path, line):
-    """Puts a sentence under results.md's title."""
+def put_first(path, paragraphs):
+    """Puts paragraphs under results.md's title."""
     with open(path, encoding="utf-8") as f:
         title, rest = f.read().split("\n", 1)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write("%s\n\n**%s**\n%s" % (title, line, rest))
+        f.write("%s\n\n%s\n%s" % (title, "\n\n".join("**%s**" % p for p in paragraphs), rest))

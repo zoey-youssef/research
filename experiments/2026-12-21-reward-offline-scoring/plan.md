@@ -125,7 +125,8 @@ with a bomb going off (0.5 is a coin flip).
 Per resource (`power`, `bombs`, `lives`):
 
 - `<r>_predicts`: how much of the variance in progress still to come is explained on held-out Marion credits by adding
-  the resource to a model that has position and the other two.
+  the resource to a model that has position and the other two. Rows at places no fitted credit reached are left out
+  (changed on 2026-12-21 after a trial, "Plan changes"), and the value with every row is reported beside it.
 - `<r>_effect_s1`, `<r>_effect_s2`: the change in progress, in frames, when only that resource is set high instead of low
   in a savestate, in stage 1 and in stage 2.
 
@@ -174,7 +175,7 @@ they are 0.59 to 0.62. So:
 file's "User decision (fd5e1e7)"):
 
 - **What changed:** `agree_agent` and `agree_cross` compare the return with `reach`. They used `distance`. The outcome "no
-  pairs" is new. Nothing else in the rule, the weights or the tolerances changed.
+  pairs" is new.
 - **What had been seen:** a trial on 17 agent games, 3 of random play and 4 of Zoey's credits, with every metric. There
   `agree_agent` of the outcome rewards was 0.41 by `distance`, and 0.51 over the gamma run's 7,480 totals. The approved rule
   would have rejected them all.
@@ -186,6 +187,26 @@ file's "User decision (fd5e1e7)"):
   untied pairs, nearly all with one of the 10, and 8 of the 10 are from the 1.5M snapshot. Of 100 stored random-play
   games of an earlier run, 11 end before the boss.
 - **The limits of "no pairs"** (100 pairs, a quarter) are the experimenter's, set after the trial and before the full run.
+
+**2026-12-21, chosen by the experimenter after the trial, and approved by Zoey that evening on a condition** ("Yeah if its
+just noise we can remove it"; the task file's "User decision (M2)"):
+
+- **What changed:** `<r>_predicts` leaves out the held-out rows at stage places that no fitted credit reached. The two
+  further tests of question C, outside the rule, do the same. An earlier version of this section failed to say so.
+- **Why:** the model has no position for those rows and takes them for an average place.
+- **What had been seen:** in the trial 22 of 240 rows went, and power moved from -0.67 to -0.75. The rows are the last ones of
+  the credits that got farthest, so leaving them out may not be neutral.
+- **The condition:** the results give the metric both ways, and the model's typical and mean error on the rows left out beside
+  the kept ones. Noise would have a mean error near 0. If rule C's outcome differs between the two, or the mean error on the
+  rows left out is clearly not 0 over at least 5 credits, `results.md` says so at the top and the choice goes back to Zoey.
+
+**Other changes to the code after the trial's first run,** none of them to a weight, a bar or a tolerance:
+
+- The frames an agent's recording holds before its first observation no longer count as a step.
+- The timer set along with full power is not part of the read-back, since it runs down by itself.
+- Recordings are replayed on a newer harness, which captures sound.
+- After the code review: a savestate arm in which more than 10% of the games, and at least two, lost the changed value within a
+  step is reported as failed, and its resource as "not scored". The limit is the experimenter's. Before, such an arm stopped the run.
 
 ## Method
 
@@ -338,6 +359,10 @@ In `src/checks/`, run first by `./run.sh` and `./run.sh --smoke`:
 - `check_rule`: every outcome, on and beside each boundary.
 - `check_predict`: finds a resource effect planted in made-up data, and none in shuffled data. No credit is in both fit and test.
 - `check_bonus`: both networks give a frame seen often less than a new one. A resumed fit equals an unbroken one.
+- `check_analysis`: every ranking metric on hand-made games where `reach` and `distance` disagree, the savestate effects, and failed
+  arms on both sides of the limit.
+- `check_replay`: a bomb on one step is in that step's sound, frame and buttons, and each network gets the right step's.
+- `check_stages`: a limit that trips on a stage that has just ended still stops the run with its own message.
 
 In the full run, since they need the ROM: the 10 exact games above, replays without desync, and a read-back of every
 changed RAM value (only that value differs, and it lasts the next step).

@@ -217,7 +217,12 @@ def resources(run):
     game = run.game
     human = [(g["table"], g["credit"]) for g in run.games if g["kind"] == "human" and g["credit"] is not None]
     rows = predict.rows_of(human, game)
-    out = {"predicts": predict.added(rows, predict.folds(rows), game, rng())}
+    folds = list(predict.folds(rows))
+    out = {
+        "predicts": predict.added(rows, folds, game, rng()),
+        "predicts_every_row": predict.added(rows, folds, game, rng(), every_row=True),
+        "errors": {"kept": predict.errors(rows, predict.predictable(rows, folds), rng()), "left out": predict.errors(rows, predict.left_out(rows, folds), rng())},
+    }
 
     early = []
     for t in steps.join([g["table"] for g in run.games if g["kind"] == "early"]):
@@ -230,39 +235,48 @@ def resources(run):
     odd = np.array([g["seed"] % 2 for g in agent])[mine.credit]
     out["agent"] = _held_out(mine, np.flatnonzero(odd == 0), np.flatnonzero(odd == 1), game)
 
-    out["gone_a_frame_later"] = gone_too_often(run.changed)
-    by = {}
-    for c in run.changed:
-        if c["changed"]:
-            by.setdefault((c["stage"], c["arm"]), {})[(c["start"], c["seed"])] = c["progress"]
-    effects = {}
-    for name, _ in game.resources:
-        for stage in ("s1", "s2"):
-            high, low = by.get((stage, name + "-high"), {}), by.get((stage, name + "-low"), {})
-            keys = sorted(set(high) & set(low))
-            if not keys:
-                raise ValueError("%s: no pairs in %s" % (name, stage))
-            effects["%s_effect_%s" % (name, stage)] = predict.effect([high[k] for k in keys], [low[k] for k in keys], [k[0] for k in keys], rng())
-    out["effects"] = effects
-    out["arms"] = {"%s %s" % k: {"mean": float(np.mean(list(v.values()))), "n": len(v)} for k, v in sorted(by.items())}
-    out["never_changed"] = sum(not c["changed"] for c in run.changed)
-    return out
+    return {**out, **effects(run.changed, game)}
 
 
 GONE_LIMIT = 0.1
 
 
 def gone_too_often(changed):
-    """How many set values weren't there a frame later, over all arms. Raises when an arm has more
-    than `GONE_LIMIT` of them: then the game puts the value back, and the arm tests nothing."""
-    total = 0
+    """(how many set values weren't there a step later, over all arms; {(stage, arm): what was
+    wrong} of the arms with more than `GONE_LIMIT` of them, and at least two). There the game puts
+    the value back, so the arm tests nothing."""
+    total, failed = 0, {}
     for arm in sorted({(c["stage"], c["arm"]) for c in changed}):
         mine = [c for c in changed if (c["stage"], c["arm"]) == arm and c["changed"]]
         gone = sum(not c["kept"] for c in mine)
         total += gone
         if gone > max(1, GONE_LIMIT * len(mine)):
-            raise ValueError("%s %s: the value was gone a frame later in %d of %d games" % (*arm, gone, len(mine)))
-    return total
+            failed[arm] = "the value was gone a step later in %d of %d games" % (gone, len(mine))
+    return total, failed
+
+
+def effects(changed, game):
+    """The savestate games: each resource's effect per stage, high less low over pairs of games
+    with one start and seed, or None where an arm failed; and what each arm gave."""
+    gone, failed = gone_too_often(changed)
+    by = {}
+    for c in changed:
+        if c["changed"]:
+            by.setdefault((c["stage"], c["arm"]), {})[(c["start"], c["seed"])] = c["progress"]
+    out = {}
+    for name, _ in game.resources:
+        for stage in ("s1", "s2"):
+            high, low = by.get((stage, name + "-high"), {}), by.get((stage, name + "-low"), {})
+            keys = sorted(set(high) & set(low))
+            if not keys:
+                failed.setdefault((stage, name + "-high"), "no game with a partner in the other arm")
+            bad = any((stage, "%s-%s" % (name, side)) in failed for side in ("high", "low"))
+            out["%s_effect_%s" % (name, stage)] = None if bad else predict.effect([high[k] for k in keys], [low[k] for k in keys], [k[0] for k in keys], rng())
+    return {
+        "effects": out, "gone_a_step_later": gone, "failed_arms": {"%s %s" % k: why for k, why in sorted(failed.items())},
+        "arms": {"%s %s" % k: {"mean": float(np.mean(list(v.values()))), "n": len(v)} for k, v in sorted(by.items())},
+        "never_changed": sum(not c["changed"] for c in changed),
+    }
 
 
 def _held_out(rows, train, test, game):

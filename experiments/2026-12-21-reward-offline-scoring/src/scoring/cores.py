@@ -168,9 +168,9 @@ def replay(harness, path, *, frames=False, audio=False, state_when=None):
 
 def poke(core, game, values):
     """Sets fields through a savestate and checks that nothing else changed. An empty ``values``
-    goes through the same savestate. Returns whether every resource set was still there a frame
-    later (a field set along with it, such as a timer, may run on): a hit or a pick-up on that
-    very frame can change one, so `scoring.analysis` judges the arm."""
+    goes through the same savestate. Returns whether every resource set was still there an agent
+    step later (a field set along with it, such as a timer, may run on): a hit or a pick-up in
+    that very step can change one, so `scoring.analysis` judges the arm."""
     ram = bytes(core.memory(G.SYSTEM_RAM))
     want = bytearray(ram)
     for name, value in values.items():
@@ -185,7 +185,7 @@ def poke(core, game, values):
     core.unserialize(changed)
     if bytes(core.memory(G.SYSTEM_RAM)) != bytes(want):
         raise ValueError("a change didn't take, or changed something else")
-    core.run_inputs([(0, 1)])
+    core.run_inputs([(0, game.frameskip)])
     now = dict(zip(game.columns, game.read(core.memory(G.SYSTEM_RAM))))
     core.unserialize(changed)
     return all(now[n] == v for n, v in values.items() if n in dict(game.resources))

@@ -76,7 +76,9 @@ def bonus(m):
 
 
 def resource(predicts, effects):
-    """``effects``: the two stages' {"value", "ci"}."""
+    """``effects``: the two stages' {"value", "ci"}, or None for one that an arm failed in."""
+    if any(e is None for e in effects):
+        return NOT_SCORED
     if not _above(predicts, 0):
         return NOTHING
     if any(_above(e, 0) for e in effects) and not any(_below(e, 0) for e in effects):
