@@ -56,9 +56,51 @@ No claim in the knowledge base is about this, so none is tested (queries: "boss 
 No claim is tested, so there are no verdict lines. The rules below are fixed now, and `results.md` records the
 outcomes they give.
 
-**The readout** is what the search hands over: one address, or a sum of up to 8, with a fixed way to read them.
+**The readout** *(amended)* is what the search hands over: a set of counters, one per part of the boss, each marked core or turret, with a fixed way to read them.
 **Full** is its highest value in a fight; "share left" is the value divided by full. If the game counts damage
 upwards, the readout is turned round first. It is frozen before any held-out fight is opened.
+
+### Amendment, 2026-12-21: the Gunbird plan's changes, and what Gunhed turned out to be
+
+**This waits for Zoey's OK, and the full run doesn't start before it.** No seed of any set below had been played for the search, and none of her
+recordings opened, when it was written. The facts come from other seeds (300 and up), played while the settings were written. Changed passages are
+marked "(amended)". The hypothesis, the five bars' numbers, their tolerances and the 165 minutes stay.
+
+**1. The shared code is now the reviewed one,** `src/bosshealth` of the Gunbird experiment at `b1a46b4`, copied into this `src/` unchanged. With it come
+the three amendments Zoey approved for Gunbird, whose text applies here too:
+- each counter is followed as a part of its own, **core** or **turret**, with no limit on their number;
+- a part that leaves is never damage, and a kill needs the part's points;
+- "emptied" looks at the core only;
+- a sixth bar, `leaving_counted`;
+- the search's own numbers: savestates every 3 s, 3 windows, 2 of 3 states, up to 600 turret tests and 40 core tests.
+
+**2. What the game does** (Zoey's hints of 2026-12-21, checked):
+
+| Fact | What was seen | What changes |
+|---|---|---|
+| Area 1's boss leaves | After 5,503 frames (92 s) it flies off, and the area ends as after a kill. Never shot, it left 11 ships, 20 bombs and about 150,000 points. A kill pays 50,000. With a part destroyed first, leaving paid nothing | `mode` turning 0x80 doesn't mean the boss was beaten (P4 is wrong), so the defeat is defined anew below |
+| Mini-bosses halt the scroll | One in Area 1, one in Area 2, one in Area 4. The next fight comes a fixed time after they end, however long they took | P6 is wrong: Area 1's boss comes at another frame in every game. Its fight is found by a byte that gives the phase of a fight |
+| Others that leave | None up to Area 4, each left alone for 200 s | Reported by the run |
+| A lost ship | The game goes back to a checkpoint, and the fight starts again | As the plan guessed. Invincibility stays |
+| Random player | It killed the boss in about 3 games of 9, and in the others it left | More seeds are played to get four wins |
+| Invincible ship | The byte is a timer and must be refilled. Touching Area 2's mini-boss hurts it | If touching Area 1's boss hurts it too, that is damage without shots, and can fail `falls_without_shots` or `leaving_counted` |
+
+**3. What changes in the criteria and the method**
+
+| | Before | Now | Why |
+|---|---|---|---|
+| The defeat | `mode` turns 0x80 | The game pays for the boss, about 400 frames before that, and the boss didn't leave | A boss that left isn't beaten. Without the 400 frames, less of the fight is an explosion in which nothing can be hit |
+| A win | A defeat | The same, so a game whose boss left is replaced by the next unused seed | |
+| `leaving_counted` | Not there | The 8 held-out wins played without shots: in how many any damage is counted after the first second. Bar: **0**, tolerance 0 | Gunbird's sixth bar |
+| `kills_sooner` | The health is changed | Every part in the fight is changed, and later ones as they join. A boss that leaves counts as not beaten | Gunbird's amendment |
+| Limit of a change test | 12,000 frames | 6,000 | The boss is gone after 5,503 |
+| Windows | The sweeper's moves, from the 8 won fights | Each game's own moves, from the won and the lost fights | What the shared code does. It is harder for `falls_with_shots`, since the random player often misses |
+| Score | As stored | Read as a number, and it stands still while a boss leaves | Else the bonus for leaving would look like points for a kill |
+| Repeatable | As in the rule | The same rule. It can now give "repeatable with work" at best | The search needed an adapter beside settings: no single byte says at the end whether the boss was killed or left |
+| Mini-bosses | Not covered | Reported: which ones halt the scroll, whether they leave, whether the boss's readout works on the first one, and a search of its own there | Zoey asked |
+
+**For reward work, whatever the outcome:** a term that pays for lives or score would teach an agent to leave this boss alone for 92 s. One that pays only for damage
+wouldn't. An agent paid for both faces a trade-off that it can exploit.
 
 ### Measures, all on held-out fights
 
@@ -69,11 +111,12 @@ The bars are the Gunbird plan's. What differs is where the fights come from.
 | `kills_sooner` | Of 16 savestates (8 won fights, at one third and two thirds of each), how many reach the boss's defeat at least 300 frames (5 s) sooner when the health is set to 1 than when it is lowered by 1 | at least 13 |
 | `falls_without_shots` | Share of the windows without shots in which the readout falls | at most 0.02 |
 | `falls_with_shots` | Share of the same windows, with shots, in which it falls | at least 0.5 |
-| `wins_emptied` | Of the 8 won fights, how many have at most 5% left at the readout's last fall before the defeat | at least 7 |
-| `losses_not_emptied` | Of the 8 lost fights, how many have more than 5% left 300 frames before GAME OVER | all 8 |
+| `wins_emptied` | Of the 8 won fights, how many have at most 5% of the core *(amended)* left at the readout's last fall before the defeat | at least 7 |
+| `losses_not_emptied` | Of the 8 lost fights, how many have more than 5% of the core *(amended)* left 300 frames before GAME OVER | all 8 |
+| `leaving_counted` *(amended)* | The 8 won fights, played from the boss's entrance without shots for 6,000 frames: in how many any damage is counted after the first second | 0 |
 
 Changes from Gunbird, with the reasons:
-- **The defeat is `mode` turning 0x80,** not the stage count, because Gunhed's marks the boss's end more closely.
+- **The defeat** *(amended)* is the moment the game pays for the boss, unless the boss left.
 - **Eight lost fights, not three,** because scripted ones cost nothing. They are read 300 frames before GAME OVER, in case the
   game clears the boss's memory as the last ship goes.
 - **Short fights:** if the median search fight lasts under 45 s, the savestates for `kills_sooner` are taken at one sixth and
@@ -83,7 +126,7 @@ Changes from Gunbird, with the reasons:
 
 | Outcome | When | What follows |
 |---|---|---|
-| **found** | All five bars are met | Propose mapping it in the harness |
+| **found** | All six bars are met *(amended)* | Propose mapping it in the harness |
 | **partly** | `kills_sooner` and `falls_without_shots` are met, another bar isn't | It is real damage, but not the whole fight. Report which stretches it covers, and run the picture test |
 | **not found** | Otherwise, or the search leaves no candidate | Run the picture test |
 
@@ -115,6 +158,7 @@ fights are cut short and even a clock could pass it. The first bar is the one a 
 - tolerance falls_with_shots: 0.02
 - tolerance wins_emptied: 0
 - tolerance losses_not_emptied: 0
+- tolerance leaving_counted: 0
 - tolerance pixel_rate_without_shots: 0.02
 - tolerance pixel_losses_below: 0
 - tolerance pixel_longest_flat_s: 1
@@ -122,6 +166,8 @@ fights are cut short and even a clock could pass it. The first bar is the one a 
 The emulator is deterministic, so a rerun should give the same numbers.
 
 ## Method
+
+*(amended)* The steps are the shared code's. Where a number below differs from "Amendment" above, the amendment holds.
 
 ### Where the fights come from
 
@@ -156,13 +202,12 @@ pins a newer build, which its docs say emulates the same but refuses older recor
 
 ### Reusing the Gunbird code
 
-- The search, the change test, the freeze and the rule are **imported from `experiments/2026-12-21-gunbird-boss-health/src`**, not
-  copied. That code isn't written yet. The commit to use is the one its task file names under `## Code review clean`.
-- This branch is rebased onto that commit and merges after it. `src/` here pins the git tree id of that folder, and the run
-  stops if the folder differs, so the results stay bound to the code they used.
+- *(amended)* The search, the change test, the freeze and the rule are **a copy of `src/bosshealth` of `2026-12-21-gunbird-boss-health` at `b1a46b4`**,
+  the commit its task file names under `## Code review clean`. The copy sits in this `src/`, so the results' fingerprint covers it.
+- `src/` pins git's tree id of that folder (`b14f87d2d4d9...`), and the run stops if the copy differs. This branch needs no rebase onto Gunbird's.
 - The run doesn't wait for Gunbird's result, only for its clean code review. If Gunbird's run then leads to a fix in that code, the pin moves
   and this experiment is rerun.
-- New here: Gunhed's settings, the two scripted players, and the timing log. A fault in the shared code is fixed on Gunbird's
+- New here: Gunhed's settings, an adapter around the emulator *(amended)*, the two scripted players, and the timing log. A fault in the shared code is fixed on Gunbird's
   branch. A change that only Gunhed needs goes in this `src/` and counts against "repeatable as it is".
 
 ### Steps
@@ -266,7 +311,8 @@ no GPU: the emulator runs on the CPU.
 | Later bosses | at most 1M | 5 | Areas 2 to 4 measured on one game, the second search guessed |
 | Picture test, if it runs | about 150,000 | 15 | Guess, the same as Gunbird's |
 
-- **Total:** about 52 minutes for one full run, in one process.
+- **Total:** about 52 minutes for one full run, in one process. *(amended)* The mini-boss's search adds at most 8 minutes and the shared code's turret tests 4. Shorter
+  change tests and smaller later searches save about as much. The run stops at 220 minutes.
 - **Speed, measured earlier:** the harness's whole-game test plays about 330,000 frames of Gunhed in 80 s, or 4,100 a second. Its
   benchmark gives 4,060. Running beside the Gunbird experiment would slow both, so this run starts after that one ends.
 - **Memory:** a Gunhed process peaked at 62 MB (measured). The cap is 4 GB, far under the 16 GB limit.
