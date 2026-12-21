@@ -3,13 +3,13 @@ id: 2026-12-21-gunhed-boss-health
 title: gunhed-boss-health - does the search for a boss's health work on a second game, and what does a new game cost
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 165
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrun]
-approved:
+approved: Zoey 2026-12-21
 ---
 
 # gunhed-boss-health - does the search for a boss's health work on a second game, and what does a new game cost
