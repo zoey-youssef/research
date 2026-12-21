@@ -17,6 +17,8 @@ first, then terms of art.
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
   actions and rewards
 - ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
+- SFT: Supervised Fine-Tuning: training a model by imitating chosen examples before or instead of
+  learning from preferences
 - DPO: Direct Preference Optimization: trains a policy straight from preference pairs against a
   frozen reference policy, with no separate reward model
 - DPR: Dense Passage Retrieval: a retriever that finds passages by comparing learned vectors of
@@ -218,6 +220,8 @@ first, then terms of art.
 - CPI: Conservative policy iteration: an earlier policy-update scheme whose surrogate objective PPO
   builds on
 - CPU: Central Processing Unit
+- CPL: Contrastive Preference Learning: trains a policy straight from preferences between behaviour
+  segments, with no reward model or RL
 - CQL: Conservative Q-Learning: an offline RL method that penalises over-optimistic value estimates
 - CR [notes: vandenoord2019contrastive]: Customer Reviews: a product-review sentiment classification
   set

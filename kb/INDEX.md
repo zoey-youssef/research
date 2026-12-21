@@ -435,7 +435,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 40 (0 skimmed, 40 read, 0 verified)
+Notes: 41 (0 skimmed, 41 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -456,6 +456,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - ghosh2018divide (2018): Divide-and-Conquer Reinforcement Learning
 - hafner2022spectrum (2022): Benchmarking the Spectrum of Agent Capabilities
 - hart2000adaptive (2000): A Simple Adaptive Procedure Leading to Correlated Equilibrium
+- hejna2024contrastive (2024): Contrastive Preference Learning: Learning from Human Feedback without RL
 - hessel2019popart (2019): Multi-task Deep Reinforcement Learning with PopArt
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
 - ho2016generative (2016): Generative Adversarial Imitation Learning
