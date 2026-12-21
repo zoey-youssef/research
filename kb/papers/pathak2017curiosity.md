@@ -89,7 +89,7 @@ p. 3). Counts and novelty bonuses suffer from the same trap (Sec. 2.1, p. 3).
 - A6: The task has a fixed goal location in VizDoom and rewards reached with terminal reward only
   (Sec. 3, p. 4).
 - A7: How the no-reward runs handle episode termination (death in Mario) is not stated, so the learned
-  dodging may owe something to the termination signal, which Burda et al. 2019 (burda2019largescale, not on main yet) says leaks
+  dodging may owe something to the termination signal, which [[burda2019largescale]] says leaks
   information about the reward (reader's inference, Sec. 4.2, p. 8).
 
 ## Claims
@@ -141,13 +141,13 @@ p. 3). Counts and novelty bonuses suffer from the same trap (Sec. 2.1, p. 3).
 - The approach doesn't extend to settings where interactions are rare; the authors suggest saving
   such events in a replay memory as future work (Sec. 6, p. 9).
 - Only uncontrollable noise was tested, not a noisy source the agent controls (that is what
-  Burda et al. 2019 (burda2019largescale, not on main yet) later tested): reader's note.
+  [[burda2019largescale]] later tested): reader's note.
 - Open question: Table 1's ">200 distance" column is higher for scratch (88.2%) than for the
   fine-tuned policy (64.2%) on Level-2 while the mean is lower; the paper reads the means.
 
 ## Related
 
-- related Burda et al. 2019 (burda2019largescale, not on main yet): a large-scale study of this method's prediction-error bonus on 54
+- related [[burda2019largescale]]: a large-scale study of this method's prediction-error bonus on 54
   environments with no reward and no done signal, which finds random features competitive with IDF
   and a controllable noisy TV that stalls it.
 - related [[burda2019exploration]]: RND, a later bonus using a fixed random target rather than a learned

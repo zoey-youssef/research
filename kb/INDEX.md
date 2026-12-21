@@ -295,7 +295,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 Scope: Exploration strategies, intrinsic motivation and task curricula.
 
-Notes: 12 (0 skimmed, 12 read, 0 verified)
+Notes: 13 (0 skimmed, 13 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
@@ -304,6 +304,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
 - badia2020never (2020): Never Give Up: Learning Directed Exploration Strategies
 - burda2019exploration (2019): Exploration by Random Network Distillation
+- burda2019largescale (2019): Large-Scale Study of Curiosity-Driven Learning
 - campos2021behavior (2021): Beyond Fine-Tuning: Transferring Behavior in Reinforcement Learning
 - ecoffet2021return (2021): First return, then explore
 - jiang2023importance (2023): On the Importance of Exploration for Generalization in Reinforcement Learning
