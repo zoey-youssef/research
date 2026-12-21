@@ -276,7 +276,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Options, manager-worker agents, subgoals, latent plans and skill abstractions.
 
-Notes: 8 (0 skimmed, 8 read, 0 verified)
+Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/hierarchical-rl.md](areas/hierarchical-rl.md)
 
@@ -284,6 +284,7 @@ Questions: [What helps a policy explore and remember over long horizons, and whi
 
 - bacon2017option (2017): The Option-Critic Architecture
 - correia2023hierarchical (2023): Hierarchical Decision Transformer
+- eysenbach2019diversity (2019): Diversity is All You Need: Learning Skills without a Reward Function
 - hafner2022director (2022): Deep Hierarchical Planning from Pixels
 - kujanpaa2023hierarchical (2023): Hierarchical Imitation Learning with Vector Quantized Models
 - lynch2019play (2019): Learning Latent Plans from Play
