@@ -20,7 +20,8 @@ class Recording:
     """RAM's hash after so many frames: the first 8 bytes of its SHA-1."""
     game_toml: str = ""
     rom_sha1: str = ""
-    core_sha256: str = ""
+    cores: frozenset = frozenset()
+    """The SHA-256 of the core it names, one a platform."""
 
     @property
     def key(self):
@@ -57,7 +58,7 @@ def read(path, name=None):
         raise ValueError("%s: checks.bin isn't whole" % path)
     checks = {struct.unpack_from("<Q", raw, at)[0]: raw[at + 16 : at + 24] for at in range(12, len(raw), size)}
     artifacts = meta["core"].get("lock", {}).get("artifacts", {})
-    return Recording(name or os.path.basename(path), start, masks, checks, text("game.toml"), meta["content"]["sha1"], artifacts.get("aarch64-apple-darwin", ""))
+    return Recording(name or os.path.basename(path), start, masks, checks, text("game.toml"), meta["content"]["sha1"], frozenset(artifacts.values()))
 
 
 def find(folder):
@@ -70,8 +71,3 @@ def find(folder):
             if "meta.toml" in files:
                 out.append(d)
     return sorted(out)
-
-
-def number(path):
-    """The number that names a recording in plan.md: gunbird-<time>-<number>-0000.gthrec."""
-    return os.path.basename(path).split("-")[2]

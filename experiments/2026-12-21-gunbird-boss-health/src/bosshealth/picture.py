@@ -3,8 +3,7 @@
 import numpy as np
 
 from .fights import play, quiet, replay, spaced
-from .measures import cut
-from .search import frames
+from .search import cut, frames
 
 LEVELS = (24, 48, 96)
 """Grey levels a pixel must jump by."""
@@ -88,7 +87,7 @@ def of_windows(store, machine, game, proto, rec, fight):
     """Per window that ends without a hit: (rows with shots, rows without), from the end of the first second on."""
     length, skip = frames(game, proto.window_s), frames(game, proto.skip_s)
     at = [f for f in spaced(fight, frames(game, proto.every_s)) if f + length <= len(rec.masks)]
-    cut(store, machine, game, rec, at)
+    cut(store, machine, rec, at)
 
     def make():
         out = []
@@ -123,8 +122,8 @@ def longest_flat(rows, choice, fps):
     return float(np.diff([0, *up, len(rows)]).max()) / fps
 
 
-def choose(windows, fights, fps):
-    """The settings with the lowest rate on the search set, among those whose median longest flat stretch is at most 15 s (or
+def choose(windows, fights, fps, flat):
+    """The settings with the lowest rate on the search set, among those whose median longest flat stretch is at most ``flat`` seconds (or
     among all, if none is). A tie goes to the shorter stretch."""
     tried = []
     sums = np.concatenate(windows)
@@ -137,7 +136,7 @@ def choose(windows, fights, fps):
                     tried.append({**c, "rate": r, "flat": float(np.median([longest_flat(f, c, fps) for f in fights]))})
     if not tried:
         return None
-    steady = [t for t in tried if t["flat"] <= 15] or tried
+    steady = [t for t in tried if t["flat"] <= flat] or tried
     return min(steady, key=lambda t: (t["rate"], t["flat"]))
 
 

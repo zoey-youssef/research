@@ -3,9 +3,7 @@
 import io
 import json
 import os
-import resource
 import shutil
-import sys
 import time
 
 import numpy as np
@@ -17,10 +15,12 @@ class LimitReached(RuntimeError):
 
 
 class Limits:
-    """Stops the run, with the finished items kept, when memory, disk or time runs past what plan.md allows."""
+    """Stops the run, with the finished items kept, when memory, disk or time runs past what plan.md allows.
+    ``peak_bytes()`` is the process's peak memory (`gthrun.memguard.peak_private_bytes`)."""
 
-    def __init__(self, folder, *, ram_gb, min_free_gb, start_free_gb, minutes, spent_s=0.0):
+    def __init__(self, folder, *, ram_gb, min_free_gb, start_free_gb, minutes, peak_bytes, spent_s=0.0):
         self.folder, self.ram_gb, self.min_free_gb, self.minutes = folder, ram_gb, min_free_gb, minutes
+        self._peak = peak_bytes
         self._t0 = time.monotonic() - spent_s
         if self.free_gb() < start_free_gb:
             raise LimitReached("only %.1f GB free, and the run starts with %.1f or more" % (self.free_gb(), start_free_gb))
@@ -28,9 +28,8 @@ class Limits:
     def free_gb(self):
         return shutil.disk_usage(self.folder).free / 1e9
 
-    @staticmethod
-    def peak_gb():
-        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024) / 1e9
+    def peak_gb(self):
+        return self._peak() / 1e9
 
     def check(self):
         if self.peak_gb() > self.ram_gb:

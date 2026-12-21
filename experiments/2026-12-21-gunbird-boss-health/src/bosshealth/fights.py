@@ -22,15 +22,12 @@ def replay(machine, rec, upto=None):
         yield f, mem
 
 
-def scan(machine, game, rec, readout=None):
-    """The flags after every frame (row 0 is frame 1), and each part's value when there is a readout."""
+def scan(machine, game, rec):
+    """The flags after every frame (row 0 is frame 1)."""
     flags = np.zeros((len(rec.masks), len(FLAGS)), np.int64)
-    parts = np.zeros((len(rec.masks), len(readout.parts) if readout else 0), np.int64)
     for f, mem in replay(machine, rec):
         flags[f - 1] = [getattr(game, k).read(mem) for k in FLAGS]
-        if readout:
-            parts[f - 1] = readout.values(mem)
-    return {"flags": flags, "parts": parts}
+    return flags
 
 
 def find_fights(game, flags):
@@ -125,9 +122,11 @@ def quiet(game, masks):
 
 
 def window_all(machine, game, state, masks, skip):
-    """Which numbers of every view fell and which rose between two frames after the first ``skip``, or None if the ship was hit."""
+    """For every number of every view, after the first ``skip`` frames: whether it fell, whether it rose, and whether its only
+    fall emptied it, as when the game clears it. None if the ship was hit."""
     fell = [None] * len(game.views)
     rose = [None] * len(game.views)
+    cleared = [None] * len(game.views)
     prev, last_mem = None, None
     for i, mem in enumerate(play(machine, game, state, masks), 1):
         if mem is None:
@@ -138,24 +137,23 @@ def window_all(machine, game, state, masks, skip):
         cur = [v.all(mem) for v in game.views]
         for k, c in enumerate(cur):
             if prev is None:
-                fell[k], rose[k] = np.zeros(len(c), bool), np.zeros(len(c), bool)
+                fell[k], rose[k], cleared[k] = (np.zeros(len(c), bool) for _ in range(3))
             else:
-                fell[k] |= c < prev[k]
+                down = c < prev[k]
+                cleared[k] = np.where(down, ~fell[k] & (c <= 0), cleared[k])
+                fell[k] |= down
                 rose[k] |= c > prev[k]
         prev = [c.copy() for c in cur]
-    return fell, rose
+    return fell, rose, cleared
 
 
-def window_readout(machine, game, state, masks, skip, readout):
-    """Whether the readout fell between two frames after the first ``skip``, or None if the ship was hit."""
-    prev, fell = None, False
+def window_damage(machine, game, state, masks, skip, tracker):
+    """(whether ``tracker``, as it stood at ``state``, counts damage after the first ``skip`` frames, how many parts left), or
+    None if the ship was hit."""
+    hurt, gone = False, tracker.count("gone")
     for i, mem in enumerate(play(machine, game, state, masks), 1):
         if mem is None:
             return None
-        if i >= skip:
-            v = readout.value(mem)
-            fell = fell or (prev is not None and v < prev)
-            prev = v
-    return fell
-
-
+        done, _ = tracker.update(mem)
+        hurt = hurt or (i > skip and done > 0)
+    return hurt, tracker.count("gone") - gone

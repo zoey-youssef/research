@@ -26,17 +26,21 @@ class Script:
         return m if self.shots else m & ~g.fires()
 
 
-def frames_to_clear(machine, game, state, writes, script, cap):
-    """Frames from ``state``, with ``writes`` (offset, bytes) made in RAM, until the stage is cleared; ``cap`` if it isn't by
-    then. Lost ships are given back at once, from the start on."""
+def drive(machine, game, state, script, cap, writes=(), each=None):
+    """Plays ``script`` from ``state``, with ``writes`` (offset, bytes) made in RAM, until the stage is cleared; returns the
+    frames it took, or ``cap`` if it wasn't by then. Lost ships are given back at once, from the start on. ``each(mem)`` sees
+    RAM after every frame and may return more writes."""
     lives = [(game.lives.offset, View(game.lives.width, game.lives.order, 1).encode(game.full_lives))]
     machine.poke(state, list(writes) + lives)
     stage = game.stage.read(machine.ram())
     for i in range(cap):
         machine.run(script[i])
         mem = machine.ram()
-        if game.stage.read(mem) != stage:
+        if game.stage.read(mem) == stage + 1:
             return i + 1
+        more = list(each(mem) or ()) if each else []
         if game.lives.read(mem) < game.full_lives:
-            machine.poke(machine.save(), lives)
+            more += lives
+        if more:
+            machine.poke(machine.save(), more)
     return cap

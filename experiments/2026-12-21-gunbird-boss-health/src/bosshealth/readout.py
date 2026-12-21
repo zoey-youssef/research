@@ -1,5 +1,5 @@
-"""The readout: the health as one address or the sum of several (plan.md, "Success criteria"), and the guard that keeps
-the held-out recordings shut until it is frozen."""
+"""The readout: the boss's health as counters, one per part (plan.md, "Success criteria"), and the guard that keeps the
+held-out recordings shut until it is frozen."""
 
 import hashlib
 import json
@@ -7,45 +7,105 @@ import os
 
 from .memory import View
 
+WAITING, FIGHTING, DESTROYED, GONE = "waiting", "fighting", "destroyed", "gone"
+RETURNS = 3
+"""How often a part may come back, or be filled up, in a fight (plan.md, step 2)."""
 
-class Readout:
-    """``parts``: [{"width", "order", "offset", "down", "kill"}]. ``down``: the number falls as the boss is hurt; if not,
-    it counts damage up to ``kill``, and is turned round."""
 
-    def __init__(self, parts):
-        self.parts = [dict(p) for p in parts]
+def turned(part, raw):
+    """A counter's health left: itself, or for one that counts damage, what is missing to its value at the kill."""
+    return max(raw if part["down"] else part["kill"] - raw, 0)
 
-    def _of(self, p, mem):
-        v = View(p["width"], p["order"], 1).signed(mem, p["offset"])
-        return max(v if p["down"] else p["kill"] - v, 0)
 
-    def values(self, mem):
-        return [self._of(p, mem) for p in self.parts]
+def health(part, mem):
+    return turned(part, View(part["width"], part["order"], 1).signed(mem, part["offset"]))
 
-    def value(self, mem):
-        return sum(self.values(mem))
 
-    def writes(self, mem, how):
-        """What to write for ``how``: "one" (1 left in every part that has more), "less" (1 less in all, taken from the
-        fullest part), "double". [] when nothing can change."""
-        left = self.values(mem)
-        new = list(left)
-        if how == "one":
-            new = [min(v, 1) for v in left]
-        elif how == "less":
-            i = max(range(len(left)), key=left.__getitem__)
-            new[i] = max(left[i] - 1, 0)
-        elif how == "double":
-            new = [2 * v for v in left]
-        else:
-            raise ValueError(how)
+def write(part, new):
+    """(offset, bytes) that leave the part ``new`` health."""
+    raw = new if part["down"] else part["kill"] - new
+    return part["offset"], View(part["width"], part["order"], 1).encode(raw)
+
+
+def changed(part, left, how):
+    """The health for ``how``: "one", "less" (by 1) or "double" (as far as the counter goes)."""
+    most = (1 << 8 * part["width"] - (part["width"] > 1)) - 1 if part["down"] else part["kill"]
+    return {"one": min(left, 1), "less": max(left - 1, 0), "double": min(2 * left, most)}[how]
+
+
+class Tracker:
+    """Follows every part through one fight, a frame at a time. ``parts``: {"width", "order", "offset", "down", "kill", "start",
+    "hit", "marker", "core"}; ``marker`` is None or {"offset", "value"}."""
+
+    def __init__(self, parts, at=None):
+        self.parts = parts
+        self.at = [dict(a) for a in at] if at else [{"state": WAITING, "health": None, "damage": 0, "total": p["start"], "marked": False, "returns": 0} for p in parts]
+
+    def snapshot(self):
+        return [dict(a) for a in self.at]
+
+    def update(self, mem):
+        """Returns (the damage this frame's hits did, the indexes of the parts that joined the fight)."""
+        done, joined = 0, []
+        for i, (p, a) in enumerate(zip(self.parts, self.at)):
+            now, before = health(p, mem), a["health"]
+            marked = p["marker"] is None or int(mem[p["marker"]["offset"]]) == p["marker"]["value"]
+            a["health"] = now
+            if a["state"] != FIGHTING:
+                if now == p["start"] and before != now:
+                    if a["state"] != WAITING:
+                        if a["returns"] >= RETURNS:
+                            continue
+                        a["returns"] += 1
+                        a["total"] += p["start"]
+                    a["state"], a["marked"] = FIGHTING, marked
+                    joined.append(i)
+                continue
+            fall = before - now
+            if fall > p["hit"]:
+                a["state"] = GONE
+                continue
+            if fall > 0:
+                done += fall
+                a["damage"] += fall
+            elif fall < 0:
+                a["total"] -= fall
+            a["marked"] = a["marked"] or marked
+            if now == 0:
+                a["state"] = DESTROYED
+            elif a["marked"] and not marked:
+                a["state"] = GONE
+        return done, joined
+
+    def writes(self, how, which=None):
+        """What to write for ``how`` into the parts in the fight (of the indexes ``which``), which this tracker then expects."""
         out = []
-        for p, a, b in zip(self.parts, left, new):
-            if a != b:
-                most = (1 << 8 * p["width"] - (p["width"] > 1)) - 1
-                raw = min(b, most) if p["down"] else max(p["kill"] - b, 0)
-                out.append((p["offset"], View(p["width"], p["order"], 1).encode(raw)))
+        for i, (p, a) in enumerate(zip(self.parts, self.at)):
+            if a["state"] == FIGHTING and (which is None or i in which):
+                new = changed(p, a["health"], how)
+                if new != a["health"]:
+                    a["health"] = new
+                    out.append(write(p, new))
         return out
+
+    def _core(self):
+        core = [i for i, p in enumerate(self.parts) if p["core"]]
+        return core or range(len(self.parts))
+
+    def damage(self):
+        """Damage done, as a share of all parts' health."""
+        return sum(a["damage"] for a in self.at) / max(sum(a["total"] for a in self.at), 1)
+
+    def core_damage(self):
+        return sum(self.at[i]["damage"] for i in self._core())
+
+    def left(self):
+        """The core's share left; of all parts if none is core."""
+        left = sum(self.parts[i]["start"] if self.at[i]["state"] == WAITING else self.at[i]["health"] if self.at[i]["state"] == FIGHTING else 0 for i in self._core())
+        return left / (left + self.core_damage()) if left else 0.0 if self.core_damage() else 1.0
+
+    def count(self, state):
+        return sum(a["state"] == state for a in self.at)
 
 
 def freeze(path, what):

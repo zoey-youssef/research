@@ -2,14 +2,14 @@
 
 
 def outcome(m, bars):
-    """"found", "partly" or "not found". ``m``: the five measures, or None when the search left no readout."""
+    """"found", "partly" or "not found". ``m``: the six measures, or None when the search left no readout."""
     if m is None:
         return "not found"
     # A share of no windows is None and meets no bar.
     real = m["kills_sooner"] >= bars.kills_sooner and m["falls_without_shots"] is not None and m["falls_without_shots"] <= bars.falls_without_shots
     if not real:
         return "not found"
-    whole = m["falls_with_shots"] >= bars.falls_with_shots and m["wins_emptied"] >= bars.wins_emptied and m["losses_not_emptied"] >= bars.losses_not_emptied
+    whole = m["falls_with_shots"] >= bars.falls_with_shots and m["wins_emptied"] >= bars.wins_emptied and m["losses_not_emptied"] >= bars.losses_not_emptied and m["leaving_counted"] <= bars.leaving_counted
     return "found" if whole else "partly"
 
 

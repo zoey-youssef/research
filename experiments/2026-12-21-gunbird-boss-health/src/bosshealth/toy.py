@@ -19,7 +19,7 @@ LEFT, RIGHT, SHOT, BOMB = 1 << 6, 1 << 7, 1, 1 << 8
 GAME = Game(
     name="toy", fps=20.0, memory_id=2,
     views=(View(1, "", 1), View(2, "le", 2), View(2, "be", 2), View(4, "be", 2), View(4, "be-swap16", 2)),
-    boss=Var(3), stage=Var(0), lives=Var(1), full_lives=3, ship=Var(2), ship_plays=17, score=Var(4, 4, "be"), shot=SHOT, bomb=BOMB,
+    boss=Var(3), stage=Var(0), lives=Var(1), full_lives=3, ship=Var(2), ship_plays=17, score=Var(4, 4, "be"), shot=SHOT, bomb=BOMB, dpad=0xF0, tap=(3, 3),
 )  # fmt: skip
 PROTO = Protocol(sooner=40, cap=1500)
 
@@ -32,6 +32,21 @@ class Boss:
     health: int = 25
     counts: bool = False
     """Whether the number counts damage up to the health instead of falling to 0."""
+    filled: int = 0
+    """How many frames after the boss's flag its numbers are filled in."""
+    turrets: tuple = ()
+    """Parts of its own kind beside it: every other hit also hits one, and the boss can be beaten without them."""
+    soak: bool = False
+    """Whether a hit on a turret misses the boss."""
+    turret_health: int = 12
+    leave_at: int = 0
+    """The frame at which the turrets that are left roll away; 0: they stay."""
+    clears: bool = True
+    """Whether the game empties a turret's number then, or leaves it standing."""
+
+    def marker(self, offset):
+        """The byte beside a turret's number that is 7 while it is there."""
+        return offset + self.view.width
 
 
 class ToyMachine:
@@ -39,7 +54,7 @@ class ToyMachine:
         self.bosses = tuple(bosses)
         m = self.mem = np.zeros(SIZE, np.uint8)
         m[1], m[2] = 3, 17
-        self.v = {"t": 0, "x": 60, "bx": 60, "shots": [], "down": 0, "flash": 0, "wait": 30, "bullet": None, "beaten": 0, "seed": 1, "up": 0, "shot": 0, "slot": 0}
+        self.v = {"t": 0, "x": 60, "bx": 60, "shots": [], "down": 0, "flash": 0, "wait": 30, "bullet": None, "beaten": 0, "seed": 1, "up": 0, "shot": 0, "slot": 0, "hits": 0, "dealt": 0}
         """`slot` moves the boss's numbers along in memory, as in a game that keeps enemies in a table."""
         self.runs = 0
 
@@ -51,6 +66,23 @@ class ToyMachine:
 
     def _offsets(self, b):
         return [o + 16 * self.v["slot"] for o in b.offsets]
+
+    def turrets(self):
+        """The offsets of the turrets that are there."""
+        b = self._boss()
+        return [o for o in b.turrets if self.mem[b.marker(o)] == 7]
+
+    def _hit(self, o):
+        """One hit on the number at ``o``; a part destroyed pays 100 points."""
+        b = self._boss()
+        left = b.view.read(self.mem, o)
+        self.v["dealt"] += 1
+        up = b.counts and o not in b.turrets
+        self._w(o, left + 1 if up else left - 1, b.view)
+        if left == (b.health - 1 if up else 1):
+            self._w(4, View(4, "be", 1).read(self.mem, 4) + 100, View(4, "be", 1))
+            if o in b.turrets:
+                self.mem[b.marker(o)] = 0
 
     def left(self):
         b = self._boss()
@@ -72,10 +104,21 @@ class ToyMachine:
             if v["wait"] == 0:
                 m[3], v["up"] = 255, 0
                 for o in self._offsets(b):
-                    self._w(o, 0 if b.counts else b.health, b.view)
+                    self._w(o, b.health if b.counts else 0, b.view)
                 m[2], m[ESCAPE] = 1, 250
             return
         v["up"] += 1
+        if v["up"] == b.filled + 1:
+            for o in self._offsets(b):
+                self._w(o, 0 if b.counts else b.health, b.view)
+            for o in b.turrets:
+                self._w(o, b.turret_health, b.view)
+                m[b.marker(o)] = 7
+        if v["up"] == b.leave_at:
+            for o in self.turrets():
+                m[b.marker(o)] = 0
+                if b.clears:
+                    self._w(o, 0, b.view)
         if v["up"] == 20:
             m[2] = 17
         if m[2] == 17 and v["up"] > 20:
@@ -91,10 +134,13 @@ class ToyMachine:
             if abs(s[1] - v["bx"]) < 30 and not v["beaten"]:
                 self._w(4, View(4, "be", 1).read(m, 4) + 10, View(4, "be", 1))
                 v["flash"] = 2
-                for o, left in zip(self._offsets(b), self.left()):
-                    if left:
-                        self._w(o, b.health - left + 1 if b.counts else left - 1, b.view)
-                        break
+                v["hits"] += 1
+                there = [o for o, left in zip(self._offsets(b), self.left()) if left]
+                turret = self.turrets()[:1] if v["hits"] % 2 else []
+                if turret:
+                    self._hit(turret[0])
+                if there and not (turret and b.soak):
+                    self._hit(there[0])
         m[15] = len(v["shots"])
         if v["up"] % 60 == 0:
             v["bullet"] = [v["t"] + 12, v["x"]]
@@ -112,7 +158,7 @@ class ToyMachine:
             self._w(0x20, sum(self.left()))
         if v["up"] % 10 == 0 and m[ESCAPE]:
             m[ESCAPE] -= 1
-        done = m[ESCAPE] == 0 or not any(self.left()) if b.offsets else v["up"] > 700
+        done = m[ESCAPE] == 0 or (v["up"] > b.filled + 1 and not any(self.left()) if b.offsets else v["up"] > 700)
         if done and not v["beaten"]:
             v["beaten"] = 15
         elif v["beaten"]:

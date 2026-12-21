@@ -10,26 +10,28 @@ import sys
 _SRC = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
 
+import psutil  # noqa: E402
+
 import gunbird  # noqa: E402
 import smoke  # noqa: E402
 from bosshealth import pipeline, report  # noqa: E402
-from bosshealth.settings import Bars, Protocol  # noqa: E402
+from bosshealth.settings import Protocol  # noqa: E402
 from bosshealth.store import Limits, Store  # noqa: E402
-from gthrun import entry  # noqa: E402
+from gthrun import entry, memguard  # noqa: E402
 from gthrun import results as RES  # noqa: E402
 
 SEEDS = [0]
 DEVICE = "cpu"
-EXPECTED_WALL_S = 3600
+EXPECTED_WALL_S = 6000
 LIMITS = {"ram_gb": 4, "min_free_gb": 3, "start_free_gb": 4, "minutes": 240}
-"""plan.md, "Budget"; `minutes` is twice the run's share of 120, where the run must stop and report."""
-UNITS = {"kills_sooner": "savestates", "falls_without_shots": "share", "falls_with_shots": "share", "wins_emptied": "fights", "losses_not_emptied": "fights", "pixel_rate_without_shots": "ratio", "pixel_losses_below": "fights", "pixel_longest_flat_s": "s"}
+"""plan.md, "Budget"; the run stops and reports at `minutes`, under twice its share of 130."""
+UNITS = {"kills_sooner": "savestates", "falls_without_shots": "share", "falls_with_shots": "share", "wins_emptied": "fights", "losses_not_emptied": "fights", "leaving_counted": "fights", "pixel_rate_without_shots": "ratio", "pixel_losses_below": "fights", "pixel_longest_flat_s": "s"}
 
 
 def metrics(r):
     """results.json's metrics, by plan.md's names. A measure with nothing to measure is left out, and named in the notes."""
     n = r["n"] or {}
-    of = {"kills_sooner": n.get("states"), "falls_without_shots": n.get("windows"), "falls_with_shots": n.get("windows"), "wins_emptied": n.get("wins"), "losses_not_emptied": n.get("losses")}
+    of = {"kills_sooner": n.get("states"), "falls_without_shots": n.get("windows"), "falls_with_shots": n.get("windows"), "wins_emptied": n.get("wins"), "losses_not_emptied": n.get("losses"), "leaving_counted": n.get("wins")}
     out = {k: RES.metric(v, UNITS[k], of[k]) for k, v in (r["measures"] or {}).items() if v is not None}
     p = r["picture"]
     if p and p["measures"]:
@@ -48,7 +50,7 @@ def main():
     folder = os.path.join(run.work, "store")
     if run.smoke or not args.resume:  # a smoke stops and resumes by itself
         shutil.rmtree(folder, ignore_errors=True)
-    limits = Limits(run.work, **LIMITS, spent_s=run.invocations.total_s()) if not run.smoke else None
+    limits = Limits(run.work, **LIMITS, peak_bytes=lambda: memguard.peak_private_bytes(psutil.Process()), spent_s=run.invocations.total_s()) if not run.smoke else None
     checks = entry.run_checks(run)
     entry.seed_all(SEEDS[0])
     if run.smoke:
@@ -57,13 +59,13 @@ def main():
     else:
         game, proto = gunbird.GUNBIRD, Protocol()
         store = Store(folder, limits, run.invocations.beat)
-        r = pipeline.run(store, gunbird.machine(run.runs), game, proto, Bars(), gunbird.data(), lambda s: print(s, flush=True))
+        r = pipeline.run(store, gunbird.machine(run.runs), game, proto, gunbird.BARS, gunbird.data(), lambda s: print(s, flush=True))
         notes = ["Peak memory %.2f GB." % limits.peak_gb()]
     found = metrics(r)
     for k in [k for k in (r["measures"] or {}) if k not in found]:
         notes.append("%s has no value: there was nothing to measure." % k)
     if r["n"]:
-        notes.append("%d held-out windows were dropped because the ship was hit." % r["n"]["dropped"])
+        notes.append("%d held-out windows were dropped because the ship was hit. In the others without shots, %d parts left; that isn't counted as damage." % (r["n"]["dropped"], r["n"]["left_in_windows"]))
     res = run.write(
         verdicts={}, metrics=found, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, notes=notes,
         sections=report.sections(r, game, proto), reproduce_extra=["With `UV_OFFLINE=1` it fails rather than download a package that isn't cached. The inputs' places are in src/gunbird.py (`PATHS`)."], extra={"outcome": r["outcome"], "readout": r["parts"]},

@@ -1,17 +1,17 @@
 from bosshealth.rule import outcome, usable
-from bosshealth.settings import Bars
+from gunbird import BARS
 
 KIND = "table"
 WHAT = "each row of plan.md's two rules, and the values either side of each bar"
 
-MET = {"kills_sooner": 13, "falls_without_shots": 0.02, "falls_with_shots": 0.5, "wins_emptied": 7, "losses_not_emptied": 3}
-JUST_UNDER = {"kills_sooner": (12, "not found"), "falls_without_shots": (0.0201, "not found"), "falls_with_shots": (0.4999, "partly"), "wins_emptied": (6, "partly"), "losses_not_emptied": (2, "partly")}
+MET = {"kills_sooner": 13, "falls_without_shots": 0.02, "falls_with_shots": 0.5, "wins_emptied": 7, "losses_not_emptied": 3, "leaving_counted": 0}
+JUST_UNDER = {"kills_sooner": (12, "not found"), "falls_without_shots": (0.0201, "not found"), "falls_with_shots": (0.4999, "partly"), "wins_emptied": (6, "partly"), "losses_not_emptied": (2, "partly"), "leaving_counted": (1, "partly")}
 SEEN = {"pixel_rate_without_shots": 0.2, "pixel_losses_below": 3, "pixel_longest_flat_s": 15.0}
 SEEN_UNDER = {"pixel_rate_without_shots": 0.201, "pixel_losses_below": 2, "pixel_longest_flat_s": 15.1}
 
 
 def run(smoke):
-    bars, n = Bars(), 0
+    bars, n = BARS, 0
 
     def expect(got, want, what):
         nonlocal n

@@ -1,4 +1,5 @@
-"""plan.md's steps in order: search, freeze, held-out test, agents, later bosses, and the picture test if the rule asks for it."""
+"""plan.md's steps in order: search, freeze, held-out test, the picture test if the rule asks for it, then what is only
+reported: the agents' games and later bosses."""
 
 import os
 from dataclasses import dataclass
@@ -8,7 +9,7 @@ import numpy as np
 from . import picture
 from .fights import Desync
 from .measures import follow, held_out
-from .readout import Library, Readout, freeze, thaw
+from .readout import Library, freeze, thaw
 from .rule import outcome, usable
 from .search import fight_of, search
 
@@ -28,9 +29,9 @@ class Data:
     stage: int = 0
 
 
-def follows(f, bars):
-    """Whether the readout went with a won fight: it fell at least 5 times and was empty at its last fall."""
-    return f["falls"] >= 5 and f["left_last_fall"] <= bars.empty
+def follows(f, proto, bars):
+    """Whether the readout went with a won fight: it fell often enough, and the core was empty at its last damage."""
+    return f["falls"] >= proto.follow_falls and f["left_last"] <= bars.empty
 
 
 def run(store, machine, game, proto, bars, data, log=print):
@@ -38,29 +39,35 @@ def run(store, machine, game, proto, bars, data, log=print):
     lib = Library(data.load, {*data.wins, *data.losses}, frozen)
 
     if not os.path.exists(frozen):
-        parts, report = search(store, machine, game, proto, [lib.open(n) for n in data.search], data.stage, log)
+        parts, report = search(store, machine, game, proto, [lib.open(n) for n in data.search], data.stage, proto.core_frames, log)
         freeze(frozen, {"parts": parts, "search": report})
     what = thaw(frozen)
     parts = what["parts"]
-    out = {"parts": parts, "search": what["search"], "measures": None, "n": None, "held": None, "agents": None, "later": None, "picture": None}
-    log("readout: %s" % (parts or "none"))
+    out = {"parts": parts, "search": what["search"], "measures": None, "n": None, "held": None, "agents": None, "later": None, "picture": None, "failed": []}
+    log("readout: %s" % (["%s 0x%x" % ("core" if p["core"] else "turret", p["offset"]) for p in parts] or "none"))
 
     if parts:
-        readout = Readout(parts)
         wins, losses = [lib.open(n) for n in data.wins], [lib.open(n) for n in data.losses]
-        out["measures"], out["n"], out["held"] = held_out(store, machine, game, proto, bars, wins, losses, data.stage, readout, "first")
+        out["measures"], out["n"], out["held"] = held_out(store, machine, game, proto, bars, wins, losses, data.stage, parts, "first")
         log("held out: %s" % out["measures"])
     out["outcome"] = outcome(out["measures"], bars)
     log("outcome: %s" % out["outcome"])
-    if parts:
-        out["agents"] = agents(store, machine, game, lib, data, readout, log)
-        out["later"] = later(store, machine, game, proto, bars, lib, data, readout, log)
     if out["outcome"] != "found":
         out["picture"] = picture_test(store, machine, game, proto, bars, lib, data, log)
+    if parts:
+        # The outcome stands by now: a failure here is reported and withholds nothing.
+        for name, step in (("agents", agents), ("later", later)):
+            try:
+                out[name] = step(store, machine, game, proto, bars, lib, data, parts, log)
+            except InterruptedError:
+                raise
+            except Exception as e:
+                out["failed"].append([name, "%s: %s" % (type(e).__name__, e)])
+                log("%s failed: %s: %s" % (name, type(e).__name__, e))
     return out
 
 
-def _followed(store, machine, game, lib, names, readout, log):
+def _followed(store, machine, game, proto, lib, names, parts, log):
     """(name, its fights) for each different recording that replays, and the names left out with the reason."""
     seen, out, left = set(), [], []
     for name in names:
@@ -70,39 +77,43 @@ def _followed(store, machine, game, lib, names, readout, log):
                 left.append((name, "the same game as another"))
                 continue
             seen.add(rec.key)
-            out.append((name, follow(store, machine, game, rec, readout, "first")))
+            out.append((name, [slim(f) for f in follow(store, machine, game, proto, rec, parts, "first")]))
         except (Desync, ValueError) as e:
             left.append((name, str(e)))
             log("left out: %s" % e)
     return out, left
 
 
-def agents(store, machine, game, lib, data, readout, log):
-    got, left = _followed(store, machine, game, lib, data.agents, readout, log)
+def slim(f):
+    return {k: v for k, v in f.items() if k != "at"}
+
+
+def agents(store, machine, game, proto, bars, lib, data, parts, log):
+    got, left = _followed(store, machine, game, proto, lib, data.agents, parts, log)
     first = [(n, next((f for f in fs if f["stage"] == data.stage), None)) for n, fs in got]
     return {"games": len(got), "fights": [{"rec": n, **f} for n, f in first if f], "left_out": left}
 
 
-def later(store, machine, game, proto, bars, lib, data, readout, log):
+def later(store, machine, game, proto, bars, lib, data, parts, log):
     """The readout on the next boss and on the older recordings, and a search of its own for the next boss if it doesn't
     follow every won fight there."""
     stage = data.stage + 1
     out = {"second": [], "older": [], "left_out": [], "search": None, "parts": None, "measures": None, "n": None}
+    got, out["left_out"] = _followed(store, machine, game, proto, lib, data.older, parts, log)
+    out["older"] = [{"rec": n, "follows": follows(f, proto, bars) if f["won"] else None, **f} for n, fs in got for f in fs]
     for name in (*data.second_search, *data.second_test):
-        f = next(f for f in follow(store, machine, game, lib.open(name), readout, "first") if f["stage"] == stage)
-        out["second"].append({"rec": name, "follows": follows(f, bars), **f})
+        f = next((f for f in follow(store, machine, game, proto, lib.open(name), parts, "first") if f["stage"] == stage), None)
+        if f is None:
+            raise RuntimeError("%s has no fight with the next boss" % name)
+        out["second"].append({"rec": name, "follows": follows(f, proto, bars), **slim(f)})
     if out["second"]:
-        used = readout
+        used, tag = parts, "first"
         if not all(f["follows"] for f in out["second"]):
             log("the readout doesn't follow the next boss: searching it")
-            found = store.json("second-search", lambda: search(store, machine, game, proto, [lib.open(n) for n in data.second_search], stage, log))
-            out["parts"], out["search"] = found
-            used = Readout(out["parts"]) if out["parts"] else None
+            used, out["search"] = store.json("second-search", lambda: search(store, machine, game, proto, [lib.open(n) for n in data.second_search], stage, proto.core_frames_later, log))
+            out["parts"], tag = used, "second"
         if used:
-            tag = "first" if used is readout else "second"
             out["measures"], out["n"], _ = held_out(store, machine, game, proto, bars, [lib.open(n) for n in data.second_test], [], stage, used, tag)
-    got, out["left_out"] = _followed(store, machine, game, lib, data.older, readout, log)
-    out["older"] = [{"rec": n, "follows": follows(f, bars) if f["won"] else None, **f} for n, fs in got for f in fs]
     return out
 
 
@@ -118,7 +129,7 @@ def picture_test(store, machine, game, proto, bars, lib, data, log):
     lib.also_needs(frozen)
     if not os.path.exists(frozen):
         fights, windows = signals(group(data.search))
-        freeze(frozen, picture.choose(windows, fights, game.fps))
+        freeze(frozen, picture.choose(windows, fights, game.fps, bars.pixel_longest_flat_s))
     choice = thaw(frozen)
     out = {"choice": choice, "measures": None, "usable": False, "fights": []}
     log("picture: %s" % choice)

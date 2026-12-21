@@ -11,8 +11,8 @@ WHAT = "finished items are kept and not made again, and the memory, disk and tim
 
 def run(smoke):
     with tempfile.TemporaryDirectory() as d:
-        ok = {"ram_gb": 64, "min_free_gb": 0, "start_free_gb": 0, "minutes": 60}
-        cases = {"memory": {"ram_gb": 0.001}, "disk": {"min_free_gb": 1e6}, "time": {"minutes": 1, "spent_s": 61}}
+        ok = {"ram_gb": 64, "min_free_gb": 0, "start_free_gb": 0, "minutes": 60, "peak_bytes": lambda: 50e6}
+        cases = {"memory": {"ram_gb": 0.049}, "disk": {"min_free_gb": 1e6}, "time": {"minutes": 1, "spent_s": 61}}
         for name, change in cases.items():
             s = Store(d, Limits(d, **{**ok, **change}))
             try:

@@ -7,7 +7,7 @@ from bosshealth import harness, recordings
 from bosshealth.machine import EmulatorMachine, sha
 from bosshealth.memory import Var, View
 from bosshealth.pipeline import Data
-from bosshealth.settings import Game
+from bosshealth.settings import Bars, Game
 
 GUNBIRD = Game(
     name="gunbird",
@@ -24,10 +24,18 @@ GUNBIRD = Game(
     score=Var(0x2F4, 4, "be-swap16"),
     shot=1 << 0,
     bomb=1 << 8,
+    dpad=0xF0,
+    tap=(3, 3),
     turn=1,
     hidden=((0, 22, 0, 224), (22, 38, 0, 48), (296, 320, 0, 56)),
 )
 """The addresses are in the harness's games/gunbird/README.md; the boss byte in lib/gthrl/README.md, "Demonstrations"."""
+
+BARS = Bars(
+    kills_sooner=13, falls_without_shots=0.02, falls_with_shots=0.5, empty=0.05, wins_emptied=7, losses_not_emptied=3, leaving_counted=0,
+    pixel_rate_without_shots=0.2, pixel_losses_below=3, pixel_longest_flat_s=15.0,
+)  # fmt: skip
+"""plan.md, "Success criteria": for 8 held-out wins and 3 fights not won."""
 
 FBNEO_SHA256 = "96c12480f645d44f2ab712d514490eb16b8729a7634b3da0445d3772119cdf73"
 ROM_SHA1 = "efc776b166da6ff7f1cd8eb9e7e22a6c86afcd5e"
@@ -63,7 +71,8 @@ def missing():
 
 
 def by_number():
-    return {recordings.number(p): p for p in recordings.find(path("GUNBIRD_RECORDINGS"))}
+    """By the number in the file name: gunbird-<time>-<number>-0000.gthrec."""
+    return {os.path.basename(p).split("-")[2]: p for p in recordings.find(path("GUNBIRD_RECORDINGS"))}
 
 
 FOLDER = None
@@ -107,6 +116,8 @@ def data():
         rec = recordings.read(paths[name], name)
         if rec.rom_sha1 != ROM_SHA1:
             raise ValueError("%s was played on another ROM" % name)
+        if FBNEO_SHA256 not in rec.cores:
+            raise ValueError("%s names another core" % name)
         if name in paths_agents_older and _core(rec.game_toml) != _core(recordings.read(paths[SEARCH[0]]).game_toml):
             raise ValueError("%s was played with other core settings" % name)
         return rec

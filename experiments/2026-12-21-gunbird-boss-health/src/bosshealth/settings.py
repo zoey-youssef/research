@@ -15,10 +15,11 @@ class Game:
     """The numbers to search, the narrowest first: of readings that behave alike, the first is kept, and a
     wider one would take in a neighbour's bytes."""
     boss: Var
-    """Non-zero while a boss is up."""
+    """Non-zero while a boss is up. A fight runs from there to the stage clear."""
     stage: Var
-    """Goes up when a boss is beaten."""
+    """Goes up by exactly 1 when a boss is beaten. Any other change isn't a clear."""
     lives: Var
+    """The ships left, the one in play included: 0 is game over."""
     full_lives: int
     ship: Var
     ship_plays: int
@@ -27,8 +28,8 @@ class Game:
     shot: int
     bomb: int
     """Joypad masks."""
-    dpad: int = 0xF0
-    tap: tuple = (3, 3)
+    dpad: int
+    tap: tuple
     """Frames the shot is held and released once the recorded inputs run out."""
     turn: int = 0
     """Quarter turns counterclockwise that put the core's picture upright."""
@@ -41,22 +42,30 @@ class Game:
 
 @dataclass(frozen=True)
 class Protocol:
-    """plan.md, "Steps". Times in seconds of game time."""
+    """plan.md, "Steps". Names ending in _s are seconds of game time; ``sooner`` and ``cap`` are frames."""
 
-    every_s: float = 5.0
+    every_s: float = 3.0
+    """`window_s` less `skip_s`, so that no stretch of a fight goes unwatched."""
     window_s: float = 4.0
     skip_s: float = 1.0
-    min_windows: int = 5
+    min_windows: int = 3
     min_fights: int = 3
     max_without: float = 0.02
     max_refills: int = 3
     wide_window_s: float = 8.0
     wide_max_without: float = 0.10
-    max_tested: int = 40
+    turret_tests: int = 600
+    """High, because short-lived turrets fall in few windows and so come last."""
+    core_tests: int = 40
+    """How many of the addresses that fail the turret test get the core test."""
+    core_frames: int = 4_500_000
+    core_frames_later: int = 1_500_000
     test_states: int = 3
     test_passes: int = 2
-    """Of `test_states`, how many must clear sooner for an address to pass (the plan doesn't say; fixed before the run)."""
-    max_parts: int = 8
+    near: int = 64
+    """How many bytes on either side of a counter are searched for its marker."""
+    follow_falls: int = 5
+    """The fewest falls with which the readout can be said to follow a fight."""
     sooner: int = 300
     cap: int = 8000
     at: tuple = (1 / 3, 2 / 3)
@@ -64,14 +73,15 @@ class Protocol:
 
 @dataclass(frozen=True)
 class Bars:
-    """plan.md, "Success criteria"."""
+    """plan.md, "Success criteria". The counts fit the number of held-out fights, so nothing has a default."""
 
-    kills_sooner: int = 13
-    falls_without_shots: float = 0.02
-    falls_with_shots: float = 0.5
-    empty: float = 0.05
-    wins_emptied: int = 7
-    losses_not_emptied: int = 3
-    pixel_rate_without_shots: float = 0.2
-    pixel_losses_below: int = 3
-    pixel_longest_flat_s: float = 15.0
+    kills_sooner: int
+    falls_without_shots: float
+    falls_with_shots: float
+    empty: float
+    wins_emptied: int
+    losses_not_emptied: int
+    leaving_counted: int
+    pixel_rate_without_shots: float
+    pixel_losses_below: int
+    pixel_longest_flat_s: float
