@@ -75,8 +75,11 @@ they give. Intervals are 95%, from 2,000 bootstrap draws over games. They cover 
 ### Progress, the yardstick
 
 `distance`: for each ship of a credit, the `ScrollClock` value when it was lost, averaged over the ships. It is the measure
-of the earlier runs. Two games within 10 frames of each other are a tie and form no pair. `reach`, the clock when the
-credit ended, is reported beside it.
+of the earlier runs. `reach`: the clock when the credit ended. Two games within 10 frames of each other are a tie and form
+no pair.
+
+**Which one judges** (changed on 2026-12-21 after a trial, "Plan changes"): `reach` for the two whole-credit metrics,
+`agree_agent` and `agree_cross`, and `distance` for `disc_agent`. The other choice is reported beside each.
 
 ### A. The ranking rule
 
@@ -99,6 +102,7 @@ First match:
 | **Rejected: wrong order** | The interval of `agree_agent`, `agree_cross` or `disc_agent` lies wholly below 0.75 |
 | **Rejected: teaches delay** | `loss_share` is above 0.5, so losing outweighs everything else |
 | **Blind at the boss** | `agree_boss`'s interval lies wholly below 0.75, or `boss_gap` is below 0.1. Not usable alone at our wall |
+| **No pairs** | `agree_agent`, `agree_cross` or `disc_agent` has too few pairs to judge: fewer than 100, or one game is in more than a quarter of them. Such a metric can't reject either |
 | **Not rejected** | Otherwise. If an interval contains 0.75, the results say "unclear" beside it |
 
 **Can the test fail anything?** Two rewards are known to be bad: the first loop's, which taught delay, and the raw score. If
@@ -163,6 +167,25 @@ they are 0.59 to 0.62. So:
   metrics, which nobody has computed.
 - Part of the 0.77 only says that later snapshots are better at everything. Agreement within one snapshot is
   reported too.
+
+### Plan changes
+
+**2026-12-21, approved by Zoey after a trial had shown numbers** ("yes, use reach for the whole-game ranking"; the task
+file's "User decision (fd5e1e7)"):
+
+- **What changed:** `agree_agent` and `agree_cross` compare the return with `reach`. They used `distance`. The outcome "no
+  pairs" is new. Nothing else in the rule, the weights or the tolerances changed.
+- **What had been seen:** a trial on 17 agent games, 3 of random play and 4 of Zoey's credits, with every metric. There
+  `agree_agent` of the outcome rewards was 0.41 by `distance`, and 0.51 over the gamma run's 7,480 totals. The approved rule
+  would have rejected them all.
+- **Why:** an undiscounted outcome reward sees how far a credit got, not when each ship was lost, and nearly all agent games
+  end at the first boss. Their returns then differ by the rounding of the clock.
+- **What it costs:** by `reach` the outcome rewards pass the whole-credit metrics nearly by construction, so for them only
+  `disc_agent`, `loss_share` and the boss metrics can fail. And `agree_agent` rests on few games: 300 of the 310 stored
+  agent games end within 14 frames of the first boss's clock (2,320), 6 end earlier and 4 later. Those give about 3,000
+  untied pairs, nearly all with one of the 10, and 8 of the 10 are from the 1.5M snapshot. Of 100 stored random-play
+  games of an earlier run, 11 end before the boss.
+- **The limits of "no pairs"** (100 pairs, a quarter) are the experimenter's, set after the trial and before the full run.
 
 ## Method
 
@@ -234,7 +257,7 @@ scored". Its check uses made-up health curves that heal, so the slot is tested e
 **Worst pairs.** Per candidate, the 10 pairs with the largest return gap in the wrong order: the games, their progress,
 and each term's share of the gap. No game image is committed.
 
-**Also reported, outside the rule:** everything with `reach` instead of `distance`, at gamma 0.999, within one snapshot, and for
+**Also reported, outside the rule:** everything with `reach` alone and with `distance` alone (the rule as first approved), at gamma 0.999, within one snapshot, and for
 pairs of Marion credits.
 
 ### B. The bonuses
