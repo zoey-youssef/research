@@ -300,7 +300,7 @@ Notes: 15 (0 skimmed, 15 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
-Questions: [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
 - badia2020never (2020): Never Give Up: Learning Directed Exploration Strategies
@@ -415,7 +415,7 @@ Notes: 13 (0 skimmed, 13 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
-Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
+Questions: [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
 
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
@@ -439,7 +439,7 @@ Notes: 42 (0 skimmed, 42 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md), [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study

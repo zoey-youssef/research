@@ -9,6 +9,7 @@ Primer: none yet.
 
 - [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](../questions/architecture-token-efficiency.md)
 - [How many runs, and which statistics, does it take to say one RL agent beats another?](../questions/enough-runs-compare-agents.md)
+- [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](../questions/game-general-reward.md)
 - [Which general distillation methods transfer the most at a given student size, and under which conditions?](../questions/knowledge-distillation-methods.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
 - [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](../questions/ppo-settings-pixel-games.md)
