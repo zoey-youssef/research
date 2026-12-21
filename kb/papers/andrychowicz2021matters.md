@@ -176,5 +176,5 @@ implements more than 50 choices in one framework and measures their effect (Sec.
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/plan.md) (approved): tests C15, C16, C18, C21
+- [2026-12-15-gunbird-gamma](../../experiments/2026-12-15-gunbird-gamma/results.md): C15 inconclusive, C16 inconclusive, C18 inconclusive, C21 inconclusive
 <!-- kb:end experiments -->

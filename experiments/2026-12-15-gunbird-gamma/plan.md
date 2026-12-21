@@ -3,7 +3,7 @@ id: 2026-12-15-gunbird-gamma
 title: gunbird-gamma - how far back PPO passes credit (gamma, GAE lambda, rollout length) and the critic's value clipping, on stack-kick, 20M steps
 claims: [andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21]
 assumptions: [andrychowicz2021matters#A1, andrychowicz2021matters#A2, andrychowicz2021matters#A3, andrychowicz2021matters#A4, andrychowicz2021matters#A5, andrychowicz2021matters#A6, andrychowicz2021matters#A7, andrychowicz2021matters#A8, andrychowicz2021matters#A9, andrychowicz2021matters#A11, schulman2017proximal#A1, schulman2017proximal#A2, schulman2017proximal#A3, schulman2017proximal#A4, schulman2017proximal#A5, schulman2017proximal#A6, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 4860
 budget_downloads_mb: 1000

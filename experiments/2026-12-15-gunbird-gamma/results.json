@@ -1,0 +1,4460 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-15-gunbird-gamma",
+ "date": "2026-12-21",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "dirty": true
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "0f82e32a5b96369f79d44849e08e1d61e56713b6",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+  "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+  "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+  "lib": {
+   "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": true,
+ "tests": [
+  "andrychowicz2021matters#C15",
+  "andrychowicz2021matters#C16",
+  "andrychowicz2021matters#C18",
+  "andrychowicz2021matters#C21"
+ ],
+ "verdicts": {
+  "andrychowicz2021matters#C15": {
+   "verdict": "inconclusive",
+   "evidence": "exploratory run (--exploratory); by the plan: inconclusive; lambda_reach 190.5, lambda_clear 0.0, criterion: supports if lambda_reach < 75; contradicts if lambda_clear >= 75; otherwise inconclusive"
+  },
+  "andrychowicz2021matters#C16": {
+   "verdict": "inconclusive",
+   "evidence": "exploratory run (--exploratory); by the plan: inconclusive; vclip_lo -145.7, vclip_hi 223.9, criterion: supports if vclip_lo > 0; contradicts if vclip_hi < 0; otherwise inconclusive"
+  },
+  "andrychowicz2021matters#C18": {
+   "verdict": "inconclusive",
+   "evidence": "exploratory run (--exploratory); by the plan: inconclusive; rollout_lo -6.2, rollout_hi 255.2, criterion: supports if rollout_lo > 0; contradicts if rollout_hi < 0; otherwise inconclusive; the iteration grows four times with the rollout here, so this can't be pinned on the fragments' length"
+  },
+  "andrychowicz2021matters#C21": {
+   "verdict": "inconclusive",
+   "evidence": "exploratory run (--exploratory); by the plan: inconclusive; gamma_clear 0.0, gamma_reach 263.6, criterion: supports if gamma_clear >= 50; contradicts if gamma_reach < 75; otherwise inconclusive"
+  }
+ },
+ "metrics": {
+  "C-seed1.10M.distance_mean": {
+   "value": 2151.26,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2108.999166666667,
+    "high": 2190.160083333333,
+    "level": 0.95
+   }
+  },
+  "C-seed1.10M.boss_points": {
+   "value": 20760.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 19177.95,
+    "high": 22292.05,
+    "level": 0.95
+   }
+  },
+  "C-seed1.10M.ships_at_boss": {
+   "value": 2.42,
+   "unit": "ships",
+   "n": 100
+  },
+  "C-seed1.10M.first_ship_at_boss": {
+   "value": 48.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed1.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed1.10M.boss_steps_later": {
+   "value": 164.50704225352112,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed1.10M.p_after_loss": {
+   "value": 0.40476190476190477,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed1.10M.second_takes_p": {
+   "value": 0.3333333333333333,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed1.10M.power_at_boss": {
+   "value": 1.85,
+   "unit": "levels",
+   "n": 100
+  },
+  "C-seed1.10M.boss_share_at_0": {
+   "value": 0.38978320021065566,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed1.10M.bomb_delay": {
+   "value": 5.873737373737374,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed1.10M.score_mean": {
+   "value": 49172.0,
+   "unit": "points",
+   "n": 100
+  },
+  "C-seed1.20M.distance_mean": {
+   "value": 2287.8333333333335,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2261.3795833333334,
+    "high": 2309.590416666667,
+    "level": 0.95
+   }
+  },
+  "C-seed1.20M.boss_points": {
+   "value": 27818.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 26866.0,
+    "high": 28664.0,
+    "level": 0.95
+   }
+  },
+  "C-seed1.20M.ships_at_boss": {
+   "value": 2.89,
+   "unit": "ships",
+   "n": 100
+  },
+  "C-seed1.20M.first_ship_at_boss": {
+   "value": 90.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed1.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed1.20M.boss_steps_later": {
+   "value": 218.1005291005291,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed1.20M.p_after_loss": {
+   "value": 0.182648401826484,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed1.20M.second_takes_p": {
+   "value": 0.12222222222222222,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed1.20M.power_at_boss": {
+   "value": 2.03,
+   "unit": "levels",
+   "n": 100
+  },
+  "C-seed1.20M.boss_share_at_0": {
+   "value": 0.4366748967046256,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed1.20M.bomb_delay": {
+   "value": 5.715736040609137,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed1.20M.score_mean": {
+   "value": 57628.0,
+   "unit": "points",
+   "n": 100
+  },
+  "V-seed1.10M.distance_mean": {
+   "value": 2025.8866666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1993.9698333333333,
+    "high": 2053.3568333333337,
+    "level": 0.95
+   }
+  },
+  "V-seed1.10M.boss_points": {
+   "value": 20424.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 19244.0,
+    "high": 21560.05,
+    "level": 0.95
+   }
+  },
+  "V-seed1.10M.ships_at_boss": {
+   "value": 2.01,
+   "unit": "ships",
+   "n": 100
+  },
+  "V-seed1.10M.first_ship_at_boss": {
+   "value": 5.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed1.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed1.10M.boss_steps_later": {
+   "value": 286.3762376237624,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed1.10M.p_after_loss": {
+   "value": 0.56,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed1.10M.second_takes_p": {
+   "value": 0.2,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed1.10M.power_at_boss": {
+   "value": 1.62,
+   "unit": "levels",
+   "n": 100
+  },
+  "V-seed1.10M.boss_share_at_0": {
+   "value": 0.4098705753937315,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed1.10M.bomb_delay": {
+   "value": 4.878172588832487,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed1.10M.score_mean": {
+   "value": 48836.0,
+   "unit": "points",
+   "n": 100
+  },
+  "V-seed1.20M.distance_mean": {
+   "value": 2026.3933333333334,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2013.87325,
+    "high": 2033.1066666666666,
+    "level": 0.95
+   }
+  },
+  "V-seed1.20M.boss_points": {
+   "value": 26704.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 25660.0,
+    "high": 27726.05,
+    "level": 0.95
+   }
+  },
+  "V-seed1.20M.ships_at_boss": {
+   "value": 1.99,
+   "unit": "ships",
+   "n": 100
+  },
+  "V-seed1.20M.first_ship_at_boss": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed1.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed1.20M.boss_steps_later": {
+   "value": 367.3333333333333,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed1.20M.p_after_loss": {
+   "value": 0.63,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed1.20M.power_at_boss": {
+   "value": 1.92,
+   "unit": "levels",
+   "n": 100
+  },
+  "V-seed1.20M.boss_share_at_0": {
+   "value": 0.338427870112971,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed1.20M.bomb_delay": {
+   "value": 5.474747474747475,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed1.20M.score_mean": {
+   "value": 56547.0,
+   "unit": "points",
+   "n": 100
+  },
+  "L-seed1.10M.distance_mean": {
+   "value": 2028.82,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2004.1555,
+    "high": 2052.8434999999995,
+    "level": 0.95
+   }
+  },
+  "L-seed1.10M.boss_points": {
+   "value": 19358.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 18088.0,
+    "high": 20586.1,
+    "level": 0.95
+   }
+  },
+  "L-seed1.10M.ships_at_boss": {
+   "value": 2.03,
+   "unit": "ships",
+   "n": 100
+  },
+  "L-seed1.10M.first_ship_at_boss": {
+   "value": 7.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed1.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed1.10M.boss_steps_later": {
+   "value": 175.9902912621359,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed1.10M.p_after_loss": {
+   "value": 0.5247524752475248,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed1.10M.second_takes_p": {
+   "value": 0.2857142857142857,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed1.10M.power_at_boss": {
+   "value": 1.52,
+   "unit": "levels",
+   "n": 100
+  },
+  "L-seed1.10M.boss_share_at_0": {
+   "value": 0.34196813213687755,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed1.10M.bomb_delay": {
+   "value": 4.984848484848484,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed1.10M.score_mean": {
+   "value": 47011.0,
+   "unit": "points",
+   "n": 100
+  },
+  "L-seed1.20M.distance_mean": {
+   "value": 2067.62,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2042.234666666667,
+    "high": 2093.41025,
+    "level": 0.95
+   }
+  },
+  "L-seed1.20M.boss_points": {
+   "value": 24970.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 24024.0,
+    "high": 25866.0,
+    "level": 0.95
+   }
+  },
+  "L-seed1.20M.ships_at_boss": {
+   "value": 2.12,
+   "unit": "ships",
+   "n": 100
+  },
+  "L-seed1.20M.first_ship_at_boss": {
+   "value": 15.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed1.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed1.20M.boss_steps_later": {
+   "value": 313.66964285714283,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed1.20M.p_after_loss": {
+   "value": 0.48258706467661694,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed1.20M.second_takes_p": {
+   "value": 0.3333333333333333,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed1.20M.power_at_boss": {
+   "value": 1.68,
+   "unit": "levels",
+   "n": 100
+  },
+  "L-seed1.20M.boss_share_at_0": {
+   "value": 0.4054407875788757,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed1.20M.bomb_delay": {
+   "value": 5.065,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed1.20M.score_mean": {
+   "value": 53987.0,
+   "unit": "points",
+   "n": 100
+  },
+  "R-seed1.10M.distance_mean": {
+   "value": 2260.9133333333334,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2239.96,
+    "high": 2280.4182499999997,
+    "level": 0.95
+   }
+  },
+  "R-seed1.10M.boss_points": {
+   "value": 23758.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 22368.0,
+    "high": 25072.0,
+    "level": 0.95
+   }
+  },
+  "R-seed1.10M.ships_at_boss": {
+   "value": 2.71,
+   "unit": "ships",
+   "n": 100
+  },
+  "R-seed1.10M.first_ship_at_boss": {
+   "value": 72.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed1.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed1.10M.boss_steps_later": {
+   "value": 200.00584795321637,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed1.10M.p_after_loss": {
+   "value": 0.1542056074766355,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed1.10M.second_takes_p": {
+   "value": 0.041666666666666664,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed1.10M.power_at_boss": {
+   "value": 2.0,
+   "unit": "levels",
+   "n": 100
+  },
+  "R-seed1.10M.boss_share_at_0": {
+   "value": 0.528118817642267,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed1.10M.bomb_delay": {
+   "value": 4.91,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed1.10M.score_mean": {
+   "value": 52726.0,
+   "unit": "points",
+   "n": 100
+  },
+  "R-seed1.20M.distance_mean": {
+   "value": 2298.98,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2285.2865833333335,
+    "high": 2310.65675,
+    "level": 0.95
+   }
+  },
+  "R-seed1.20M.boss_points": {
+   "value": 27798.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 26690.0,
+    "high": 28814.05,
+    "level": 0.95
+   }
+  },
+  "R-seed1.20M.ships_at_boss": {
+   "value": 2.87,
+   "unit": "ships",
+   "n": 100
+  },
+  "R-seed1.20M.first_ship_at_boss": {
+   "value": 87.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed1.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed1.20M.boss_steps_later": {
+   "value": 202.72192513368984,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed1.20M.p_after_loss": {
+   "value": 0.19047619047619047,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed1.20M.second_takes_p": {
+   "value": 0.1839080459770115,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed1.20M.power_at_boss": {
+   "value": 2.53,
+   "unit": "levels",
+   "n": 100
+  },
+  "R-seed1.20M.boss_share_at_0": {
+   "value": 0.4424591916179517,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed1.20M.bomb_delay": {
+   "value": 5.355,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed1.20M.score_mean": {
+   "value": 58197.0,
+   "unit": "points",
+   "n": 100
+  },
+  "LR-seed1.10M.distance_mean": {
+   "value": 2200.4733333333334,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2163.6385833333334,
+    "high": 2235.163583333333,
+    "level": 0.95
+   }
+  },
+  "LR-seed1.10M.boss_points": {
+   "value": 22850.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 21542.0,
+    "high": 24130.1,
+    "level": 0.95
+   }
+  },
+  "LR-seed1.10M.ships_at_boss": {
+   "value": 2.54,
+   "unit": "ships",
+   "n": 100
+  },
+  "LR-seed1.10M.first_ship_at_boss": {
+   "value": 59.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed1.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed1.10M.boss_steps_later": {
+   "value": 166.65584415584416,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed1.10M.p_after_loss": {
+   "value": 0.2535885167464115,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed1.10M.second_takes_p": {
+   "value": 0.23728813559322035,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed1.10M.power_at_boss": {
+   "value": 2.08,
+   "unit": "levels",
+   "n": 100
+  },
+  "LR-seed1.10M.boss_share_at_0": {
+   "value": 0.40467788264259336,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed1.10M.bomb_delay": {
+   "value": 5.42713567839196,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed1.10M.score_mean": {
+   "value": 53734.0,
+   "unit": "points",
+   "n": 100
+  },
+  "LR-seed1.20M.distance_mean": {
+   "value": 2284.0733333333333,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2263.37625,
+    "high": 2301.5335000000005,
+    "level": 0.95
+   }
+  },
+  "LR-seed1.20M.boss_points": {
+   "value": 27668.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 26665.95,
+    "high": 28564.05,
+    "level": 0.95
+   }
+  },
+  "LR-seed1.20M.ships_at_boss": {
+   "value": 2.82,
+   "unit": "ships",
+   "n": 100
+  },
+  "LR-seed1.20M.first_ship_at_boss": {
+   "value": 82.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed1.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed1.20M.boss_steps_later": {
+   "value": 195.36813186813185,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed1.20M.p_after_loss": {
+   "value": 0.12962962962962962,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed1.20M.second_takes_p": {
+   "value": 0.07317073170731707,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed1.20M.power_at_boss": {
+   "value": 2.08,
+   "unit": "levels",
+   "n": 100
+  },
+  "LR-seed1.20M.boss_share_at_0": {
+   "value": 0.44382479850199463,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed1.20M.bomb_delay": {
+   "value": 5.341708542713568,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed1.20M.score_mean": {
+   "value": 57629.0,
+   "unit": "points",
+   "n": 100
+  },
+  "GLR-seed1.10M.distance_mean": {
+   "value": 2210.94,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2178.283,
+    "high": 2242.0911666666666,
+    "level": 0.95
+   }
+  },
+  "GLR-seed1.10M.boss_points": {
+   "value": 23214.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 21758.0,
+    "high": 24588.05,
+    "level": 0.95
+   }
+  },
+  "GLR-seed1.10M.ships_at_boss": {
+   "value": 2.6,
+   "unit": "ships",
+   "n": 100
+  },
+  "GLR-seed1.10M.first_ship_at_boss": {
+   "value": 63.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed1.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed1.10M.boss_steps_later": {
+   "value": 206.35625,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed1.10M.p_after_loss": {
+   "value": 0.1895734597156398,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed1.10M.second_takes_p": {
+   "value": 0.031746031746031744,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed1.10M.power_at_boss": {
+   "value": 2.17,
+   "unit": "levels",
+   "n": 100
+  },
+  "GLR-seed1.10M.boss_share_at_0": {
+   "value": 0.5093465098475886,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed1.10M.bomb_delay": {
+   "value": 7.155,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed1.10M.score_mean": {
+   "value": 51144.0,
+   "unit": "points",
+   "n": 100
+  },
+  "GLR-seed1.20M.distance_mean": {
+   "value": 2289.74,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2271.496,
+    "high": 2305.45075,
+    "level": 0.95
+   }
+  },
+  "GLR-seed1.20M.boss_points": {
+   "value": 28748.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 28032.0,
+    "high": 29408.0,
+    "level": 0.95
+   }
+  },
+  "GLR-seed1.20M.ships_at_boss": {
+   "value": 2.87,
+   "unit": "ships",
+   "n": 100
+  },
+  "GLR-seed1.20M.first_ship_at_boss": {
+   "value": 87.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed1.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed1.20M.boss_steps_later": {
+   "value": 228.2620320855615,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed1.20M.p_after_loss": {
+   "value": 0.11330049261083744,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed1.20M.second_takes_p": {
+   "value": 0.034482758620689655,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed1.20M.power_at_boss": {
+   "value": 2.64,
+   "unit": "levels",
+   "n": 100
+  },
+  "GLR-seed1.20M.boss_share_at_0": {
+   "value": 0.466141168040129,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed1.20M.bomb_delay": {
+   "value": 6.582914572864322,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed1.20M.score_mean": {
+   "value": 58286.0,
+   "unit": "points",
+   "n": 100
+  },
+  "C-seed2.10M.distance_mean": {
+   "value": 2061.26,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2030.6464999999996,
+    "high": 2089.45675,
+    "level": 0.95
+   }
+  },
+  "C-seed2.10M.boss_points": {
+   "value": 19916.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 18671.95,
+    "high": 21138.0,
+    "level": 0.95
+   }
+  },
+  "C-seed2.10M.ships_at_boss": {
+   "value": 2.09,
+   "unit": "ships",
+   "n": 100
+  },
+  "C-seed2.10M.first_ship_at_boss": {
+   "value": 13.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed2.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed2.10M.boss_steps_later": {
+   "value": 159.9908256880734,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed2.10M.p_after_loss": {
+   "value": 0.4630541871921182,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed2.10M.second_takes_p": {
+   "value": 0.15384615384615385,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed2.10M.power_at_boss": {
+   "value": 1.66,
+   "unit": "levels",
+   "n": 100
+  },
+  "C-seed2.10M.boss_share_at_0": {
+   "value": 0.3675477181682507,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed2.10M.bomb_delay": {
+   "value": 5.477386934673367,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed2.10M.score_mean": {
+   "value": 48519.0,
+   "unit": "points",
+   "n": 100
+  },
+  "C-seed2.20M.distance_mean": {
+   "value": 2257.3266666666664,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2225.3928333333333,
+    "high": 2284.5475,
+    "level": 0.95
+   }
+  },
+  "C-seed2.20M.boss_points": {
+   "value": 26920.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 26005.95,
+    "high": 27822.0,
+    "level": 0.95
+   }
+  },
+  "C-seed2.20M.ships_at_boss": {
+   "value": 2.76,
+   "unit": "ships",
+   "n": 100
+  },
+  "C-seed2.20M.first_ship_at_boss": {
+   "value": 78.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed2.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed2.20M.boss_steps_later": {
+   "value": 195.57386363636363,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed2.20M.p_after_loss": {
+   "value": 0.20187793427230047,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed2.20M.second_takes_p": {
+   "value": 0.15384615384615385,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed2.20M.power_at_boss": {
+   "value": 2.34,
+   "unit": "levels",
+   "n": 100
+  },
+  "C-seed2.20M.boss_share_at_0": {
+   "value": 0.4151345590194511,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed2.20M.bomb_delay": {
+   "value": 5.38265306122449,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed2.20M.score_mean": {
+   "value": 56510.0,
+   "unit": "points",
+   "n": 100
+  },
+  "V-seed2.10M.distance_mean": {
+   "value": 2256.02,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2226.02975,
+    "high": 2282.445916666667,
+    "level": 0.95
+   }
+  },
+  "V-seed2.10M.boss_points": {
+   "value": 25948.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 24708.0,
+    "high": 27124.0,
+    "level": 0.95
+   }
+  },
+  "V-seed2.10M.ships_at_boss": {
+   "value": 2.78,
+   "unit": "ships",
+   "n": 100
+  },
+  "V-seed2.10M.first_ship_at_boss": {
+   "value": 79.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed2.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed2.10M.boss_steps_later": {
+   "value": 165.09550561797752,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed2.10M.p_after_loss": {
+   "value": 0.4423963133640553,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed2.10M.second_takes_p": {
+   "value": 0.5063291139240507,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed2.10M.power_at_boss": {
+   "value": 2.26,
+   "unit": "levels",
+   "n": 100
+  },
+  "V-seed2.10M.boss_share_at_0": {
+   "value": 0.3398004971430416,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed2.10M.bomb_delay": {
+   "value": 5.958762886597938,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed2.10M.score_mean": {
+   "value": 55187.0,
+   "unit": "points",
+   "n": 100
+  },
+  "V-seed2.20M.distance_mean": {
+   "value": 2311.5133333333333,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2295.1731666666665,
+    "high": 2321.9366666666665,
+    "level": 0.95
+   }
+  },
+  "V-seed2.20M.boss_points": {
+   "value": 29272.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 28569.95,
+    "high": 29934.0,
+    "level": 0.95
+   }
+  },
+  "V-seed2.20M.ships_at_boss": {
+   "value": 2.96,
+   "unit": "ships",
+   "n": 100
+  },
+  "V-seed2.20M.first_ship_at_boss": {
+   "value": 96.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed2.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed2.20M.boss_steps_later": {
+   "value": 190.78061224489795,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed2.20M.p_after_loss": {
+   "value": 0.4666666666666667,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed2.20M.second_takes_p": {
+   "value": 0.5520833333333334,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed2.20M.power_at_boss": {
+   "value": 2.16,
+   "unit": "levels",
+   "n": 100
+  },
+  "V-seed2.20M.boss_share_at_0": {
+   "value": 0.29433124012132084,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed2.20M.bomb_delay": {
+   "value": 6.091370558375634,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed2.20M.score_mean": {
+   "value": 59804.0,
+   "unit": "points",
+   "n": 100
+  },
+  "L-seed2.10M.distance_mean": {
+   "value": 1968.5533333333335,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1925.6190833333333,
+    "high": 2007.2339999999997,
+    "level": 0.95
+   }
+  },
+  "L-seed2.10M.boss_points": {
+   "value": 18578.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 17254.0,
+    "high": 19870.0,
+    "level": 0.95
+   }
+  },
+  "L-seed2.10M.ships_at_boss": {
+   "value": 1.9,
+   "unit": "ships",
+   "n": 100
+  },
+  "L-seed2.10M.first_ship_at_boss": {
+   "value": 3.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed2.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed2.10M.boss_steps_later": {
+   "value": 196.57777777777778,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed2.10M.p_after_loss": {
+   "value": 0.5247524752475248,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed2.10M.second_takes_p": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed2.10M.power_at_boss": {
+   "value": 1.54,
+   "unit": "levels",
+   "n": 100
+  },
+  "L-seed2.10M.boss_share_at_0": {
+   "value": 0.3747904793831713,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed2.10M.bomb_delay": {
+   "value": 6.306532663316583,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed2.10M.score_mean": {
+   "value": 46632.0,
+   "unit": "points",
+   "n": 100
+  },
+  "L-seed2.20M.distance_mean": {
+   "value": 2035.0466666666666,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2033.9566666666663,
+    "high": 2036.6466666666665,
+    "level": 0.95
+   }
+  },
+  "L-seed2.20M.boss_points": {
+   "value": 24300.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 23452.0,
+    "high": 25134.0,
+    "level": 0.95
+   }
+  },
+  "L-seed2.20M.ships_at_boss": {
+   "value": 2.0,
+   "unit": "ships",
+   "n": 100
+  },
+  "L-seed2.20M.first_ship_at_boss": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed2.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed2.20M.boss_steps_later": {
+   "value": 262.17,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed2.20M.p_after_loss": {
+   "value": 0.505,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed2.20M.power_at_boss": {
+   "value": 1.76,
+   "unit": "levels",
+   "n": 100
+  },
+  "L-seed2.20M.boss_share_at_0": {
+   "value": 0.381264232664057,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed2.20M.bomb_delay": {
+   "value": 4.88,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed2.20M.score_mean": {
+   "value": 53882.0,
+   "unit": "points",
+   "n": 100
+  },
+  "R-seed2.10M.distance_mean": {
+   "value": 2217.78,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2185.9356666666663,
+    "high": 2246.8044999999997,
+    "level": 0.95
+   }
+  },
+  "R-seed2.10M.boss_points": {
+   "value": 24032.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 22868.0,
+    "high": 25128.0,
+    "level": 0.95
+   }
+  },
+  "R-seed2.10M.ships_at_boss": {
+   "value": 2.63,
+   "unit": "ships",
+   "n": 100
+  },
+  "R-seed2.10M.first_ship_at_boss": {
+   "value": 64.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed2.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed2.10M.boss_steps_later": {
+   "value": 160.09815950920245,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed2.10M.p_after_loss": {
+   "value": 0.18269230769230768,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed2.10M.second_takes_p": {
+   "value": 0.046875,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed2.10M.power_at_boss": {
+   "value": 2.24,
+   "unit": "levels",
+   "n": 100
+  },
+  "R-seed2.10M.boss_share_at_0": {
+   "value": 0.44327328164188645,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed2.10M.bomb_delay": {
+   "value": 5.56,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed2.10M.score_mean": {
+   "value": 52815.0,
+   "unit": "points",
+   "n": 100
+  },
+  "R-seed2.20M.distance_mean": {
+   "value": 2289.5133333333333,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2262.02275,
+    "high": 2311.16675,
+    "level": 0.95
+   }
+  },
+  "R-seed2.20M.boss_points": {
+   "value": 29136.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 28252.0,
+    "high": 29908.05,
+    "level": 0.95
+   }
+  },
+  "R-seed2.20M.ships_at_boss": {
+   "value": 2.89,
+   "unit": "ships",
+   "n": 100
+  },
+  "R-seed2.20M.first_ship_at_boss": {
+   "value": 90.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed2.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed2.20M.boss_steps_later": {
+   "value": 196.4920634920635,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed2.20M.p_after_loss": {
+   "value": 0.07177033492822966,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed2.20M.second_takes_p": {
+   "value": 0.011111111111111112,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed2.20M.power_at_boss": {
+   "value": 2.41,
+   "unit": "levels",
+   "n": 100
+  },
+  "R-seed2.20M.boss_share_at_0": {
+   "value": 0.4674249201277955,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed2.20M.bomb_delay": {
+   "value": 5.515151515151516,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed2.20M.score_mean": {
+   "value": 58823.0,
+   "unit": "points",
+   "n": 100
+  },
+  "LR-seed2.10M.distance_mean": {
+   "value": 2123.5266666666666,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2082.4801666666667,
+    "high": 2161.8134999999997,
+    "level": 0.95
+   }
+  },
+  "LR-seed2.10M.boss_points": {
+   "value": 19214.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 17855.95,
+    "high": 20522.0,
+    "level": 0.95
+   }
+  },
+  "LR-seed2.10M.ships_at_boss": {
+   "value": 2.34,
+   "unit": "ships",
+   "n": 100
+  },
+  "LR-seed2.10M.first_ship_at_boss": {
+   "value": 38.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed2.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed2.10M.boss_steps_later": {
+   "value": 163.90298507462686,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed2.10M.p_after_loss": {
+   "value": 0.3106796116504854,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed2.10M.second_takes_p": {
+   "value": 0.15789473684210525,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed2.10M.power_at_boss": {
+   "value": 2.06,
+   "unit": "levels",
+   "n": 100
+  },
+  "LR-seed2.10M.boss_share_at_0": {
+   "value": 0.38606458234065166,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed2.10M.bomb_delay": {
+   "value": 5.58,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed2.10M.score_mean": {
+   "value": 47185.0,
+   "unit": "points",
+   "n": 100
+  },
+  "LR-seed2.20M.distance_mean": {
+   "value": 2210.82,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2165.6595,
+    "high": 2250.6643333333336,
+    "level": 0.95
+   }
+  },
+  "LR-seed2.20M.boss_points": {
+   "value": 26382.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 25182.0,
+    "high": 27506.0,
+    "level": 0.95
+   }
+  },
+  "LR-seed2.20M.ships_at_boss": {
+   "value": 2.66,
+   "unit": "ships",
+   "n": 100
+  },
+  "LR-seed2.20M.first_ship_at_boss": {
+   "value": 70.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed2.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed2.20M.boss_steps_later": {
+   "value": 199.8975903614458,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed2.20M.p_after_loss": {
+   "value": 0.3497536945812808,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed2.20M.second_takes_p": {
+   "value": 0.4142857142857143,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed2.20M.power_at_boss": {
+   "value": 2.46,
+   "unit": "levels",
+   "n": 100
+  },
+  "LR-seed2.20M.boss_share_at_0": {
+   "value": 0.35135212971229446,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed2.20M.bomb_delay": {
+   "value": 5.46969696969697,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed2.20M.score_mean": {
+   "value": 54984.0,
+   "unit": "points",
+   "n": 100
+  },
+  "GLR-seed2.10M.distance_mean": {
+   "value": 1915.0066666666667,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1864.3165,
+    "high": 1961.6625000000001,
+    "level": 0.95
+   }
+  },
+  "GLR-seed2.10M.boss_points": {
+   "value": 17448.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 15971.95,
+    "high": 18882.0,
+    "level": 0.95
+   }
+  },
+  "GLR-seed2.10M.ships_at_boss": {
+   "value": 1.8877551020408163,
+   "unit": "ships",
+   "n": 100
+  },
+  "GLR-seed2.10M.first_ship_at_boss": {
+   "value": 4.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed2.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed2.10M.boss_steps_later": {
+   "value": 163.13793103448276,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed2.10M.p_after_loss": {
+   "value": 0.48258706467661694,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed2.10M.second_takes_p": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed2.10M.power_at_boss": {
+   "value": 1.683673469387755,
+   "unit": "levels",
+   "n": 100
+  },
+  "GLR-seed2.10M.boss_share_at_0": {
+   "value": 0.32663185378590076,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed2.10M.bomb_delay": {
+   "value": 4.76,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed2.10M.score_mean": {
+   "value": 44317.0,
+   "unit": "points",
+   "n": 100
+  },
+  "GLR-seed2.20M.distance_mean": {
+   "value": 2033.4333333333334,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2011.4032499999998,
+    "high": 2056.7279999999996,
+    "level": 0.95
+   }
+  },
+  "GLR-seed2.20M.boss_points": {
+   "value": 24636.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 23592.0,
+    "high": 25610.0,
+    "level": 0.95
+   }
+  },
+  "GLR-seed2.20M.ships_at_boss": {
+   "value": 2.13,
+   "unit": "ships",
+   "n": 100
+  },
+  "GLR-seed2.20M.first_ship_at_boss": {
+   "value": 13.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed2.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed2.20M.boss_steps_later": {
+   "value": 244.141592920354,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed2.20M.p_after_loss": {
+   "value": 0.4427860696517413,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed2.20M.second_takes_p": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed2.20M.power_at_boss": {
+   "value": 1.8,
+   "unit": "levels",
+   "n": 100
+  },
+  "GLR-seed2.20M.boss_share_at_0": {
+   "value": 0.3786475673558459,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed2.20M.bomb_delay": {
+   "value": 5.909090909090909,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed2.20M.score_mean": {
+   "value": 53045.0,
+   "unit": "points",
+   "n": 100
+  },
+  "C-seed3.10M.distance_mean": {
+   "value": 2013.58,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1978.5858333333335,
+    "high": 2044.9134999999999,
+    "level": 0.95
+   }
+  },
+  "C-seed3.10M.boss_points": {
+   "value": 18664.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 17430.0,
+    "high": 19916.0,
+    "level": 0.95
+   }
+  },
+  "C-seed3.10M.ships_at_boss": {
+   "value": 1.97,
+   "unit": "ships",
+   "n": 100
+  },
+  "C-seed3.10M.first_ship_at_boss": {
+   "value": 6.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed3.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed3.10M.boss_steps_later": {
+   "value": 159.04123711340208,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed3.10M.p_after_loss": {
+   "value": 0.4039408866995074,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed3.10M.second_takes_p": {
+   "value": 0.16666666666666666,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed3.10M.power_at_boss": {
+   "value": 1.25,
+   "unit": "levels",
+   "n": 100
+  },
+  "C-seed3.10M.boss_share_at_0": {
+   "value": 0.37019308125502814,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed3.10M.bomb_delay": {
+   "value": 6.136363636363637,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed3.10M.score_mean": {
+   "value": 46877.0,
+   "unit": "points",
+   "n": 100
+  },
+  "C-seed3.20M.distance_mean": {
+   "value": 2293.0333333333333,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2269.3461666666662,
+    "high": 2312.047416666667,
+    "level": 0.95
+   }
+  },
+  "C-seed3.20M.boss_points": {
+   "value": 28212.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 27292.0,
+    "high": 29032.0,
+    "level": 0.95
+   }
+  },
+  "C-seed3.20M.ships_at_boss": {
+   "value": 2.9,
+   "unit": "ships",
+   "n": 100
+  },
+  "C-seed3.20M.first_ship_at_boss": {
+   "value": 92.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed3.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "C-seed3.20M.boss_steps_later": {
+   "value": 228.8736842105263,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed3.20M.p_after_loss": {
+   "value": 0.0975609756097561,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed3.20M.second_takes_p": {
+   "value": 0.08695652173913043,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed3.20M.power_at_boss": {
+   "value": 2.71,
+   "unit": "levels",
+   "n": 100
+  },
+  "C-seed3.20M.boss_share_at_0": {
+   "value": 0.5001988961264979,
+   "unit": "1",
+   "n": 100
+  },
+  "C-seed3.20M.bomb_delay": {
+   "value": 5.61734693877551,
+   "unit": "steps",
+   "n": 100
+  },
+  "C-seed3.20M.score_mean": {
+   "value": 58407.0,
+   "unit": "points",
+   "n": 100
+  },
+  "V-seed3.10M.distance_mean": {
+   "value": 2061.4866666666667,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2038.7865000000002,
+    "high": 2083.704,
+    "level": 0.95
+   }
+  },
+  "V-seed3.10M.boss_points": {
+   "value": 20896.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 19697.95,
+    "high": 22084.0,
+    "level": 0.95
+   }
+  },
+  "V-seed3.10M.ships_at_boss": {
+   "value": 2.1,
+   "unit": "ships",
+   "n": 100
+  },
+  "V-seed3.10M.first_ship_at_boss": {
+   "value": 12.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed3.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed3.10M.boss_steps_later": {
+   "value": 199.25454545454545,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed3.10M.p_after_loss": {
+   "value": 0.3613861386138614,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed3.10M.second_takes_p": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed3.10M.power_at_boss": {
+   "value": 1.65,
+   "unit": "levels",
+   "n": 100
+  },
+  "V-seed3.10M.boss_share_at_0": {
+   "value": 0.37970904532559213,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed3.10M.bomb_delay": {
+   "value": 6.605,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed3.10M.score_mean": {
+   "value": 49478.0,
+   "unit": "points",
+   "n": 100
+  },
+  "V-seed3.20M.distance_mean": {
+   "value": 2107.8866666666668,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2080.2695833333337,
+    "high": 2135.5982499999996,
+    "level": 0.95
+   }
+  },
+  "V-seed3.20M.boss_points": {
+   "value": 25702.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 24694.0,
+    "high": 26666.0,
+    "level": 0.95
+   }
+  },
+  "V-seed3.20M.ships_at_boss": {
+   "value": 2.23,
+   "unit": "ships",
+   "n": 100
+  },
+  "V-seed3.20M.first_ship_at_boss": {
+   "value": 24.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed3.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "V-seed3.20M.boss_steps_later": {
+   "value": 336.4715447154472,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed3.20M.p_after_loss": {
+   "value": 0.33816425120772947,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed3.20M.second_takes_p": {
+   "value": 0.041666666666666664,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed3.20M.power_at_boss": {
+   "value": 1.62,
+   "unit": "levels",
+   "n": 100
+  },
+  "V-seed3.20M.boss_share_at_0": {
+   "value": 0.48132251122754494,
+   "unit": "1",
+   "n": 100
+  },
+  "V-seed3.20M.bomb_delay": {
+   "value": 6.191919191919192,
+   "unit": "steps",
+   "n": 100
+  },
+  "V-seed3.20M.score_mean": {
+   "value": 54967.0,
+   "unit": "points",
+   "n": 100
+  },
+  "L-seed3.10M.distance_mean": {
+   "value": 2041.0866666666666,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2020.9865833333329,
+    "high": 2059.4668333333334,
+    "level": 0.95
+   }
+  },
+  "L-seed3.10M.boss_points": {
+   "value": 17956.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 16942.0,
+    "high": 18960.0,
+    "level": 0.95
+   }
+  },
+  "L-seed3.10M.ships_at_boss": {
+   "value": 2.03,
+   "unit": "ships",
+   "n": 100
+  },
+  "L-seed3.10M.first_ship_at_boss": {
+   "value": 5.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed3.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed3.10M.boss_steps_later": {
+   "value": 194.54368932038835,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed3.10M.p_after_loss": {
+   "value": 0.46,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed3.10M.second_takes_p": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed3.10M.power_at_boss": {
+   "value": 1.58,
+   "unit": "levels",
+   "n": 100
+  },
+  "L-seed3.10M.boss_share_at_0": {
+   "value": 0.414742989366977,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed3.10M.bomb_delay": {
+   "value": 5.795,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed3.10M.score_mean": {
+   "value": 45914.0,
+   "unit": "points",
+   "n": 100
+  },
+  "L-seed3.20M.distance_mean": {
+   "value": 2030.7266666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2014.8160833333334,
+    "high": 2041.306916666667,
+    "level": 0.95
+   }
+  },
+  "L-seed3.20M.boss_points": {
+   "value": 22200.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 21110.0,
+    "high": 23278.05,
+    "level": 0.95
+   }
+  },
+  "L-seed3.20M.ships_at_boss": {
+   "value": 1.99,
+   "unit": "ships",
+   "n": 100
+  },
+  "L-seed3.20M.first_ship_at_boss": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed3.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "L-seed3.20M.boss_steps_later": {
+   "value": 288.4848484848485,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed3.20M.p_after_loss": {
+   "value": 0.5050505050505051,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed3.20M.power_at_boss": {
+   "value": 1.64,
+   "unit": "levels",
+   "n": 100
+  },
+  "L-seed3.20M.boss_share_at_0": {
+   "value": 0.45399581780161835,
+   "unit": "1",
+   "n": 100
+  },
+  "L-seed3.20M.bomb_delay": {
+   "value": 6.212121212121212,
+   "unit": "steps",
+   "n": 100
+  },
+  "L-seed3.20M.score_mean": {
+   "value": 51357.0,
+   "unit": "points",
+   "n": 100
+  },
+  "R-seed3.10M.distance_mean": {
+   "value": 2018.4466666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 1978.1943333333331,
+    "high": 2053.143333333333,
+    "level": 0.95
+   }
+  },
+  "R-seed3.10M.boss_points": {
+   "value": 20128.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 18877.9,
+    "high": 21394.0,
+    "level": 0.95
+   }
+  },
+  "R-seed3.10M.ships_at_boss": {
+   "value": 2.0202020202020203,
+   "unit": "ships",
+   "n": 100
+  },
+  "R-seed3.10M.first_ship_at_boss": {
+   "value": 9.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed3.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed3.10M.boss_steps_later": {
+   "value": 206.21782178217822,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed3.10M.p_after_loss": {
+   "value": 0.39705882352941174,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed3.10M.second_takes_p": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed3.10M.power_at_boss": {
+   "value": 1.4747474747474747,
+   "unit": "levels",
+   "n": 100
+  },
+  "R-seed3.10M.boss_share_at_0": {
+   "value": 0.41350210970464135,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed3.10M.bomb_delay": {
+   "value": 6.532663316582915,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed3.10M.score_mean": {
+   "value": 48373.0,
+   "unit": "points",
+   "n": 100
+  },
+  "R-seed3.20M.distance_mean": {
+   "value": 2064.8333333333335,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2042.9998333333333,
+    "high": 2088.1000833333337,
+    "level": 0.95
+   }
+  },
+  "R-seed3.20M.boss_points": {
+   "value": 25034.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 23971.95,
+    "high": 26036.05,
+    "level": 0.95
+   }
+  },
+  "R-seed3.20M.ships_at_boss": {
+   "value": 2.12,
+   "unit": "ships",
+   "n": 100
+  },
+  "R-seed3.20M.first_ship_at_boss": {
+   "value": 14.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed3.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "R-seed3.20M.boss_steps_later": {
+   "value": 237.66964285714286,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed3.20M.p_after_loss": {
+   "value": 0.5147058823529411,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed3.20M.second_takes_p": {
+   "value": 0.14285714285714285,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed3.20M.power_at_boss": {
+   "value": 1.83,
+   "unit": "levels",
+   "n": 100
+  },
+  "R-seed3.20M.boss_share_at_0": {
+   "value": 0.35319967448398315,
+   "unit": "1",
+   "n": 100
+  },
+  "R-seed3.20M.bomb_delay": {
+   "value": 5.577889447236181,
+   "unit": "steps",
+   "n": 100
+  },
+  "R-seed3.20M.score_mean": {
+   "value": 54515.0,
+   "unit": "points",
+   "n": 100
+  },
+  "LR-seed3.10M.distance_mean": {
+   "value": 2190.26,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2138.86275,
+    "high": 2234.6435,
+    "level": 0.95
+   }
+  },
+  "LR-seed3.10M.boss_points": {
+   "value": 21796.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 20408.0,
+    "high": 23112.05,
+    "level": 0.95
+   }
+  },
+  "LR-seed3.10M.ships_at_boss": {
+   "value": 2.59,
+   "unit": "ships",
+   "n": 100
+  },
+  "LR-seed3.10M.first_ship_at_boss": {
+   "value": 66.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed3.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed3.10M.boss_steps_later": {
+   "value": 170.125786163522,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed3.10M.p_after_loss": {
+   "value": 0.19523809523809524,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed3.10M.second_takes_p": {
+   "value": 0.030303030303030304,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed3.10M.power_at_boss": {
+   "value": 2.17,
+   "unit": "levels",
+   "n": 100
+  },
+  "LR-seed3.10M.boss_share_at_0": {
+   "value": 0.462888211549551,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed3.10M.bomb_delay": {
+   "value": 5.595,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed3.10M.score_mean": {
+   "value": 50018.0,
+   "unit": "points",
+   "n": 100
+  },
+  "LR-seed3.20M.distance_mean": {
+   "value": 2274.7933333333335,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2245.033,
+    "high": 2299.3735,
+    "level": 0.95
+   }
+  },
+  "LR-seed3.20M.boss_points": {
+   "value": 27310.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 26202.0,
+    "high": 28284.0,
+    "level": 0.95
+   }
+  },
+  "LR-seed3.20M.ships_at_boss": {
+   "value": 2.84,
+   "unit": "ships",
+   "n": 100
+  },
+  "LR-seed3.20M.first_ship_at_boss": {
+   "value": 86.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed3.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "LR-seed3.20M.boss_steps_later": {
+   "value": 208.6141304347826,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed3.20M.p_after_loss": {
+   "value": 0.12682926829268293,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed3.20M.second_takes_p": {
+   "value": 0.10465116279069768,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed3.20M.power_at_boss": {
+   "value": 2.51,
+   "unit": "levels",
+   "n": 100
+  },
+  "LR-seed3.20M.boss_share_at_0": {
+   "value": 0.48056271052110167,
+   "unit": "1",
+   "n": 100
+  },
+  "LR-seed3.20M.bomb_delay": {
+   "value": 4.673366834170854,
+   "unit": "steps",
+   "n": 100
+  },
+  "LR-seed3.20M.score_mean": {
+   "value": 56987.0,
+   "unit": "points",
+   "n": 100
+  },
+  "GLR-seed3.10M.distance_mean": {
+   "value": 2151.98,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2110.36275,
+    "high": 2189.4726666666666,
+    "level": 0.95
+   }
+  },
+  "GLR-seed3.10M.boss_points": {
+   "value": 21692.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 20312.0,
+    "high": 23038.1,
+    "level": 0.95
+   }
+  },
+  "GLR-seed3.10M.ships_at_boss": {
+   "value": 2.38,
+   "unit": "ships",
+   "n": 100
+  },
+  "GLR-seed3.10M.first_ship_at_boss": {
+   "value": 44.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed3.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed3.10M.boss_steps_later": {
+   "value": 250.40579710144928,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed3.10M.p_after_loss": {
+   "value": 0.3938053097345133,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed3.10M.second_takes_p": {
+   "value": 0.022727272727272728,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed3.10M.power_at_boss": {
+   "value": 2.27,
+   "unit": "levels",
+   "n": 100
+  },
+  "GLR-seed3.10M.boss_share_at_0": {
+   "value": 0.4236416007159037,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed3.10M.bomb_delay": {
+   "value": 5.383838383838384,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed3.10M.score_mean": {
+   "value": 52039.0,
+   "unit": "points",
+   "n": 100
+  },
+  "GLR-seed3.20M.distance_mean": {
+   "value": 2262.6866666666665,
+   "unit": "frames",
+   "n": 100,
+   "ci": {
+    "low": 2237.02325,
+    "high": 2285.7900833333333,
+    "level": 0.95
+   }
+  },
+  "GLR-seed3.20M.boss_points": {
+   "value": 25776.0,
+   "unit": "points",
+   "n": 100,
+   "ci": {
+    "low": 24846.0,
+    "high": 26664.0,
+    "level": 0.95
+   }
+  },
+  "GLR-seed3.20M.ships_at_boss": {
+   "value": 2.78,
+   "unit": "ships",
+   "n": 100
+  },
+  "GLR-seed3.20M.first_ship_at_boss": {
+   "value": 79.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed3.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 100
+  },
+  "GLR-seed3.20M.boss_steps_later": {
+   "value": 259.7865168539326,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed3.20M.p_after_loss": {
+   "value": 0.16666666666666666,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed3.20M.second_takes_p": {
+   "value": 0.11392405063291139,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed3.20M.power_at_boss": {
+   "value": 2.37,
+   "unit": "levels",
+   "n": 100
+  },
+  "GLR-seed3.20M.boss_share_at_0": {
+   "value": 0.5002856709769947,
+   "unit": "1",
+   "n": 100
+  },
+  "GLR-seed3.20M.bomb_delay": {
+   "value": 5.690355329949239,
+   "unit": "steps",
+   "n": 100
+  },
+  "GLR-seed3.20M.score_mean": {
+   "value": 56641.0,
+   "unit": "points",
+   "n": 100
+  },
+  "C.10M.distance_mean": {
+   "value": 2075.366666666667,
+   "unit": "frames",
+   "n": 3
+  },
+  "C.10M.boss_points": {
+   "value": 19780.0,
+   "unit": "points",
+   "n": 3
+  },
+  "C.10M.ships_at_boss": {
+   "value": 2.1599999999999997,
+   "unit": "ships",
+   "n": 3
+  },
+  "C.10M.first_ship_at_boss": {
+   "value": 22.333333333333332,
+   "unit": "games",
+   "n": 3
+  },
+  "C.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "C.10M.boss_steps_later": {
+   "value": 161.17970168499886,
+   "unit": "steps",
+   "n": 3
+  },
+  "C.10M.p_after_loss": {
+   "value": 0.4239189928845101,
+   "unit": "1",
+   "n": 3
+  },
+  "C.10M.second_takes_p": {
+   "value": 0.21794871794871795,
+   "unit": "1",
+   "n": 3
+  },
+  "C.10M.power_at_boss": {
+   "value": 1.5866666666666667,
+   "unit": "levels",
+   "n": 3
+  },
+  "C.10M.boss_share_at_0": {
+   "value": 0.3758413332113115,
+   "unit": "1",
+   "n": 3
+  },
+  "C.10M.bomb_delay": {
+   "value": 5.8291626482581265,
+   "unit": "steps",
+   "n": 3
+  },
+  "C.10M.score_mean": {
+   "value": 48189.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "C.20M.distance_mean": {
+   "value": 2279.3977777777777,
+   "unit": "frames",
+   "n": 3
+  },
+  "C.20M.boss_points": {
+   "value": 27650.0,
+   "unit": "points",
+   "n": 3
+  },
+  "C.20M.ships_at_boss": {
+   "value": 2.85,
+   "unit": "ships",
+   "n": 3
+  },
+  "C.20M.first_ship_at_boss": {
+   "value": 86.66666666666667,
+   "unit": "games",
+   "n": 3
+  },
+  "C.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "C.20M.boss_steps_later": {
+   "value": 214.18269231580635,
+   "unit": "steps",
+   "n": 3
+  },
+  "C.20M.p_after_loss": {
+   "value": 0.16069577056951354,
+   "unit": "1",
+   "n": 3
+  },
+  "C.20M.second_takes_p": {
+   "value": 0.12100829926916884,
+   "unit": "1",
+   "n": 3
+  },
+  "C.20M.power_at_boss": {
+   "value": 2.36,
+   "unit": "levels",
+   "n": 3
+  },
+  "C.20M.boss_share_at_0": {
+   "value": 0.4506694506168582,
+   "unit": "1",
+   "n": 3
+  },
+  "C.20M.bomb_delay": {
+   "value": 5.571912013536379,
+   "unit": "steps",
+   "n": 3
+  },
+  "C.20M.score_mean": {
+   "value": 57515.0,
+   "unit": "points",
+   "n": 3
+  },
+  "V.10M.distance_mean": {
+   "value": 2114.4644444444443,
+   "unit": "frames",
+   "n": 3
+  },
+  "V.10M.boss_points": {
+   "value": 22422.666666666668,
+   "unit": "points",
+   "n": 3
+  },
+  "V.10M.ships_at_boss": {
+   "value": 2.2966666666666664,
+   "unit": "ships",
+   "n": 3
+  },
+  "V.10M.first_ship_at_boss": {
+   "value": 32.0,
+   "unit": "games",
+   "n": 3
+  },
+  "V.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "V.10M.boss_steps_later": {
+   "value": 216.90876289876178,
+   "unit": "steps",
+   "n": 3
+  },
+  "V.10M.p_after_loss": {
+   "value": 0.4545941506593056,
+   "unit": "1",
+   "n": 3
+  },
+  "V.10M.second_takes_p": {
+   "value": 0.23544303797468355,
+   "unit": "1",
+   "n": 3
+  },
+  "V.10M.power_at_boss": {
+   "value": 1.843333333333333,
+   "unit": "levels",
+   "n": 3
+  },
+  "V.10M.boss_share_at_0": {
+   "value": 0.3764600392874551,
+   "unit": "1",
+   "n": 3
+  },
+  "V.10M.bomb_delay": {
+   "value": 5.8139784918101425,
+   "unit": "steps",
+   "n": 3
+  },
+  "V.10M.score_mean": {
+   "value": 51167.0,
+   "unit": "points",
+   "n": 3
+  },
+  "V.20M.distance_mean": {
+   "value": 2148.5977777777775,
+   "unit": "frames",
+   "n": 3
+  },
+  "V.20M.boss_points": {
+   "value": 27226.0,
+   "unit": "points",
+   "n": 3
+  },
+  "V.20M.ships_at_boss": {
+   "value": 2.393333333333333,
+   "unit": "ships",
+   "n": 3
+  },
+  "V.20M.first_ship_at_boss": {
+   "value": 40.0,
+   "unit": "games",
+   "n": 3
+  },
+  "V.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "V.20M.boss_steps_later": {
+   "value": 298.19516343122615,
+   "unit": "steps",
+   "n": 3
+  },
+  "V.20M.p_after_loss": {
+   "value": 0.4782769726247987,
+   "unit": "1",
+   "n": 3
+  },
+  "V.20M.power_at_boss": {
+   "value": 1.9000000000000001,
+   "unit": "levels",
+   "n": 3
+  },
+  "V.20M.boss_share_at_0": {
+   "value": 0.3713605404872789,
+   "unit": "1",
+   "n": 3
+  },
+  "V.20M.bomb_delay": {
+   "value": 5.919345741680767,
+   "unit": "steps",
+   "n": 3
+  },
+  "V.20M.score_mean": {
+   "value": 57106.0,
+   "unit": "points",
+   "n": 3
+  },
+  "L.10M.distance_mean": {
+   "value": 2012.82,
+   "unit": "frames",
+   "n": 3
+  },
+  "L.10M.boss_points": {
+   "value": 18630.666666666668,
+   "unit": "points",
+   "n": 3
+  },
+  "L.10M.ships_at_boss": {
+   "value": 1.9866666666666664,
+   "unit": "ships",
+   "n": 3
+  },
+  "L.10M.first_ship_at_boss": {
+   "value": 5.0,
+   "unit": "games",
+   "n": 3
+  },
+  "L.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "L.10M.boss_steps_later": {
+   "value": 189.03725278676734,
+   "unit": "steps",
+   "n": 3
+  },
+  "L.10M.p_after_loss": {
+   "value": 0.5031683168316832,
+   "unit": "1",
+   "n": 3
+  },
+  "L.10M.second_takes_p": {
+   "value": 0.09523809523809523,
+   "unit": "1",
+   "n": 3
+  },
+  "L.10M.power_at_boss": {
+   "value": 1.5466666666666669,
+   "unit": "levels",
+   "n": 3
+  },
+  "L.10M.boss_share_at_0": {
+   "value": 0.37716720029567524,
+   "unit": "1",
+   "n": 3
+  },
+  "L.10M.bomb_delay": {
+   "value": 5.695460382721689,
+   "unit": "steps",
+   "n": 3
+  },
+  "L.10M.score_mean": {
+   "value": 46519.0,
+   "unit": "points",
+   "n": 3
+  },
+  "L.20M.distance_mean": {
+   "value": 2044.4644444444446,
+   "unit": "frames",
+   "n": 3
+  },
+  "L.20M.boss_points": {
+   "value": 23823.333333333332,
+   "unit": "points",
+   "n": 3
+  },
+  "L.20M.ships_at_boss": {
+   "value": 2.0366666666666666,
+   "unit": "ships",
+   "n": 3
+  },
+  "L.20M.first_ship_at_boss": {
+   "value": 5.0,
+   "unit": "games",
+   "n": 3
+  },
+  "L.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "L.20M.boss_steps_later": {
+   "value": 288.1081637806638,
+   "unit": "steps",
+   "n": 3
+  },
+  "L.20M.p_after_loss": {
+   "value": 0.4975458565757074,
+   "unit": "1",
+   "n": 3
+  },
+  "L.20M.power_at_boss": {
+   "value": 1.6933333333333334,
+   "unit": "levels",
+   "n": 3
+  },
+  "L.20M.boss_share_at_0": {
+   "value": 0.41356694601485033,
+   "unit": "1",
+   "n": 3
+  },
+  "L.20M.bomb_delay": {
+   "value": 5.38570707070707,
+   "unit": "steps",
+   "n": 3
+  },
+  "L.20M.score_mean": {
+   "value": 53075.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "R.10M.distance_mean": {
+   "value": 2165.7133333333336,
+   "unit": "frames",
+   "n": 3
+  },
+  "R.10M.boss_points": {
+   "value": 22639.333333333332,
+   "unit": "points",
+   "n": 3
+  },
+  "R.10M.ships_at_boss": {
+   "value": 2.4534006734006737,
+   "unit": "ships",
+   "n": 3
+  },
+  "R.10M.first_ship_at_boss": {
+   "value": 48.333333333333336,
+   "unit": "games",
+   "n": 3
+  },
+  "R.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "R.10M.boss_steps_later": {
+   "value": 188.77394308153234,
+   "unit": "steps",
+   "n": 3
+  },
+  "R.10M.p_after_loss": {
+   "value": 0.244652246232785,
+   "unit": "1",
+   "n": 3
+  },
+  "R.10M.second_takes_p": {
+   "value": 0.029513888888888885,
+   "unit": "1",
+   "n": 3
+  },
+  "R.10M.power_at_boss": {
+   "value": 1.9049158249158251,
+   "unit": "levels",
+   "n": 3
+  },
+  "R.10M.boss_share_at_0": {
+   "value": 0.46163140299626493,
+   "unit": "1",
+   "n": 3
+  },
+  "R.10M.bomb_delay": {
+   "value": 5.6675544388609715,
+   "unit": "steps",
+   "n": 3
+  },
+  "R.10M.score_mean": {
+   "value": 51304.666666666664,
+   "unit": "points",
+   "n": 3
+  },
+  "R.20M.distance_mean": {
+   "value": 2217.7755555555555,
+   "unit": "frames",
+   "n": 3
+  },
+  "R.20M.boss_points": {
+   "value": 27322.666666666668,
+   "unit": "points",
+   "n": 3
+  },
+  "R.20M.ships_at_boss": {
+   "value": 2.626666666666667,
+   "unit": "ships",
+   "n": 3
+  },
+  "R.20M.first_ship_at_boss": {
+   "value": 63.666666666666664,
+   "unit": "games",
+   "n": 3
+  },
+  "R.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "R.20M.boss_steps_later": {
+   "value": 212.29454382763205,
+   "unit": "steps",
+   "n": 3
+  },
+  "R.20M.p_after_loss": {
+   "value": 0.25898413591912045,
+   "unit": "1",
+   "n": 3
+  },
+  "R.20M.second_takes_p": {
+   "value": 0.1126254333150885,
+   "unit": "1",
+   "n": 3
+  },
+  "R.20M.power_at_boss": {
+   "value": 2.2566666666666664,
+   "unit": "levels",
+   "n": 3
+  },
+  "R.20M.boss_share_at_0": {
+   "value": 0.42102792874324346,
+   "unit": "1",
+   "n": 3
+  },
+  "R.20M.bomb_delay": {
+   "value": 5.482680320795899,
+   "unit": "steps",
+   "n": 3
+  },
+  "R.20M.score_mean": {
+   "value": 57178.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "LR.10M.distance_mean": {
+   "value": 2171.42,
+   "unit": "frames",
+   "n": 3
+  },
+  "LR.10M.boss_points": {
+   "value": 21286.666666666668,
+   "unit": "points",
+   "n": 3
+  },
+  "LR.10M.ships_at_boss": {
+   "value": 2.4899999999999998,
+   "unit": "ships",
+   "n": 3
+  },
+  "LR.10M.first_ship_at_boss": {
+   "value": 54.333333333333336,
+   "unit": "games",
+   "n": 3
+  },
+  "LR.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "LR.10M.boss_steps_later": {
+   "value": 166.89487179799767,
+   "unit": "steps",
+   "n": 3
+  },
+  "LR.10M.p_after_loss": {
+   "value": 0.25316874121166405,
+   "unit": "1",
+   "n": 3
+  },
+  "LR.10M.second_takes_p": {
+   "value": 0.14182863424611863,
+   "unit": "1",
+   "n": 3
+  },
+  "LR.10M.power_at_boss": {
+   "value": 2.1033333333333335,
+   "unit": "levels",
+   "n": 3
+  },
+  "LR.10M.boss_share_at_0": {
+   "value": 0.41787689217759866,
+   "unit": "1",
+   "n": 3
+  },
+  "LR.10M.bomb_delay": {
+   "value": 5.534045226130654,
+   "unit": "steps",
+   "n": 3
+  },
+  "LR.10M.score_mean": {
+   "value": 50312.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "LR.20M.distance_mean": {
+   "value": 2256.5622222222223,
+   "unit": "frames",
+   "n": 3
+  },
+  "LR.20M.boss_points": {
+   "value": 27120.0,
+   "unit": "points",
+   "n": 3
+  },
+  "LR.20M.ships_at_boss": {
+   "value": 2.7733333333333334,
+   "unit": "ships",
+   "n": 3
+  },
+  "LR.20M.first_ship_at_boss": {
+   "value": 79.33333333333333,
+   "unit": "games",
+   "n": 3
+  },
+  "LR.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "LR.20M.boss_steps_later": {
+   "value": 201.2932842214534,
+   "unit": "steps",
+   "n": 3
+  },
+  "LR.20M.p_after_loss": {
+   "value": 0.20207086416786446,
+   "unit": "1",
+   "n": 3
+  },
+  "LR.20M.second_takes_p": {
+   "value": 0.1973692029279097,
+   "unit": "1",
+   "n": 3
+  },
+  "LR.20M.power_at_boss": {
+   "value": 2.35,
+   "unit": "levels",
+   "n": 3
+  },
+  "LR.20M.boss_share_at_0": {
+   "value": 0.42524654624513025,
+   "unit": "1",
+   "n": 3
+  },
+  "LR.20M.bomb_delay": {
+   "value": 5.161590782193797,
+   "unit": "steps",
+   "n": 3
+  },
+  "LR.20M.score_mean": {
+   "value": 56533.333333333336,
+   "unit": "points",
+   "n": 3
+  },
+  "GLR.10M.distance_mean": {
+   "value": 2092.6422222222222,
+   "unit": "frames",
+   "n": 3
+  },
+  "GLR.10M.boss_points": {
+   "value": 20784.666666666668,
+   "unit": "points",
+   "n": 3
+  },
+  "GLR.10M.ships_at_boss": {
+   "value": 2.289251700680272,
+   "unit": "ships",
+   "n": 3
+  },
+  "GLR.10M.first_ship_at_boss": {
+   "value": 37.0,
+   "unit": "games",
+   "n": 3
+  },
+  "GLR.10M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "GLR.10M.boss_steps_later": {
+   "value": 206.6333260453107,
+   "unit": "steps",
+   "n": 3
+  },
+  "GLR.10M.p_after_loss": {
+   "value": 0.3553219447089233,
+   "unit": "1",
+   "n": 3
+  },
+  "GLR.10M.second_takes_p": {
+   "value": 0.018157768157768157,
+   "unit": "1",
+   "n": 3
+  },
+  "GLR.10M.power_at_boss": {
+   "value": 2.0412244897959186,
+   "unit": "levels",
+   "n": 3
+  },
+  "GLR.10M.boss_share_at_0": {
+   "value": 0.41987332144979767,
+   "unit": "1",
+   "n": 3
+  },
+  "GLR.10M.bomb_delay": {
+   "value": 5.766279461279461,
+   "unit": "steps",
+   "n": 3
+  },
+  "GLR.10M.score_mean": {
+   "value": 49166.666666666664,
+   "unit": "points",
+   "n": 3
+  },
+  "GLR.20M.distance_mean": {
+   "value": 2195.2866666666664,
+   "unit": "frames",
+   "n": 3
+  },
+  "GLR.20M.boss_points": {
+   "value": 26386.666666666668,
+   "unit": "points",
+   "n": 3
+  },
+  "GLR.20M.ships_at_boss": {
+   "value": 2.5933333333333333,
+   "unit": "ships",
+   "n": 3
+  },
+  "GLR.20M.first_ship_at_boss": {
+   "value": 59.666666666666664,
+   "unit": "games",
+   "n": 3
+  },
+  "GLR.20M.clears": {
+   "value": 0.0,
+   "unit": "games",
+   "n": 3
+  },
+  "GLR.20M.boss_steps_later": {
+   "value": 244.06338061994936,
+   "unit": "steps",
+   "n": 3
+  },
+  "GLR.20M.p_after_loss": {
+   "value": 0.2409177429764151,
+   "unit": "1",
+   "n": 3
+  },
+  "GLR.20M.second_takes_p": {
+   "value": 0.04946893641786702,
+   "unit": "1",
+   "n": 3
+  },
+  "GLR.20M.power_at_boss": {
+   "value": 2.27,
+   "unit": "levels",
+   "n": 3
+  },
+  "GLR.20M.boss_share_at_0": {
+   "value": 0.4483581354576565,
+   "unit": "1",
+   "n": 3
+  },
+  "GLR.20M.bomb_delay": {
+   "value": 6.06078693730149,
+   "unit": "steps",
+   "n": 3
+  },
+  "GLR.20M.score_mean": {
+   "value": 55990.666666666664,
+   "unit": "points",
+   "n": 3
+  },
+  "lambda_lo": {
+   "value": -179.10436104997396,
+   "unit": "frames",
+   "n": 18
+  },
+  "lambda_hi": {
+   "value": 190.51769438330692,
+   "unit": "frames",
+   "n": 18
+  },
+  "lambda_clear": {
+   "value": 0.0,
+   "unit": "frames",
+   "n": 18
+  },
+  "lambda_reach": {
+   "value": 190.51769438330692,
+   "unit": "frames",
+   "n": 18
+  },
+  "rollout_lo": {
+   "value": -6.207797603157957,
+   "unit": "frames",
+   "n": 18
+  },
+  "rollout_hi": {
+   "value": 255.1544642698249,
+   "unit": "frames",
+   "n": 18
+  },
+  "rollout_clear": {
+   "value": 0.0,
+   "unit": "frames",
+   "n": 18
+  },
+  "rollout_reach": {
+   "value": 255.1544642698249,
+   "unit": "frames",
+   "n": 18
+  },
+  "gamma_lo": {
+   "value": -263.58880549441824,
+   "unit": "frames",
+   "n": 18
+  },
+  "gamma_hi": {
+   "value": 106.03324993886261,
+   "unit": "frames",
+   "n": 18
+  },
+  "gamma_clear": {
+   "value": 0.0,
+   "unit": "frames",
+   "n": 18
+  },
+  "gamma_reach": {
+   "value": 263.58880549441824,
+   "unit": "frames",
+   "n": 18
+  },
+  "vclip_lo": {
+   "value": -145.7132499388629,
+   "unit": "frames",
+   "n": 18
+  },
+  "vclip_hi": {
+   "value": 223.90880549441798,
+   "unit": "frames",
+   "n": 18
+  },
+  "vclip_clear": {
+   "value": 0.0,
+   "unit": "frames",
+   "n": 18
+  },
+  "vclip_reach": {
+   "value": 223.90880549441798,
+   "unit": "frames",
+   "n": 18
+  },
+  "seed_spread.distance": {
+   "value": 103.88517787786698,
+   "unit": "frames",
+   "n": 18
+  },
+  "seed_correlation.distance": {
+   "value": -0.05667317225463457,
+   "unit": "1",
+   "n": 18
+  },
+  "effect.lambda.distance": {
+   "value": 5.706666666666479,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -179.10436104997396,
+    "high": 190.51769438330692,
+    "level": 0.95
+   }
+  },
+  "effect.rollout.distance": {
+   "value": 124.47333333333347,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -6.207797603157957,
+    "high": 255.1544642698249,
+    "level": 0.95
+   }
+  },
+  "effect.gamma.distance": {
+   "value": -78.77777777777783,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -263.58880549441824,
+    "high": 106.03324993886261,
+    "level": 0.95
+   }
+  },
+  "effect.vclip.distance": {
+   "value": 39.09777777777754,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -145.7132499388629,
+    "high": 223.90880549441798,
+    "level": 0.95
+   }
+  },
+  "effect.lambda_both.distance": {
+   "value": -28.420000000000186,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -159.10113093649161,
+    "high": 102.26113093649124,
+    "level": 0.95
+   }
+  },
+  "effect.lambda_128.distance": {
+   "value": -62.54666666666685,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -247.3576943833073,
+    "high": 122.26436104997359,
+    "level": 0.95
+   }
+  },
+  "effect.interaction.distance": {
+   "value": 68.25333333333333,
+   "unit": "frames",
+   "n": 18,
+   "ci": {
+    "low": -193.10892853964953,
+    "high": 329.6155952063162,
+    "level": 0.95
+   }
+  },
+  "seed_spread.boss_points": {
+   "value": 1593.7956790839492,
+   "unit": "points",
+   "n": 18
+  },
+  "seed_correlation.boss_points": {
+   "value": 0.10661840770806601,
+   "unit": "1",
+   "n": 18
+  },
+  "effect.lambda.boss_points": {
+   "value": -202.66666666666788,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -3038.0183832333523,
+    "high": 2632.6850499000166,
+    "level": 0.95
+   }
+  },
+  "effect.rollout.boss_points": {
+   "value": 1484.6666666666679,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -520.2297591665524,
+    "high": 3489.563092499888,
+    "level": 0.95
+   }
+  },
+  "effect.gamma.boss_points": {
+   "value": -733.3333333333321,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -3568.6850499000166,
+    "high": 2102.0183832333523,
+    "level": 0.95
+   }
+  },
+  "effect.vclip.boss_points": {
+   "value": -424.0,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -3259.3517165666844,
+    "high": 2411.3517165666844,
+    "level": 0.95
+   }
+  },
+  "effect.lambda_both.boss_points": {
+   "value": -2014.6666666666679,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -4019.563092499888,
+    "high": -9.770240833447588,
+    "level": 0.95
+   }
+  },
+  "effect.lambda_128.boss_points": {
+   "value": -3826.666666666668,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -6662.018383233352,
+    "high": -991.3149500999834,
+    "level": 0.95
+   }
+  },
+  "effect.interaction.boss_points": {
+   "value": 3624.0,
+   "unit": "points",
+   "n": 18,
+   "ci": {
+    "low": -385.7928516664406,
+    "high": 7633.792851666441,
+    "level": 0.95
+   }
+  },
+  "peak_private_gb": {
+   "value": 19.819749376,
+   "unit": "GB",
+   "n": 1
+  }
+ },
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "wall_clock_s": 209571.9,
+ "env": {
+  "python": "3.12.16",
+  "os": "Windows 10.0.26200 AMD64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "colorama==0.4.6",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0+cu128",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128",
+  "memory": {
+   "ram_cap_bytes": 24000000000,
+   "hard_ceiling_bytes": 31500000000,
+   "private_measure": "commit charge (memory_info().private)",
+   "peak_private_bytes": 19819749376,
+   "peak_rss_bytes": 8016519168,
+   "stages": {
+    "start": {
+     "peak_private_bytes": 9169764352,
+     "peak_rss_bytes": 5281824768,
+     "peak_vram_bytes": null
+    },
+    "baselines": {
+     "peak_private_bytes": 1863790592,
+     "peak_rss_bytes": 870342656,
+     "peak_vram_bytes": null
+    },
+    "shake-down": {
+     "peak_private_bytes": 19186651136,
+     "peak_rss_bytes": 7564705792,
+     "peak_vram_bytes": null
+    },
+    "phase 1": {
+     "peak_private_bytes": 10699108352,
+     "peak_rss_bytes": 4110659584,
+     "peak_vram_bytes": null
+    },
+    "training": {
+     "peak_private_bytes": 19819749376,
+     "peak_rss_bytes": 8016519168,
+     "peak_vram_bytes": null
+    }
+   }
+  }
+ },
+ "invocations": [
+  {
+   "start": "2026-12-19T03:58:31Z",
+   "wall_s": 209571.9,
+   "sha": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "dirty": false
+  }
+ ],
+ "run_code": {
+  "C-seed1": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "V-seed1": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "L-seed1": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "R-seed1": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "LR-seed1": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "GLR-seed1": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "C-seed2": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "V-seed2": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "L-seed2": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "R-seed2": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "LR-seed2": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "GLR-seed2": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "C-seed3": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "V-seed3": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "L-seed3": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "R-seed3": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "LR-seed3": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  },
+  "GLR-seed3": {
+   "commit": "14de7fc6bd3952277bfa4e117179b99d3a9e8dbf",
+   "inputs": {
+    "src": "a172d51c81f55c2a7c1aaa32a2b710a655ebac0e",
+    "run.sh": "39f4a5ce2f41fca9aed09a2ccc1e27d352a6d54e",
+    "requirements.txt": "d391f992e07f19f13908c2e6ff4d1bee006c3ef3",
+    "lib": {
+     "gthrl": "a62aa5684aefe8224ec07b101541bd6c2b14b6d6",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+   }
+  }
+ },
+ "rule": {
+  "winner": null,
+  "arms": {
+   "V": {
+    "distance": {
+     "lead": 39.09777777777754,
+     "p": 0.3,
+     "passes": false,
+     "above": false,
+     "standardised": 0.5592137625977057
+    },
+    "boss_points": {
+     "lead": -424.0,
+     "p": 0.7,
+     "passes": false,
+     "above": false,
+     "standardised": -0.6403080784847123
+    },
+    "wins": [],
+    "separates": []
+   },
+   "L": {
+    "distance": {
+     "lead": -62.54666666666685,
+     "p": 0.9,
+     "passes": false,
+     "above": false,
+     "standardised": -0.8946021690391706
+    },
+    "boss_points": {
+     "lead": -3826.666666666668,
+     "p": 1.0,
+     "passes": false,
+     "above": false,
+     "standardised": -5.778881085695361
+    },
+    "wins": [],
+    "separates": []
+   },
+   "R": {
+    "distance": {
+     "lead": 90.3466666666668,
+     "p": 0.15,
+     "passes": false,
+     "above": false,
+     "standardised": 1.292224322619785
+    },
+    "boss_points": {
+     "lead": -327.3333333333321,
+     "p": 0.65,
+     "passes": false,
+     "above": false,
+     "standardised": -0.4943258907798625
+    },
+    "wins": [],
+    "separates": []
+   },
+   "LR": {
+    "distance": {
+     "lead": 96.05333333333328,
+     "p": 0.1,
+     "passes": false,
+     "above": false,
+     "standardised": 1.373846520093405
+    },
+    "boss_points": {
+     "lead": -530.0,
+     "p": 0.85,
+     "passes": false,
+     "above": false,
+     "standardised": -0.8003850981058903
+    },
+    "wins": [],
+    "separates": []
+   },
+   "GLR": {
+    "distance": {
+     "lead": 17.275555555555457,
+     "p": 0.45,
+     "passes": false,
+     "above": false,
+     "standardised": 0.2470914965576086
+    },
+    "boss_points": {
+     "lead": -1263.3333333333321,
+     "p": 0.85,
+     "passes": false,
+     "above": false,
+     "standardised": -1.907836177246114
+    },
+    "wins": [],
+    "separates": []
+   }
+  },
+  "seeds": 3
+ },
+ "effects": {
+  "distance": {
+   "spread": 103.88517787786698,
+   "df": 12,
+   "paired_spread": 106.78836282833242,
+   "paired_df": 10,
+   "seed_correlation": -0.05667317225463457,
+   "contrasts": {
+    "lambda": {
+     "estimate": 5.706666666666479,
+     "lo": -179.10436104997396,
+     "hi": 190.51769438330692,
+     "paired_lo": -188.56995838052595,
+     "paired_hi": 199.9832917138589
+    },
+    "rollout": {
+     "estimate": 124.47333333333347,
+     "lo": -6.207797603157957,
+     "hi": 255.1544642698249,
+     "paired_lo": -12.900985663572555,
+     "paired_hi": 261.8476523302395
+    },
+    "gamma": {
+     "estimate": -78.77777777777783,
+     "lo": -263.58880549441824,
+     "hi": 106.03324993886261,
+     "paired_lo": -273.0544028249702,
+     "paired_hi": 115.4988472694146
+    },
+    "vclip": {
+     "estimate": 39.09777777777754,
+     "lo": -145.7132499388629,
+     "hi": 223.90880549441798,
+     "paired_lo": -155.1788472694149,
+     "paired_hi": 233.37440282496996
+    },
+    "lambda_both": {
+     "estimate": -28.420000000000186,
+     "lo": -159.10113093649161,
+     "hi": 102.26113093649124,
+     "paired_lo": -165.7943189969062,
+     "paired_hi": 108.95431899690584
+    },
+    "lambda_128": {
+     "estimate": -62.54666666666685,
+     "lo": -247.3576943833073,
+     "hi": 122.26436104997359,
+     "paired_lo": -256.82329171385925,
+     "paired_hi": 131.72995838052557
+    },
+    "interaction": {
+     "estimate": 68.25333333333333,
+     "lo": -193.10892853964953,
+     "hi": 329.6155952063162,
+     "paired_lo": -206.49530466047872,
+     "paired_hi": 343.0019713271454
+    }
+   }
+  },
+  "boss_points": {
+   "spread": 1593.7956790839492,
+   "df": 12,
+   "paired_spread": 1506.4375932053151,
+   "paired_df": 10,
+   "seed_correlation": 0.10661840770806601,
+   "contrasts": {
+    "lambda": {
+     "estimate": -202.66666666666788,
+     "lo": -3038.0183832333523,
+     "hi": 2632.6850499000166,
+     "paired_lo": -2943.280004120098,
+     "paired_hi": 2537.9466707867623
+    },
+    "rollout": {
+     "estimate": 1484.6666666666679,
+     "lo": -520.2297591665524,
+     "hi": 3489.563092499888,
+     "paired_lo": -453.2396088569483,
+     "paired_hi": 3422.5729421902843
+    },
+    "gamma": {
+     "estimate": -733.3333333333321,
+     "lo": -3568.6850499000166,
+     "hi": 2102.0183832333523,
+     "paired_lo": -3473.9466707867623,
+     "paired_hi": 2007.280004120098
+    },
+    "vclip": {
+     "estimate": -424.0,
+     "lo": -3259.3517165666844,
+     "hi": 2411.3517165666844,
+     "paired_lo": -3164.61333745343,
+     "paired_hi": 2316.61333745343
+    },
+    "lambda_both": {
+     "estimate": -2014.6666666666679,
+     "lo": -4019.563092499888,
+     "hi": -9.770240833447588,
+     "paired_lo": -3952.5729421902843,
+     "paired_hi": -76.76039114305172
+    },
+    "lambda_128": {
+     "estimate": -3826.666666666668,
+     "lo": -6662.018383233352,
+     "hi": -991.3149500999834,
+     "paired_lo": -6567.280004120098,
+     "paired_hi": -1086.0533292132377
+    },
+    "interaction": {
+     "estimate": 3624.0,
+     "lo": -385.7928516664406,
+     "hi": 7633.792851666441,
+     "paired_lo": -251.81255104723232,
+     "paired_hi": 7499.812551047233
+    }
+   }
+  }
+ },
+ "shakedown": {
+  "game_s": 10.752846934578635,
+  "pairs": {
+   "C+V": {
+    "commit_gb": 18.181533696,
+    "game_s": [
+     5.990828990936279,
+     12.496546983718872,
+     15.437079191207886,
+     5.33419132232666,
+     13.201534509658813,
+     5.5437233448028564,
+     14.20367169380188,
+     17.52356243133545,
+     5.385864734649658,
+     12.390211343765259
+    ],
+    "gpu_gb": 6.43825664,
+    "rollout_s": {
+     "C": 1.1100505825613631,
+     "V": 1.1141045239506935
+    },
+    "sps": {
+     "C": 819.2729901075381,
+     "V": 819.349001568303
+    },
+    "torch_gpu_gb": {
+     "C": 2.376073216,
+     "V": 2.376073216
+    },
+    "turn_wait_s": {
+     "C": 0.12205861020218707,
+     "V": 0.13352332516180568
+    },
+    "update_s": {
+     "C": 1.2506839745712852,
+     "V": 1.2412298856585027
+    }
+   },
+   "L+R": {
+    "commit_gb": 18.652942336,
+    "game_s": [
+     6.142285346984863,
+     12.753559350967407,
+     15.732542753219604,
+     5.16092324256897,
+     13.164430618286133,
+     5.845731258392334,
+     14.024092674255371,
+     17.754628896713257,
+     5.058046579360962,
+     12.568325757980347
+    ],
+    "gpu_gb": 6.906970112,
+    "rollout_s": {
+     "L": 1.0708372430736517,
+     "R": 4.885748921213923
+    },
+    "sps": {
+     "L": 491.1338428973202,
+     "R": 977.183201886363
+    },
+    "torch_gpu_gb": {
+     "L": 2.376073216,
+     "R": 2.816475136
+    },
+    "turn_wait_s": {
+     "L": 0.7654785088558054,
+     "R": 0.009516889197953246
+    },
+    "update_s": {
+     "L": 1.0870972263142087,
+     "R": 3.50563062282556
+    }
+   },
+   "LR+GLR": {
+    "commit_gb": 19.186651136,
+    "game_s": [
+     6.058011293411255,
+     12.8007652759552,
+     15.468358516693115,
+     5.28695011138916,
+     13.469796895980835,
+     5.409419775009155,
+     14.184366703033447,
+     17.086594820022583,
+     5.390312910079956,
+     12.40288233757019,
+     4.678001880645752,
+     13.633875608444214,
+     13.469475746154785,
+     5.153982162475586,
+     5.909394979476929,
+     17.717207431793213,
+     14.283274173736572,
+     12.412909269332886,
+     13.457021474838257,
+     13.242219924926758,
+     12.232799291610718,
+     12.373974084854126,
+     12.629057884216309,
+     12.626742839813232,
+     6.19801139831543,
+     12.501904249191284,
+     5.120352268218994,
+     12.421579360961914,
+     6.75034761428833,
+     13.256078958511353,
+     12.669403791427612,
+     5.476796865463257,
+     5.754053115844727,
+     11.909658908843994,
+     12.259218454360962
+    ],
+    "gpu_gb": 7.388266496,
+    "rollout_s": {
+     "GLR": 4.4712037138036775,
+     "LR": 4.441185036221066
+    },
+    "sps": {
+     "GLR": 812.7490473571265,
+     "LR": 812.6638367116263
+    },
+    "torch_gpu_gb": {
+     "GLR": 2.816475136,
+     "LR": 2.816475136
+    },
+    "turn_wait_s": {
+     "GLR": 0.6650264837867202,
+     "LR": 0.614307643247869
+    },
+    "update_s": {
+     "GLR": 4.98991058376064,
+     "LR": 4.981105790291032
+    }
+   }
+  },
+  "projected_min": 3850.4480121023807,
+  "resumed": {
+   "exit_codes": [
+    15,
+    0
+   ],
+   "iterations": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "resumed_at": [
+    10
+   ]
+  },
+  "sps": {
+   "C": 819.3109958379206,
+   "GLR": 812.7064420343764,
+   "L": 734.1585223918416,
+   "LR": 812.7064420343764,
+   "R": 734.1585223918416,
+   "V": 819.3109958379206
+  }
+ },
+ "baselines": {
+  "boss_problems": [],
+  "bosses": 89,
+  "differences": [],
+  "first_boss_clock": [
+   2321,
+   2324,
+   89
+  ],
+  "games": {
+   "random": 100
+  },
+  "ok": true
+ },
+ "imitation_set": {
+  "manifest_sha256": "0723928c0c1669eb2a1197edf6d690342486d3c0d6b9470d83c3dc520bde8e87",
+  "held_out": {
+   "pick": "gunbird-20261218T015507Z-1745-0000",
+   "judge": "gunbird-20261218T015855Z-5263-0000"
+  },
+  "boss_at_s": 38.7,
+  "kept": [
+   {
+    "id": "gunbird-20261216T140742Z-88658-0000",
+    "session": "2026-12-16 morning",
+    "seconds": 192.3,
+    "steps": 2818
+   },
+   {
+    "id": "gunbird-20261216T141105Z-89507-0000",
+    "session": "2026-12-16 morning",
+    "seconds": 84.3,
+    "steps": 1248
+   },
+   {
+    "id": "gunbird-20261216T141238Z-90068-0000",
+    "session": "2026-12-16 morning",
+    "seconds": 265.4,
+    "steps": 3905
+   },
+   {
+    "id": "gunbird-20261216T141711Z-90491-0000",
+    "session": "2026-12-16 morning",
+    "seconds": 315.2,
+    "steps": 4624
+   },
+   {
+    "id": "gunbird-20261217T011642Z-20499-0000",
+    "session": "2026-12-16 evening",
+    "seconds": 134.7,
+    "steps": 1956
+   },
+   {
+    "id": "gunbird-20261217T012002Z-31818-0000",
+    "session": "2026-12-16 evening",
+    "seconds": 287.6,
+    "steps": 4219
+   },
+   {
+    "id": "gunbird-20261217T123909Z-88184-0000",
+    "session": "2026-12-17 morning",
+    "seconds": 187.0,
+    "steps": 2743
+   },
+   {
+    "id": "gunbird-20261217T124223Z-89547-0000",
+    "session": "2026-12-17 morning",
+    "seconds": 210.5,
+    "steps": 3089
+   },
+   {
+    "id": "gunbird-20261217T124559Z-90168-0000",
+    "session": "2026-12-17 morning",
+    "seconds": 243.8,
+    "steps": 3562
+   },
+   {
+    "id": "gunbird-20261217T125011Z-90595-0000",
+    "session": "2026-12-17 morning",
+    "seconds": 180.0,
+    "steps": 2639
+   },
+   {
+    "id": "gunbird-20261217T125331Z-91209-0000",
+    "session": "2026-12-17 morning",
+    "seconds": 288.5,
+    "steps": 4208
+   },
+   {
+    "id": "gunbird-20261218T014516Z-90956-0000",
+    "session": "2026-12-17 evening",
+    "seconds": 159.4,
+    "steps": 2337
+   },
+   {
+    "id": "gunbird-20261218T014804Z-93936-0000",
+    "session": "2026-12-17 evening",
+    "seconds": 217.2,
+    "steps": 3192
+   },
+   {
+    "id": "gunbird-20261218T015147Z-97374-0000",
+    "session": "2026-12-17 evening",
+    "seconds": 191.2,
+    "steps": 2809
+   },
+   {
+    "id": "gunbird-20261218T015507Z-1745-0000",
+    "session": "2026-12-17 evening",
+    "seconds": 191.0,
+    "steps": 2755
+   },
+   {
+    "id": "gunbird-20261218T015855Z-5263-0000",
+    "session": "2026-12-17 evening",
+    "seconds": 140.7,
+    "steps": 2051
+   }
+  ],
+  "left_out": [
+   {
+    "id": "gunbird-20261216T135022Z-87032-0000",
+    "session": "2026-12-16 morning",
+    "why": "played on the keyboard",
+    "first_ship_lost_s": null
+   },
+   {
+    "id": "gunbird-20261216T140609Z-88401-0000",
+    "session": "2026-12-16 morning",
+    "why": "empty",
+    "first_ship_lost_s": null
+   },
+   {
+    "id": "gunbird-20261216T140627Z-88460-0000",
+    "session": "2026-12-16 morning",
+    "why": "empty",
+    "first_ship_lost_s": null
+   },
+   {
+    "id": "gunbird-20261217T011628Z-20366-0000",
+    "session": "2026-12-16 evening",
+    "why": "empty",
+    "first_ship_lost_s": null
+   },
+   {
+    "id": "gunbird-20261217T011906Z-31134-0000",
+    "session": "2026-12-16 evening",
+    "why": "inattentive, the user's word",
+    "first_ship_lost_s": 25.4
+   },
+   {
+    "id": "gunbird-20261217T011940Z-31371-0000",
+    "session": "2026-12-16 evening",
+    "why": "inattentive, the user's word",
+    "first_ship_lost_s": 12.6
+   },
+   {
+    "id": "gunbird-20261217T123844Z-87791-0000",
+    "session": "2026-12-17 morning",
+    "why": "before the warm-up",
+    "first_ship_lost_s": 8.9
+   },
+   {
+    "id": "gunbird-20261218T014410Z-89893-0000",
+    "session": "2026-12-17 evening",
+    "why": "before the warm-up",
+    "first_ship_lost_s": 12.5
+   },
+   {
+    "id": "gunbird-20261218T014438Z-90321-0000",
+    "session": "2026-12-17 evening",
+    "why": "before the warm-up",
+    "first_ship_lost_s": 25.9
+   },
+   {
+    "id": "gunbird-20261218T015824Z-4803-0000",
+    "session": "2026-12-17 evening",
+    "why": "a 24 s restart, left out with the user's approval",
+    "first_ship_lost_s": 23.4
+   }
+  ]
+ },
+ "phase1": {
+  "P995-seed1": "70b9f05547868d290afd99f69839b93969233a1540f8396f6401fdaeb8a506ea",
+  "P999-seed1": "57994cebbfd10da34f27f12d55b3c40e69d9ea9102a7618438b25948ae6cf12b",
+  "P995-seed2": "9531f361adcd0e87fcab596d7cb23fb775966ac0c890ed84283fd8a385ae6104",
+  "P999-seed2": "6f46da7f18025974389183cd7a81af0fe5d945390559d904f248e1b375f2ad71",
+  "P995-seed3": "1e3033412664c7bca57478ed40aa192f0d8fc0f09c590fc25188bbf02dd67918",
+  "P999-seed3": "6af50ab9057c2452d9665af20a26c58c2c9c92a2a1aa5be2fce45509e71cf8e8"
+ },
+ "starts": {
+  "C-seed1": {
+   "digest": "70b9f05547868d290afd99f69839b93969233a1540f8396f6401fdaeb8a506ea",
+   "phase1": "P995-seed1"
+  },
+  "V-seed1": {
+   "digest": "70b9f05547868d290afd99f69839b93969233a1540f8396f6401fdaeb8a506ea",
+   "phase1": "P995-seed1"
+  },
+  "L-seed1": {
+   "digest": "70b9f05547868d290afd99f69839b93969233a1540f8396f6401fdaeb8a506ea",
+   "phase1": "P995-seed1"
+  },
+  "R-seed1": {
+   "digest": "70b9f05547868d290afd99f69839b93969233a1540f8396f6401fdaeb8a506ea",
+   "phase1": "P995-seed1"
+  },
+  "LR-seed1": {
+   "digest": "70b9f05547868d290afd99f69839b93969233a1540f8396f6401fdaeb8a506ea",
+   "phase1": "P995-seed1"
+  },
+  "GLR-seed1": {
+   "digest": "57994cebbfd10da34f27f12d55b3c40e69d9ea9102a7618438b25948ae6cf12b",
+   "phase1": "P999-seed1"
+  },
+  "C-seed2": {
+   "digest": "9531f361adcd0e87fcab596d7cb23fb775966ac0c890ed84283fd8a385ae6104",
+   "phase1": "P995-seed2"
+  },
+  "V-seed2": {
+   "digest": "9531f361adcd0e87fcab596d7cb23fb775966ac0c890ed84283fd8a385ae6104",
+   "phase1": "P995-seed2"
+  },
+  "L-seed2": {
+   "digest": "9531f361adcd0e87fcab596d7cb23fb775966ac0c890ed84283fd8a385ae6104",
+   "phase1": "P995-seed2"
+  },
+  "R-seed2": {
+   "digest": "9531f361adcd0e87fcab596d7cb23fb775966ac0c890ed84283fd8a385ae6104",
+   "phase1": "P995-seed2"
+  },
+  "LR-seed2": {
+   "digest": "9531f361adcd0e87fcab596d7cb23fb775966ac0c890ed84283fd8a385ae6104",
+   "phase1": "P995-seed2"
+  },
+  "GLR-seed2": {
+   "digest": "6f46da7f18025974389183cd7a81af0fe5d945390559d904f248e1b375f2ad71",
+   "phase1": "P999-seed2"
+  },
+  "C-seed3": {
+   "digest": "1e3033412664c7bca57478ed40aa192f0d8fc0f09c590fc25188bbf02dd67918",
+   "phase1": "P995-seed3"
+  },
+  "V-seed3": {
+   "digest": "1e3033412664c7bca57478ed40aa192f0d8fc0f09c590fc25188bbf02dd67918",
+   "phase1": "P995-seed3"
+  },
+  "L-seed3": {
+   "digest": "1e3033412664c7bca57478ed40aa192f0d8fc0f09c590fc25188bbf02dd67918",
+   "phase1": "P995-seed3"
+  },
+  "R-seed3": {
+   "digest": "1e3033412664c7bca57478ed40aa192f0d8fc0f09c590fc25188bbf02dd67918",
+   "phase1": "P995-seed3"
+  },
+  "LR-seed3": {
+   "digest": "1e3033412664c7bca57478ed40aa192f0d8fc0f09c590fc25188bbf02dd67918",
+   "phase1": "P995-seed3"
+  },
+  "GLR-seed3": {
+   "digest": "6af50ab9057c2452d9665af20a26c58c2c9c92a2a1aa5be2fce45509e71cf8e8",
+   "phase1": "P999-seed3"
+  }
+ },
+ "kernels": {
+  "cudnn_benchmark": false,
+  "deterministic": false
+ }
+}
