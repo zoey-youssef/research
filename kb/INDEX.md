@@ -552,7 +552,7 @@ Questions: [How many runs, and which statistics, does it take to say one RL agen
 
 Scope: Language-model agents that act through prompts, memory and code, without weight updates.
 
-Notes: 35 (0 skimmed, 33 read, 2 verified)
+Notes: 36 (0 skimmed, 34 read, 2 verified)
 
 Area page: [areas/llm-agents.md](areas/llm-agents.md)
 
@@ -569,6 +569,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - karten2025pokechamp (2025): PokéChamp: an Expert-level Minimax Language Agent
 - lanham2023faithfulness (2023): Measuring Faithfulness in Chain-of-Thought Reasoning
 - lewis2020retrieval (2020): Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+- ma2024eureka (2024): Eureka: Human-Level Reward Design via Coding Large Language Models
 - packer2024memgpt (2024): MemGPT: Towards LLMs as Operating Systems
 - rasmussen2025zep (2025): Zep: A Temporal Knowledge Graph Architecture for Agent Memory
 - sen2026chronos (2026): Chronos: Temporal-Aware Conversational Agents with Structured Event Retrieval for Long-Term Memory
