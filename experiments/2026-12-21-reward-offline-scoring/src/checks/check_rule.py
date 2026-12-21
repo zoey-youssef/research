@@ -7,7 +7,7 @@ WHAT = "every outcome of the ranking, bonus and resource rules, on and beside ea
 
 
 def m(low, high):
-    return {"value": (low + high) / 2, "ci": (low, high, 0.95)}
+    return {"value": (low + high) / 2, "ci": (low, high, 0.95), "n": 100, "most": 0.25}
 
 
 GOOD = {"agree_agent": m(0.8, 0.9), "agree_cross": m(0.8, 0.9), "disc_agent": m(0.8, 0.9), "agree_boss": m(0.8, 0.9), "boss_gap": 0.5, "loss_share": 0.2}
@@ -16,11 +16,11 @@ GOOD = {"agree_agent": m(0.8, 0.9), "agree_cross": m(0.8, 0.9), "disc_agent": m(
 def run(smoke):
     n = 0
 
-    def ranks(want, unclear=(), **change):
+    def ranks(want, unclear=(), few=(), **change):
         nonlocal n
         n += 1
         got = rules.ranking({**GOOD, **change})
-        assert got == (want, list(unclear)), (change, got)
+        assert got == (want, list(unclear), list(few)), (change, got)
 
     ranks(rules.PASSED)
     for k in ("agree_agent", "agree_cross", "disc_agent"):
@@ -38,6 +38,13 @@ def run(smoke):
     # The first match wins.
     ranks(rules.WRONG, agree_agent=m(0.1, 0.2), loss_share=0.9, boss_gap=0.0)
     ranks(rules.DELAY, loss_share=0.9, boss_gap=0.0)
+    # Too few pairs: the metric neither rejects nor passes, and the other outcomes still come first.
+    for k in rules.ORDER:
+        for bad in (None, {**m(0.1, 0.2), "ci": None}, {**m(0.1, 0.2), "n": 99}, {**m(0.1, 0.2), "most": 0.2501}):
+            ranks(rules.NO_PAIRS, few=[k], **{k: bad})
+        ranks(rules.DELAY, few=[k], **{k: None}, loss_share=0.9)
+        ranks(rules.BLIND, few=[k], **{k: None}, boss_gap=0.0)
+    ranks(rules.WRONG, few=["agree_agent"], agree_agent=None, disc_agent=m(0.1, 0.2))
     try:
         rules.ranking({**GOOD, "agree_boss": None})
         raise AssertionError("a missing metric passed the rule")

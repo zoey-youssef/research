@@ -56,12 +56,13 @@ def interval(values, level=LEVEL):
 
 
 def share(top, bottom, groups, rng, n=DRAWS):
-    """{"value", "ci", "n" (pairs)} of sum(top) / sum(bottom), or None without a pair."""
+    """{"value", "ci", "n" (pairs), "most" (the largest share of the pairs that one game is in)} of
+    sum(top) / sum(bottom), or None without a pair."""
     total = bottom.sum()
     if not total > 0:
         return None
     values = ratio_draws(top, bottom, draws(groups, rng, n))
-    return {"value": float(top.sum() / total), "ci": interval(values), "n": int(round(total / 2))}
+    return {"value": float(top.sum() / total), "ci": interval(values), "n": int(round(total / 2)), "most": float((bottom.sum(1) + bottom.sum(0) - np.diag(bottom)).max() / total)}
 
 
 def agreement(progress, returns, *, tie, groups, rng, allowed=None, owner=None, n=DRAWS):

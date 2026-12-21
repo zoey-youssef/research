@@ -43,6 +43,9 @@ def run(smoke):
         n = len(items)
         got = rank.agreement(far, paid, tie=tie, groups=np.zeros(n), **how())
         assert same(value(got), brute(items, tie, lambda i, j: True))
+        if got is not None:
+            with_one = [sum(abs(a[0] - b[0]) > tie for b in items) for a in items]
+            assert got["n"] == sum(with_one) // 2 and np.isclose(got["most"], max(with_one) / got["n"])
         assert same(value(rank.agreement(far, paid * scale, tie=tie, groups=np.zeros(n), **how())), value(got))
         back = value(rank.agreement(far, -paid, tie=tie, groups=np.zeros(n), **how()))
         assert same(back, None if got is None else 1 - got["value"])

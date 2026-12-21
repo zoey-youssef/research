@@ -11,6 +11,8 @@ from . import bonus, candidates, predict, rank, rules, steps
 
 SEED = 0
 GAMMA, OTHER_GAMMA = 0.995, 0.999
+WHOLE_BY, LATER_BY = "reach", "distance"
+"""plan.md, "Plan changes": which progress judges a whole credit, and which the return from a place."""
 SHARES = ("agree_agent", "agree_cross", "disc_agent", "agree_boss")
 
 
@@ -71,14 +73,15 @@ class Ranking:
         got = [candidates.terms(self.weights[name], c) for c in self.counts]
         return None if any(t is None for t in got) else got
 
-    def measure(self, name, *, by="distance", gamma=GAMMA):
-        """A candidate's metrics, or None when it can't be scored."""
+    def measure(self, name, *, whole_by=WHOLE_BY, later_by=LATER_BY, gamma=GAMMA):
+        """A candidate's metrics, or None when it can't be scored. ``whole_by`` and ``later_by``: the
+        progress that whole credits and returns from a place are compared with."""
         parts = self.terms(name)
         if parts is None:
             return None
         reward = [sum(p.values()) for p in parts]
         whole = np.array([r.sum() for r in reward])
-        far = np.array([f[by] for f in self.far])
+        far = np.array([f[whole_by] for f in self.far])
         players = np.isin(self.kind, ("agent", "random"))
         agent, human = self.kind == "agent", self.kind == "human"
         n, tie = len(self.games), self.game.tie
@@ -89,7 +92,7 @@ class Ranking:
         }
         owner = np.array([a[0] for a in self.at])
         place = np.array([a[2] for a in self.at])
-        come = np.array([a[3][by] for a in self.at])
+        come = np.array([a[3][later_by] for a in self.at])
         later = np.array([candidates.discounted(reward[i], k, gamma) for i, k, _, _ in self.at])
         out["disc_agent"] = rank.agreement(come, later, tie=tie, groups=np.zeros(n), rng=rng(), allowed=place[:, None] == place[None], owner=owner)
         i = np.array([b[0] for b in self.boss], dtype=int)
@@ -113,7 +116,7 @@ class Ranking:
         if parts is None:
             return None
         whole = np.array([sum(v.sum() for v in p.values()) for p in parts])
-        far = np.array([f["distance"] for f in self.far])
+        far = np.array([f[WHOLE_BY] for f in self.far])
         agent, human = self.kind == "agent", self.kind == "human"
         groups, tie = np.where(human, 1, 0), self.game.tie
         return {
@@ -129,12 +132,12 @@ class Ranking:
             return []
         sums = [{k: float(v.sum()) for k, v in p.items()} for p in parts]
         whole = [sum(s.values()) for s in sums]
-        far = [f["distance"] for f in self.far]
+        far = [f[WHOLE_BY] for f in self.far]
         human = self.kind == "human"
         allowed = ~(human[:, None] & human[None]) & ~(rank.across(self.kind == "random", human))
         out = []
         for i, j, d in rank.worst(far, whole, self.game.tie, allowed):
-            out.append({"ahead": self.games[i]["id"], "behind": self.games[j]["id"], "distance": [round(far[i], 1), round(far[j], 1)], "return": [whole[i], whole[j]], "gap": d, "terms": {k: (sums[j][k] - sums[i][k]) / d for k in sums[i]}})
+            out.append({"ahead": self.games[i]["id"], "behind": self.games[j]["id"], WHOLE_BY: [far[i], far[j]], "return": [whole[i], whole[j]], "gap": d, "terms": {k: (sums[j][k] - sums[i][k]) / d for k in sums[i]}})
         return out
 
     def boss_losers(self):
@@ -149,21 +152,16 @@ def gap(difference, spread):
     return 0.0 if difference == 0 else float(np.sign(difference)) * 1e6
 
 
-def judged(ranking, *, strict, **how):
-    """{candidate: {"metrics", "outcome", "unclear"}}. A metric without a single pair stops the
-    rule when ``strict``; in the tables outside the rule its outcome says so."""
+def judged(ranking, **how):
+    """{candidate: {"metrics", "outcome", "unclear", "few" (metrics with too few pairs)}}."""
     out = {}
     for name in ranking.weights:
         m = ranking.measure(name, **how)
         if m is None:
-            out[name] = {"metrics": None, "outcome": rules.NOT_SCORED, "unclear": []}
+            out[name] = {"metrics": None, "outcome": rules.NOT_SCORED, "unclear": [], "few": []}
             continue
-        lacking = [k for k in SHARES if m[k] is None or m[k]["ci"] is None]
-        if lacking and not strict:
-            outcome, unclear = "%s for %s" % (rules.NO_PAIRS, ", ".join(lacking)), []
-        else:
-            outcome, unclear = rules.ranking(m)
-        out[name] = {"metrics": m, "outcome": outcome, "unclear": unclear}
+        outcome, unclear, few = rules.ranking(m)
+        out[name] = {"metrics": m, "outcome": outcome, "unclear": unclear, "few": few}
     return out
 
 
@@ -286,17 +284,22 @@ def from_totals(path, *, tie, most=None):
     ships = [c for c in rows[0] if c.startswith("ship") and c[4:].isdigit()]
     reach = np.array([max(float(r[c]) for c in ships if r[c]) for r in rows])
     whole = {"step": col("agent_steps"), "points": col("score"), "stage": col("stages_cleared"), "lost": col("lives_lost"), "over": np.ones(len(rows)), "scroll": reach}
-    far, out = col("distance"), {}
+    out = {}
     for name, w in candidates.weights().items():
         if any(k not in whole for k in w):
             continue
         r = sum(v * whole[k] for k, v in w.items())
-        right = counted = 0.0
-        for i in range(0, len(rows), 500):
-            dp, dr = far[i : i + 500, None] - far[None], r[i : i + 500, None] - r[None]
-            use = np.abs(dp) > tie
-            same = np.abs(dr) <= 1e-9 * np.maximum(1.0, np.abs(r)[None])
-            right += float(np.where(same, 0.5, np.sign(dr) == np.sign(dp))[use].sum())
-            counted += float(use.sum())
-        out[name] = right / counted
+        out[name] = {by: _agreement(far, r, tie) for by, far in (("reach", reach), ("distance", col("distance")))}
     return {"games": len(rows), "agreement": out}
+
+
+def _agreement(far, r, tie):
+    """`rank.agreement`'s value alone, in blocks: these are too many games for one array."""
+    right = counted = 0.0
+    for i in range(0, len(far), 500):
+        dp, dr = far[i : i + 500, None] - far[None], r[i : i + 500, None] - r[None]
+        use = np.abs(dp) > tie
+        same = np.abs(dr) <= 1e-9 * np.maximum(1.0, np.abs(r)[None])
+        right += float(np.where(same, 0.5, np.sign(dr) == np.sign(dp))[use].sum())
+        counted += float(use.sum())
+    return right / counted if counted else None

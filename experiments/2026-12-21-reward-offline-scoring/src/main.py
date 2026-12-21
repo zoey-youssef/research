@@ -91,7 +91,7 @@ def main():
     notes = [
         "Peak memory of the run and its workers: %.1f GB." % out.stages.watchdog.peak,
         "Nothing here approves a reward: stored games hold none of the tricks a reward would teach (plan.md).",
-        "Before the code review, src/trial.py ran every stage on 17 agent games, 3 of random play and 4 human credits, so those games' numbers were seen before the full run. No criterion, metric or weight was changed after it.",
+        "Before the code review, src/trial.py ran every stage on 17 agent games, 3 of random play and 4 human credits, so those games' numbers were seen before the full run. After it, and because of it, Zoey approved judging whole credits by `reach` (plan.md, \"Plan changes\"), and predictions at stage places that no fitted credit reached were left out. Nothing else in the criteria or weights was changed.",
         "Seeds: networks %s, bootstrap %d." % (", ".join(map(str, SEEDS)), experiment.SEED),
     ]
     res = run.write(

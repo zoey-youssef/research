@@ -10,11 +10,11 @@ def _metric(make, m, unit):
 
 
 def everything(run, *, totals=None, most=None):
-    """All of the analysis: {"rank", "frozen", "reach", "slow", "beside", "worst", "bonus",
+    """All of the analysis: {"rank", "frozen", "reach", "distance", "slow", "beside", "worst", "bonus",
     "resources", "totals"}."""
     ranking = analysis.Ranking(run.ranked, run.game)
-    out = {"ranking": ranking, "rank": analysis.judged(ranking, strict=True), "reach": analysis.judged(ranking, strict=False, by="reach"), "slow": analysis.judged(ranking, strict=False, gamma=analysis.OTHER_GAMMA)}
-    out["frozen"] = {k: v for k, v in analysis.judged(analysis.Ranking(run.ranked, run.game, which="frozen"), strict=False).items() if k in ("out+rnd", "out+sound")}
+    out = {"ranking": ranking, "rank": analysis.judged(ranking), "reach": analysis.judged(ranking, later_by="reach"), "distance": analysis.judged(ranking, whole_by="distance"), "slow": analysis.judged(ranking, gamma=analysis.OTHER_GAMMA)}
+    out["frozen"] = {k: v for k, v in analysis.judged(analysis.Ranking(run.ranked, run.game, which="frozen")).items() if k in ("out+rnd", "out+sound")}
     out["beside"] = {n: ranking.beside(n) for n in ranking.weights}
     out["worst"] = {n: ranking.worst(n) for n in ranking.weights}
     out["bonus"] = analysis.bonuses(run.ranked, run.game)
@@ -47,6 +47,8 @@ def metrics(a, game, make, agent_games):
         if m is None:
             continue
         for k in analysis.SHARES:
+            if m[k] is None:
+                continue
             out["%s[%s]" % (k, name)] = _metric(make, m[k], "share of pairs")
         out["boss_gap[%s]" % name] = make(m["boss_gap"], "SD", len(a["ranking"].boss))
         out["loss_share[%s]" % name] = make(m["loss_share"], "share", agent_games)
@@ -75,7 +77,7 @@ def _rank_table(judged):
         if m is None:
             out.append("| `%s` | %s | - | - | - | - | - | - |" % (name, c["outcome"]))
             continue
-        note = " (unclear: %s)" % ", ".join(c["unclear"]) if c["unclear"] else ""
+        note = "".join(" (%s: %s)" % (word, ", ".join(c[k])) for word, k in (("unclear", "unclear"), ("too few pairs", "few")) if c[k])
         out.append("| `%s` | **%s**%s | %s | %s | %.3f |" % (name, c["outcome"], note, " | ".join(_ci(m[k]) for k in analysis.SHARES), "-" if m["boss_gap"] is None else "%.2f" % m["boss_gap"], m["loss_share"]))
     return out
 
@@ -95,20 +97,23 @@ def sections(a, run):
     out = [("A. The ranking rule", [
         "%d agent games, %d of random play and %d complete human credits. Shares of pairs in the right order, with 95%% intervals over games; the bar is %.2f." % (kinds["agent"], kinds["random"], kinds["human"], rules.BAR), "",
         *_rank_table(a["rank"]), "",
+        "Whole credits are judged by `reach`, the clock at the credit's end, and returns from a place by `distance`. **The plan first had `distance` for both. Zoey approved the change on 2026-12-21, after a trial on a few of these games had shown numbers:** by `distance`, `agree_agent` of the outcome rewards was 0.41 in the trial and 0.51 over the gamma run's totals, and the rule would have rejected them all (plan.md, \"Plan changes\"). The table by the first rule is below.", "",
+        "Pairs: %s." % "; ".join("`%s` %d, at most %.0f%% with one game" % (k, m["n"], 100 * m["most"]) for k, m in a["rank"]["current"]["metrics"].items() if isinstance(m, dict)), "",
         "Human credits that lose to the first boss, to be read one by one: %s." % (", ".join(a["ranking"].boss_losers()) or "none"),
     ])]
     out.append(("Outside the rule", [
-        "With `reach`, the clock at the credit's end, as progress:", "", *_rank_table(a["reach"]), "",
+        "With `distance` for every metric, the rule as first approved (its \"no pairs\" outcome is new):", "", *_rank_table(a["distance"]), "",
+        "With `reach` for every metric:", "", *_rank_table(a["reach"]), "",
         "With a discount of %g:" % analysis.OTHER_GAMMA, "", *_rank_table(a["slow"]), "",
         "With the bonus networks frozen after the fit for every game, not only for those they weren't fitted to:", "", *_rank_table(a["frozen"]), "",
-        "Whole credits, by distance:", "", "| Candidate | Two agent games of one snapshot | Two human credits |", "|---|---|---|",
+        "Whole credits, by `reach`:", "", "| Candidate | Two agent games of one snapshot | Two human credits |", "|---|---|---|",
         *("| `%s` | %s | %s |" % (n, _ci(m["within_snapshot"]), _ci(m["human_pairs"])) for n, m in a["beside"].items() if m),
-        *(["", "Over %d games of other training runs, from their totals:" % a["totals"]["games"], "", "| Candidate | Agreement |", "|---|---|", *("| `%s` | %.3f |" % kv for kv in a["totals"]["agreement"].items())] if a["totals"] else []),
+        *(["", "Over %d games of other training runs, from their totals:" % a["totals"]["games"], "", "| Candidate | By `reach` | By `distance` |", "|---|---|---|", *("| `%s` | %.3f | %.3f |" % (n, m["reach"], m["distance"]) for n, m in a["totals"]["agreement"].items())] if a["totals"] else []),
     ]))
     out.append(("Worst pairs", [
         "Per candidate, the pairs with the largest gap in the wrong order: the first game got farther and was paid less. A term's share is its part of the gap.", "",
-        "| Candidate | Farther | Paid more | Distances | Gap | Shares of the gap |", "|---|---|---|---|---|---|",
-        *("| `%s` | %s | %s | %.0f, %.0f | %.4g | %s |" % (n, p["ahead"], p["behind"], *p["distance"], p["gap"], ", ".join("%s %.2f" % kv for kv in p["terms"].items())) for n, ps in a["worst"].items() for p in ps),
+        "| Candidate | Farther | Paid more | Reach | Gap | Shares of the gap |", "|---|---|---|---|---|---|",
+        *("| `%s` | %s | %s | %.0f, %.0f | %.4g | %s |" % (n, p["ahead"], p["behind"], *p[analysis.WHOLE_BY], p["gap"], ", ".join("%s %.2f" % kv for kv in p["terms"].items())) for n, ps in a["worst"].items() for p in ps),
     ]))
     lines = ["| Bonus | Outcome | New over bomb | New over explosion | New over music | New over plain |", "|---|---|---|---|---|---|"]
     for short, (m, outcome) in rule_b(a).items():
@@ -135,15 +140,15 @@ def sections(a, run):
 
 def extra(a, run):
     """results.json's further fields: the outcomes and everything reported outside the rule."""
-    plain = lambda j: {n: {"outcome": c["outcome"], "unclear": c["unclear"], "metrics": c["metrics"]} for n, c in j.items()}  # noqa: E731
+    plain = lambda j: {n: {"outcome": c["outcome"], "unclear": c["unclear"], "few": c["few"], "metrics": c["metrics"]} for n, c in j.items()}  # noqa: E731
     return {
         "outcomes": {
-            "ranking": {n: {"outcome": c["outcome"], "unclear": c["unclear"]} for n, c in a["rank"].items()},
+            "ranking": {n: {"outcome": c["outcome"], "unclear": c["unclear"], "few": c["few"]} for n, c in a["rank"].items()},
             "bonus": {k: o for k, (_, o) in rule_b(a).items()},
             "resource": rule_c(a, run.game),
         },
         "outside_the_rule": {
-            "reach": plain(a["reach"]), "gamma_%g" % analysis.OTHER_GAMMA: plain(a["slow"]), "frozen_bonus": plain(a["frozen"]), "beside": a["beside"], "totals": a["totals"],
+            "reach": plain(a["reach"]), "distance": plain(a["distance"]), "gamma_%g" % analysis.OTHER_GAMMA: plain(a["slow"]), "frozen_bonus": plain(a["frozen"]), "beside": a["beside"], "totals": a["totals"],
             "bonus": a["bonus"], "resources": {"rows": a["resources"]["predicts"]["rows"], "everything": a["resources"]["predicts"]["everything"], **{k: a["resources"][k] for k in ("early", "agent", "arms", "never_changed", "gone_a_frame_later")}},
         },
         "worst_pairs": a["worst"],
