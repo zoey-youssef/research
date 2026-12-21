@@ -433,7 +433,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 35 (0 skimmed, 35 read, 0 verified)
+Notes: 36 (0 skimmed, 36 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -470,6 +470,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - schaul2016prioritized (2016): Prioritized Experience Replay
 - schulman2016generalized (2016): High-Dimensional Continuous Control Using Generalized Advantage Estimation
 - schulman2017proximal (2017): Proximal Policy Optimization Algorithms
+- skalse2022defining (2022): Defining and Characterizing Reward Hacking
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
 - vanhasselt2016magnitude (2016): Learning values across many orders of magnitude
