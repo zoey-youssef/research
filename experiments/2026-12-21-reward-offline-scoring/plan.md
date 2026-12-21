@@ -3,13 +3,13 @@ id: 2026-12-21-reward-offline-scoring
 title: reward-offline-scoring - which candidate rewards rank stored Gunbird games wrongly, where the bonuses peak, and whether power, bombs and lives predict progress
 claims: []
 assumptions: [burda2019exploration#A2, gan2020noisy#A1, gan2020noisy#A2, gan2020noisy#A3, ng1999policy#A2]
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 560
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-21
 ---
 
 # reward-offline-scoring - which candidate rewards rank stored Gunbird games wrongly, where the bonuses peak, and whether power, bombs and lives predict progress
