@@ -1,11 +1,9 @@
-"""The entry point behind run.sh for the experiment in plan.md, scaffolded by
-`kb.py new experiment` (docs/experiments.md, "Starting an experiment").
+"""The entry point behind run.sh for the experiment in plan.md: scores candidate rewards, two
+bonuses and three resources on stored games. No agent is trained.
 
-The frame comes from lib/gthrun (`gthrun.entry`): the options (`--smoke`, `--resume`,
-`--exploratory`, plus the experiment's own), the checks in src/checks/, seeding, the
-invocations ledger, provenance and the `inputs` fingerprint, the environment record, and
-results.json and results.md. Write the experiment in `measure` and `verdicts` (and modules of
-its own in src/), then set SCAFFOLD = False: until then only the smoke runs.
+`measure` runs the stages (`scoring.experiment`) and the analysis (`scoring.report`); the smoke
+does the same on a made-up game (`scoring.toy`), and also stops, resumes and breaks it (`smoke`).
+Everything about the real game is in `scoring.game`, `scoring.sets` and `scoring.players.OldRun`.
 """
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
@@ -14,49 +12,94 @@ import sys
 
 if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # gthrun.resume.CUBLAS_WORKSPACE
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 _SRC = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
+_LIB = os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))
+sys.path[:0] = [_SRC, _LIB]
 
 from gthrun import entry  # noqa: E402
 from gthrun import results as RES  # noqa: E402
 
-SCAFFOLD = True  # False once measure() and verdicts() implement plan.md
-SEEDS = [0]  # every seed the run uses (results.json `seeds`)
-DEVICE = "cpu"  # "cuda" or "mps" when plan.md says gpu: yes (results.json `env.gpu`)
-EXPECTED_WALL_S = 60  # the full run's wall clock, for results.md's Reproduce section
-# Why no correctness check applies, when src/checks/ has none (results.md `- none (<why>)`); a
-# full run without checks refuses while this is the placeholder.
-NO_CHECKS_WHY = "<why no correctness check applies>"
+from scoring import candidates, experiment, report, sets, stages  # noqa: E402
+
+SCAFFOLD = False
+GAME = "gunbird"
+SEEDS = list(experiment.FIT_SEEDS)  # the networks'; the games' seeds are in scoring.sets
+DEVICE = "cpu"
+EXPECTED_WALL_S = 100 * 60  # from trial.py's rates; plan.md allows 255 min
+SHARE_S = 300 * 60  # this run's share of the budget
+NO_CHECKS_WHY = "src/checks/ has some"
+
+DEVIATIONS = [
+    "The run starts with %.1f GB of disk free, not 5.5: the supervisor's brief for the run sets that. It still stops at %.1f GB." % (stages.START_FREE_GB, stages.STOP_FREE_GB),
+]
+
+
+def full(work, *, spent, beat, cut=lambda chosen: chosen):
+    """Builds the two harnesses and the old code, then runs every stage on the real game. Returns
+    (the finished run, the CSV of other games' totals). ``cut``: takes games away (trial.py)."""
+    watchdog = stages.Watchdog(work, spent=spent, limit_s=2 * SHARE_S)
+    watchdog.before_start()
+    st = stages.Stages(work, watchdog, beat=beat)
+    w = sets.where()
+    repo = os.path.dirname(_LIB)
+    old_folder = "experiments/2026-12-12-gunbird-2x2/src"
+    old = st.old_code(repo, sets.OLD_RESEARCH, ["lib", old_folder])
+    play_harness = st.harness(w["harness"], sets.OLD_HARNESS)
+    read_harness = st.harness(w["harness"], sets.REPLAY_HARNESS)
+    python = lambda clone: os.path.join(clone, "python")  # noqa: E731
+    chosen = cut(sets.SETS[GAME](os.path.join(work, "recordings")))
+    out = experiment.Experiment(
+        st, chosen,
+        play=([_SRC, os.path.join(old, old_folder), os.path.join(old, "lib"), python(play_harness)], w),
+        read=([_SRC, _LIB, python(read_harness)], {**{k: w[k] for k in ("core", "rom", "system")}, "games": os.path.join(read_harness, "games")}),
+    ).run()
+    totals = os.path.join(repo, chosen.totals) if chosen.totals else None
+    return out, totals
 
 
 def measure(run, args):
-    """The experiment: returns the metrics by name, as results.json records them
-    (`RES.metric(value, unit, n, ci=None)`), named as plan.md's criteria name them. A smoke
-    (`run.smoke`) does the same work on a small, synthetic, CPU-only input. Scratch, caches and
-    checkpoints go under `run.work`."""
-    return {"scaffold_seeds": RES.metric(len(SEEDS), "1", len(SEEDS))}
+    """(the finished run, its analysis, results.json's metrics, the watchdog)."""
+    if run.smoke:
+        import smoke
 
-
-def verdicts(run, metrics):
-    """Each claim's verdict as plan.md's criterion maps the metrics:
-    {claim: {"verdict": "supports" | "contradicts" | "inconclusive", "evidence": "<metric> <value>, criterion <...>"}}."""
-    return {c: {"verdict": "inconclusive", "evidence": "the scaffold measures nothing yet"} for c in run.claims}
+        out, totals, most = *smoke.run(run, _SRC, _LIB), 400
+    else:
+        out, totals = full(run.work, spent=run.invocations.total_s, beat=run.invocations.beat)
+        most = None
+    a = report.everything(out, totals=totals, most=most)
+    agent = sum(g["kind"] == "agent" for g in out.ranked)
+    return out, a, report.metrics(a, out.game, RES.metric, agent)
 
 
 def main():
-    p = entry.parser("The experiment in plan.md (run.sh's header lists the modes).")
+    p = entry.parser("Scores candidate rewards on stored games (run.sh's header lists the modes).")
     args = p.parse_args()
-    if SCAFFOLD and not args.smoke:
-        sys.exit("src/main.py is still the scaffold: implement measure() and verdicts(), then set SCAFFOLD = False")
     run = entry.Run(__file__, args)
     checks = entry.run_checks(run)
-    if not checks:
-        if NO_CHECKS_WHY.startswith("<") and not run.smoke:
-            sys.exit("src/checks/ has no checks: add them, or say in NO_CHECKS_WHY why none applies")
-        checks = ["- none (%s)" % NO_CHECKS_WHY]
     entry.seed_all(SEEDS[0])
-    metrics = measure(run, args)
-    res = run.write(verdicts=verdicts(run, metrics), metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S)
+    if run.smoke or not args.resume:
+        experiment.clear(run.work)
+    out, a, metrics = measure(run, args)
+    deviations = list(DEVIATIONS)
+    if not out.sound:
+        deviations.append("The sound bonus is not scored: the harness this run replays on can't capture sound from Python.")
+    if out.game.health is None:
+        deviations.append("The boss term is not scored: no address of the boss's health has been merged. The user chose to start without it.")
+    if not run.smoke:
+        checks.append("- in the run: %d stored games played again exactly; %d recordings replayed without a desync, each with the totals its player reported and `current` equal to `gthrl.rewards.ScoreRiseReward` at every step; every savestate change read back at once, with nothing else changed, and again a frame later (section C)" % (len(out.exact), len(out.read_out)))
+    notes = [
+        "Peak memory of the run and its workers: %.1f GB." % out.stages.watchdog.peak,
+        "Nothing here approves a reward: stored games hold none of the tricks a reward would teach (plan.md).",
+        "Before the code review, src/trial.py ran every stage on 17 agent games, 3 of random play and 4 human credits, so those games' numbers were seen before the full run. No criterion, metric or weight was changed after it.",
+        "Seeds: networks %s, bootstrap %d." % (", ".join(map(str, SEEDS)), experiment.SEED),
+    ]
+    res = run.write(
+        verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=deviations, notes=notes,
+        sections=report.sections(a, out), extra=report.extra(a, out),
+        reproduce_extra=["The Mac's folders are found from `REWARD_SCORING_HOME` (default: the home folder): `src/scoring/sets.py`."],
+    )
+    report.put_first(os.path.join(run.out_dir, "results.md"), report.opening(a, candidates.KNOWN_BAD))
     print("%s: results in %s (%.1f s over %d invocation(s))" % (run.id, run.out_dir, res["wall_clock_s"], len(res["invocations"])))
 
 

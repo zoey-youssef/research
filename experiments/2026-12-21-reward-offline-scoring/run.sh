@@ -6,7 +6,8 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py. The full run needs this experiment's recordings, ROM and
+# harness checkout, found from $REWARD_SCORING_HOME (default: the home folder; src/scoring/sets.py).
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
@@ -36,6 +37,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
