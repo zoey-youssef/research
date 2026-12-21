@@ -182,7 +182,7 @@ depends on agent capability, and how to detect it before the true reward is obse
   from combining a learned and an environment reward, not from a misspecified proxy of the kind classed here.
 - related [[christiano2017deep]]: the paper cites it (with Ibarz et al. 2018) for agents hacking a learned reward
   in Atari, e.g. hitting the ball back and forth in Pong instead of winning the point (Sec. 2, p. 2).
-- related Gao et al. 2023 (gao2023scaling, written next): the same effect measured against a learned reward model over optimisation distance.
+- related [[gao2023scaling]]: the same effect measured against a learned reward model over optimisation distance.
   The two differ on scale: here larger policies often hack more (C2), there a 1.2B and a 6B policy overoptimise
   about as much (its C5, only two sizes), so how scaling our agents changes hacking is not settled by either.
 - our setting (untested): our design uses fixed outcome terms for every game. In this paper's taxonomy those are

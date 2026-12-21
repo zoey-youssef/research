@@ -433,7 +433,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 37 (0 skimmed, 37 read, 0 verified)
+Notes: 38 (0 skimmed, 38 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -450,6 +450,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - eysenbach2022maximum (2022): Maximum Entropy RL (Provably) Solves Some Robust RL Problems
 - farahmand2010propagation (2010): Error Propagation for Approximate Policy and Value Iteration
 - farahmand2011action (2011): Action-Gap Phenomenon in Reinforcement Learning
+- gao2023scaling (2023): Scaling Laws for Reward Model Overoptimization
 - ghosh2018divide (2018): Divide-and-Conquer Reinforcement Learning
 - hafner2022spectrum (2022): Benchmarking the Spectrum of Agent Capabilities
 - hart2000adaptive (2000): A Simple Adaptive Procedure Leading to Correlated Equilibrium
