@@ -22,7 +22,7 @@ from gthrun import results as RES  # noqa: E402
 
 SEEDS = [0]
 DEVICE = "cpu"
-EXPECTED_WALL_S = 6600
+EXPECTED_WALL_S = 6720
 LIMITS = {"ram_gb": 4, "min_free_gb": 3, "start_free_gb": 4, "minutes": 240}
 """plan.md, "Budget"; the run stops and reports at `minutes`, under twice its share of 130."""
 UNITS = {"kills_sooner": "savestates", "falls_without_shots": "share", "falls_with_shots": "share", "wins_emptied": "fights", "losses_not_emptied": "fights", "leaving_counted": "fights", "pixel_rate_without_shots": "ratio", "pixel_losses_below": "fights", "pixel_longest_flat_s": "s"}
@@ -65,7 +65,7 @@ def main():
     for k in [k for k in (r["measures"] or {}) if k not in found]:
         notes.append("%s has no value: there was nothing to measure." % k)
     if r["n"]:
-        notes.append("%d held-out windows were dropped because the ship was hit. In the others without shots, %d turrets left; that isn't counted as damage." % (r["n"]["dropped"], r["n"]["left_in_windows"]))
+        notes.append("%d held-out windows were dropped because the ship was hit. In the others without shots, %d parts left; that isn't counted as damage." % (r["n"]["dropped"], r["n"]["left_in_windows"]))
     res = run.write(
         verdicts={}, metrics=found, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, notes=notes,
         sections=report.sections(r, game, proto), reproduce_extra=["With `UV_OFFLINE=1` it fails rather than download a package that isn't cached. The inputs' places are in src/gunbird.py (`PATHS`)."], extra={"outcome": r["outcome"], "readout": r["parts"]},

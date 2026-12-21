@@ -41,16 +41,20 @@ class Boss:
     turret_health: int = 12
     leave_at: int = 0
     """The frame at which the turrets that are left roll away; 0: they stay."""
+    flies_at: int = 0
+    """The frame at which the boss itself flies off, which clears the stage 2 s later; 0: never."""
     phase_at: int = 0
     """The frame at which a byte beside the boss's first number changes, which has nothing to do with leaving; 0: never."""
+    hard_at: int = 0
+    """The frame from which no hit counts any more; 0: never."""
     sizes: tuple = (1,)
     """What the hits take, over and over."""
     clears: bool = True
-    """Whether the game empties a turret's number then, or leaves it standing."""
+    """Whether the game empties a part's number when it leaves, or leaves it standing."""
 
     def marker(self, offset):
-        """The byte beside a turret's number that is 7 while it is there."""
-        return offset + self.view.width
+        """The byte that is 7 while a turret is there, or the boss itself: it has `phase_at`'s byte before it."""
+        return offset + self.view.width + (offset in self.offsets)
 
 
 class ToyMachine:
@@ -58,7 +62,7 @@ class ToyMachine:
         self.bosses = tuple(bosses)
         m = self.mem = np.zeros(SIZE, np.uint8)
         m[1], m[2] = 3, 17
-        self.v = {"t": 0, "x": 60, "bx": 60, "shots": [], "down": 0, "flash": 0, "wait": 30, "bullet": None, "beaten": 0, "seed": 1, "up": 0, "shot": 0, "slot": 0, "hits": 0, "dealt": 0, "big": {}}
+        self.v = {"t": 0, "x": 60, "bx": 60, "shots": [], "down": 0, "flash": 0, "wait": 30, "bullet": None, "beaten": 0, "seed": 1, "up": 0, "shot": 0, "slot": 0, "hits": 0, "dealt": 0, "big": {}, "flown": False}
         """`big`: what single hits take, by their number, instead of `sizes`. `slot` moves the boss's numbers along in memory, as in a game that keeps enemies in a table."""
         self.runs = 0
 
@@ -108,7 +112,7 @@ class ToyMachine:
         if not m[3]:
             v["wait"] -= 1
             if v["wait"] == 0:
-                m[3], v["up"] = 255, 0
+                m[3], v["up"], v["flown"] = 255, 0, False
                 for o in self._offsets(b):
                     self._w(o, b.health if b.counts else 0, b.view)
                 m[2], m[ESCAPE] = 1, 250
@@ -122,6 +126,16 @@ class ToyMachine:
                 m[b.marker(o)] = 7
         if b.phase_at and v["up"] in (1, b.phase_at):
             m[b.offsets[0] + b.view.width] = 5 if v["up"] == 1 else 6
+        if b.flies_at:
+            o = b.offsets[0]
+            if v["up"] == b.filled + 1:
+                m[b.marker(o)] = 7
+            if v["up"] == b.flies_at and not v["beaten"]:
+                m[b.marker(o)], v["beaten"], v["flown"] = 0, 40, True
+                if b.clears:
+                    self._w(o, 0, b.view)
+            elif not v["flown"] and not any(self.left()):
+                m[b.marker(o)] = 0
         if v["up"] == b.leave_at:
             for o in self.turrets():
                 m[b.marker(o)] = 0
@@ -139,14 +153,14 @@ class ToyMachine:
         v["bx"] = 60 + int(30 * np.sin(v["up"] / 40))
         for s in [s for s in v["shots"] if s[0] <= v["t"]]:
             v["shots"].remove(s)
-            if abs(s[1] - v["bx"]) < 30 and not v["beaten"]:
+            if abs(s[1] - v["bx"]) < 30 and not v["beaten"] and not 0 < b.hard_at <= v["up"]:
                 self._w(4, View(4, "be", 1).read(m, 4) + 10, View(4, "be", 1))
                 v["flash"] = 2
                 v["hits"] += 1
                 there = [o for o, left in zip(self._offsets(b), self.left()) if left]
-                turret = self.turrets()[:1] if v["hits"] % 2 else []
+                turret = self.turrets() if v["hits"] % 2 else []  # they are hit in turn
                 if turret:
-                    self._hit(turret[0])
+                    self._hit(turret[v["hits"] // 2 % len(turret)])
                 if there and not (turret and b.soak):
                     self._hit(there[0])
         m[15] = len(v["shots"])

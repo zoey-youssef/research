@@ -41,7 +41,7 @@ class Tracker:
 
     def __init__(self, parts, score, at=None):
         self.parts, self.score = parts, score
-        fresh = {"state": WAITING, "health": None, "damage": 0, "marked": False, "returns": 0, "score": None, "due": None, "low": 0, "large": 0}
+        fresh = {"state": WAITING, "health": None, "damage": 0, "marked": False, "returns": 0, "score": None, "due": None, "large": 0, "n": 0, "gone": [], "stood": None, "deaf": False}
         self.at = [dict(a) for a in at] if at else [{**fresh, "total": p["start"]} for p in parts]
 
     def snapshot(self):
@@ -52,11 +52,16 @@ class Tracker:
         done, joined, score = 0, [], self.score.read(mem)
         for i, (p, a) in enumerate(zip(self.parts, self.at)):
             now, before, scored = health(p, mem), a["health"], a["score"]
-            a["health"], a["score"] = now, score
-            marked = p["marker"] is None or int(mem[p["marker"]["offset"]]) == p["marker"]["value"]
+            a["health"], a["score"], a["n"] = now, score, a["n"] + 1
+            marked = p["marker"] is None or a["deaf"] or int(mem[p["marker"]["offset"]]) == p["marker"]["value"]
             if a["due"]:
                 done += self._settle(p, a, score)
+            elif a["stood"] and now == before and not marked:
+                pass
+            elif a["stood"] and (now == before or 0 < before - now <= p["hit"] and not marked):
+                done += self._back(p, a, now)
             elif a["state"] != FIGHTING:
+                a["stood"] = None  # it moved in another way: the record is empty or another's
                 if now == p["start"] and before != now:
                     if a["state"] != WAITING:
                         if a["returns"] >= RETURNS:
@@ -68,16 +73,14 @@ class Tracker:
             else:
                 a["marked"] = a["marked"] or marked
                 fall = before - now
-                if now == 0 and fall > 0 and not p["core"]:
+                if now == 0 and fall > 0:
                     a["due"] = {"fall": fall, "from": score if scored is None else scored, "frames": p["pays"]["within"] if p["pays"] else 0}
                     done += self._settle(p, a, score)
-                elif now and a["marked"] and not marked and not p["core"]:
-                    a["state"] = GONE
-                    a["low"] += now <= p["hit"]
+                elif now and a["marked"] and not marked:
+                    a["stood"] = before
+                    self._leaves(a, a["n"], now, "its marker")
                 elif fall > 0:
                     done += self._hurt(p, a, fall)
-                    if now == 0:
-                        a["state"] = DESTROYED
                 elif fall < 0:
                     a["total"] -= fall
         return done, joined
@@ -88,26 +91,41 @@ class Tracker:
         a["large"] += fall > p["hit"]
         return fall
 
+    @staticmethod
+    def _leaves(a, n, left, how):
+        a["state"], a["gone"] = GONE, [*a["gone"], [n, left, how]]
+
     def _settle(self, p, a, score):
-        """A turret's fall to 0 is a kill once its points come, and its leaving if they don't. Returns the damage."""
+        """A fall to 0 is a kill once the part's points come, and its leaving if they don't. Returns the damage."""
         due = a["due"]
         paid = score - due["from"] >= p["pays"]["points"] if p["pays"] else due["fall"] <= p["hit"]
         if not paid and due["frames"] > 0:
             due["frames"] -= 1
             return 0
-        a["due"], a["state"] = None, DESTROYED if paid else GONE
+        a["due"] = None
         if paid:
+            a["state"] = DESTROYED
             return self._hurt(p, a, due["fall"])
-        a["low"] += due["fall"] <= p["hit"]
+        self._leaves(a, a["n"] - (p["pays"]["within"] if p["pays"] else 0), due["fall"], "emptied")
         return 0
+
+    def _back(self, p, a, now):
+        """The part's marker went, but it never left: it takes hits still, or the marker came back. Returns the damage missed."""
+        fall, a["stood"] = a["stood"] - now, None
+        a["state"], a["gone"], a["deaf"] = FIGHTING, a["gone"][:-1], True
+        if fall < 0:
+            a["total"] -= fall
+        return self._hurt(p, a, fall) if fall > 0 else 0
 
     def writes(self, how, which=None):
         """What to write for ``how`` into the parts in the fight (of the indexes ``which``), which this tracker then expects."""
         out = []
         for i, (p, a) in enumerate(zip(self.parts, self.at)):
-            if a["state"] == FIGHTING and (which is None or i in which):
+            if (a["state"] == FIGHTING or a["stood"]) and not a["due"] and (which is None or i in which):
                 new = changed(p, a["health"], how)
                 if new != a["health"]:
+                    if a["stood"]:
+                        a["stood"] += new - a["health"]
                     a["health"] = new
                     out.append(write(p, new))
         return out
@@ -124,8 +142,14 @@ class Tracker:
         return sum(self.at[i]["damage"] for i in self._core())
 
     def left(self):
-        """The core's share left; of all parts if none is core."""
-        left = sum(self.parts[i]["start"] if self.at[i]["state"] == WAITING else self.at[i]["health"] if self.at[i]["state"] == FIGHTING else 0 for i in self._core())
+        """The core's share left; of all parts if none is core. A core that left wasn't beaten: what it had still counts."""
+
+        def one(p, a):
+            if a["state"] == GONE:
+                return a["gone"][-1][1] if p["core"] else 0
+            return p["start"] if a["state"] == WAITING else a["health"] if a["state"] == FIGHTING else 0
+
+        left = sum(one(self.parts[i], self.at[i]) for i in self._core())
         return left / (left + self.core_damage()) if left else 0.0 if self.core_damage() else 1.0
 
     def count(self, state):
@@ -134,9 +158,14 @@ class Tracker:
     def which(self, state):
         return [p["offset"] for p, a in zip(self.parts, self.at) if a["state"] == state]
 
-    def total(self, what):
-        """Over the parts: "low", those that left with no more health than one usual hit, or "large", falls above one."""
-        return sum(a[what] for a in self.at)
+    def large(self):
+        """How many falls were larger than a usual hit."""
+        return sum(a["large"] for a in self.at)
+
+    def departures(self):
+        """Every part that left: its offset, whether it is a core, the frame (0 is the first one followed, the entrance), the health
+        left, what showed it, and whether that health was no more than a usual hit."""
+        return [{"part": p["offset"], "core": p["core"], "frame": n - 1, "left": left, "how": how, "low": left <= p["hit"]} for p, a in zip(self.parts, self.at) for n, left, how in a["gone"]]
 
 
 def freeze(path, what):

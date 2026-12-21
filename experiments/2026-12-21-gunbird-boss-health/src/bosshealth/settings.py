@@ -58,6 +58,8 @@ class Protocol:
     """High, because short-lived turrets fall in few windows and so come last."""
     core_tests: int = 40
     """How many of the addresses that fail the turret test get the core test."""
+    marker_window_s: float = 8
+    marker_bytes: int = 5
     turret_frames: int = 1_000_000
     turret_frames_later: int = 500_000
     core_frames: int = 4_500_000

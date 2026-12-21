@@ -342,15 +342,15 @@ def learn(store, machine, game, proto, fights, parts, log=print):
             v = w["quiet"][:, i]
             there = np.flatnonzero(v == start)
             ends["never there" if not len(there) else "stands" if v[-1] >= start else "cleared"] += 1
-        part["marker"] = _marker(game, proto, seen, i, part) if ends["stands"] and not core else None
+        part["marker"], tests = marker(store, machine, game, proto, fights, seen, i, part) if ends["stands"] else (None, [])
         out.append(part)
         log("  0x%x (%d bytes, %s): %s of %d" % (p["offset"], p["width"], "down" if p["down"] else "up", "core" if core else "turret", start))
-        report.append({"offset": p["offset"], "without_shots": ends, "marker": bool(part["marker"]), "starts": sorted(starts.items()), "passed_core_test": p["core"], "killed_in": sum(killed), "fights": len(killed)})
+        report.append({"offset": p["offset"], "without_shots": ends, "marker_tests": tests, "starts": sorted(starts.items()), "passed_core_test": p["core"], "killed_in": sum(killed), "fights": len(killed)})
     return out, report
 
 
-def _marker(game, proto, seen, i, part):
-    """The nearest byte with one value from the part's first hit to its last in every fight, and another one a second after it is
+def marker_bytes(game, proto, seen, i, part):
+    """The bytes, nearest first and as {"offset", "value"}, with one value from the part's first hit to its last in every fight, and another one a second after it is
     destroyed and at the end of every fight without shots in which its counter stands."""
     good, value = np.ones(2 * proto.near + 1, bool), None
     good[proto.near : proto.near + part["width"]] = False  # its own bytes
@@ -368,16 +368,66 @@ def _marker(game, proto, seen, i, part):
         if len(empty) and last + frames(game, 1) < len(near):
             good &= near[last + frames(game, 1)] != value
     if value is None:
-        return None
+        return []
     for w in seen:
         v = w["quiet"][:, i]
         if (v == part["start"]).any() and v[-1] >= part["start"]:
             good &= w["quiet_near"][-1, i] != value
     at = np.flatnonzero(good) - proto.near
-    if not len(at):
-        return None
-    d = int(min(at, key=lambda d: (abs(d), d)))
-    return {"offset": part["offset"] + d, "value": int(value[d + proto.near])}
+    return [{"offset": part["offset"] + int(d), "value": int(value[d + proto.near])} for d in sorted(at, key=lambda d: (abs(d), d))]
+
+
+def marker(store, machine, game, proto, fights, seen, i, part):
+    """The part's marker or None, and a row for each byte tried (plan.md, "Success criteria"). In fights without shots, the
+    shots fired just before the byte changes must hit the part, and those fired after must not: else it has nothing to do with
+    the part's leaving."""
+    length, tried = frames(game, proto.marker_window_s), {}
+    for m in marker_bytes(game, proto, seen, i, part):
+        when = []
+        for f, w in zip(fights, seen):
+            v, near = w["quiet"][:, i], w["quiet_near"][:, i, m["offset"] - part["offset"] + proto.near]
+            there = np.flatnonzero((v == part["start"]) & (near == m["value"]))
+            off = there[0] + np.flatnonzero(near[there[0] :] != m["value"]) if len(there) else []
+            if len(off) and v[-1] >= part["start"]:
+                when.append((f, int(off[0]), len(v)))
+        when = when[: proto.test_states]
+        key = tuple(c for _, c, _ in when)
+        if key not in tried:
+            if len(tried) == proto.marker_bytes:
+                break
+            rows = []
+            for f, c, end in when:
+                # Without room for a second after the change, the stage was cleared: the last frame then.
+                before, after = max(c - length, 0), min(c + frames(game, 1), end - 1)
+                rows.append({"rec": f["rec"].id, "at": c, **{k: shoot(store, machine, game, f, part, a, b) for k, a, b in (("before", before, c - before), ("after", after, length))}})
+            tried[key] = {"offset": m["offset"], "rows": rows, "good": sum(r["before"] for r in rows) >= proto.test_passes and not any(r["after"] for r in rows)}
+        if tried[key]["good"]:
+            return m, list(tried.values())
+    return None, list(tried.values())
+
+
+def shoot(store, machine, game, f, part, at, n):
+    """Whether shots hit the part within ``n`` frames, fired from ``at`` frames into the fight on, which had none until then."""
+    rec, fight = f["rec"], f["fight"]
+    script, view = Script(game, rec, fight, fight["entrance"], shots=False), View(part["width"], part["order"], 1)
+    key = "%s-%d-quiet-%d" % (rec.key, fight["entrance"], at)
+
+    def state():
+        first = store.state("%s-%d" % (rec.key, fight["entrance"]))
+        if at == 0:
+            return first
+        drive(machine, game, first, script, at)
+        return machine.save()
+
+    def make():
+        start, course = store.state(key, state), []
+        machine.load(start)
+        course.append(turned(part, view.signed(machine.ram(), part["offset"])))
+        drive(machine, game, start, Script(game, rec, fight, fight["entrance"] + at), n, each=lambda mem: course.append(turned(part, view.signed(mem, part["offset"]))) and None)
+        moved = next((b for a, b in zip(course, course[1:]) if a != b), course[0])
+        return 0 < moved < course[0]
+
+    return store.json("shoot/%s-%d-%s" % (key, n, key_of(part)), make)
 
 
 def search(store, machine, game, proto, recs, stage, log=print, later=False):

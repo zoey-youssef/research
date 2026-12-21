@@ -46,7 +46,7 @@ def follow(store, machine, game, proto, rec, parts, tag):
             if n == f["end"]:
                 hurt = now.pop("hurt")
                 gaps = np.diff(hurt) if len(hurt) > 1 else [f["end"] - f["entrance"]]
-                out.append({**f, **now, "damage": t.damage(), "left_end": t.left(), "falls": len(hurt), "longest_flat_s": float(max(gaps)) / game.fps, "states": {s: t.count(s) for s in (DESTROYED, GONE, FIGHTING, WAITING)}, "low": t.total("low"), "large": t.total("large"), "never_there": t.which(WAITING)})
+                out.append({**f, **now, "damage": t.damage(), "left_end": t.left(), "falls": len(hurt), "longest_flat_s": float(max(gaps)) / game.fps, "states": {s: t.count(s) for s in (DESTROYED, GONE, FIGHTING, WAITING)}, "large": t.large(), "departures": t.departures(), "never_there": t.which(WAITING)})
                 i += 1
                 if i == len(fights):
                     break
@@ -107,11 +107,11 @@ def windows(store, machine, game, proto, rec, f, parts, tag):
 
 def without_shots(store, machine, game, proto, rec, f, parts, tag):
     """The whole fight from the boss's entrance without shots: the damage counted after the first second (shots already in the
-    air may still land), by part, the frame at which each part left, and the parts in each state at the end."""
+    air may still land), by part, every departure, and the parts in each state at the end."""
     cut(store, machine, rec, [f["entrance"]])
 
     def make():
-        t, seen, hurt, left = Tracker(parts, game.score, f["at"][str(f["entrance"])]), 0, {}, {}
+        t, seen, hurt = Tracker(parts, game.score, f["at"][str(f["entrance"])]), 0, {}
 
         def each(mem):
             nonlocal seen
@@ -121,11 +121,9 @@ def without_shots(store, machine, game, proto, rec, f, parts, tag):
             for p, a, b in zip(parts, before, t.at):
                 if b["damage"] > a["damage"] and seen > frames(game, proto.skip_s):
                     hurt["0x%x" % p["offset"]] = hurt.get("0x%x" % p["offset"], 0) + b["damage"] - a["damage"]
-                if b["state"] == GONE != a["state"]:
-                    left["0x%x" % p["offset"]] = seen
 
         n = drive(machine, game, store.state("%s-%d" % (rec.key, f["entrance"])), Script(game, rec, f, f["entrance"], shots=False), proto.cap, each=each)
-        return {"rec": rec.id, "frames": n, "hurt": hurt, "left_at": left, **{s: t.count(s) for s in (DESTROYED, GONE, FIGHTING, WAITING)}}
+        return {"rec": rec.id, "frames": n, "hurt": hurt, "departures": t.departures(), **{s: t.count(s) for s in (DESTROYED, GONE, FIGHTING, WAITING)}}
 
     return store.json("held/%s/%s-%d-quiet-%d" % (tag, rec.key, f["stage"], proto.cap), make)
 
@@ -161,5 +159,5 @@ def held_out(store, machine, game, proto, bars, wins, losses, stage, parts, tag)
         "losses_not_emptied": sum(f["left_end"] > bars.empty for f in fights if not f["won"]),
         "leaving_counted": sum(bool(q["hurt"]) for q in still),
     }
-    n = {"states": len(rows), "windows": len(good), "dropped": len(seen) - len(good), "left_in_windows": sum(w[2] for w in good), "wins": len(wins), "losses": len(losses), "left_without_shots": sum(len(q["left_at"]) for q in still)}
+    n = {"states": len(rows), "windows": len(good), "dropped": len(seen) - len(good), "left_in_windows": sum(w[2] for w in good), "wins": len(wins), "losses": len(losses), "left_without_shots": sum(len(q["departures"]) for q in still)}
     return m, n, {"fights": fights, "changes": rows, "without_shots": still}
