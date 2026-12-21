@@ -34,24 +34,29 @@ def changed(part, left, how):
 
 
 class Tracker:
-    """Follows every part through one fight, a frame at a time. ``parts``: {"width", "order", "offset", "down", "kill", "start",
-    "hit", "marker", "core"}; ``marker`` is None or {"offset", "value"}."""
+    """Follows every part through one fight, a frame at a time (plan.md, "Success criteria"). ``parts``: {"width", "order",
+    "offset", "down", "kill", "start", "hit", "marker", "pays", "core"}; ``marker`` is None or {"offset", "value"}, and ``pays``
+    None or {"points", "within"}: what destroying the part adds to the score (the Var ``score``), and after how many frames at
+    most."""
 
-    def __init__(self, parts, at=None):
-        self.parts = parts
-        self.at = [dict(a) for a in at] if at else [{"state": WAITING, "health": None, "damage": 0, "total": p["start"], "marked": False, "returns": 0} for p in parts]
+    def __init__(self, parts, score, at=None):
+        self.parts, self.score = parts, score
+        fresh = {"state": WAITING, "health": None, "damage": 0, "marked": False, "returns": 0, "score": None, "due": None, "low": 0, "large": 0}
+        self.at = [dict(a) for a in at] if at else [{**fresh, "total": p["start"]} for p in parts]
 
     def snapshot(self):
         return [dict(a) for a in self.at]
 
     def update(self, mem):
-        """Returns (the damage this frame's hits did, the indexes of the parts that joined the fight)."""
-        done, joined = 0, []
+        """Returns (the damage counted at this frame, the indexes of the parts that joined the fight)."""
+        done, joined, score = 0, [], self.score.read(mem)
         for i, (p, a) in enumerate(zip(self.parts, self.at)):
-            now, before = health(p, mem), a["health"]
+            now, before, scored = health(p, mem), a["health"], a["score"]
+            a["health"], a["score"] = now, score
             marked = p["marker"] is None or int(mem[p["marker"]["offset"]]) == p["marker"]["value"]
-            a["health"] = now
-            if a["state"] != FIGHTING:
+            if a["due"]:
+                done += self._settle(p, a, score)
+            elif a["state"] != FIGHTING:
                 if now == p["start"] and before != now:
                     if a["state"] != WAITING:
                         if a["returns"] >= RETURNS:
@@ -60,22 +65,41 @@ class Tracker:
                         a["total"] += p["start"]
                     a["state"], a["marked"] = FIGHTING, marked
                     joined.append(i)
-                continue
-            fall = before - now
-            if fall > p["hit"]:
-                a["state"] = GONE
-                continue
-            if fall > 0:
-                done += fall
-                a["damage"] += fall
-            elif fall < 0:
-                a["total"] -= fall
-            a["marked"] = a["marked"] or marked
-            if now == 0:
-                a["state"] = DESTROYED
-            elif a["marked"] and not marked:
-                a["state"] = GONE
+            else:
+                a["marked"] = a["marked"] or marked
+                fall = before - now
+                if now == 0 and fall > 0 and not p["core"]:
+                    a["due"] = {"fall": fall, "from": score if scored is None else scored, "frames": p["pays"]["within"] if p["pays"] else 0}
+                    done += self._settle(p, a, score)
+                elif now and a["marked"] and not marked and not p["core"]:
+                    a["state"] = GONE
+                    a["low"] += now <= p["hit"]
+                elif fall > 0:
+                    done += self._hurt(p, a, fall)
+                    if now == 0:
+                        a["state"] = DESTROYED
+                elif fall < 0:
+                    a["total"] -= fall
         return done, joined
+
+    @staticmethod
+    def _hurt(p, a, fall):
+        a["damage"] += fall
+        a["large"] += fall > p["hit"]
+        return fall
+
+    def _settle(self, p, a, score):
+        """A turret's fall to 0 is a kill once its points come, and its leaving if they don't. Returns the damage."""
+        due = a["due"]
+        paid = score - due["from"] >= p["pays"]["points"] if p["pays"] else due["fall"] <= p["hit"]
+        if not paid and due["frames"] > 0:
+            due["frames"] -= 1
+            return 0
+        a["due"], a["state"] = None, DESTROYED if paid else GONE
+        if paid:
+            return self._hurt(p, a, due["fall"])
+        a["low"] += due["fall"] <= p["hit"]
+        return 0
 
     def writes(self, how, which=None):
         """What to write for ``how`` into the parts in the fight (of the indexes ``which``), which this tracker then expects."""
@@ -106,6 +130,13 @@ class Tracker:
 
     def count(self, state):
         return sum(a["state"] == state for a in self.at)
+
+    def which(self, state):
+        return [p["offset"] for p, a in zip(self.parts, self.at) if a["state"] == state]
+
+    def total(self, what):
+        """Over the parts: "low", those that left with no more health than one usual hit, or "large", falls above one."""
+        return sum(a[what] for a in self.at)
 
 
 def freeze(path, what):

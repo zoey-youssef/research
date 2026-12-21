@@ -41,6 +41,10 @@ class Boss:
     turret_health: int = 12
     leave_at: int = 0
     """The frame at which the turrets that are left roll away; 0: they stay."""
+    phase_at: int = 0
+    """The frame at which a byte beside the boss's first number changes, which has nothing to do with leaving; 0: never."""
+    sizes: tuple = (1,)
+    """What the hits take, over and over."""
     clears: bool = True
     """Whether the game empties a turret's number then, or leaves it standing."""
 
@@ -54,8 +58,8 @@ class ToyMachine:
         self.bosses = tuple(bosses)
         m = self.mem = np.zeros(SIZE, np.uint8)
         m[1], m[2] = 3, 17
-        self.v = {"t": 0, "x": 60, "bx": 60, "shots": [], "down": 0, "flash": 0, "wait": 30, "bullet": None, "beaten": 0, "seed": 1, "up": 0, "shot": 0, "slot": 0, "hits": 0, "dealt": 0}
-        """`slot` moves the boss's numbers along in memory, as in a game that keeps enemies in a table."""
+        self.v = {"t": 0, "x": 60, "bx": 60, "shots": [], "down": 0, "flash": 0, "wait": 30, "bullet": None, "beaten": 0, "seed": 1, "up": 0, "shot": 0, "slot": 0, "hits": 0, "dealt": 0, "big": {}}
+        """`big`: what single hits take, by their number, instead of `sizes`. `slot` moves the boss's numbers along in memory, as in a game that keeps enemies in a table."""
         self.runs = 0
 
     def _w(self, o, v, view=View(2, "be", 1)):
@@ -76,10 +80,12 @@ class ToyMachine:
         """One hit on the number at ``o``; a part destroyed pays 100 points."""
         b = self._boss()
         left = b.view.read(self.mem, o)
-        self.v["dealt"] += 1
+        n = self.v["hits"]
+        size = min(self.v["big"].get(n, b.sizes[n % len(b.sizes)]), b.health - left if b.counts and o not in b.turrets else left)
+        self.v["dealt"] += size
         up = b.counts and o not in b.turrets
-        self._w(o, left + 1 if up else left - 1, b.view)
-        if left == (b.health - 1 if up else 1):
+        self._w(o, left + size if up else left - size, b.view)
+        if left + size == b.health if up else left == size:
             self._w(4, View(4, "be", 1).read(self.mem, 4) + 100, View(4, "be", 1))
             if o in b.turrets:
                 self.mem[b.marker(o)] = 0
@@ -114,6 +120,8 @@ class ToyMachine:
             for o in b.turrets:
                 self._w(o, b.turret_health, b.view)
                 m[b.marker(o)] = 7
+        if b.phase_at and v["up"] in (1, b.phase_at):
+            m[b.offsets[0] + b.view.width] = 5 if v["up"] == 1 else 6
         if v["up"] == b.leave_at:
             for o in self.turrets():
                 m[b.marker(o)] = 0
@@ -233,13 +241,13 @@ def record(machine, kind, seed, stages, name, most=9000):
     return Recording(name, start, np.array(masks, np.uint16), checks), cleared, dead
 
 
-def recordings(bosses, wins, stages, moves=False):
+def recordings(bosses, wins, stages, moves=False, big=None):
     """``wins`` recordings that clear ``stages`` bosses, then two lost games and one that stops early."""
     out, seed = [], 0
     while len(out) < wins:
         seed += 1
         m = ToyMachine(bosses)
-        m.v["slot"] = len(out) if moves else 0
+        m.v["slot"], m.v["big"] = len(out) if moves else 0, (big or {}).get(len(out), {})
         r, cleared, _ = record(m, "win", seed, stages, "win%d" % len(out))
         if cleared >= stages:
             out.append(r)

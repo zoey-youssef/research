@@ -9,21 +9,32 @@ def table(head, rows):
     return ["| %s |" % " | ".join(head), "|%s" % ("---|" * len(head))] + ["| %s |" % " | ".join(str(c) for c in r) for r in rows]
 
 
+def names(offsets):
+    return ", ".join("0x%x" % o for o in offsets)
+
+
 def parts_lines(parts, search):
     how = {q["offset"]: q for q in search["parts"]}
     rows = []
     for p in parts:
         q = how[p["offset"]]
-        rows.append(["0x%x" % p["offset"], "core" if p["core"] else "turret", p["width"], p["order"] or "-", "health left" if p["down"] else "damage done, up to %d" % p["kill"], p["start"], p["hit"], "0x%x is %d" % (p["marker"]["offset"], p["marker"]["value"]) if p["marker"] else "-", ", ".join("%s in %d" % (k, v) for k, v in q["without_shots"].items() if v)])
-    out = table(["Offset in work RAM", "Kind", "Bytes", "Order", "Reads as", "Starting value", "Largest hit", "Marker while in the fight", "Fights without shots: its counter is"], rows)
+        rows.append(["0x%x" % p["offset"], "core" if p["core"] else "turret", p["width"], p["order"] or "-", "health left" if p["down"] else "damage done, up to %d" % p["kill"], ", ".join("%d in %d" % tuple(s) for s in q["starts"]), p["hit"], "%d within %d frames" % (p["pays"]["points"], p["pays"]["within"] + 1) if p["pays"] else "not known", "0x%x is %d" % (p["marker"]["offset"], p["marker"]["value"]) if p["marker"] else "-", ", ".join("%s in %d" % (k, v) for k, v in q["without_shots"].items() if v)])
+    out = table(["Offset in work RAM", "Kind", "Bytes", "Order", "Reads as", "Starting value, in fights", "Largest usual hit", "Points when destroyed", "Marker while in the fight", "Fights without shots: its counter is"], rows)
     if not any(p["core"] for p in parts):
-        out += ["", "**No part is a core:** none brings the stage clear sooner by itself, so the share left counts all parts."]
-    stands = ["0x%x" % p["offset"] for p in parts if how[p["offset"]]["without_shots"]["stands"] and not p["marker"]]
+        out += ["", "**No part is a core, so the share left counts all parts.**"]
+    for p in parts:
+        q = how[p["offset"]]
+        if q["passed_core_test"] and not p["core"]:
+            out += ["", "0x%x brings the stage clear sooner, but it is no core: a hit destroyed it in only %d of %d search fights." % (p["offset"], q["killed_in"], q["fights"])]
+    varies = [p["offset"] for p in parts if len(how[p["offset"]]["starts"]) > 1]
+    if varies:
+        out += ["", "**Starting value not the same in every fight: %s.** Where it is another one, the part never joins." % names(varies)]
+    stands = [p["offset"] for p in parts if not p["core"] and how[p["offset"]]["without_shots"]["stands"] and not p["marker"]]
     if stands:
-        out += ["", "Counter still standing at the end of a fight without shots, and no marker found: %s. Either the part never leaves, or its leaving can't be seen." % ", ".join(stands)]
-    big = ["0x%x" % p["offset"] for p in parts if how[p["offset"]]["hit_as_large_as_start"]]
-    if big:
-        out += ["", "One hit can take the whole health, so leaving and being destroyed look alike: %s." % ", ".join(big)]
+        out += ["", "Turrets whose counter still stands at the end of a fight without shots, with no marker found: %s. Either they never leave, or it can't be seen." % names(stands)]
+    unpaid = [p["offset"] for p in parts if not p["core"] and not p["pays"]]
+    if unpaid:
+        out += ["", "Turrets whose points aren't known, so that a kill and a departure are told apart by the size of the last fall: %s." % names(unpaid)]
     g = search["gaps"]
     if g:
         out += ["", "The parts sit %d bytes apart. Places in between where no part was found: %s." % (g["spacing"], ", ".join("0x%x" % m for m in g["missing"]) or "none")]
@@ -48,14 +59,32 @@ def search_lines(report):
             out += ["**Untested, so parts may be missing:**", ""] + ["- %d: %s (%s%s)" % (len(o), w, ", ".join(o[:20]), ", ..." if len(o) > 20 else "") for w, o in why.items()] + [""]
     if report["moves"]:
         out += ["**The boss's numbers sit at other addresses in each fight** (%s). Reading them needs a marker for the record, which isn't built." % ", ".join("%s: 0x%x" % tuple(m) for m in report["moves"]), ""]
-    return out + ["The core tests took %d frames." % report["core_frames"]]
+    return out + ["The turret tests took %d frames, the core tests %d." % (report["turret_frames"], report["core_frames"])]
 
 
 def fight_rows(fights, fps, extra=()):
-    return [[f["rec"], f["stage"] + 1, "won" if f["won"] else "not won", "%.0f" % ((f["end"] - f["entrance"]) / fps), pct(f["damage"]), pct(f["left_last"]), pct(f["left_end"]), "%d / %d / %d / %d" % tuple(f["states"][s] for s in ("destroyed", "gone", "fighting", "waiting")), "%.1f" % f["longest_flat_s"]] + [f[k] for k in extra] for f in fights]
+    return [[f["rec"], f["stage"] + 1, "won" if f["won"] else "not won", "%.0f" % ((f["end"] - f["entrance"]) / fps), pct(f["damage"]), pct(f["left_last"]), pct(f["left_end"]), "%d / %d / %d / %d" % tuple(f["states"][s] for s in ("destroyed", "gone", "fighting", "waiting")), "%.1f" % f["longest_flat_s"], f["low"], f["large"]] + [f[k] for k in extra] for f in fights]
 
 
-FIGHT_HEAD = ["Recording", "Boss", "Result", "Seconds", "Damage done", "Core left at its last damage", "Core left at the end", "Parts destroyed / gone / there / not yet there", "Longest stretch without damage (s)"]
+FIGHT_HEAD = ["Recording", "Boss", "Result", "Seconds", "Damage done", "Core left at its last damage", "Core left at the end", "Parts destroyed / gone / there / not yet there", "Longest stretch without damage (s)", "Turrets that left with one usual hit's health or less", "Falls larger than a usual hit"]
+
+
+def absent(fights):
+    """The parts that never joined a held-out fight that was won: another starting value, or a phase that didn't come."""
+    out = ["%s in %s" % (names(f["never_there"]), f["rec"]) for f in fights if f["won"] and f["never_there"]]
+    return ["", "**Parts that never joined a fight that was won** (they may start from another value there): %s." % "; ".join(out)] if out else []
+
+
+def departures(still, fps):
+    """When each turret left: a timed departure comes at about the same moment in every fight; a false marker may not."""
+    at = {}
+    for q in still:
+        for o, n in q["left_at"].items():
+            at.setdefault(o, []).append(n / fps)
+    if not at:
+        return []
+    rows = [[o, len(t), "%.1f to %.1f" % (min(t), max(t)), "**no**" if max(t) - min(t) > 5 else "yes"] for o, t in sorted(at.items())]
+    return ["", "When each turret left:", ""] + table(["Turret", "Games", "Seconds after the entrance", "Within 5 s of each other"], rows)
 
 
 def sections(r, game, proto):
@@ -63,14 +92,15 @@ def sections(r, game, proto):
     out.append(("The readout", parts_lines(r["parts"], r["search"]) if r["parts"] else ["The search left no number that passes."]))
     out.append(("The search", search_lines(r["search"])))
     if r["held"]:
-        out.append(("The held-out fights", table(FIGHT_HEAD, fight_rows(r["held"]["fights"], game.fps))))
+        out.append(("The held-out fights", table(FIGHT_HEAD, fight_rows(r["held"]["fights"], game.fps)) + absent(r["held"]["fights"])))
         arms = ["one", "less", "unchanged", "double", "one_without_shots"]
         rows = [[c["rec"], c["at"]] + [("none by %d" % proto.cap if c[a] >= proto.cap else c[a]) if a in c else "" for a in arms] for c in r["held"]["changes"]]
         out.append(("Changing the health in the held-out wins", ["Frames from the savestate to the stage clear.", ""] + table(["Recording", "Frame", "Set to 1", "Lowered by 1", "Unchanged", "Doubled", "Set to 1, no shots"], rows)))
         still = r["held"]["without_shots"]
         gone = r["n"]["left_without_shots"]
         lines = ["%d parts left in these %d games." % (gone, len(still)) if gone else "**No part left in these games, so `leaving_counted` says nothing about leaving.**", ""]
-        lines += table(["Recording", "Frames", "Damage counted", "Destroyed", "Gone", "Still there", "Not yet there"], [[q["rec"], q["frames"], pct(q["damage"]), q["destroyed"], q["gone"], q["fighting"], q["waiting"]] for q in still])
+        lines += table(["Recording", "Frames", "Damage counted, by part", "Destroyed", "Gone", "Still there", "Not yet there"], [[q["rec"], q["frames"], ", ".join("%s: %d" % h for h in sorted(q["hurt"].items())) or "none", q["destroyed"], q["gone"], q["fighting"], q["waiting"]] for q in still])
+        lines += departures(still, game.fps)
         out.append(("The held-out wins played without shots", lines))
     a = r["agents"]
     if a is not None:

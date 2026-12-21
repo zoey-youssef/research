@@ -20,7 +20,7 @@ def low(offset, view):
 
 def find(boss, wins=3, **k):
     with tempfile.TemporaryDirectory() as d:
-        return search(Store(d), ToyMachine((boss,)), GAME, PROTO, recordings((boss,), wins, 1, **k)[:wins], 0, PROTO.core_frames, log=lambda s: None)
+        return search(Store(d), ToyMachine((boss,)), GAME, PROTO, recordings((boss,), wins, 1, **k)[:wins], 0, log=lambda s: None)
 
 
 def expect(boss, wins=3):

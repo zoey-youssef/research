@@ -179,8 +179,9 @@ def turret_test(store, machine, game, proto, rec, at, c):
             falls.append(fall)
         fall = min((f for f in falls if f is not None), default=None)
         one, less = runs
-        good = fall is not None and one[:fall] == less[:fall] and any(a > b for a, b in zip(one[fall : fall + frames(game, 1)], less[fall:]))
-        return {"left": left, "dies": good}
+        more = [a - b for a, b in zip(one[fall : fall + frames(game, 1)], less[fall:])] if fall is not None and one[:fall] == less[:fall] else []
+        within = next((i for i, m in enumerate(more) if m > 0), None)
+        return {"left": left, "dies": within is not None, "points": more[within] if within is not None else 0, "within": within}
 
     return store.json("turret/%s-%d-%s" % (rec.key, at, key_of(c)), make)
 
@@ -236,8 +237,9 @@ def gaps(parts):
     return {"spacing": step, "missing": [a for a in range(table[0], table[-1], step) if a not in table]}
 
 
-def test_all(store, machine, game, proto, fights, found, core_frames):
-    """Step 3 on the candidates in order: (parts, a row for each tested, [(offset, why)] for the untested)."""
+def test_all(store, machine, game, proto, fights, found, turret_frames, core_frames):
+    """Step 3 on the candidates in order: (parts, a row for each tested, [(offset, why)] for the untested, the frames the turret
+    tests and the core tests took)."""
     first = found[: proto.turret_tests]
     untested = [(c["offset"], "past the %d addresses tested" % proto.turret_tests) for c in found[proto.turret_tests :]]
     course = [courses(store, machine, f, first) for f in fights] if first else []
@@ -247,7 +249,7 @@ def test_all(store, machine, game, proto, fights, found, core_frames):
         places.append(spread([(f, a) for f, a in at if a is not None], proto.test_states))
     for f in fights:
         cut(store, machine, f["rec"], {a for p in places for g, a in p if g is f})
-    parts, tried, spent, failed = [], [], 0, 0
+    parts, tried, spent, failed, short = [], [], 0, 0, 0
     for i, c in enumerate(first):
         if any(overlap(c, p) for p in parts):
             continue
@@ -259,6 +261,10 @@ def test_all(store, machine, game, proto, fights, found, core_frames):
         if len(places[i]) < proto.test_passes:
             untested.append((c["offset"], "it held 3 or more before a fall in %d fights only" % len(places[i])))
             continue
+        if short >= turret_frames:
+            untested.append((c["offset"], "the turret tests' limit was reached"))
+            continue
+        short += 2 * frames(game, proto.window_s) * len(places[i])
         row["rows"] = [{"rec": f["rec"].id, "at": a, **turret_test(store, machine, game, proto, f["rec"], a, c)} for f, a in places[i]]
         row["turret"] = sum(r["dies"] for r in row["rows"]) >= proto.test_passes
         if (row["turret"] or failed < proto.core_tests) and spent < core_frames:
@@ -269,10 +275,12 @@ def test_all(store, machine, game, proto, fights, found, core_frames):
             row["core"] = sum(r["less"] - r["one"] >= proto.sooner for r in row["rows"]) >= proto.test_passes
         tried.append(row)
         if row["turret"] or row["core"]:
-            parts.append({**c, "index": i, "core": bool(row["core"])})
+            paid = [r for r in row["rows"] if r["dies"]] if row["turret"] else []
+            pays = {"points": min(r["points"] for r in paid), "within": max(r["within"] for r in paid)} if paid else None
+            parts.append({**c, "index": i, "core": bool(row["core"]), "pays": pays})
         elif row["core"] is None:
             untested.append((c["offset"], "failed the turret test, and the core tests' limit was reached"))
-    return parts, tried, untested, spent
+    return parts, tried, untested, short, spent
 
 
 def watch(store, machine, game, proto, f, parts):
@@ -287,22 +295,23 @@ def watch(store, machine, game, proto, f, parts):
         size = len(mem)
         at = np.array([[p["offset"] + d for d in range(-proto.near, proto.near + 1)] for p in parts])
         rows[0].append([turned(p, View(p["width"], p["order"], 1).signed(mem, p["offset"])) for p in parts])
+        rows[2].append(game.score.read(mem))
         rows[1].append(np.where((at >= 0) & (at < size), np.asarray(mem)[at.clip(0, size - 1)], 0).astype(np.uint8))
 
     def make():
-        shots, still = ([], []), ([], [])
+        shots, still = ([], [], []), ([], [], [])
         for n, mem in replay(machine, rec, fight["end"]):
             if n >= fight["entrance"]:
                 look(mem, shots)
         drive(machine, game, store.state("%s-%d" % (rec.key, fight["entrance"])), Script(game, rec, fight, fight["entrance"], shots=False), proto.cap, each=lambda mem: look(mem, still))
-        return {"shots": np.array(shots[0]), "shots_near": np.array(shots[1]), "quiet": np.array(still[0]), "quiet_near": np.array(still[1])}
+        return {"shots": np.array(shots[0]), "shots_near": np.array(shots[1]), "score": np.array(shots[2]), "quiet": np.array(still[0]), "quiet_near": np.array(still[1])}
 
     cut(store, machine, rec, [fight["entrance"]])
     return store.arrays("watch/%s-%d-%s-%d" % (rec.key, fight["stage"], key, proto.cap), make)
 
 
 def learn(store, machine, game, proto, fights, parts, log=print):
-    """Step 3b: the parts with their starting value, largest hit and marker; and for each what it did without shots."""
+    """Step 3b: the parts with their starting value, usual hits and marker, core or turret; and for each what it did without shots."""
     seen = [watch(store, machine, game, proto, f, parts) for f in fights]
     out, report = [], []
     for i, p in enumerate(parts):
@@ -316,28 +325,31 @@ def learn(store, machine, game, proto, fights, parts, log=print):
                 life = v[fall - 1 : fall + int(empty[0])] if len(empty) else v[fall - 1 :]
                 falls = life[:-1] - life[1:]
                 sizes.update(falls[falls > 0].tolist())
-                lasts.append(int(life[-1]) if len(empty) else None)  # the fall that emptied it
+                # The fall that emptied it, and the points that came with it.
+                at = fall + int(empty[0]) if len(empty) else None
+                lasts.append(at and (int(life[-1]), int(w["score"][min(at + (p["pays"] or {"within": 0})["within"], len(v) - 1)] - w["score"][at - 1])))
             else:
                 lasts.append(None)
         start = max(starts, key=lambda s: (starts[s], s))
         twice = [s for s, n in sizes.items() if n > 1] or list(sizes) or [start]
         hit = max(twice)
         # A turret that soaks up shots brings the stage clear sooner too, but the boss can be beaten without it.
-        core = p["core"] and all(n is not None and n <= hit for n in lasts)
-        part = {**{k: p[k] for k in ("width", "order", "offset", "down", "kill")}, "core": core, "start": start, "hit": hit}
+        killed = [n is not None and (n[1] >= p["pays"]["points"] if p["pays"] else n[0] <= hit) for n in lasts]
+        core = p["core"] and all(killed)
+        part = {**{k: p[k] for k in ("width", "order", "offset", "down", "kill", "pays")}, "core": core, "start": start, "hit": hit}
         ends = {"cleared": 0, "stands": 0, "never there": 0}
         for w in seen:
             v = w["quiet"][:, i]
             there = np.flatnonzero(v == start)
             ends["never there" if not len(there) else "stands" if v[-1] >= start else "cleared"] += 1
-        part["marker"] = _marker(proto, seen, i, part) if ends["stands"] else None
+        part["marker"] = _marker(game, proto, seen, i, part) if ends["stands"] and not core else None
         out.append(part)
         log("  0x%x (%d bytes, %s): %s of %d" % (p["offset"], p["width"], "down" if p["down"] else "up", "core" if core else "turret", start))
-        report.append({"offset": p["offset"], "without_shots": ends, "marker": bool(part["marker"]), "hit_as_large_as_start": hit >= start})
+        report.append({"offset": p["offset"], "without_shots": ends, "marker": bool(part["marker"]), "starts": sorted(starts.items()), "passed_core_test": p["core"], "killed_in": sum(killed), "fights": len(killed)})
     return out, report
 
 
-def _marker(proto, seen, i, part):
+def _marker(game, proto, seen, i, part):
     """The nearest byte with one value from the part's first hit to its last in every fight, and another one a second after it is
     destroyed and at the end of every fight without shots in which its counter stands."""
     good, value = np.ones(2 * proto.near + 1, bool), None
@@ -353,8 +365,8 @@ def _marker(proto, seen, i, part):
         life = near[fall - 1 : max(last, fall)]
         value = life[0] if value is None else value
         good &= (life == value).all(0)
-        if len(empty) and last + 60 < len(near):
-            good &= near[last + 60] != value
+        if len(empty) and last + frames(game, 1) < len(near):
+            good &= near[last + frames(game, 1)] != value
     if value is None:
         return None
     for w in seen:
@@ -368,16 +380,18 @@ def _marker(proto, seen, i, part):
     return {"offset": part["offset"] + d, "value": int(value[d + proto.near])}
 
 
-def search(store, machine, game, proto, recs, stage, core_frames, log=print):
+def search(store, machine, game, proto, recs, stage, log=print, later=False):
     """Steps 2 to 3b: the readout's parts ([] when nothing is found) and what was tried."""
-    report = {"passes": [], "moves": [], "parts": [], "gaps": None, "core_frames": 0}
+    report = {"passes": [], "moves": [], "parts": [], "gaps": None, "turret_frames": 0, "core_frames": 0}
+    short, long = (proto.turret_frames_later, proto.core_frames_later) if later else (proto.turret_frames, proto.core_frames)
     for wide in (False, True):
         fights = collect(store, machine, game, proto, recs, stage, wide)
         found, total = candidates(game, proto, fights, wide)
         hit = sum(f["hit"] for f in fights)
         log("search (stage %d%s): %d windows, %d dropped, %d numbers fit" % (stage, ", wide" if wide else "", total, hit, len(found)))
-        parts, tried, untested, spent = test_all(store, machine, game, proto, fights, found, core_frames - report["core_frames"])
-        report["core_frames"] += spent
+        parts, tried, untested, a, b = test_all(store, machine, game, proto, fights, found, short - report["turret_frames"], long - report["core_frames"])
+        report["turret_frames"] += a
+        report["core_frames"] += b
         report["passes"].append({"wide": wide, "windows": total, "dropped": hit, "fit": len(found), "tried": tried, "untested": untested})
         if parts:
             parts, report["parts"] = learn(store, machine, game, proto, fights, parts, log)

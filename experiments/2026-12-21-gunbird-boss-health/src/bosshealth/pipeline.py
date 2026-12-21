@@ -12,6 +12,7 @@ from .measures import follow, held_out
 from .readout import Library, freeze, thaw
 from .rule import outcome, usable
 from .search import fight_of, search
+from .store import LimitReached
 
 
 @dataclass
@@ -39,7 +40,7 @@ def run(store, machine, game, proto, bars, data, log=print):
     lib = Library(data.load, {*data.wins, *data.losses}, frozen)
 
     if not os.path.exists(frozen):
-        parts, report = search(store, machine, game, proto, [lib.open(n) for n in data.search], data.stage, proto.core_frames, log)
+        parts, report = search(store, machine, game, proto, [lib.open(n) for n in data.search], data.stage, log)
         freeze(frozen, {"parts": parts, "search": report})
     what = thaw(frozen)
     parts = what["parts"]
@@ -64,6 +65,8 @@ def run(store, machine, game, proto, bars, data, log=print):
             except Exception as e:
                 out["failed"].append([name, "%s: %s" % (type(e).__name__, e)])
                 log("%s failed: %s: %s" % (name, type(e).__name__, e))
+                if isinstance(e, LimitReached):
+                    break  # what is left would only run on past it
     return out
 
 
@@ -110,7 +113,7 @@ def later(store, machine, game, proto, bars, lib, data, parts, log):
         used, tag = parts, "first"
         if not all(f["follows"] for f in out["second"]):
             log("the readout doesn't follow the next boss: searching it")
-            used, out["search"] = store.json("second-search", lambda: search(store, machine, game, proto, [lib.open(n) for n in data.second_search], stage, proto.core_frames_later, log))
+            used, out["search"] = store.json("second-search", lambda: search(store, machine, game, proto, [lib.open(n) for n in data.second_search], stage, log, later=True))
             out["parts"], tag = used, "second"
         if used:
             out["measures"], out["n"], _ = held_out(store, machine, game, proto, bars, [lib.open(n) for n in data.second_test], [], stage, used, tag)

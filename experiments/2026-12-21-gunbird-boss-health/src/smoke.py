@@ -12,7 +12,7 @@ from bosshealth.memory import View
 from bosshealth.recordings import read
 from bosshealth.settings import Protocol
 from bosshealth.search import candidates, collect, fight_of, frames, learn, test_all
-from bosshealth.store import Store
+from bosshealth.store import LimitReached, Store
 
 BARS = dataclasses.replace(gunbird.BARS, kills_sooner=3, wins_emptied=2)
 """Two held-out wins give 4 states."""
@@ -25,6 +25,7 @@ def data(bosses, wins, stages, folder):
     recs = {r.id: r for r in toy.recordings(bosses, wins, stages)}
     # One that no longer replays: RAM differs at its first check.
     recs["broken"] = dataclasses.replace(recs["loss0"], id="broken", checks={60: b"otherram"}, start=recs["loss1"].start)
+    recs["other"] = toy.record(toy.ToyMachine(bosses), "idle", 7, 1, "other", most=120)[0]
     names = [n for n in recs if n.startswith("win")]
     held = (*names[-2:], "loss0", "loss1", "loss2")
 
@@ -35,6 +36,13 @@ def data(bosses, wins, stages, folder):
 
     two = {"second_search": tuple(names[:2]), "second_test": tuple(names[2:4]), "older": tuple(names[:1])} if stages > 1 else {}
     return pipeline.Data(load, tuple(names[:-2]), held[:2], held[2:], agents=("loss0", "loss1", "loss0", "broken"), **two)
+
+
+class _Full:
+    """Limits that are reached at the first item made."""
+
+    def check(self):
+        raise LimitReached("on purpose")
 
 
 def need(ok, what):
@@ -57,6 +65,9 @@ def run(folder):
             stops, stop_after = stops + 1, stop_after * 3
     d = data(bosses, 6, 2, straight_)
     straight = pipeline.run(Store(straight_), toy.ToyMachine(bosses), toy.GAME, toy.PROTO, BARS, d, print)
+    full = Store(straight_, _Full())
+    broken = pipeline.run(full, toy.ToyMachine(bosses), toy.GAME, toy.PROTO, BARS, dataclasses.replace(d, agents=("other",)), lambda s: None)
+    need(broken["failed"] and "LimitReached" in broken["failed"][0][1] and broken["later"] is None and broken["outcome"] == r["outcome"], "a limit in a reported step must end the reported steps only: %s" % broken["failed"])
     broken = pipeline.run(Store(straight_), toy.ToyMachine(bosses), toy.GAME, toy.PROTO, BARS, dataclasses.replace(d, agents=("absent",)), lambda s: None)
     need(broken["failed"] and broken["agents"] is None and broken["outcome"] == r["outcome"] and broken["later"], "a failure in a reported step must leave the rest")
     report.sections(broken, toy.GAME, toy.PROTO)
@@ -107,10 +118,10 @@ def real(folder):
     loose = dataclasses.replace(proto, min_windows=1, min_fights=1, turret_tests=20, test_passes=1)
     fights = collect(store, m, game, loose, [rec], 0, False)
     fit, windows = candidates(game, loose, fights, False)
-    parts, tried, _, spent = test_all(store, m, game, loose, fights, fit, loose.core_frames)
+    _, tried, *_ = test_all(store, m, game, loose, fights, fit, loose.turret_frames, loose.core_frames)
     # The score stands in for a part, whatever the tests said: these steps must run to their end.
     v = game.score
-    stand_in = [{"width": v.width, "order": v.order, "offset": v.offset, "down": False, "kill": 10**6, "core": True}]
+    stand_in = [{"width": v.width, "order": v.order, "offset": v.offset, "down": False, "kill": 10**6, "core": True, "pays": None}]
     learned, _ = learn(store, m, game, loose, fights, stand_in, lambda s: None)
     f = follow(store, m, game, loose, rec, learned, "real")[0]
     changes(store, m, game, loose, rec, f, learned, "real")
