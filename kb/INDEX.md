@@ -255,12 +255,13 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: RL from fixed datasets, return-conditioned sequence models, in-context and meta RL.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/offline-in-context-rl.md](areas/offline-in-context-rl.md)
 
 Questions: [What does a reasoning LLM add to search in turn-based games with hidden information and simultaneous moves, such as Pokémon VGC doubles?](questions/llm-search-turn-based-games.md), [Does training on other games make a new game cheaper to learn, and when does it hurt?](questions/pretraining-new-game.md)
 
+- adaptiveagentteam2023humantimescale (2023): Human-Timescale Adaptation in an Open-Ended Task Space
 - agarwal2020optimistic (2020): An Optimistic Perspective on Offline Reinforcement Learning
 - chen2021decision (2021): Decision Transformer: Reinforcement Learning via Sequence Modeling
 - grigsby2024amago (2024): AMAGO: Scalable In-Context Reinforcement Learning for Adaptive Agents
