@@ -1,6 +1,5 @@
-"""When each environment process works, on the clock every process of the machine shares
-(`time.perf_counter`: one counter for all processes on Windows, macOS and Linux). Torch-free: the
-environment processes import it.
+"""`gthrl.workclock` for a profile: a whole run's steps, kept in files. Torch-free: the environment
+processes import it.
 
 `Clocked(factory, directory)` makes ``factory``'s environment and writes a row per step into a file
 of its own in ``directory``: the step's start, its end (its reset's end, when the episode ended),
@@ -10,13 +9,13 @@ the environments are made, so with `gthrl.overlap.make_groups` a group's are con
 from __future__ import annotations
 
 import os
-import time
 
 import numpy as np
 
+from ..workclock import CPU, END, RESET, START, timed
+
 ROWS = 1 << 17
 """Steps kept per environment; older ones are overwritten."""
-START, END, RESET, CPU = range(4)
 
 
 def path(directory, i):
@@ -38,26 +37,11 @@ class Clocked:
             except FileExistsError:
                 i += 1
         rows = np.memmap(path(self.directory, i), np.float64, "r+", shape=(ROWS, 4))
-        step, reset, at = env.step, env.reset, [-1]
 
-        def timed_step(action):
-            start = time.perf_counter()
-            out = step(action)
-            at[0] += 1
-            rows[at[0] % ROWS] = start, time.perf_counter(), 0.0, time.process_time()
-            return out
+        def put(at, *row):
+            rows[at % ROWS] = row
 
-        def timed_reset(*a, **kw):
-            start = time.perf_counter()
-            out = reset(*a, **kw)
-            end = time.perf_counter()
-            if at[0] >= 0:
-                row = rows[at[0] % ROWS]
-                row[RESET], row[CPU], row[END] = end - start, time.process_time(), end
-            return out
-
-        env.step, env.reset = timed_step, timed_reset
-        return env
+        return timed(env, put)
 
 
 def read(directory, envs, first, last):

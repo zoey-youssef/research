@@ -44,13 +44,21 @@ class Upload:
     caller doesn't wait for: an ordinary copy waits until the GPU has done all that was started before it, and
     with another process's work on the GPU each wait can cost a time slice (README.md, "Acting"). There they
     land in the same GPU memory every time, so a recording can read them: what a call returns is overwritten by
-    the next call's copy, in the GPU's order of work."""
+    the next call's copy, in the GPU's order of work.
+
+    `fill` is the CPU's part and `send` launches the copy; a call does both."""
 
     def __init__(self, device):
         self.device = torch.device(device)
         self.host, self.there, self.copied, self.layout = None, None, None, None
 
     def __call__(self, *arrays):
+        out = self.fill(*arrays)
+        self.send()
+        return out
+
+    def fill(self, *arrays):
+        """Where ``arrays`` will be on the device once `send` is called."""
         if self.device.type != "cuda":
             return [torch.from_numpy(a.copy()).to(self.device) for a in arrays]
         if self.copied is not None:
@@ -58,12 +66,16 @@ class Upload:
         key = tuple((a.shape, a.dtype) for a in arrays)
         if self.layout is None or self.layout[0] != key:
             self._lay_out(key)
-        _, into, here, there, _ = self.layout
-        for a, mine in zip(arrays, into):
+        for a, mine in zip(arrays, self.layout[1]):
             mine[...] = a
+        return self.layout[4]
+
+    def send(self):
+        if self.device.type != "cuda":
+            return  # `fill` has copied them
+        _, _, here, there, _ = self.layout
         there.copy_(here, non_blocking=True)
         self.copied.record()
-        return self.layout[4]
 
     def _lay_out(self, key):
         """Where arrays of these shapes and types go, in memory that grows when they need more. Kept from call to

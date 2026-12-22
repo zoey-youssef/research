@@ -23,7 +23,9 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import os
 import time
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -36,6 +38,7 @@ from . import device as devices
 from . import fused
 from .acting import Acting
 from .readouts import VecReadouts
+from .timing import SCHEMA, Lines, Times, machine
 from .unroll import Recorded
 
 REWARD_CLIPS = (None, "sign")
@@ -229,15 +232,21 @@ class Trainer:
             each iteration's log keep it, and `load` goes on with the checkpoint's.
         encoder_kernels: what computes the impala encoder in the update, "torch" or "fused" (README.md,
             "The encoder's kernels"); kept as ``conv_tf32`` is.
+        about: what the run is (its id, experiment, arm, core build, ...), a dict for the header of ``times.jsonl``,
+            or None.
+        measure: whether to measure where the time goes (README.md, "Where the time goes").
+            False is for finding out what that costs; it changes nothing that is learned.
     """
 
-    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False, encoder_kernels="torch"):
+    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False, encoder_kernels="torch", about=None, measure=True):
         self.envs = envs
+        self.about, self.measure = dict(about or {}), bool(measure)
         self.conv_tf32 = bool(conv_tf32)
         self.turns, self.turn_wait_s = turns, 0.0
         self.policy = policy
         self.cfg = config
         self.device = torch.device(device)
+        self.times = Times(self.device, on=self.measure)
         self.n = envs.num_envs
         if len(game_of_env) != self.n:
             raise ValueError("game_of_env has %d entries for %d environments" % (len(game_of_env), self.n))
@@ -347,8 +356,7 @@ class Trainer:
             raise ValueError("life_loss_ends_episode needs every game's lives RAM variable")
         return np.asarray(ram["lives"], dtype=np.int64).copy()
 
-    def _step_envs(self, action_np):
-        obs, reward, terminated, truncated, infos = self.envs.step(action_np)
+    def _results(self, obs, reward, terminated, truncated, infos):
         ended = np.logical_or(terminated, truncated)
         finished = [{"env": int(i), "game": int(self.game_np[i]), **r} for i, r in self.readouts.step(reward, terminated, truncated, infos)]
         done = ended
@@ -362,35 +370,50 @@ class Trainer:
 
     # The loop.
 
+    def _teach(self, step):
+        for k, t in enumerate(self.teachers):
+            if self.teacher_weight[k] == 0:
+                continue
+            logits, state = self.teaching[k].logits(self.next_obs, self.teacher_state[k], self.next_done, self.teacher_game[k])
+            self.teacher_state[k] = None if state is None else tuple(x.clone() for x in state)
+            self.teacher_logits[k][step] = logits / t.temperature
+
     @torch.no_grad()
     def _rollout(self):
         cfg, finished = self.cfg, []
         if self.policy.recurrent:
             self.initial_state = (self.state[0].clone(), self.state[1].clone())
+        span, gpu = self.times.span, self.times.gpu
         for step in range(cfg.num_steps):
             self.global_step += self.n
-            self.obs[step] = self.next_obs
-            self.dones[step] = self.next_done
-            action, logprob, value, state = self.acting.sample(self.next_obs, self.state, self.next_done, self.game)
-            self.state = None if state is None else tuple(x.clone() for x in state)
-            for k, t in enumerate(self.teachers):
-                if self.teacher_weight[k] == 0:
-                    continue
-                logits, state = self.teaching[k].logits(self.next_obs, self.teacher_state[k], self.next_done, self.teacher_game[k])
-                self.teacher_state[k] = None if state is None else tuple(x.clone() for x in state)
-                self.teacher_logits[k][step] = logits / t.temperature
-            self.values[step] = value
-            self.actions[step] = action
-            self.logprobs[step] = logprob
-            obs, reward, _, done, fin = self._step_envs(action.cpu().numpy())
-            finished += fin
-            self.rewards[step] = torch.from_numpy(reward).to(self.device)
-            self.next_done = torch.from_numpy(done.astype(np.float32)).to(self.device)
-            # The stack restarts where an episode ends for learning, as CleanRL's FrameStack
-            # (outermost) does on EpisodicLifeEnv's done.
-            self.next_obs = self.stack.push(self._to_device(obs), torch.from_numpy(done).to(self.device))
-        _, next_value, _ = self.policy(self.next_obs, self.state, self.next_done, self.game)
-        adv, ret = gae(self.rewards, self.values, self.dones, next_value, self.next_done, cfg.gamma, cfg.gae_lambda)
+            with span("act"):
+                with gpu("act", cfg.num_steps):
+                    self.obs[step] = self.next_obs
+                    self.dones[step] = self.next_done
+                    action, logprob, value, state = self.acting.sample(self.next_obs, self.state, self.next_done, self.game)
+                    self.state = None if state is None else tuple(x.clone() for x in state)
+                    self.values[step] = value
+                    self.actions[step] = action
+                    self.logprobs[step] = logprob
+                if any(self.teacher_weight):
+                    with gpu("teach", cfg.num_steps):
+                        self._teach(step)
+            with span("act_wait"):
+                action = action.cpu().numpy()
+            with span("games"):
+                results = self.envs.step(action)
+            with span("store"):
+                obs, reward, _, done, fin = self._results(*results)
+                finished += fin
+                with gpu("store", cfg.num_steps):
+                    self.rewards[step] = torch.from_numpy(reward).to(self.device)
+                    self.next_done = torch.from_numpy(done.astype(np.float32)).to(self.device)
+                    # The stack restarts where an episode ends for learning, as CleanRL's FrameStack
+                    # (outermost) does on EpisodicLifeEnv's done.
+                    self.next_obs = self.stack.push(self._to_device(obs), torch.from_numpy(done).to(self.device))
+        with span("returns"), gpu("returns"):
+            _, next_value, _ = self.policy(self.next_obs, self.state, self.next_done, self.game)
+            adv, ret = gae(self.rewards, self.values, self.dones, next_value, self.next_done, cfg.gamma, cfg.gae_lambda)
         return adv, ret, finished
 
     def _minibatches(self):
@@ -472,6 +495,23 @@ class Trainer:
         return loss, parts, ratio.detach()
 
     def _update(self, advantages, returns):
+        with self.times.span("update"), self.times.gpu("update"):
+            sums, count, epochs = self._epochs(advantages, returns)
+        with self.times.span("details"), self.times.gpu("details"):
+            ret = returns.reshape(-1)
+            var_y = torch.var(ret)
+            explained = 1 - torch.var(ret - self.values.reshape(-1)) / var_y
+            values = torch.stack([*sums.values(), var_y, explained])
+        # One synchronisation for every statistic of the update.
+        with self.times.span("update_wait"):
+            values = values.cpu().tolist()
+        stats = {k: v / count for k, v in zip(sums.keys(), values)}
+        stats["explained_variance"] = float("nan") if values[-2] == 0 else values[-1]
+        stats["epochs"] = epochs
+        return stats
+
+    def _epochs(self, advantages, returns):
+        """The update's passes: (each statistic's sum over the minibatches, their number, the epochs)."""
         cfg, p = self.cfg, self.policy
         b = self._batch(advantages, returns)
         sums = {k: torch.zeros((), device=self.device) for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "old_approx_kl", "clipfrac")}
@@ -489,37 +529,69 @@ class Trainer:
                 nn.utils.clip_grad_norm_(p.parameters(), cfg.max_grad_norm)
                 self.optimizer.step()
                 count += 1
+            self.times.lap()
             # CleanRL checks the last minibatch's approximate KL after each epoch.
             if cfg.target_kl is not None and approx_kl.item() > cfg.target_kl:
                 break
-        var_y = torch.var(b["ret"])
-        explained = 1 - torch.var(b["ret"] - b["values"]) / var_y
-        # One synchronisation for every statistic of the update.
-        values = torch.stack([*sums.values(), var_y, explained]).cpu().tolist()
-        stats = {k: v / count for k, v in zip(sums.keys(), values)}
-        stats["explained_variance"] = float("nan") if values[-2] == 0 else values[-1]
-        stats["epochs"] = epochs
-        return stats
+        return sums, count, epochs
 
     def train(self, *, until_step=None, checkpoint_path=None, checkpoint_every=None, guard=None):
         """Runs iterations until the run's total steps (or ``until_step``, rounded up to whole
         iterations). Writes a checkpoint to ``checkpoint_path`` every ``checkpoint_every``
         iterations and at the end; with a `gthrun.memguard.MemoryGuard`, checks it every
-        iteration and, when it trips, writes a checkpoint and raises its MemoryCapExceeded."""
-        with devices.conv_tf32(self.conv_tf32):
-            return self._train(until_step, checkpoint_path, checkpoint_every, guard)
+        iteration and, when it trips, writes a checkpoint and raises its MemoryCapExceeded.
 
-    def _train(self, until_step, checkpoint_path, checkpoint_every, guard):
+        Beside the checkpoint goes ``times.jsonl`` (README.md, "Where the time goes"), a line per iteration; without a
+        ``checkpoint_path``, ``times.last`` has the last one's."""
         if (checkpoint_path is None) != (checkpoint_every is None):
             raise ValueError("checkpoint_path and checkpoint_every go together")
         if checkpoint_every is not None and checkpoint_every < 1:
             raise ValueError("checkpoint_every is a number of iterations >= 1, not %r" % checkpoint_every)
+        lines = None
+        if self.measure and checkpoint_path is not None:
+            lines = Lines(os.path.join(os.path.dirname(os.path.abspath(checkpoint_path)), "times.jsonl"))
+        cut = True
+        try:
+            if lines is not None:
+                lines.write(self._header(checkpoint_path))
+                self.times.write = lines.write
+            with devices.conv_tf32(self.conv_tf32):
+                out = self._train(until_step, checkpoint_path, checkpoint_every, guard)
+            cut = False
+            return out
+        finally:
+            try:
+                self.times.finish(cut=cut)
+            except Exception as e:
+                if not cut:
+                    raise
+                warnings.warn("the last iterations' times are lost: %s" % e, stacklevel=2)  # not in place of what ended the training
+            finally:
+                self.times.write = None
+                if lines is not None:
+                    lines.close()
+
+    def _header(self, checkpoint_path):
+        """What the lines after it belong to."""
+        return {
+            "kind": "header", "schema": SCHEMA, "t": int(time.time()), "about": self.about, "folder": os.path.basename(os.path.dirname(os.path.abspath(checkpoint_path))),
+            "start_iteration": self.iteration, "seed": self.seed, "total_steps": self.total_steps, **machine(self.device.type),
+            "settings": {
+                "num_envs": self.n, "groups": len(getattr(self.envs, "groups", (0,))), "obs": list(self.obs.shape[2:]), "ppo": dataclasses.asdict(self.cfg),
+                "parameters": sum(p.numel() for p in self.policy.parameters()), "recurrent": self.policy.recurrent, "teachers": len(self.teachers),
+                "conv_tf32": self.conv_tf32, "encoder_kernels": self.encoder_kernels, "take_turns": self.turns is not None, "threads": torch.get_num_threads(),
+            },
+        }
+
+    def _train(self, until_step, checkpoint_path, checkpoint_every, guard):
         self.game_np = self.game.cpu().numpy()
         env_seed = self._reset_envs()
         self.invocations.append({"start_iteration": self.iteration, "env_seed": env_seed})
         limit = self.num_iterations if until_step is None else min(self.num_iterations, math.ceil(until_step / self.batch_size))
         t0, step0 = time.time(), self.global_step
+        span = self.times.span
         while self.iteration < limit:
+            self.times.begin(iteration=self.iteration + 1)
             if guard is not None:
                 try:
                     guard.check()
@@ -532,6 +604,7 @@ class Trainer:
                 frac = 1.0 - (self.iteration - 1.0) / self.num_iterations
                 self.optimizer.param_groups[0]["lr"] = frac * self.cfg.learning_rate
             self.teacher_weight = [t.weight_at(self.global_step) for t in self.teachers]
+            self.times.note(step=self.global_step + self.batch_size, teachers=sum(w != 0 for w in self.teacher_weight))
             t_roll = time.time()
             self.policy.eval()
             adv, ret, finished = self._rollout()
@@ -540,31 +613,37 @@ class Trainer:
             if self.turns is None:
                 stats = self._update(adv, ret)
             else:
+                self.times.enter("turn")
                 with self.turns.turn() as self.turn_wait_s:
+                    self.times.leave()
                     stats = self._update(adv, ret)
                     if self.device.type == "cuda":
-                        torch.cuda.synchronize()  # the next run's turn starts with the GPU free
+                        with span("update_wait"):
+                            torch.cuda.synchronize()  # the next run's turn starts with the GPU free
             now = time.time()
-            self.log(
-                dict(
-                    iteration=self.iteration,
-                    global_step=self.global_step,
-                    lr=self.optimizer.param_groups[0]["lr"],
-                    conv_tf32=self.conv_tf32,
-                    encoder_kernels=self.encoder_kernels,
-                    sps=(self.global_step - step0) / (now - t0),
-                    rollout_s=t_upd - t_roll,
-                    update_s=now - t_upd - self.turn_wait_s,
-                    episodes=finished,
-                    reward_terms=self.readouts.take_term_sums(),
-                    **({} if self.turns is None else {"turn_wait_s": self.turn_wait_s}),
-                    **{"distill_weight_%d" % k: w for k, w in enumerate(self.teacher_weight)},
-                    **stats,
-                )
-            )
+            with span("log"):
+                self.log(self._row(now, t0, step0, t_roll, t_upd, finished, stats))
             if checkpoint_path is not None and (self.iteration % checkpoint_every == 0 or self.iteration == limit):
-                self.save(checkpoint_path)
+                with span("save"):
+                    self.save(checkpoint_path)
         return self.global_step
+
+    def _row(self, now, t0, step0, t_roll, t_upd, finished, stats):
+        return dict(
+            iteration=self.iteration,
+            global_step=self.global_step,
+            lr=self.optimizer.param_groups[0]["lr"],
+            conv_tf32=self.conv_tf32,
+            encoder_kernels=self.encoder_kernels,
+            sps=(self.global_step - step0) / (now - t0),
+            rollout_s=t_upd - t_roll,
+            update_s=now - t_upd - self.turn_wait_s,
+            episodes=finished,
+            reward_terms=self.readouts.take_term_sums(),
+            **({} if self.turns is None else {"turn_wait_s": self.turn_wait_s}),
+            **{"distill_weight_%d" % k: w for k, w in enumerate(self.teacher_weight)},
+            **stats,
+        )
 
     def count_pretraining(self, steps):
         """Starts a new run as if its first ``steps`` agent steps (whole rollouts) were done: the

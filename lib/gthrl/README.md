@@ -780,6 +780,78 @@ yet**, so `check.sh --cuda` keeps the 10 GB cap there.
 - `/dev/shm` is often only 64 MB, and the environments' observations live there. Check it before a
   run (`df -h /dev/shm`): when it is full, a process dies with a bus error, not with a message.
 
+## Where the time goes
+
+Every training logs where each iteration's time went, in `times.jsonl` beside its checkpoint (`timing.py`). Nothing has
+to be switched on, and it changes no bit of what is learned (`tests/test_timing.py`, whole trainings with and without).
+`python3 lib/gthrl/speed/times.py <run folder>` prints the split over the run and names what takes the most;
+`speed.times.status(<run folder>)` gives an experiment's scheduler the same for its `status.json`.
+
+The file starts with a header (`"kind": "header"`): what the run is (`about=`, the trainer's argument), its seed and
+settings, the commits of this repo and the harness, the machine, the card, its driver, CUDA and torch, and a schema number.
+Each start of the training adds one. Then a line per iteration:
+
+| Field | What it holds |
+|---|---|
+| `t` | When it ended, in Unix seconds; in the header, when the training started |
+| `wall_s` | From the start of this iteration to the start of the next |
+| `cpu` | The main thread's time by what it did, in seconds. They add up to `wall_s`: time goes to one name at a time |
+| `gpu` | The card's own time by phase, `idle` between them, and `span`, which they add up to. Null except on CUDA |
+| `gpu_timed` | Per sampled phase: launches timed, launches made |
+| `workers` | The environments' processes in the rollout: busy, idle, waiting for their group's slowest, CPU time, resets. Only with `overlap.make_groups` |
+| `teachers` | How many teachers were at work |
+| `cut` | True for an iteration that an exception ended, such as an experiment's stop |
+
+The main thread's names:
+
+| Name | Time |
+|---|---|
+| `games` | Waiting for the environments (with the lockstep `Trainer`, their whole step) |
+| `act`, `act_wait` | Launching the policy's and the teachers' passes; waiting for the action to arrive from the card |
+| `send`, `store` | Sending the actions; reading the results, uploading them and launching what stores them |
+| `record` | Recording the rollout's launches as CUDA graphs, in a start's first iteration and when a teacher fades out |
+| `returns` | Launching the bootstrap value and the advantages |
+| `turn` | Waiting for this run's turn on the card ("Taking turns") |
+| `update`, `update_wait` | Launching the update, which also waits whenever the card's queue is full; waiting for it to end |
+| `details` | The update's statistics |
+| `log`, `save` | The `log` callback, with all the experiment does there (snapshots, checks); the checkpoint |
+| `timing`, `other` | Reading the clocks and events; the rest |
+
+- **Evaluation runs in processes of its own** ("Evaluation") and isn't in the split. An experiment that evaluates
+  in the training process can give it a name: `with trainer.times.span("evaluation"):`.
+- **The card's times come from CUDA events** around each phase: `act`, `store`, `returns`, `update` (with its `epochs`)
+  and `details`. They are read once the next iteration is over and the card says they are done, never waited for, so a
+  line is written one iteration late, and a kill loses up to two. `finish`, at the end of the training, waits for the last.
+- **Acting and storing are sampled:** about 8 of an iteration's launches of each are timed, others every time, and the
+  mean counts for all of them. `idle`, the rest of `span`, is as much an estimate. The line's `gpu_timed` says how many
+  of how many were timed; a traced iteration times every launch and has none. **Read these over at least 33 iterations**,
+  after which each launch was timed once: one slow launch counts 32 times in its line, whose `idle` can even be negative.
+  Against iterations that timed every launch, on the RTX 3080: the same within 0.5% for one run, 2 to 4% higher for two
+  that share the card (over about 180 iterations each).
+- **A phase counts from just before its first launch to its last kernel's end.** With `OverlapTrainer` acting is one launch,
+  storing two and the returns three, so that is their kernels' time with the short gaps between them and, when the
+  card was idle, the time a launch takes to reach it. On the RTX 3080 acting and storing read 191 ms an iteration where
+  a trace has 154 ms of kernels: take them as upper bounds too. The lockstep `Trainer` launches kernel by kernel, and the update is thousands: there
+  the gaps between them count too, and the times are upper bounds. `speed/profile_run.py`
+  tells kernels from gaps: in a traced update of stack-kick with the fused kernels 708 ms were kernels and 135 gaps,
+  and the events gave the same sum within 1%. Tracing itself adds about 50 ms to that update. Another process's work on the card counts in whatever phase it interrupts.
+- **A teacher's time isn't told apart under `OverlapTrainer`**: it is recorded in one launch with the policy's pass. `act`
+  before and after its weight reaches 0 shows what it costs. The lockstep `Trainer` has it as `teach`.
+- **A time line:** `trainer.times.trace("trace.json", 3)` before or during `train` writes the next three iterations
+  for ui.perfetto.dev: the main thread, the card and each environment.
+- **A full disk doesn't stop a training:** it warns once and logs no more to that file.
+- **The header names the computer** (`machine`): leave it out of anything copied into this public repo.
+- **What it costs:** `measure=False` turns all of it off, to measure that. On the RTX 3080 under Windows (stack-kick, fused
+  kernels, measuring switched while it trained, 2026-12-22), in time per iteration, with 95% intervals:
+
+  | | One run | Two runs taking turns, each |
+  |---|---|---|
+  | As it is | +0.1% (-0.3 to +0.4) | +0.4% (-0.1 to +0.8), +0.5% (-0.2 to +1.1) |
+  | Every act and store timed | +0.6% (+0.2 to +0.9) | +5.2% (+4.7 to +5.8), +5.4% (+4.7 to +6.1) |
+
+  So don't put events around something that runs hundreds of times an iteration without `calls=`. The clock in the
+  environments' processes was on throughout; it takes 1.5 us of a step of about 6 ms.
+
 ## Profiling a run
 
 `speed/profile_run.py` trains N real runs side by side, warmed up and with the evaluator busy, and
@@ -881,7 +953,7 @@ return, across same-step resets and in the trainer's log), and the evaluator (a 
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
 or out of memory lose no game), the distance clocks, and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
-demo set's rules and a whole export of test-core recordings, and the profiling ("Profiling a run"). CI runs it on macOS and, with the Linux CUDA venv,
+demo set's rules and a whole export of test-core recordings, the profiling ("Profiling a run"), and the time split ("Where the time goes"). CI runs it on macOS and, with the Linux CUDA venv,
 on Ubuntu 24.04, both on the CPU (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC or a Linux GPU machine) adds the Pong smoke: `train_atari.py` for 4096

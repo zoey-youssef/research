@@ -35,6 +35,7 @@ import subprocess  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
 
+from gthrl import smi  # noqa: E402
 from gthrl.speed.share import DoesntFit, parse_case, shares, usable_cpus  # noqa: E402
 
 PHASES = ("plain", "cprofile", "trace", "memory")
@@ -571,9 +572,8 @@ def machine(gpu):
 
     out = {"cpu": cpu_name(), "usable_cpus": usable_cpus(), "physical_cores": psutil.cpu_count(logical=False), "logical_cores": psutil.cpu_count(), "ram_bytes": machine_memory()[0], "gpu_memory_counts_as_ram": os.name == "nt" and gpu}
     if gpu:
-        line = subprocess.run(["nvidia-smi", "-i", card(), "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
-        name, total, driver = line.rsplit(",", 2)
-        out.update(gpu=name.strip(), gpu_bytes=float(total) * 1.048576e6, gpu_driver=driver.strip())
+        name, total, driver = smi.ask(card(), "name", "memory.total", "driver_version")
+        out.update(gpu=name, gpu_bytes=float(total) * 1.048576e6, gpu_driver=driver)
     return out
 
 

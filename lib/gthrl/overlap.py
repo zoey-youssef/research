@@ -34,17 +34,20 @@ from gthrl import acting as actings
 from gthrl import device as devices
 from gthrl.ppo import FrameStack, Trainer, gae
 from gthrl.readouts import VecReadouts
+from gthrl.workclock import ROWS, WorkClock
 
 
 class EnvGroups:
     """``groups`` vector envs, consecutive slices of ``num_envs`` environments, with the
     attributes `Trainer.__init__` reads. Environment i of the whole is environment i - start
-    of its group."""
+    of its group. ``clock``: the `WorkClock` around their environments, closed with them, or None."""
 
-    def __init__(self, groups):
+    def __init__(self, groups, clock=None):
         if not groups:
             raise ValueError("EnvGroups needs at least one group")
-        self.groups = list(groups)
+        self.groups, self.clock = list(groups), clock
+        self.stepped = [0] * len(self.groups)
+        """Steps each group has been sent since it was made, which is how ``clock`` counts them."""
         self.slices, start = [], 0
         for g in self.groups:
             self.slices.append(slice(start, start + g.num_envs))
@@ -58,24 +61,29 @@ class EnvGroups:
                 raise ValueError("the groups' spaces differ: %s / %s against %s / %s" % (g.single_observation_space, g.single_action_space, first.single_observation_space, first.single_action_space))
 
     def close(self):
-        for g in self.groups:
-            g.close()
+        try:
+            for g in self.groups:
+                g.close()
+        finally:
+            if self.clock is not None:
+                self.clock.close()
 
 
 def make_groups(factory, num_envs, n_groups, spin_wait):
     """``n_groups`` `ProcessVecEnv`s of ``num_envs / n_groups`` environments each
-    (same-step autoreset, no copy), as `Trainer` needs them."""
+    (same-step autoreset, no copy), as `Trainer` needs them, each step timed (`gthrl.workclock`)."""
     if n_groups < 1 or num_envs % n_groups:
         raise ValueError("%d environments don't split into %d equal groups" % (num_envs, n_groups))
-    per, made = num_envs // n_groups, []
+    per, made, clock = num_envs // n_groups, [], WorkClock(num_envs)
     try:
-        for _ in range(n_groups):
-            made.append(ProcessVecEnv([factory] * per, autoreset_mode="SameStep", copy=False, spin_wait=spin_wait))
+        for k in range(n_groups):
+            made.append(ProcessVecEnv([clock.around(factory, i) for i in range(k * per, (k + 1) * per)], autoreset_mode="SameStep", copy=False, spin_wait=spin_wait))
+        return EnvGroups(made, clock)
     except BaseException:
         for g in made:
             g.close()
+        clock.close()
         raise
-    return EnvGroups(made)
 
 
 class _GroupReadouts:
@@ -122,6 +130,8 @@ class OverlapTrainer(Trainer):
             raise ValueError("OverlapTrainer doesn't support life_loss_ends_episode")
         self.wait_s = 0.0
         self.uploads = [devices.Upload(self.device) for _ in envs.groups]
+        self.launches = self.cfg.num_steps * len(envs.groups)
+        """How often a rollout acts, and stores."""
         self.recordings, self.where, self.pool = {}, None, None
 
     def _forget_recordings(self):
@@ -149,7 +159,11 @@ class OverlapTrainer(Trainer):
         return env_seed
 
     def _upload(self, g, *arrays):
-        return self.uploads[g](*arrays)
+        """Where group g's ``arrays`` will be on the device after `_send`."""
+        return self.uploads[g].fill(*arrays)
+
+    def _send(self, g):
+        self.uploads[g].send()
 
     # A group's step on the device: the same work, recorded or not.
 
@@ -210,49 +224,73 @@ class OverlapTrainer(Trainer):
         tensors += [s.buf for s in self.g_stack]
         return [x.data_ptr() for x in tensors] + [p for a in (self.acting, *self.teaching) for p in a.weights()]
 
-    def _replay(self, key, fn, warm):
+    def _recording(self, key, fn, warm):
+        """The recording ``key`` of ``fn``, made the first time."""
         if key not in self.recordings:
-            self.recordings[key] = actings.record(fn, warm, self.pool)
-        graph, out = self.recordings[key]
+            with self.times.span("record"), self.times.gpu("record"):
+                self.recordings[key] = actings.record(fn, warm, self.pool)
+        return self.recordings[key]
+
+    def _replay(self, recording):
+        graph, out = recording
         graph.replay()
         return out
 
     def _act(self, g, step):
         """Group g's observation goes into the buffers at ``step``, its action is sampled and
         its step started."""
-        teachers = self._teachers_on()
-        if self.recording:
-            if self.g_at[g] != step:
-                raise RuntimeError("group %d's row on the GPU is %d, not step %d" % (g, self.g_at[g], step))
-            action = self._replay(("act", g, teachers), lambda: self._act_on_device(g, self.g_row[g], teachers), lambda: self._warm_act(g, teachers))
-        else:
-            action = self._act_on_device(g, step, teachers)
-        self.envs.groups[g].step_async(action.cpu().numpy())
+        teachers, span = self._teachers_on(), self.times.span
+        # A GPU phase begins right before its launch: whatever the CPU does inside it counts while the GPU is idle.
+        with span("act"):
+            if self.recording:
+                if self.g_at[g] != step:
+                    raise RuntimeError("group %d's row on the GPU is %d, not step %d" % (g, self.g_at[g], step))
+                recording = self._recording(("act", g, teachers), lambda: self._act_on_device(g, self.g_row[g], teachers), lambda: self._warm_act(g, teachers))
+                with self.times.gpu("act", self.launches):  # the teachers' passes too: a recording is one launch
+                    action = self._replay(recording)
+            else:
+                with self.times.gpu("act", self.launches):
+                    action = self._act_on_device(g, step, teachers)
+        with span("act_wait"):
+            action = action.cpu().numpy()
+        with span("send"):
+            self.envs.groups[g].step_async(action)
+        self.envs.stepped[g] += 1
         self.pending[g] = True
 
     def _finish(self, g, step):
         """Waits for group g's step started at ``step`` and records its results; returns the
         games that ended on it, with whole-env indices."""
-        sl = self.envs.slices[g]
         t0 = time.perf_counter()
-        obs, reward, terminated, truncated, infos = self.envs.groups[g].step_wait()
+        with self.times.span("games"):
+            results = self.envs.groups[g].step_wait()
         self.wait_s += time.perf_counter() - t0
         self.pending[g] = False
+        with self.times.span("store"):
+            return self._store(g, step, *results)
+
+    def _store(self, g, step, obs, reward, terminated, truncated, infos):
+        sl = self.envs.slices[g]
         ended = np.logical_or(terminated, truncated)
         finished = [{"env": sl.start + int(i), "game": int(self.game_np[sl.start + i]), **r} for i, r in self.readouts.parts[g].step(reward, terminated, truncated, infos)]
         if self.cfg.reward_clip == "sign":
             reward = np.sign(reward)
         uploaded = self._upload(g, obs, reward.astype(np.float32), ended.astype(np.float32), ended)
         if self.recording:
-            self._replay(("finish", g, *((x.data_ptr(), x.shape) for x in uploaded)), lambda: self._finished_on_device(g, self.g_row[g], uploaded), lambda: None)
+            recording = self._recording(("finish", g, *((x.data_ptr(), x.shape) for x in uploaded)), lambda: self._finished_on_device(g, self.g_row[g], uploaded), lambda: None)
+            with self.times.gpu("store", self.launches):
+                self._send(g)
+                self._replay(recording)
             self.g_at[g] = (step + 1) % self.cfg.num_steps
         else:
-            self._finished_on_device(g, step, uploaded)
+            with self.times.gpu("store", self.launches):
+                self._send(g)
+                self._finished_on_device(g, step, uploaded)
         return finished
 
     @torch.no_grad()
     def _rollout(self):
-        cfg, finished, groups = self.cfg, [], range(len(self.envs.groups))
+        cfg, finished, groups, began = self.cfg, [], range(len(self.envs.groups)), time.perf_counter()
         self.recording = self._recorded()
         if self.recording:
             where = self._where()
@@ -272,10 +310,21 @@ class OverlapTrainer(Trainer):
                 self._act(g, step)
         for g in groups:
             finished += self._finish(g, cfg.num_steps - 1)
-        if not self.recording:
-            return (*self._returns_on_device(), finished)
-        adv, ret = self._replay(("returns",), self._returns_on_device, self._warm_returns)
-        return adv.clone(), ret.clone(), finished  # the next replay overwrites them
+        self._read_workers(began)
+        with self.times.span("returns"):
+            if not self.recording:
+                with self.times.gpu("returns"):
+                    return (*self._returns_on_device(), finished)
+            recording = self._recording(("returns",), self._returns_on_device, self._warm_returns)
+            with self.times.gpu("returns"):
+                adv, ret = self._replay(recording)
+                return adv.clone(), ret.clone(), finished  # the next replay overwrites them
+
+    def _read_workers(self, began):
+        ended, clock, steps = time.perf_counter(), self.envs.clock, self.cfg.num_steps
+        if self.measure and clock is not None and steps <= ROWS:
+            with self.times.span("timing"):
+                self.times.set_workers([clock.read(sl, n - steps, n) for sl, n in zip(self.envs.slices, self.envs.stepped)], began, ended)
 
     def _returns_on_device(self):
         """The bootstrap value of the observation after the rollout, and GAE's (advantages, returns): GAE alone is
