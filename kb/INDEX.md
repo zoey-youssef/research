@@ -354,7 +354,7 @@ Questions: [What keeps a pixel policy working when colours, backgrounds or art c
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 30 (0 skimmed, 30 read, 0 verified)
+Notes: 31 (0 skimmed, 31 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
@@ -388,6 +388,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 - zhang2020correspondence (2020): Learning Cross-Domain Correspondence for Control with Dynamics Cycle-Consistency
 - zhao2019invariant (2019): On Learning Invariant Representation for Domain Adaptation
 - zhu2017unpaired (2017): Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks
+- zhu2023transfer (2023): Transfer Learning in Deep Reinforcement Learning: A Survey
 
 ### Imitation from video and latent actions (`imitation-from-video`)
 
