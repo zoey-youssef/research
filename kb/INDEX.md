@@ -357,7 +357,7 @@ Questions: [What keeps a pixel policy working when colours, backgrounds or art c
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
-Notes: 31 (0 skimmed, 31 read, 0 verified)
+Notes: 32 (0 skimmed, 32 read, 0 verified)
 
 Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
@@ -375,6 +375,7 @@ Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 - huang2018multimodal (2018): Multimodal Unsupervised Image-to-Image Translation
 - huang2020modular (2020): One Policy to Control Them All: Shared Modular Policies for Agent-Agnostic Control
 - johansson2019support (2019): Support and Invertibility in Domain-Invariant Representations
+- killian2017hidden (2017): Robust and Efficient Transfer Learning with Hidden Parameter Markov Decision Processes
 - kim2020domain (2020): Domain Adaptive Imitation Learning
 - kurin2021cage (2021): My Body is a Cage: the Role of Morphology in Graph-Based Incompatible Control
 - long2015adaptation (2015): Learning Transferable Features with Deep Adaptation Networks
