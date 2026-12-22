@@ -3,13 +3,13 @@ id: 2026-12-21-gunbird-boss-table
 title: gunbird-boss-table - does following Gunbird's table of enemies, not fixed addresses, show how much of the first boss is left
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 180
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrun]
-approved:
+approved: Zoey 2026-12-21
 ---
 
 # gunbird-boss-table - does following Gunbird's table of enemies, not fixed addresses, show how much of the first boss is left
@@ -20,6 +20,9 @@ another slot in every fight. This experiment follows the parts through the table
 
 It trains nothing, needs no GPU and downloads nothing. The branch starts from `exp-gunbird-boss-health` at `2b00a62`, which isn't merged
 yet. It is rebased onto `main` once that lands.
+
+**Approval:** Zoey pre-approved this plan in chat on 2026-12-21, before it was written ("You can start on the enemy table plan once you have it"). The
+supervisor applied that after reading it, with the recommended choices below.
 
 **For the user to choose at approval** (the plan is written for the recommended options):
 
