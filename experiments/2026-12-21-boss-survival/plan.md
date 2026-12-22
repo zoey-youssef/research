@@ -25,7 +25,7 @@ memory address for the boss, so it could serve every game.
 
 **Two stages.** A checks the reward on stored games, on the Mac's CPU. If it passes and the user says go, B trains on TheaterPC: late starts in recorded wins, with and without `hold`.
 
-**Chosen by the user at approval, 2026-12-21:** 1 to 6 as recommended. 7 the other way: B waits for the user's go, since it takes TheaterPC for about a day.
+**Chosen by the user at approval, 2026-12-21:** 1 to 6 as recommended. 7 the other way: B waits for the user's go, since it takes TheaterPC for about a day. The go came the same evening: B starts if A passes every line and the PC is free, and comes back to the user otherwise.
 
 | # | Choice | Recommended | Alternatives |
 |---|---|---|---|
@@ -276,9 +276,8 @@ The reward can't say, so this is measured beside it:
 | Points at the boss, and parts destroyed by their known points (6,000, 1,000, 10,000) | Points only |
 | Time at the boss, and share of fights over 120 s | The clock |
 | Shots per second at the boss | The agent's buttons |
-| Damage seen in the picture | The picture signal. It was usable, but only just |
 
-- **No health readout:** the boss-table experiment was abandoned (the user, 2026-12-21: no more boss-health work), so points, the clock, shots and the picture stand in for it.
+- **No health readout:** the boss-table experiment was abandoned (the user, 2026-12-21: no more boss-health work), so points, the clock and shots stand in for it. The picture signal is dropped too: a review found that it had passed on the boss's death explosion.
 - The boss's health is never part of the reward or of what the agent sees.
 - **Does waiting matter for progress?** Not at this boss: the stage clears either way, and progress is the judge. It matters for games whose bosses never leave. Rule 2 therefore asks for kills.
 - **Warning sign, reported:** `starts+hold` shoots less than half as often at the boss as `starts` and doesn't clear more.
