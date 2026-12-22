@@ -149,7 +149,7 @@ Area page: [areas/world-models.md](areas/world-models.md)
 
 Scope: Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.
 
-Notes: 16 (0 skimmed, 16 read, 0 verified)
+Notes: 17 (0 skimmed, 17 read, 0 verified)
 
 Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
@@ -171,6 +171,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - sobal2025rewardfree (2025): Learning from Reward-Free Offline Data: A Case for Planning with Latent Dynamics Models
 - wang2024efficientzero (2024): EfficientZero V2: Mastering Discrete and Continuous Control with Limited Data
 - ye2021mastering (2021): Mastering Atari Games with Limited Data
+- zhang2026objectcentric (2026): Object-Centric World Models from Few-Shot Annotations for Sample-Efficient Reinforcement Learning
 
 ### Memory and sequence models (`memory`)
 
