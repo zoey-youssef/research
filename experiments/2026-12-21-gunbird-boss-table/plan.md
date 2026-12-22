@@ -3,7 +3,7 @@ id: 2026-12-21-gunbird-boss-table
 title: gunbird-boss-table - does following Gunbird's table of enemies, not fixed addresses, show how much of the first boss is left
 claims: []
 assumptions: []
-status: approved
+status: abandoned
 gpu: no
 budget_wall_min: 180
 budget_downloads_mb: 0
@@ -100,7 +100,8 @@ The bars, their numbers, the tolerances and the 180 minutes stay. Where the text
 - *The last phase:* the stage clear came 384 to 579 frames after its kill, so "a fixed time" can't be seen there. The byte 0x26e, which the harness's notes call a boss-death flag, is
   set 16 frames after the kill in all five search fights, and is used instead.
 - *Phases of several kinds:* the three parts of phase 1 have three kinds, and the turrets two. Kinds that join within 150 frames of each other form one phase.
-- *Never killed:* one kind appears every 130 frames in every fight, has 10 health and is never destroyed. A kind that isn't killed in at least 3 of the 5 search fights is no part of the boss.
+- *Never killed:* one kind appears every 130 frames in every fight and has 10 health. (Corrected when the plan was abandoned: this said it is never destroyed, but it is, for 200 points.)
+  A kind that isn't killed in at least 3 of the 5 search fights is no part of the boss.
 - *Overlap:* when a timer ends a phase, the next one starts up to 150 frames before the old parts leave.
 
 ### The readout
@@ -185,6 +186,70 @@ If fewer than 8 of 24 scripted games are won, the outcome is at most "partly", a
 The emulator is deterministic, so a rerun should give the same numbers.
 
 ## Method
+
+**Abandoned on 2026-12-21, before its code was finished.** Zoey dropped every run that uses or looks for a boss-health number: *"if there's any other runs that use or attempt
+to use a boss health metric, I don't think it's worth running them. I think we should just move on to running tests once the PC is free."* No test fight was opened or
+played, no measure was computed, and the hypothesis is neither supported nor contradicted. The method below is the approved plan, kept as history.
+
+### What the development fights showed
+
+This comes from looking, not from a test: Zoey's five search recordings, the same five replayed without shots, two of them for the second boss, and scripted games outside the test sets.
+The rules were fitted to these same fights. Frames count from the boss's entrance unless stated, at 59.29 a second.
+
+**Enemy records.** 256 bytes each, 64 of them from RAM 0x1c000 to 0x20000. A part gets another slot in every fight. Words are little-endian in the harness's RAM.
+
+| Offset in the record | Holds |
+|---|---|
+| 0x5c, 0x60 | Position: x, y |
+| 0xbe | Health at the start |
+| 0xc0 | Health now, signed: a last hit can take it below 0 |
+| 0xc4 (4 bytes, high word first) | A pointer that differs by kind of enemy. 0x84 looked as good on the first boss, but gives all of the second boss's parts one value |
+
+**The first boss's four phases.** Starting health varies: the last form had 3,500 in three recordings, and 3,000 when those same three were replayed without shots.
+
+| Phase | Parts, with starting health | Points a part | Without shots: joins, leaves |
+|---|---|---|---|
+| 1 | 3 of 900 or 1,200 | 6,000 | 1,018, 2,794 |
+| 2 | 6 turrets of 250 or 300; 2 of 200 or 250 | 600; 400 | 2,644 to 2,764, 4,304 |
+| 3 | The body, 1,500 or 2,000 | 1,000 | 4,264, 5,670 |
+| 4 | The body's last form, 3,000 or 3,500 | 10,000 | 5,524, 8,217 |
+| Beside 4 | 2 side parts of 500 or 800, not needed to win | 2,000 | 5,730, 8,040 |
+
+- Points come on the frame of the kill. A part that leaves on its timer pays nothing.
+- After a phase's last kill the next one joined 111, 301 and 121 frames later, the same in all five recordings.
+- Setting a part's health to 1 made it die at its next hit, in 3 of 3 savestates for every kind. Lowering it by 1 did not.
+- 0x2d2 counts phase 1's parts. It fell by 1 with each of them, and setting it to 0 brought phase 2 while all three were alive (3 of 3).
+
+**The stage clears without a kill.** Without shots, the last form left after about 139 s and the stage cleared after about 149 s (8,822 or 8,823 frames), in all five replays. So
+"stage cleared" doesn't mean the boss was beaten. The 10,000 points of the last form do.
+
+**A lost ship costs the last form 1/8 of the health it has left,** on the frame the ship is lost (3,000, 2,625, 2,296, ...). Without shots this happened 27 times in the five replays, and the form lost
+health in no other way. The earlier phases and the side parts lost none. A reward for the boss's health would therefore pay for dying.
+
+**It isn't only the first boss.** The second boss's last form did the same, 12 times in two replays without shots. Then one scripted game was played through all 14 stages of both loops, with
+lost ships given back, once without shots and once with:
+
+| Game | Stages where one kind of strong enemy lost exactly 1/8 as a ship was lost |
+|---|---|
+| Without shots | 12 of 14, 4 to 17 times each. In the 5th and 10th stage no strong enemy lost any health |
+| With shots | 14 of 14, 2 to 13 times each |
+
+That is one game of each sort, with nothing tried on savestates of the later bosses. With shots, a hit of that size on the same frame could be mistaken for it.
+
+**How the scripted players did,** with lost ships given back for the whole game:
+
+| Player | Killed the last form |
+|---|---|
+| Random or sweeping | 1 of 4 games |
+| Aims at the strong enemy with the least health | 2 of 4: it turned to the side parts first, and lost both games without bombs |
+| Aims at the enemy that started with the most health, and of equals the one with the least left | 4 of 4, and 12 of 12 on further seeds |
+
+- The last player's kills came 5,710 to 7,516 frames after the frame at which the boss usually enters, with 7 to 20 ships given back in the 12 further games.
+- In its 4 development games, 74% to 93% of the boss went to hits, 3% to 18% to timers and 4% to 9% to lost ships.
+- The boss usually enters at frame 2,325 of the game, but came at 2,392 and 2,450 in 2 of 24 other scripted games, so that isn't fixed.
+
+The unfinished code never ran on a test fight. It isn't in this repository.
+
 
 ### A fair test: the options
 
