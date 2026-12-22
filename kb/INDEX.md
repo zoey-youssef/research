@@ -437,7 +437,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 50 (0 skimmed, 50 read, 0 verified)
+Notes: 51 (0 skimmed, 51 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -483,6 +483,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - rafailov2024scaling (2024): Scaling Laws for Reward Model Overoptimization in Direct Alignment Algorithms
 - resnick2019backplay (2019): Backplay: "Man muss immer umkehren"
 - ross2011reduction (2011): A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
+- schaul2015universal (2015): Universal Value Function Approximators
 - schaul2016prioritized (2016): Prioritized Experience Replay
 - schulman2016generalized (2016): High-Dimensional Continuous Control Using Generalized Advantage Estimation
 - schulman2017proximal (2017): Proximal Policy Optimization Algorithms
