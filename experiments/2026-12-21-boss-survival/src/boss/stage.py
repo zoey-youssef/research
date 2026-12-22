@@ -118,6 +118,17 @@ def after_critic(ctx):
     return out
 
 
+def first_windows(ctx):
+    """{run: {"games", "kills", "waits"}} of the late games in the first windows that ended while only the critic trained: how often
+    the starting agent already kills there. For a person to look at before the 12 runs."""
+    out = {}
+    for arm, pair in ctx.runs:
+        name = settings.run_name(arm, pair)
+        t = [e["terms"] for e in progress.read_jsonl(os.path.join(ctx.run_dir(name), "episodes.jsonl")) if e["terms"]["late_level"] == 1 and e["global_step"] <= ctx.scale.critic_steps]
+        out[name] = {"games": len(t), "kills": sum(x["first_kill"] for x in t), "waits": sum(x["first_wait"] for x in t)}
+    return out
+
+
 def pace(ctx, full):
     """{run: how far the windows could move in a full run at this rate of late games}. ``needed``: the moves that open every whole
     fight; ``possible``: moves if every window got `settings.KILLS_TO_MOVE` kills, the slowest that still moves."""
@@ -156,7 +167,7 @@ def verdict(sched, outcome, why, full=settings.FULL):
         recorded = [g.get("recording") for g in context.played(ctx, name, ctx.scale.end_steps, "record").values()]
         if ctx.spec.game != "toy" and not all(r and os.path.exists(r) for r in recorded):
             bad.append("%s has no recorded game" % name)
-    out = {"full_games": after_critic(ctx), "pace": pace(ctx, full), "critic": critic_seen(ctx), "sps": speeds, "game_s": statistics.mean(sched.game_s) if sched.game_s else None, "gpu_peak_gb": sched.gpu_peak, "starts": progress.read_json(ctx.path("starts-ok.json"))}
+    out = {"full_games": after_critic(ctx), "first_windows": first_windows(ctx), "pace": pace(ctx, full), "critic": critic_seen(ctx), "sps": speeds, "game_s": statistics.mean(sched.game_s) if sched.game_s else None, "gpu_peak_gb": sched.gpu_peak, "starts": progress.read_json(ctx.path("starts-ok.json"))}
     if out["game_s"] is None:
         bad.append("no game was timed: run the shake-down afresh")
     else:

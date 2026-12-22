@@ -341,6 +341,7 @@ The learning rate, the critic's 0.5M steps, the pull and the factor of 10 are gu
   | 50 games | 0% | 42% | 73% |
 
 - **Which win:** a win whose window lags is drawn more often, at most twice as often as one that has arrived. Then a point is drawn evenly within its window. This is a choice: Tao et al. do something like it but never test it by itself.
+- **First windows:** the shake-down counts how often the starting agents kill there before the policy moves. If that is most games, it goes to the supervisor before the 12 runs.
 - **Pace:** the shake-down projects how many late games a full run gets, and says whether the windows could arrive.
 - **After the clear** the game goes on until game over, so the agent also learns what follows.
 - **`hold` in a late start** continues the recorded stop: time already spent in it counts as paid. Otherwise a start near the end would earn two minutes' pay for ten seconds.

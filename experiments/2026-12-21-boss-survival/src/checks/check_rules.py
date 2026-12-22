@@ -1,11 +1,15 @@
 """Rules 1 and 2 and the stop after two pairs, on and beside every boundary."""
 
 import itertools
+import json
+import os
+import tempfile
+import types
 
 from checks import training
 
 KIND = "hand-worked, exhaustive"
-WHAT = "every outcome of both rules on and beside each boundary; the exact p over all 64 swaps; when the first two pairs end stage B; which results of stage A, the shake-down and the start points let it begin"
+WHAT = "every outcome of both rules on and beside each boundary; the exact p over all 64 swaps; when the first two pairs end stage B; which results of stage A, the shake-down and the start points let it begin; which late games are the starting agent's own"
 
 
 def rules_1(R):
@@ -51,6 +55,19 @@ def begins():
     assert stage.shaken(found, {"a": 1}, "s") is None and stage.shaken({**found, "passed": False}, {"a": 1}, "s") and stage.shaken(found, {"a": 2}, "s") and stage.shaken(found, {"a": 1}, "t")
 
 
+def first():
+    """Only late games in a first window, over before the policy moves, say what the starting agent does there."""
+    game = lambda step, level, kill=0, wait=0: {"global_step": step, "terms": {"late": int(level > 0), "late_level": level, "first_kill": kill, "first_wait": wait}}  # noqa: E731
+    rows = [game(1, 1, kill=1), game(100, 1), game(100, 1, wait=1), game(101, 1, kill=1), game(50, 2, kill=1), game(50, 0, kill=1)]
+    from boss import settings, stage
+
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "episodes.jsonl"), "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
+        ctx = types.SimpleNamespace(runs=[(settings.CONTROL, 1)], scale=types.SimpleNamespace(critic_steps=100), run_dir=lambda name: d)
+        assert stage.first_windows(ctx) == {settings.run_name(settings.CONTROL, 1): {"games": 3, "kills": 1, "waits": 1}}
+
+
 def run(smoke):
     if training.skips():
         return training.SKIPPED
@@ -61,4 +78,5 @@ def run(smoke):
     rules_2(R, list(settings.ARMS))
     stops_early(R)
     begins()
+    first()
     return "5 outcomes of rule 1, 3 of rule 2, 64 swaps, 7 early stops, 12 beginnings"
