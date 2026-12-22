@@ -43,6 +43,9 @@ def training(arm, episodes):
         size = {k: sum(abs(w) * e["terms"].get(k, 0) for e in es) for k, w in weight.items()}
         total = sum(size.values())
         out[kind] = {"games": len(es), "shares": {k: v / total if total else None for k, v in size.items()}, "cleared": sum(e["terms"]["stage"] > 0 for e in es), "kills": sum(e["terms"]["first_kill"] > 0 for e in es), "waits": sum(e["terms"]["first_wait"] > 0 for e in es), "rest_away": sum(e["terms"]["rest_away"] for e in es), "unpaid": sum(e["terms"]["unpaid"] for e in es)}
+    for how in ("kill", "wait"):  # what the late games that ended so had left, and spent
+        es = [e["terms"] for e in late if e["terms"]["first_" + how]]
+        out["late"][how + "s_with"] = {"bombs_used": measures.mean([t["first_bombs"] for t in es]), "ships_left": measures.mean([t["clear_ships"] / t["clears"] for t in es])}
     out["agreement"] = correlation([e["terms"]["scroll"] for e in full], [e["return"] for e in full])
     return out
 

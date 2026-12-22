@@ -68,6 +68,9 @@ def edges():
     got = same(t, G.TOY)
     assert column(got, "lost").sum() == 3 and column(got, "over").sum() == 1 and column(got, versions.SCORED).sum() == 0 and column(got, "points").sum() == 40
     bosses(t, G.TOY, got)
+    # Three bombs at the boss, one of them on the step that takes a ship; one more after the clear.
+    t = rows((5, {"bombs": 3}, 1), (4, {"boss": 1, "bombs": 2, "lives": 3}, 0), (4, {"boss": 1, "bombs": 1, "lives": 3}, 0), (4, {"boss": 1, "bombs": 0, "lives": 2}, 0), (4, {"boss": 1, "bombs": 3, "lives": 2}, 0), (3, {"stage": 1, "boss": 0, "bombs": 3, "lives": 2}, 1), (3, {"stage": 1, "bombs": 2, "lives": 2}, 1), (2, {"stage": 1, "bombs": 2, "lives": 0}, 1))
+    assert column(same(t, G.TOY), "first_bombs").sum() == 2
     # A kill's points 12 s before the clear (60 steps) count, a step more doesn't.
     for ahead, kills in ((60, 1), (61, 0)):
         t = rows((5, {}, 1), (150, {"boss": 1}, 0), (3, {"stage": 1, "boss": 0}, 1), (3, {"lives": 0}, 1))

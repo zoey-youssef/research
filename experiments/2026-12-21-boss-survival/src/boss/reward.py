@@ -8,10 +8,10 @@ from hold import stops, versions
 
 from . import settings
 
-LOGGED = ("points", "clears", "kills", "first_kill", "first_wait", "unpaid", "rest_away", "lost_at_boss", "clear_ships", "clear_bombs", "late", "late_win", "late_level")
+LOGGED = ("points", "clears", "kills", "first_kill", "first_wait", "unpaid", "rest_away", "lost_at_boss", "clear_ships", "clear_bombs", "first_bombs", "late", "late_win", "late_level")
 """Counted beside the reward and never paid: points; stage clears after a boss was up, and those of them in which it
 was killed (stage A's A5); whether the first of those clears was a kill or a wait; scoring steps past a stop's limit; how often
-`hold`'s rest was paid anywhere but at a clear; ships lost with a boss up; ships and bombs left at the clears after a boss; whether
+`hold`'s rest was paid anywhere but at a clear; ships lost with a boss up; ships and bombs left at the clears after a boss; bombs dropped up to the first clear; whether
 the game started late, in which win and at which level of its window (both from 1)."""
 
 
@@ -62,6 +62,8 @@ class Counter:
             self.big.append(self.at)
         beaten = int(cleared > 0 and self.boss)
         killed = int(bool(beaten) and any(self.at - t <= stops.KILL_S * self.game.fps for t in self.big))
+        # A lost ship resets the bombs, so only a fall between two steps of one ship is a bomb dropped.
+        dropped = max(0, was["bombs"] - now["bombs"]) if self.first and not fell else 0
         first, self.first = self.first and beaten, self.first and not cleared
         at_boss = self.boss
         if cleared:
@@ -73,7 +75,7 @@ class Counter:
             "scroll": clock, "stage": cleared, "over": int(over), "lost": int(lost), "hold:still": int(still), "hold:rest": int(rest), versions.SCORED: paid,
             "points": points, "clears": beaten, "kills": killed, "first_kill": int(first and killed), "first_wait": int(first and not killed),
             "unpaid": int(gained > 0 and now["playing"] > 0 and now["lives"] > 0 and not paid), "rest_away": int(rest > 0 and not cleared), "lost_at_boss": int(lost and at_boss),
-            "clear_ships": now["lives"] * beaten, "clear_bombs": was["bombs"] * beaten,
+            "clear_ships": now["lives"] * beaten, "clear_bombs": was["bombs"] * beaten, "first_bombs": dropped,
         }
 
 
