@@ -28,7 +28,9 @@ jobs:
           # Fails on /Users/<name>/ or /home/<name>/ in a tracked text file: write a
           # repo-relative path, ~/... or <home>/... instead. A deliberate fixture gets its own
           # exact "file:match" line in `allow` (quoted in two halves so this file doesn't match).
-          allow='tools/kb/tests/test_evalblock.py:/Users/''x/'
+          allow='tools/kb/tests/test_evalblock.py:/Users/''x/
+          experiments/2026-12-21-boss-survival/src/checks/check_paths.py:/Users/''me/
+          experiments/2026-12-21-boss-survival/src/checks/check_paths.py:/home/''me/'
           status=0
           found="$(git grep -I -n -o -E '/(Users|home)/[A-Za-z0-9._-]+/')" || status=$?
           # git grep exits 1 when nothing matches; anything higher is a failure of the search.
