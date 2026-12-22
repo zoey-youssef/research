@@ -435,7 +435,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 43 (0 skimmed, 43 read, 0 verified)
+Notes: 44 (0 skimmed, 44 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -470,6 +470,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - munos2003error (2003): Error Bounds for Approximate Policy Iteration
 - munos2007bounds (2007): Performance Bounds in Lp norm for Approximate Value Iteration
 - munos2008finite (2008): Finite-Time Bounds for Fitted Value Iteration
+- muslimani2025alignment (2025): Towards Improving Reward Design in RL: A Reward Alignment Metric for RL Practitioners
 - nair2015massively (2015): Massively Parallel Methods for Deep Reinforcement Learning
 - ng1999policy (1999): Policy invariance under reward transformations: Theory and application to reward shaping
 - pan2022effects (2022): The Effects of Reward Misspecification: Mapping and Mitigating Misaligned Models
