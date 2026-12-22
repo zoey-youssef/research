@@ -4,6 +4,78 @@
 
 Experiment `2026-12-21-reward-offline-scoring`, run on 2026-12-21 at research `8985d9b5783e` (code id `inputs.src` `05c943ad9301`). Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
 
+## Reading (written after the run)
+
+Written by hand after the full run and its review. The rest of this page is generated, and the plan's rules use nothing
+from here. Figures that aren't in the tables below come from `analysis/reading.py`, which reads the run's stored arrays.
+
+### What "not rejected" doesn't mean
+
+- **It is close to no information.** `score`, known to be bad, passes. So does `alive`, which pays only for surviving, with an
+  `agree_boss` of 1.000. The ranking metrics rejected nothing: both rejections come from `loss_share`.
+- **The boss metrics and `disc_agent` mostly reward losing fewer ships.** A reward of only -1 per lost ship gets 0.997 on
+  `disc_agent` and 0.89 on `agree_boss`. `first`, known to be bad, gets 0.993 and 0.90. So their rise with the penalty, from
+  `out-0` to `out-1`, doesn't show that a larger penalty is better.
+- **No reward is shown to see the win.** A win comes 1,361 to 1,862 steps after the boss enters, where the discount leaves at most
+  0.1% of it. Of the gap between winners and losers under `out-0.1`, 57% is lost ships, 41% the losers' game over, and
+  2% the stage and the scroll that follow the win. The plan's expectation that no outcome reward sees the fight
+  without a boss term is not refuted.
+- **Paying for scoring steps doesn't separate winners from losers at the boss.** Under `out+sign-0.01` both earn 0.083 to 0.084 from
+  it, more than the whole gap between them (0.033).
+- **All 13 winners are Zoey's games,** and 191 of the 194 losers are agents or random play. So `agree_boss` also compares
+  players. Against her own three losses `out-0.1` gets 0.67, `out-0.5` 0.64, `out+sign-0.01` 0.69, `out+sound` 0.59 and
+  `out+rnd` 0.51. That is 39 pairs, too few to conclude from, but well below the table's 0.90 to 0.97.
+- **Stored games can't show a reward being gamed.** They come from other rewards, so waiting or point farming can't appear.
+
+### What the outcomes depend on
+
+- **`reach` or `distance`:** by the rule as first approved, all five plain outcome rewards are "rejected: wrong order"
+  (`agree_agent` 0.557). By `reach`, chosen after the trial, three pass, `out-0` is blind at the boss and `out-1` teaches
+  delay. The other candidates come out the same either way. Only 17 of the 427 agent and random games end more than
+  14 frames from the boss's clock, and nearly all of `agree_agent`'s 7,100 pairs involve one of them.
+- **Which games were drawn:** `boss_gap` has no interval in the rule. Drawing the games again puts `out-0` at 0.086 to 0.111, below the
+  limit of 0.1 in 63% of draws, and `out+sign-0.05` at 0.015 to 0.199, below it in 40%. **Both are undecided.** `out-0.1` and
+  `out+sign-0.01` never fall below. A rerun on the same games should give the same `out-0`: the replays are exact.
+- **The discount:** "blind at the boss" holds at 0.995. At 0.999 every scored candidate passes the boss metrics, `first`
+  included, so that table is no argument for 0.999.
+
+### The sound bonus
+
+Its 0.71 doesn't show that it finds new stage parts. It can't tell a bomb from plain play (0.50), so "new over bomb" says no
+more than "new over plain" (0.72). The networks never saw stage 2, which the plan calls an easy test. New steps score 0.74 over bombs with no
+boss up and 0.59 with one, which would fit new background music, but nothing here separates music from events. It
+doesn't peak on bombs. What it does peak on is untested.
+
+### The resources
+
+**"Nothing shown" is about the prediction, not the effects.** Five of the six savestate effects have intervals without 0. Lives
+miss the prediction by 0.005 at the lower end, with 16 credits. The table's effects compare a high value with a low one. Against the
+games in which only the ships were set to one:
+
+| Set | Stage 1 (frames) | Stage 2 (frames) |
+|---|---|---|
+| Power 3 | -135 (-236 to -39) | 53 (-12 to 117) |
+| Power 0 | -316 (-419 to -215) | 14 (-96 to 111) |
+| Bombs 3 | -219 (-321 to -122) | 397 (229 to 576) |
+| Bombs 0 | 0 (-27 to 30) | -208 (-325 to -98) |
+
+- **Power in stage 1:** the +181 is power 3 against power 0. Both do worse than the power the agent had, mostly 2 in ten games of
+  the same snapshot. So it is not shown that more power helps.
+- **Bombs in stage 1:** the agent nearly always has none left by then, so setting 0 changes nothing in 97 of 100 games. The -219 is
+  what happens when this early agent, on one ship, is handed three bombs it rarely holds. The cause is unknown. It doesn't show that
+  bombs are bad, or what a better player would do with them.
+- **Bombs in stage 2:** the effect holds up in both directions.
+- **Lives in stage 1:** with three ships 98 of 100 games get to the boss or nearly, where they stop. So 520 is a lower bound. That
+  three ships get farther than one is also nearly true by definition.
+
+### The recordings, and what a rerun reads
+
+The run reads stored recordings from live folders, and `inputs` in `results.json` doesn't cover them. `recordings.csv` lists the
+63 it used, each with a hash. Two recordings have since arrived in the folder of Zoey's earlier games
+(`gunbird-20261222T012103Z-13390-0003` and `gunbird-20261222T012323Z-13390-0005`). **A rerun that includes them should differ in two
+places:** 475 recordings replayed instead of 473, and section C's test on the earlier recordings. No rule and no metric with a
+tolerance uses those games. A new recording in the Marion folder would change A, B and C.
+
 ## Verdicts
 
 | Claim | Verdict | Evidence |
