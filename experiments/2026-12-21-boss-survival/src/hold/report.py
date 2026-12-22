@@ -9,6 +9,8 @@ from scoring.report import _ci, _metric, _rank_table
 
 from . import measures, rule, stops, versions
 
+WAYS = len(measures.STRETCHES) * len(measures.SCORING)
+
 
 def metrics(a, make):
     """results.json's `metrics`. plan.md's names are `hold`'s; another version's end in [version]."""
@@ -32,6 +34,7 @@ def metrics(a, make):
         out["loss_share" + end(n)] = make(c["metrics"]["loss_share"], "share", agents)
     s = a["shares"]["all agent games"][versions.CANDIDATE]
     out["hold_share"] = make(s["still"] + s["rest"], "share", agents)
+    out["scored_share"] = make(s[versions.SCORED], "share", agents)
     return out
 
 
@@ -41,10 +44,12 @@ def opening(a):
     known = {n: a["rank"][n]["outcome"] for n in candidates.KNOWN_BAD}
     said = "; ".join("`%s`: %s" % kv for kv in known.items())
     if rules.too_weak(known, candidates.KNOWN_BAD):
-        out.append("The ranking rule (A1) rejects neither of the two rewards known to be bad (%s), so what it says of `hold` is no information." % said)
+        out.append("The ranking rule (A1) rejects neither of the two rewards known to be bad (%s), so what it says of `%s` is no information." % (said, versions.CANDIDATE))
     else:
         out.append("The ranking rule (A1) on the two rewards known to be bad: %s." % said)
-    out.append("Passing means only that `hold` may be tried in training. Stored games hold none of the tricks a reward would teach (plan.md, P2).")
+    out.append("Passing means only that `%s` may be tried in training. Stored games hold none of the tricks a reward would teach (plan.md, P2)." % versions.CANDIDATE)
+    without = a["rank"][versions.WITHOUT]["outcome"], a["stretch"][versions.WITHOUT]["value"]
+    out.append("Without the pay for scoring steps, plain `hold` has \"%s\" on A1 and %s on A2." % (without[0], "-" if without[1] is None else "%.3f" % without[1]))
     return out
 
 
@@ -73,11 +78,11 @@ def _lines_a(a):
 
 
 def _stretch(a, game):
-    lines = ["Every win at the first boss against every lost fight there, the lost one made longer by waiting. A share is of the pairs in which the win earns more. **This is arithmetic, not evidence** (plan.md).", "",
-             "| Version | Both lengths | %s | Smallest lead of a win | Every boss, both lengths |" % " | ".join("%g s" % x for x in measures.STRETCHES), "|---|---|%s---|---|" % ("---|" * len(measures.STRETCHES))]
+    lines = ["Every win at the first boss against every lost fight there, the lost one made longer by waiting, or by scoring on every added step. A share is of the pairs in which the win earns more. **This is arithmetic, not evidence** (plan.md).", "",
+             "| Version | All four | %s | Smallest lead of a win | Every boss, all four |" % " | ".join("%g s, %s" % (x, how) for how in measures.SCORING for x in measures.STRETCHES), "|---|---|%s---|---|" % ("---|" * WAYS)]
     for n, s in a["stretch"].items():
         if s["value"] is None:
-            lines.append("| `%s` | - |%s - | - |" % (n, " - |" * len(measures.STRETCHES)))
+            lines.append("| `%s` | - |%s - | - |" % (n, " - |" * WAYS))
             continue
         lines.append("| `%s` | %.3f | %s | %.3g | %.3f |" % (n, s["value"], " | ".join("%.3f" % v for v in s["by"].values()), s["least"], a["stretch_all"][n]["value"]))
     return [*lines, "", "Pairs: %d at the first boss, %d at every boss." % (a["stretch"][versions.CANDIDATE]["n"], a["stretch_all"][versions.CANDIDATE]["n"]), *_silent(game, "its boss isn't in \"every boss\".")]
@@ -113,9 +118,18 @@ def _fights(a, game):
     return lines + ["| %s | %d | %s | %d | %.1f to %.1f | %d |" % (*k, len(v), min(f["seconds"] for f in v), max(f["seconds"] for f in v), sum(f["marked"] for f in v)) for k, v in by.items()] + _silent(game, "fights with its boss are missing here.")
 
 
+def _scoring(a):
+    lines = ["A scoring step is one on which the score rises. In a stop at most %d of them are paid (%g each)." % (stops.reward.SCORED_MOST, stops.reward.SCORED), "",
+             "| Games | Where | Steps | Scoring steps | Share | Paid | Most frequent points (times) |", "|---|---|---|---|---|---|---|"]
+    for (kind, boss), d in sorted(a["scoring"].items(), key=lambda kv: (kv[0][0], not kv[0][1])):
+        often = sorted(d["points"].items(), key=lambda kv: (-kv[1], kv[0]))[:5]
+        lines.append("| %s | %s | %d | %d | %s | %d | %s |" % (kind, "the first boss" if boss else "elsewhere", d["steps"], d["scored"], "%.3f" % (d["scored"] / d["steps"]) if d["steps"] else "-", d["paid"], ", ".join("%d (%d)" % x for x in often) or "-"))
+    return lines
+
+
 def _shares(a):
-    terms = ("still", "rest", "scroll", "stage", "lost", "over")
-    lines = ["Each term's share of `hold`'s total size over the agent games. Together, \"still\" and \"rest\" are what `hold` adds.", "", "| Games | Number | %s | At half the rate | At a quarter |" % " | ".join(terms), "|---|---|%s---|---|" % ("---|" * len(terms))]
+    terms = ("still", "rest", versions.SCORED, "scroll", "stage", "lost", "over")
+    lines = ["Each term's share of `%s`'s total size over the agent games. Together, \"still\" and \"rest\" are what `hold` adds; the last two columns are that sum in `hold-half` and `hold-quarter`." % versions.CANDIDATE, "", "| Games | Number | %s | At half the rate | At a quarter |" % " | ".join(terms), "|---|---|%s---|---|" % ("---|" * len(terms))]
     for group, s in a["shares"].items():
         added = lambda n: s[n]["still"] + s[n]["rest"]  # noqa: E731
         lines.append("| %s | %d | %s | %.3f | %.3f |" % (group, s["games"], " | ".join("%.3f" % s[versions.CANDIDATE][t] for t in terms), added("hold-half"), added("hold-quarter")))
@@ -136,12 +150,13 @@ def sections(a, run):
         ("A1. The ranking rule", [
             "%d agent games, %d of random play and %d complete human credits. Shares of pairs in the right order, with 95%% intervals over games; the bar is %.2f." % (kinds["agent"], kinds["random"], kinds["human"], rules.BAR), "",
             *_rank_table(a["rank"]), "", "Pairs: %s." % pairs, "",
-            "Only `hold` is judged. With a discount of %g, outside the rule:" % analysis.OTHER_GAMMA, "", *_rank_table(a["slow"]),
+            "Only `%s` is judged. With a discount of %g, outside the rule:" % (versions.CANDIDATE, analysis.OTHER_GAMMA), "", *_rank_table(a["slow"]),
         ]),
         ("A2. Lost fights made longer", _stretch(a, run.game)),
         ("A3 and A4. Every stop", _stops(a, run.game)),
         ("A5. Every fight", _fights(a, run.game)),
-        ("How much of the reward `hold` is", _shares(a)),
+        ("How much of the reward each term is", _shares(a)),
+        ("How often a step scores", _scoring(a)),
         ("Worst pairs", _worst(a)),
     ]
 
@@ -152,7 +167,7 @@ def extra(a, run):
     plain = lambda j: {n: {k: c[k] for k in ("outcome", "unclear", "few", "metrics")} for n, c in j.items()}  # noqa: E731
     return {"stage_a": {
         "outcome": a["outcome"], "why": a["why"], "hold_rank": a["rank"][versions.CANDIDATE]["outcome"], "ranking": plain(a["rank"]), "gamma_%g" % analysis.OTHER_GAMMA: plain(a["slow"]),
-        "stretched": a["stretch"], "stretched_every_boss": a["stretch_all"], "shares": a["shares"], "worst_pairs": a["worst"], "kill_points": a["points"],
+        "stretched": a["stretch"], "stretched_every_boss": a["stretch_all"], "shares": a["shares"], "scoring": [{"games": k, "at_first_boss": b, **d} for (k, b), d in a["scoring"].items()], "worst_pairs": a["worst"], "kill_points": a["points"],
         "stops": [{"game": s["id"], "stage": s["stop"].stage + 1, "rows": [s["stop"].begin, s["stop"].end], "seconds": round(s["stop"].held / fps, 2), "cause": s["stop"].cause, "ended_by": s["stop"].how, "rest": s["stop"].rest} for s in a["stops"]],
         "fights": [{"game": f["id"], "stage": f["fight"].stage + 1, "won": f["fight"].won, "ships": f["fight"].ships, "seconds": round(f["seconds"], 2), "marked": f["marked"]} for f in a["fights"]],
         "stage_seconds": run.stages.seconds,

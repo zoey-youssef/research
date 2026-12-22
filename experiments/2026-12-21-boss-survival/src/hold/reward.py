@@ -68,3 +68,27 @@ class Hold:
     def _end(self, how):
         held, self.held, self.moving, self.ended = self.held, None, 0, how
         return max(0, self.limit - held) if self.rest and held >= self.short else 0
+
+
+SCORED = 0.01
+"""What a step pays in which the score rises (plan.md, "Amendment 1")."""
+SCORED_MOST = 100
+"""The most such steps that one stop pays for, so 1.0."""
+
+
+@dataclasses.dataclass
+class Scored:
+    """The pay for steps that score, whatever the points. ``used``: how many the stop that is on has paid
+    for; a late start carries on a recorded stop by setting it. Stops are `Hold`'s."""
+
+    used: int = 0
+
+    def step(self, rose, *, playing, lives, hold):
+        """1 if this step is paid, else 0. ``rose``: whether the score rose on it; ``playing`` and
+        ``lives``: after it; ``hold``: the `Hold` that has just taken the same step. The step that ends
+        a stop still belongs to it."""
+        on = hold.held is not None
+        in_stop = on or hold.ended is not None
+        paid = int(bool(rose and playing and lives) and not (in_stop and self.used >= SCORED_MOST))
+        self.used = self.used + paid if on else 0
+        return paid

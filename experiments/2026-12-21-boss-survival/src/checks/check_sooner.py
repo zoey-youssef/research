@@ -22,6 +22,20 @@ def symbolic():
     assert [sp.nsimplify(bar.subs({r: sp.Rational(4, 1000), g: x})) for x in (sp.Rational(995, 1000), sp.Rational(999, 1000))] == [sp.Rational(4, 5), 4]
 
 
+def scoring():
+    """An extra step that scores p: the change is p - (1 - g)(R + S - r), and the plan's numbers from it."""
+    g, r, s, c, p = sp.symbols("gamma r S C p", positive=True)
+    n = sp.symbols("n", integer=True, nonnegative=True)
+    full = r * (1 - g**n) / (1 - g) + g**n * (c - n * r + s)
+    later = full.subs(n, n + 1) - full + p * g**n
+    left = sp.symbols("left", positive=True)  # R + S
+    assert sp.simplify(later - (p - (1 - g) * (c - n * r + s - r)) * g**n) == 0
+    turn = lambda x: sp.solve(p - (1 - g) * (left - r), left)[0].subs({p: sp.Rational(1, 100), r: sp.Rational(4, 1000), g: x})  # noqa: E731
+    assert turn(sp.Rational(995, 1000)) == sp.Rational(2004, 1000) and turn(sp.Rational(999, 1000)) == sp.Rational(10004, 1000)
+    # With S = 1 waiting is better once R is under 1.004: after (7.115 - 1.004) * 1000 frames.
+    assert round((7.115 - 1.004) * 1000 / 59.29) == 103
+
+
 def value(n, gamma, clear, rest):
     """The discounted return of a stop of n steps that ends in a clear worth ``clear``."""
     h, total = reward.Hold.of(59.29, rest=rest), 0.0
@@ -47,4 +61,5 @@ def numeric():
 
 def run(smoke):
     symbolic()
-    return "both formulas and both bars; %d differences by the code" % numeric()
+    scoring()
+    return "three formulas and both bars; %d differences by the code" % numeric()

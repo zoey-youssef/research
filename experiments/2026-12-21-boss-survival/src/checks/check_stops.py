@@ -23,7 +23,8 @@ def rows(*parts):
 
 def paid(t, **how):
     (credit,) = [c for c in steps.credits(t, GAME.ships)][:1]
-    return stops.pay(t, credit, steps.clock(t), reward.Hold.of(GAME.fps, **how), GAME.fps)
+    p, r, _, found = stops.pay(t, credit, steps.clock(t), reward.Hold.of(GAME.fps, **how), GAME.fps)
+    return p, r, found
 
 
 def as_tuple(s):
@@ -66,7 +67,7 @@ def found():
     for own, want in (({}, None), ({"bombs": 1}, stops.BOMB)):
         t = rows((5, {}, 1), (20, {}, 0), (2, {"bombs": 1}, 0), (3, {"lives": 0}, 0), (1, {"lives": 3, "bombs": 2}, 0), (60, own, 0))
         first, second = steps.credits(t, GAME.ships)
-        got = stops.pay(t, second, steps.clock(t), reward.Hold.of(GAME.fps), GAME.fps)[2]
+        got = stops.pay(t, second, steps.clock(t), reward.Hold.of(GAME.fps), GAME.fps)[3]
         assert [(s.after, s.held >= 200) for s in got] == [(want, True)], (second, got)
     # Without a limit, and without the rest.
     long = rows((5, {}, 1), (700, {}, 0), (2, {"stage": 1}, 1))
@@ -122,6 +123,12 @@ def longer():
     assert (len(new), c.last, g.begin, g.end) == (len(t) + 600, credit.last + 600, f.begin, f.end + 600) and stops.seconds(new, g, GAME.fps) == 140.0
     assert steps.credits(new, GAME.ships)[0] == c and stops.fights(new, c) == [g] and np.array_equal(new.rows[:121], t.rows[:121]) and np.array_equal(new.rows[-3:], t.rows[-3:])
     assert np.array_equal(steps.clock(new)[[0, 10, -1]], steps.clock(t)[[0, 10, -1]])
+    # Scoring on each added step, and the score never falls back after them.
+    score = t.columns.index("score")
+    scoring = stops.stretched(t, credit, f, 140.0, GAME.fps, 4, 100)[0]
+    gained = np.diff(scoring.rows[:, score])
+    assert np.flatnonzero(gained).tolist() == list(range(120, 720)) and set(gained[120:720]) == {100} and gained.min() == 0
+    assert np.array_equal(np.delete(scoring.rows, score, 1), np.delete(new.rows, score, 1)) and np.array_equal(scoring.frames, new.frames)
     # Already as long, or longer: as it was. Between two steps: the next whole one.
     for s, more in ((20.0, 0), (15.0, 0), (20.1, 1), (20.2, 1), (20.21, 2)):
         assert len(stops.stretched(t, credit, f, s, GAME.fps, 4)[0]) == len(t) + more, s

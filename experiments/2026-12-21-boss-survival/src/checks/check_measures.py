@@ -54,19 +54,21 @@ def everything(mine, points=POINTS):
 def the_versions():
     w = versions.weights()
     base = {"scroll": 0.001, "stage": 1.0, "over": -0.5, "lost": -0.1}
-    assert list(w) == ["out-0.1", "hold", "hold-60", "hold-180", "hold-half", "hold-quarter", "hold-norest", "hold-plain", "first", "score"]
+    assert list(w) == ["hold+scored", "hold", "hold+scored-0.001", "out+scored", "out-0.1", "hold-60", "hold-180", "hold-half", "hold-quarter", "hold-norest", "hold-plain", "first", "score"]
     assert w["out-0.1"] == base and w["hold"] == {**base, "hold:still": 0.001, "hold:rest": 0.001} and w["hold-half"] == {**base, "hold-half:still": 0.0005, "hold-half:rest": 0.0005}
+    assert w["hold+scored"] == {**w["hold"], "scored-steps": 0.01} and w["hold+scored-0.001"] == {**w["hold"], "scored-steps": 0.001} and w["out+scored"] == {**base, "scored-steps": 0.01}
+    assert (versions.CANDIDATE, versions.WITHOUT, versions.OTHER_ARM, versions.CONTROL) == ("hold+scored", "hold", "out+scored", "out-0.1")
     assert w["hold-quarter"]["hold-quarter:rest"] == 0.00025 and w["hold-norest"] == {**base, "hold-norest:still": 0.001} and w["hold-plain"] == {**base, "hold-plain:still": 0.001}
     # After the entrance's own step: the win stands still for 499 steps, then clears on a step that
     # moves, with 2,400 - 2,000 frames left; the loss stands still for 299, then loses every ship at
-    # once, which is one lost-ship term.
+    # once, which is one lost-ship term. One step of the win's fight scores.
     want = {
-        "out-0.1": (1.004, -0.6), "hold": (3.4, 0.596), "hold-60": (2.2, 0.596), "hold-180": (4.6, 0.596), "hold-half": (2.202, -0.002), "hold-quarter": (1.603, -0.301),
+        "hold+scored": (3.41, 0.596), "hold": (3.4, 0.596), "hold+scored-0.001": (3.401, 0.596), "out+scored": (1.014, -0.6), "out-0.1": (1.004, -0.6), "hold-60": (2.2, 0.596), "hold-180": (4.6, 0.596), "hold-half": (2.202, -0.002), "hold-quarter": (1.603, -0.301),
         "hold-norest": (3.0, 0.596), "hold-plain": (3.0, 0.596), "first": (1.005, -1.0), "score": (500.0, 0.0),
     }
     for i, g in enumerate(games()[:2]):
         got = measures.earned(g["table"], g["credit"], stops.fights(g["table"], g["credit"])[0], g["clock"], GAME)
-        assert list(got) == list(want) and all(np.isclose(got[n], v[i]) for n, v in want.items()), got
+        assert set(got) == set(want) and all(np.isclose(got[n], v[i]) for n, v in want.items()), got
 
 
 def the_metrics():
@@ -74,10 +76,23 @@ def the_metrics():
     assert (a["wins"], a["wins_marked"], a["losses"], a["losses_marked"]) == (1, 1, 5, 0)
     assert sorted(s["id"] for s in a["made"]) == ["agent bomb"] and sorted(s["id"] for s in a["elsewhere"]) == ["agent bomb", "random"]
     s = a["stretch"]
-    assert s["hold"]["n"] == 10 and s["hold"]["value"] == 1.0 and s["hold"]["by"] == {"140": 1.0, "300": 1.0}
+    ways = ["140 waiting", "300 waiting", "140 scoring", "300 scoring"]
+    assert s["hold+scored"]["n"] == 20 and s["hold+scored"]["value"] == 1.0 and s["hold+scored"]["by"] == dict.fromkeys(ways, 1.0)
+    # The worst loss of all is one that waits until the limit and scores 100 times: 2.4 - 0.6 + 1.0, against 3.41.
+    assert np.isclose(s["hold+scored"]["least"], 0.614) and np.isclose(s["hold"]["least"], 1.604), (s["hold+scored"], s["hold"])
     # Without a limit the win earns 3.0; a lost fight of 140 s earns 2.796 - 0.6, one of 300 s 5.996 - 0.6.
-    assert s["hold-plain"]["by"] == {"140": 1.0, "300": 0.0} and s["hold-plain"]["value"] == 0.5
+    assert s["hold-plain"]["by"] == dict(zip(ways, (1.0, 0.0, 1.0, 0.0))) and s["hold-plain"]["value"] == 0.5
     assert np.isclose(s["hold-plain"]["least"], 3.0 - 5.396), s["hold-plain"]
+    # Without its limit the pay for scoring would undo it, and so would a tenth of it without a limit at 300 s and more.
+    most, stops.reward.SCORED_MOST = stops.reward.SCORED_MOST, 10**9
+    try:
+        free = everything(games())["stretch"]
+    finally:
+        stops.reward.SCORED_MOST = most
+    assert free["hold+scored"]["by"] == dict(zip(ways, (1.0, 1.0, 0.0, 0.0))) and free["hold"] == s["hold"]
+    got = a["scoring"]
+    assert got["human", True] == {"steps": 800, "scored": 1, "paid": 1, "points": {POINTS: 1}} and got["human", False] == {"steps": 42, "scored": 2, "paid": 2, "points": {100: 2}}, got
+    assert got["agent", True]["steps"] == 270 and got["random", False]["scored"] == 1 and len(got) == 6
     assert a["shares"]["all agent games"]["games"] == 3 and list(a["shares"]) == ["all agent games", "agent"]
     # Each version's worst pairs are its own.
     assert list(a["worst"]) == list(versions.weights()) and all(a["worst"][n] == a["ranking"].worst(n) for n in a["worst"])
@@ -88,6 +103,7 @@ def the_metrics():
     # Three agent games: 100, 80 + 60 and 90 + 40 still steps; the bomb's stop of 60 has a rest.
     still, rest = 0.004 * (100 + 140 + 130), 2.4 - 0.24
     moved = 0.004 * (10 + 41 + 41)
+    assert np.isclose(only["hold+scored"]["scored-steps"], 0.03 / (still + rest + moved + 3 * 0.6 + 0.03)) and np.isclose(only["out+scored"]["scored-steps"], 0.03 / (moved + 1.8 + 0.03))
     whole = still + rest + moved + 3 * 0.6
     assert np.isclose(only["hold"]["still"], still / whole) and np.isclose(only["hold"]["rest"], rest / whole) and np.isclose(only["hold"]["over"], 1.5 / whole), (only["hold"], still / whole)
 
@@ -96,7 +112,8 @@ def the_scope():
     """The first boss only for A2 and A5; every recording for A3 and A4."""
     later = game("later", "early", fight(200, won=False, stage=1, before=[(60, {"lives": 2}, 0), (31, {}, 1)], points={9: POINTS}))
     a, b = everything(games()), everything([*games(), later])
-    assert b["losses"] == a["losses"] and b["losses_marked"] == 0 and b["stretch"] == a["stretch"] and b["stretch_all"]["hold"]["n"] == 12
+    assert b["losses"] == a["losses"] and b["losses_marked"] == 0 and b["stretch"] == a["stretch"] and b["stretch_all"]["hold+scored"]["n"] == 24
+    assert b["scoring"]["early", True]["steps"] == 0 and b["scoring"]["early", False]["steps"] > 200
     assert [s["id"] for s in b["made"]] == ["agent bomb", "later"] and len(b["elsewhere"]) == 3
     assert [f["id"] for f in b["fights"] if f["marked"]] == ["win", "later"]
     # A win whose kill's points are missing, a loss that has them, and no win at all.
@@ -136,7 +153,7 @@ def handed_on():
         a = everything(mine)
     finally:
         rule.stage_a = was
-    assert seen == dict(rank=a["rank"]["hold"]["outcome"], known_bad={n: a["rank"][n]["outcome"] for n in ("first", "score")}, stretched=1.0, plain_stretched=0.5, made_stops=1, rest_elsewhere=2, wins=1, wins_marked=1, losses=5, losses_marked=1), seen
+    assert seen == dict(rank=a["rank"]["hold+scored"]["outcome"], known_bad={n: a["rank"][n]["outcome"] for n in ("first", "score")}, stretched=1.0, plain_stretched=0.5, made_stops=1, rest_elsewhere=2, wins=1, wins_marked=1, losses=5, losses_marked=1), seen
     # The two outcomes and shares that these games don't tell apart, told apart.
     judged, stretch = measures.judged, measures.stretch
     measures.judged = lambda r, **how: {n: {**c, "outcome": n} for n, c in judged(r, **how).items()}
@@ -146,7 +163,7 @@ def handed_on():
         everything(games())
     finally:
         rule.stage_a, measures.judged, measures.stretch = was, judged, stretch
-    assert (seen["rank"], seen["stretched"], seen["plain_stretched"]) == ("hold", "hold", "hold-plain"), seen
+    assert (seen["rank"], seen["stretched"], seen["plain_stretched"]) == ("hold+scored", "hold+scored", "hold-plain"), seen
 
 
 def the_rest_elsewhere():
@@ -154,11 +171,11 @@ def the_rest_elsewhere():
     was = stops.pay
 
     def pay(*args):
-        paid, rest, found = was(*args)
+        paid, rest, scored, found = was(*args)
         for s in found:
             if s.how in (stops.reward.OVER, stops.reward.CUT):
                 s.rest = 1
-        return paid, rest, found
+        return paid, rest, scored, found
 
     stops.pay = pay
     try:
@@ -194,4 +211,4 @@ def run(smoke):
     the_rest_elsewhere()
     no_pairs()
     handed_on()
-    return "10 versions, 9 games"
+    return "13 versions, 10 games"

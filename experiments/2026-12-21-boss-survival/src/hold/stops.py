@@ -51,13 +51,14 @@ def _events(table):
 
 
 def pay(table, credit, clocks, hold, fps):
-    """(frames paid per step, frames paid as the rest per step, [Stop]) of a credit. Step k takes row
-    first+k to the next, as in `candidates.counts`."""
+    """(frames paid per step, frames paid as the rest per step, scoring steps paid (`reward.Scored`), [Stop])
+    of a credit. Step k takes row first+k to the next, as in `candidates.counts`."""
     a, b = credit.first, credit.last
     moved, cleared = np.diff(clocks) > 0, np.diff(table["stage"]) > 0
     frames, playing, lives = table.frames, table["playing"], table["lives"]
     at, events = np.cumsum(frames), _events(table)
-    paid, rest, stops, begin = np.zeros(b - a), np.zeros(b - a), [], None
+    paid, rest, scored, stops, begin = np.zeros(b - a), np.zeros(b - a), np.zeros(b - a), [], None
+    pays, rose = reward.Scored(), np.diff(table["score"]) > 0
 
     def close(end, how, held):
         near = [t for t in events if a < t <= begin and at[begin] - at[t] <= NEAR_S * fps]
@@ -67,6 +68,7 @@ def pay(table, credit, clocks, hold, fps):
     for t in range(a + 1, b + 1):
         held = hold.held
         paid[t - a - 1], rest[t - a - 1] = hold.step(int(frames[t]), moved=bool(moved[t - 1]), playing=bool(playing[t]), lives=int(lives[t]), cleared=bool(cleared[t - 1]))
+        scored[t - a - 1] = pays.step(bool(rose[t - 1]), playing=bool(playing[t]), lives=int(lives[t]), hold=hold)
         if held is None and hold.held is not None:
             begin = t
         if hold.ended:
@@ -74,7 +76,7 @@ def pay(table, credit, clocks, hold, fps):
             begin = None
     if begin is not None:
         close(b, reward.CUT, hold.held)
-    return paid, rest, stops
+    return paid, rest, scored, stops
 
 
 @dataclasses.dataclass
@@ -123,9 +125,10 @@ def marked(table, fight, fps, points=KILL_POINTS):
     return bool((gained[near] >= points).any())
 
 
-def stretched(table, credit, fight, seconds_long, fps, frameskip):
+def stretched(table, credit, fight, seconds_long, fps, frameskip, points=0):
     """(table, credit, fight) with a lost fight made longer by waiting: the row before its last is
-    repeated, in play, with nothing moving, scored or lost, until the fight lasts ``seconds_long``."""
+    repeated, in play, with nothing moving or lost, until the fight lasts ``seconds_long``. ``points``: what
+    each of the added steps scores."""
     if fight.won:
         raise ValueError("only a lost fight is made longer")
     p = fight.end - 1
@@ -133,5 +136,8 @@ def stretched(table, credit, fight, seconds_long, fps, frameskip):
         raise ValueError("no row to wait on before the end of the fight")
     more = max(0, int(np.ceil((seconds_long - seconds(table, fight, fps)) * fps / frameskip - 1e-9)))
     put = lambda x, new: np.concatenate([x[: p + 1], new, x[p + 1 :]])  # noqa: E731
-    longer = steps.Table(table.columns, put(table.rows, np.repeat(table.rows[p : p + 1], more, 0)), put(table.frames, np.full(more, frameskip)), put(table.buttons, np.zeros(more, np.int64)), table.start)
+    score, rows = table.columns.index("score"), put(table.rows, np.repeat(table.rows[p : p + 1], more, 0))
+    rows[p + 1 : p + 1 + more, score] += points * np.arange(1, more + 1)
+    rows[p + 1 + more :, score] += points * more
+    longer = steps.Table(table.columns, rows, put(table.frames, np.full(more, frameskip)), put(table.buttons, np.zeros(more, np.int64)), table.start)
     return longer, dataclasses.replace(credit, last=credit.last + more), dataclasses.replace(fight, end=fight.end + more)

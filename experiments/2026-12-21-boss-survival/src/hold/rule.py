@@ -20,7 +20,7 @@ NEXT = {
 
 def stage_a(*, rank, known_bad, stretched, plain_stretched, made_stops, rest_elsewhere, wins, wins_marked, losses, losses_marked):
     """(outcome, [why]): the first match of plan.md's table. ``rank``: the ranking rule's outcome for
-    `hold`; ``known_bad``: {reward known to be bad: its outcome there}. If none of them is rejected, A1 is
+    the candidate; ``known_bad``: {reward known to be bad: its outcome there}. If none of them is rejected, A1 is
     no information, and plan.md stops there ("If that run reports its rule as too weak, this one
     stops"), though its table has no line for it. A share without a single pair is None: it can't pass, and it rejects nothing."""
     why = []

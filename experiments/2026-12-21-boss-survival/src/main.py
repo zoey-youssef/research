@@ -1,4 +1,4 @@
-"""The entry point behind run.sh for the experiment in plan.md. `--stage a` scores the reward `hold`
+"""The entry point behind run.sh for the experiment in plan.md. `--stage a` scores the reward `hold+scored`
 on stored games (`hold.replays`, `hold.measures`, `hold.report`); the smoke does the same on a
 made-up game (`smoke`). `scoring/` is copied from another experiment (`hold.pins`)."""
 
@@ -45,6 +45,7 @@ DEVIATIONS = [
 NOTES = [
     "Known before the run: a stage-6 stop of 16.9 s in one earlier recording ends by moving on, so A4 can't be 0. The user, before the run, on whether that alone holds stage B back: \"I don't think we need to fix the stage 6 pause right away. ... maybe we need to find a way to detect those, but I don't think it blocks the run.\" The rule and its outcome stay as they are. Any other case of A4 goes back to the user.",
     "The code's reviewer saw the length, cause and end of the stops in 18 of the games before the run, which is what A3 and A4 count. The fixes that followed changed no criterion.",
+    "The pay for scoring steps and its limit were set after arithmetic on A2 had shown that no limit would fail it, and after a look at scoring steps and fight lengths in the trial's 23 credits (plan.md, \"Amendment 1\"). A2's worst case is therefore passed by design.",
 ]
 
 
@@ -69,7 +70,7 @@ def stage_a(work, *, spent, beat, cut=lambda chosen: chosen):
 
 
 def main():
-    p = entry.parser("Scores the reward `hold` on stored games (run.sh's header lists the modes).")
+    p = entry.parser("Scores the reward `hold+scored` on stored games (run.sh's header lists the modes).")
     p.add_argument("--stage", choices=["a"], default="a", help="a: the check on stored games")
     args = p.parse_args()
     run = entry.Run(__file__, args)

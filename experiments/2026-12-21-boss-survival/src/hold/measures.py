@@ -9,6 +9,8 @@ from scoring import analysis, candidates, rules, steps
 from . import rule, stops, versions
 
 STRETCHES = (140.0, 300.0)
+SCORING = {"waiting": 0, "scoring": 100}
+"""{how the added time is spent: the points of each of its steps}."""
 FIRST_STAGE = 0
 
 
@@ -46,23 +48,24 @@ def earned(table, credit, fight, clocks, game):
 
 def stretch(fights, game):
     """{version: {"value": the share of pairs of a win and a lost fight, made longer to each of
-    `STRETCHES`, in which the win earns more, or None without a pair; "n"; "by": the share per
-    length; "least": the smallest lead of a win}}."""
+    `STRETCHES` in each way of `SCORING`, in which the win earns more, or None without a pair; "n"; "by": the
+    share per length and way; "least": the smallest lead of a win}}."""
     won = [earned(f["table"], f["credit"], f["fight"], f["clock"], game) for f in fights if f["fight"].won]
     lost = {}
-    for s in STRETCHES:
-        lost[s] = []
+    ways = [(s, how) for how in SCORING for s in STRETCHES]
+    for s, how in ways:
+        lost[s, how] = []
         for f in fights:
             if not f["fight"].won:
-                t, c, longer = stops.stretched(f["table"], f["credit"], f["fight"], s, game.fps, game.frameskip)
-                lost[s].append(earned(t, c, longer, steps.clock(t), game))
+                t, c, longer = stops.stretched(f["table"], f["credit"], f["fight"], s, game.fps, game.frameskip, SCORING[how])
+                lost[s, how].append(earned(t, c, longer, steps.clock(t), game))
     out = {}
     for name in versions.weights():
         w = np.array([x[name] for x in won])
-        lead = {s: w[:, None] - np.array([x[name] for x in lost[s]])[None] for s in STRETCHES} if won and lost[STRETCHES[0]] else {}
+        lead = {s: w[:, None] - np.array([x[name] for x in lost[s]])[None] for s in ways} if won and lost[ways[0]] else {}
         out[name] = {
             "value": float(np.mean([(d > 1e-9).mean() for d in lead.values()])) if lead else None, "n": sum(d.size for d in lead.values()),
-            "by": {"%g" % s: float((d > 1e-9).mean()) for s, d in lead.items()}, "least": float(min(d.min() for d in lead.values())) if lead else None,
+            "by": {"%g %s" % s: float((d > 1e-9).mean()) for s, d in lead.items()}, "least": float(min(d.min() for d in lead.values())) if lead else None,
         }
     return out
 
@@ -80,6 +83,27 @@ def shares(ranking):
     return out
 
 
+def scoring(credits, game):
+    """{(group of games, whether at the first boss): {"steps", "scored" (steps on which the score rises), "paid" (those
+    that `reward.Scored` pays), "points": {size of a rise: how often}}}."""
+    out = {}
+    for c in credits:
+        count = versions.counts(c["table"], c["credit"], c["clock"], game.fps)
+        there = np.zeros(len(count["step"]), dtype=bool)
+        for f in stops.fights(c["table"], c["credit"]):
+            if f.stage == FIRST_STAGE:
+                there[f.begin - c["credit"].first : f.end - c["credit"].first] = True
+        rise = np.diff(c["table"]["score"][c["credit"].first : c["credit"].last + 1])
+        for boss, mine in ((True, there), (False, ~there)):
+            d = out.setdefault((c["kind"], boss), {"steps": 0, "scored": 0, "paid": 0, "points": {}})
+            d["steps"] += int(mine.sum())
+            d["scored"] += int((rise[mine] > 0).sum())
+            d["paid"] += int(count[versions.SCORED][mine].sum())
+            for p in rise[mine][rise[mine] > 0].tolist():
+                d["points"][int(p)] = d["points"].get(int(p), 0) + 1
+    return out
+
+
 def everything(run, *, points=stops.KILL_POINTS):
     """All of stage A's analysis. ``points``: the kill's."""
     game = run.game
@@ -87,7 +111,7 @@ def everything(run, *, points=stops.KILL_POINTS):
     rank = judged(ranking)
     found = []
     for c in run.credits:
-        _, _, mine = stops.pay(c["table"], c["credit"], c["clock"], versions.make(versions.CANDIDATE, game.fps), game.fps)
+        *_, mine = stops.pay(c["table"], c["credit"], c["clock"], versions.make("hold", game.fps), game.fps)
         found += [{"id": c["id"], "kind": c["kind"], "stop": s} for s in mine]
     long = stops.reward.SHORT_S * game.fps
     fights = every_fight(run.credits, game, points)
@@ -95,7 +119,7 @@ def everything(run, *, points=stops.KILL_POINTS):
     won, lost = [f for f in first if f["fight"].won], [f for f in first if not f["fight"].won]
     a = {
         "ranking": ranking, "rank": rank, "slow": judged(ranking, gamma=analysis.OTHER_GAMMA), "worst": {n: ranking.worst(n) for n in ranking.weights}, "shares": shares(ranking),
-        "stops": found, "long": long, "fights": fights, "points": points,
+        "scoring": scoring(run.credits, game), "stops": found, "long": long, "fights": fights, "points": points,
         "stretch": stretch(first, game), "stretch_all": stretch(fights, game),
         "made": [s for s in found if s["stop"].held >= long and not s["stop"].boss and s["stop"].after],
         "elsewhere": [s for s in found if s["stop"].rest > 0 and s["stop"].how != stops.reward.CLEARED],

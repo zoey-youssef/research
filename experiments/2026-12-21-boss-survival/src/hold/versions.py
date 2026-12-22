@@ -11,7 +11,14 @@ HOLDS = {
     "hold-norest": {"rest": False}, "hold-plain": {"limit_s": None, "rest": False},
 }
 RATES = {"hold-half": 0.5, "hold-quarter": 0.25}
-CONTROL, CANDIDATE, PLAIN = candidates.BASE, "hold", "hold-plain"
+CONTROL, CANDIDATE, PLAIN = candidates.BASE, "hold+scored", "hold-plain"
+WITHOUT = "hold"
+"""The candidate without its pay for scoring steps."""
+OTHER_ARM = "out+scored"
+"""The reward of stage B's arm without `hold`."""
+SMALL = "hold+scored-0.001"
+SCORED = "scored-steps"
+"""The count of the scoring steps that are paid."""
 
 
 def make(name, fps):
@@ -21,16 +28,21 @@ def make(name, fps):
 def weights():
     """{version: {count: weight}}, in the plan's order."""
     old = candidates.weights()
-    out = {CONTROL: old[CONTROL]}
+    holds = {}
     for name in HOLDS:
         rate = RATES.get(name, 1.0) / reward.UNIT
-        out[name] = {**old[CONTROL], name + ":still": rate, **({name + ":rest": rate} if make(name, 60.0).rest else {})}
-    return {**out, **{n: old[n] for n in candidates.KNOWN_BAD}}
+        holds[name] = {**old[CONTROL], name + ":still": rate, **({name + ":rest": rate} if make(name, 60.0).rest else {})}
+    first = {
+        CANDIDATE: {**holds["hold"], SCORED: reward.SCORED}, "hold": holds["hold"], SMALL: {**holds["hold"], SCORED: 0.001}, OTHER_ARM: {**old[CONTROL], SCORED: reward.SCORED}, CONTROL: old[CONTROL],
+    }
+    return {**first, **holds, **{n: old[n] for n in candidates.KNOWN_BAD}}
 
 
 def counts(table, credit, clocks, fps):
-    """`candidates.counts`, and every version's paid frames."""
+    """`candidates.counts`, every version's paid frames, and the scoring steps that are paid."""
     out = candidates.counts(table, credit, clocks)
     for name in HOLDS:
-        out[name + ":still"], out[name + ":rest"], _ = stops.pay(table, credit, clocks, make(name, fps), fps)
+        out[name + ":still"], out[name + ":rest"], scored, _ = stops.pay(table, credit, clocks, make(name, fps), fps)
+        if name == "hold":  # a version's limit moves no stop, so they are the same for all
+            out[SCORED] = scored
     return out
