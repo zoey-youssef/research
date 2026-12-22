@@ -1,0 +1,1867 @@
+{
+  "schema": 1,
+  "experiment": "2026-12-21-boss-survival",
+  "date": "2026-12-22",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "196685a6fb89735bfd265114451272f5dfda946a",
+      "dirty": false
+    },
+    {
+      "repo": "game-transformer-harness",
+      "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "src": "16d0338dd12bd5a9badfc997f3d8ae4334f00640",
+    "run.sh": "d7b0316ec58d522ed3b365bfb506c950bf85189f",
+    "requirements.txt": "f9af0a549534be9a1c8922161dfc28c8818913bc",
+    "lib": {
+      "gthrl": "65d30664072013467cc1c3e0925f0ffd0fe01fe4",
+      "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+  },
+  "exploratory": true,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "stretched_right": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold+scored-0.001]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[out+scored]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[out-0.1]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold-60]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold-180]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold-half]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold-quarter]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold-norest]": {
+      "value": 0.6,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[hold-plain]": {
+      "value": 0.05,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[first]": {
+      "value": 0.7243961352657005,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "stretched_right[score]": {
+      "value": 0.4591183574879227,
+      "unit": "share of pairs",
+      "n": 33120
+    },
+    "made_stops": {
+      "value": 0.0,
+      "unit": "stops",
+      "n": 519
+    },
+    "rest_elsewhere": {
+      "value": 1.0,
+      "unit": "times",
+      "n": 519
+    },
+    "kill_marker": {
+      "value": 1.0,
+      "unit": "share of fights",
+      "n": 434
+    },
+    "agree_agent": {
+      "value": 0.9985915492957746,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9971074043161386,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent": {
+      "value": 0.9290946760886455,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9151821782281417,
+        "high": 0.9420111518051986,
+        "level": 0.95
+      }
+    },
+    "agree_boss": {
+      "value": 0.943695479777954,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.8738996827914354,
+        "high": 0.9932593180015861,
+        "level": 0.95
+      }
+    },
+    "boss_gap": {
+      "value": 0.32020718827450007,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share": {
+      "value": 0.1239833930501052,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold]": {
+      "value": 0.9682748159384365,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9603000929357429,
+        "high": 0.975511564466824,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold]": {
+      "value": 0.9805709754163362,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.9535983346550357,
+        "high": 0.9972343378271213,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold]": {
+      "value": 0.3882205386346894,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold]": {
+      "value": 0.1413351198322996,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold+scored-0.001]": {
+      "value": 0.9997183098591549,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9988002385377773,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold+scored-0.001]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold+scored-0.001]": {
+      "value": 0.9655000184986496,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.957358021878936,
+        "high": 0.9732598452438296,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold+scored-0.001]": {
+      "value": 0.97898493259318,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.950832672482157,
+        "high": 0.9968279143536876,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold+scored-0.001]": {
+      "value": 0.381223469942026,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold+scored-0.001]": {
+      "value": 0.13938440684901726,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[out+scored]": {
+      "value": 0.9985915492957746,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9971074043161386,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[out+scored]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[out+scored]": {
+      "value": 0.9289374375670576,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9151064639656099,
+        "high": 0.9419554385307813,
+        "level": 0.95
+      }
+    },
+    "agree_boss[out+scored]": {
+      "value": 0.8965107057890563,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.785438144329897,
+        "high": 0.9821570182394924,
+        "level": 0.95
+      }
+    },
+    "boss_gap[out+scored]": {
+      "value": 0.19315751466415096,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[out+scored]": {
+      "value": 0.20614527252783274,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[out-0.1]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[out-0.1]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[out-0.1]": {
+      "value": 0.9865792297162307,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9826960589323588,
+        "high": 0.9900247945385487,
+        "level": 0.95
+      }
+    },
+    "agree_boss[out-0.1]": {
+      "value": 0.9528152260111022,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.8953112609040444,
+        "high": 0.9916831879460746,
+        "level": 0.95
+      }
+    },
+    "boss_gap[out-0.1]": {
+      "value": 0.21575526906871287,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[out-0.1]": {
+      "value": 0.25901810750439613,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold-60]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold-60]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold-60]": {
+      "value": 0.968293314588035,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.960311315146362,
+        "high": 0.975511564466824,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold-60]": {
+      "value": 0.9555908009516257,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.901665344964314,
+        "high": 0.9920697858842189,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold-60]": {
+      "value": 0.32699583744992,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold-60]": {
+      "value": 0.1426442514530247,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold-180]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold-180]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold-180]": {
+      "value": 0.9682748159384365,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9603000929357429,
+        "high": 0.975511564466824,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold-180]": {
+      "value": 0.9817605075337034,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.9544012688342586,
+        "high": 0.9980174464710547,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold-180]": {
+      "value": 0.3989741173411009,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold-180]": {
+      "value": 0.1413351198322996,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold-half]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold-half]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold-half]": {
+      "value": 0.9772744089681453,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9716925954886325,
+        "high": 0.9825426046732202,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold-half]": {
+      "value": 0.9694686756542427,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.9286280729579699,
+        "high": 0.9952517842981761,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold-half]": {
+      "value": 0.31774318001375784,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold-half]": {
+      "value": 0.1828802805282835,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold-quarter]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold-quarter]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold-quarter]": {
+      "value": 0.9815938436494136,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9767784485224383,
+        "high": 0.9859587328262948,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold-quarter]": {
+      "value": 0.9607454401268835,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.9099722442505948,
+        "high": 0.9936558287073751,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold-quarter]": {
+      "value": 0.2678592896650535,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold-quarter]": {
+      "value": 0.21439002922457356,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold-norest]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold-norest]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold-norest]": {
+      "value": 0.9682748159384365,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9603000929357429,
+        "high": 0.975511564466824,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold-norest]": {
+      "value": 0.9797779540047581,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.9520122918318794,
+        "high": 0.9972244250594766,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold-norest]": {
+      "value": 0.38430052817418,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold-norest]": {
+      "value": 0.1413351198322996,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[hold-plain]": {
+      "value": 0.9998591549295774,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9992414664981036,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "agree_cross[hold-plain]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[hold-plain]": {
+      "value": 0.9682748159384365,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9603000929357429,
+        "high": 0.975511564466824,
+        "level": 0.95
+      }
+    },
+    "agree_boss[hold-plain]": {
+      "value": 0.9797779540047581,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.9520122918318794,
+        "high": 0.9972244250594766,
+        "level": 0.95
+      }
+    },
+    "boss_gap[hold-plain]": {
+      "value": 0.38430786795732225,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[hold-plain]": {
+      "value": 0.1413351198322996,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[first]": {
+      "value": 0.9655633802816901,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9437170173100311,
+        "high": 0.9842954770521241,
+        "level": 0.95
+      }
+    },
+    "agree_cross[first]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[first]": {
+      "value": 0.9929705131525398,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.9908291199360668,
+        "high": 0.9949105155800518,
+        "level": 0.95
+      }
+    },
+    "agree_boss[first]": {
+      "value": 0.8957176843774782,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.7838719270420301,
+        "high": 0.98097739888977,
+        "level": 0.95
+      }
+    },
+    "boss_gap[first]": {
+      "value": 0.5212176590338395,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[first]": {
+      "value": 0.8609016386968705,
+      "unit": "share",
+      "n": 327
+    },
+    "agree_agent[score]": {
+      "value": 0.9655633802816901,
+      "unit": "share of pairs",
+      "n": 7100,
+      "ci": {
+        "low": 0.9437170173100311,
+        "high": 0.9842954770521241,
+        "level": 0.95
+      }
+    },
+    "agree_cross[score]": {
+      "value": 1.0,
+      "unit": "share of pairs",
+      "n": 4269,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "disc_agent[score]": {
+      "value": 0.7275703873617226,
+      "unit": "share of pairs",
+      "n": 108116,
+      "ci": {
+        "low": 0.6952005418389504,
+        "high": 0.7613720151792639,
+        "level": 0.95
+      }
+    },
+    "agree_boss[score]": {
+      "value": 0.8433782712133228,
+      "unit": "share of pairs",
+      "n": 2522,
+      "ci": {
+        "low": 0.6982553528945281,
+        "high": 0.9551942902458367,
+        "level": 0.95
+      }
+    },
+    "boss_gap[score]": {
+      "value": 0.3474241145748808,
+      "unit": "SD",
+      "n": 207
+    },
+    "loss_share[score]": {
+      "value": 0.0,
+      "unit": "share",
+      "n": 327
+    },
+    "hold_share": {
+      "value": 0.39856300593376176,
+      "unit": "share",
+      "n": 327
+    },
+    "scored_share": {
+      "value": 0.12277009990710723,
+      "unit": "share",
+      "n": 327
+    },
+    "clear_rate[starts-pair1@5000000]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 100
+    },
+    "kills[starts-pair1@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "lost_ship_before_boss[starts-pair1@5000000]": {
+      "value": 43.0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance[starts-pair1@5000000]": {
+      "value": 2174.26,
+      "unit": "frames",
+      "n": 100
+    },
+    "ships_at_boss[starts-pair1@5000000]": {
+      "value": 2.53,
+      "unit": "ships",
+      "n": 100
+    },
+    "reached_boss[starts-pair1@5000000]": {
+      "value": 100.0,
+      "unit": "games",
+      "n": 100
+    },
+    "outlasted[starts-pair1@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "boss_seconds[starts-pair1@5000000]": {
+      "value": 56.7657,
+      "unit": "s",
+      "n": 100
+    },
+    "clear_rate[starts-pair1@10000000]": {
+      "value": 0.02,
+      "unit": "share of games",
+      "n": 100
+    },
+    "kills[starts-pair1@10000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "lost_ship_before_boss[starts-pair1@10000000]": {
+      "value": 45.0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance[starts-pair1@10000000]": {
+      "value": 2123.3267,
+      "unit": "frames",
+      "n": 100
+    },
+    "ships_at_boss[starts-pair1@10000000]": {
+      "value": 2.43,
+      "unit": "ships",
+      "n": 100
+    },
+    "reached_boss[starts-pair1@10000000]": {
+      "value": 100.0,
+      "unit": "games",
+      "n": 100
+    },
+    "outlasted[starts-pair1@10000000]": {
+      "value": 2.0,
+      "unit": "games",
+      "n": 100
+    },
+    "boss_seconds[starts-pair1@10000000]": {
+      "value": 62.2459,
+      "unit": "s",
+      "n": 100
+    },
+    "clear_rate[starts+hold-pair1@5000000]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 100
+    },
+    "kills[starts+hold-pair1@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "lost_ship_before_boss[starts+hold-pair1@5000000]": {
+      "value": 95.0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance[starts+hold-pair1@5000000]": {
+      "value": 1886.8333,
+      "unit": "frames",
+      "n": 100
+    },
+    "ships_at_boss[starts+hold-pair1@5000000]": {
+      "value": 1.7857,
+      "unit": "ships",
+      "n": 98
+    },
+    "reached_boss[starts+hold-pair1@5000000]": {
+      "value": 98.0,
+      "unit": "games",
+      "n": 100
+    },
+    "outlasted[starts+hold-pair1@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "boss_seconds[starts+hold-pair1@5000000]": {
+      "value": 48.338,
+      "unit": "s",
+      "n": 98
+    },
+    "clear_rate[starts+hold-pair1@10000000]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 100
+    },
+    "kills[starts+hold-pair1@10000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "lost_ship_before_boss[starts+hold-pair1@10000000]": {
+      "value": 94.0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance[starts+hold-pair1@10000000]": {
+      "value": 1935.1533,
+      "unit": "frames",
+      "n": 100
+    },
+    "ships_at_boss[starts+hold-pair1@10000000]": {
+      "value": 1.85,
+      "unit": "ships",
+      "n": 100
+    },
+    "reached_boss[starts+hold-pair1@10000000]": {
+      "value": 100.0,
+      "unit": "games",
+      "n": 100
+    },
+    "outlasted[starts+hold-pair1@10000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "boss_seconds[starts+hold-pair1@10000000]": {
+      "value": 61.7339,
+      "unit": "s",
+      "n": 100
+    },
+    "clear_rate[starts-pair2@5000000]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 100
+    },
+    "kills[starts-pair2@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "lost_ship_before_boss[starts-pair2@5000000]": {
+      "value": 72.0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance[starts-pair2@5000000]": {
+      "value": 2024.0867,
+      "unit": "frames",
+      "n": 100
+    },
+    "ships_at_boss[starts-pair2@5000000]": {
+      "value": 2.14,
+      "unit": "ships",
+      "n": 100
+    },
+    "reached_boss[starts-pair2@5000000]": {
+      "value": 100.0,
+      "unit": "games",
+      "n": 100
+    },
+    "outlasted[starts-pair2@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "boss_seconds[starts-pair2@5000000]": {
+      "value": 44.17,
+      "unit": "s",
+      "n": 100
+    },
+    "clear_rate[starts+hold-pair2@5000000]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 100
+    },
+    "kills[starts+hold-pair2@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "lost_ship_before_boss[starts+hold-pair2@5000000]": {
+      "value": 96.0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance[starts+hold-pair2@5000000]": {
+      "value": 1675.8467,
+      "unit": "frames",
+      "n": 100
+    },
+    "ships_at_boss[starts+hold-pair2@5000000]": {
+      "value": 1.4632,
+      "unit": "ships",
+      "n": 95
+    },
+    "reached_boss[starts+hold-pair2@5000000]": {
+      "value": 95.0,
+      "unit": "games",
+      "n": 100
+    },
+    "outlasted[starts+hold-pair2@5000000]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "boss_seconds[starts+hold-pair2@5000000]": {
+      "value": 31.673,
+      "unit": "s",
+      "n": 95
+    },
+    "training_lost_ship_before_boss[starts-pair1@0-0.5M]": {
+      "value": 0.1647,
+      "unit": "share of games",
+      "n": 170
+    },
+    "training_lost_ship_before_boss[starts+hold-pair1@0-0.5M]": {
+      "value": 0.1647,
+      "unit": "share of games",
+      "n": 170
+    },
+    "training_lost_ship_before_boss[starts-pair2@0-0.5M]": {
+      "value": 0.25,
+      "unit": "share of games",
+      "n": 176
+    },
+    "training_lost_ship_before_boss[starts+hold-pair2@0-0.5M]": {
+      "value": 0.25,
+      "unit": "share of games",
+      "n": 176
+    },
+    "training_lost_ship_before_boss[starts-pair1@0.5-1M]": {
+      "value": 0.1481,
+      "unit": "share of games",
+      "n": 189
+    },
+    "training_lost_ship_before_boss[starts+hold-pair1@0.5-1M]": {
+      "value": 0.1297,
+      "unit": "share of games",
+      "n": 185
+    },
+    "training_lost_ship_before_boss[starts-pair2@0.5-1M]": {
+      "value": 0.2698,
+      "unit": "share of games",
+      "n": 189
+    },
+    "training_lost_ship_before_boss[starts+hold-pair2@0.5-1M]": {
+      "value": 0.3037,
+      "unit": "share of games",
+      "n": 191
+    },
+    "training_lost_ship_before_boss[starts-pair1@1-2M]": {
+      "value": 0.2842,
+      "unit": "share of games",
+      "n": 380
+    },
+    "training_lost_ship_before_boss[starts+hold-pair1@1-2M]": {
+      "value": 0.4665,
+      "unit": "share of games",
+      "n": 388
+    },
+    "training_lost_ship_before_boss[starts-pair2@1-2M]": {
+      "value": 0.4216,
+      "unit": "share of games",
+      "n": 389
+    },
+    "training_lost_ship_before_boss[starts+hold-pair2@1-2M]": {
+      "value": 0.4595,
+      "unit": "share of games",
+      "n": 407
+    },
+    "training_lost_ship_before_boss[starts-pair1@2-5M]": {
+      "value": 0.6227,
+      "unit": "share of games",
+      "n": 1161
+    },
+    "training_lost_ship_before_boss[starts+hold-pair1@2-5M]": {
+      "value": 0.9437,
+      "unit": "share of games",
+      "n": 1297
+    },
+    "training_lost_ship_before_boss[starts-pair2@2-5M]": {
+      "value": 0.7868,
+      "unit": "share of games",
+      "n": 1243
+    },
+    "training_lost_ship_before_boss[starts+hold-pair2@2-5M]": {
+      "value": 0.8777,
+      "unit": "share of games",
+      "n": 1390
+    },
+    "training_lost_ship_before_boss[starts-pair1@5-10M]": {
+      "value": 0.402,
+      "unit": "share of games",
+      "n": 1739
+    },
+    "training_lost_ship_before_boss[starts+hold-pair1@5-10M]": {
+      "value": 0.9575,
+      "unit": "share of games",
+      "n": 1905
+    },
+    "training_lost_ship_before_boss[starts-pair2@5-10M]": {
+      "value": 0.7256,
+      "unit": "share of games",
+      "n": 1239
+    },
+    "training_lost_ship_before_boss[starts+hold-pair2@5-10M]": {
+      "value": 0.9296,
+      "unit": "share of games",
+      "n": 1492
+    },
+    "held_out_kills[starts-pair1@15 s before the clear]": {
+      "value": 8,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts-pair1@15 s before the clear]": {
+      "value": 1,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts+hold-pair1@15 s before the clear]": {
+      "value": 8,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts+hold-pair1@15 s before the clear]": {
+      "value": 4,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts-pair1@45 s before the clear]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts-pair1@45 s before the clear]": {
+      "value": 10,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts+hold-pair1@45 s before the clear]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts+hold-pair1@45 s before the clear]": {
+      "value": 8,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts-pair1@75 s before the clear]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts-pair1@75 s before the clear]": {
+      "value": 4,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts+hold-pair1@75 s before the clear]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts+hold-pair1@75 s before the clear]": {
+      "value": 2,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts-pair1@10 s before the boss]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts-pair1@10 s before the boss]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_kills[starts+hold-pair1@10 s before the boss]": {
+      "value": 0,
+      "unit": "games",
+      "n": 15
+    },
+    "held_out_outlasted[starts+hold-pair1@10 s before the boss]": {
+      "value": 1,
+      "unit": "games",
+      "n": 15
+    },
+    "practice_kills[starts-pair1@0-0.5M]": {
+      "value": 0.4097,
+      "unit": "share of games",
+      "n": 576
+    },
+    "practice_outlasted[starts-pair1@0-0.5M]": {
+      "value": 0.0295,
+      "unit": "share of games",
+      "n": 576
+    },
+    "practice_kills[starts+hold-pair1@0-0.5M]": {
+      "value": 0.4097,
+      "unit": "share of games",
+      "n": 576
+    },
+    "practice_outlasted[starts+hold-pair1@0-0.5M]": {
+      "value": 0.0295,
+      "unit": "share of games",
+      "n": 576
+    },
+    "practice_kills[starts-pair2@0-0.5M]": {
+      "value": 0.4003,
+      "unit": "share of games",
+      "n": 582
+    },
+    "practice_outlasted[starts-pair2@0-0.5M]": {
+      "value": 0.0086,
+      "unit": "share of games",
+      "n": 582
+    },
+    "practice_kills[starts+hold-pair2@0-0.5M]": {
+      "value": 0.4003,
+      "unit": "share of games",
+      "n": 582
+    },
+    "practice_outlasted[starts+hold-pair2@0-0.5M]": {
+      "value": 0.0086,
+      "unit": "share of games",
+      "n": 582
+    },
+    "practice_kills[starts-pair1@0.5-0.75M]": {
+      "value": 0.0855,
+      "unit": "share of games",
+      "n": 339
+    },
+    "practice_outlasted[starts-pair1@0.5-0.75M]": {
+      "value": 0.0265,
+      "unit": "share of games",
+      "n": 339
+    },
+    "practice_kills[starts+hold-pair1@0.5-0.75M]": {
+      "value": 0.0464,
+      "unit": "share of games",
+      "n": 323
+    },
+    "practice_outlasted[starts+hold-pair1@0.5-0.75M]": {
+      "value": 0.0526,
+      "unit": "share of games",
+      "n": 323
+    },
+    "practice_kills[starts-pair2@0.5-0.75M]": {
+      "value": 0.0774,
+      "unit": "share of games",
+      "n": 349
+    },
+    "practice_outlasted[starts-pair2@0.5-0.75M]": {
+      "value": 0.0057,
+      "unit": "share of games",
+      "n": 349
+    },
+    "practice_kills[starts+hold-pair2@0.5-0.75M]": {
+      "value": 0.0885,
+      "unit": "share of games",
+      "n": 339
+    },
+    "practice_outlasted[starts+hold-pair2@0.5-0.75M]": {
+      "value": 0.0236,
+      "unit": "share of games",
+      "n": 339
+    },
+    "practice_kills[starts-pair1@0.75-1M]": {
+      "value": 0.0171,
+      "unit": "share of games",
+      "n": 351
+    },
+    "practice_outlasted[starts-pair1@0.75-1M]": {
+      "value": 0.0313,
+      "unit": "share of games",
+      "n": 351
+    },
+    "practice_kills[starts+hold-pair1@0.75-1M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 307
+    },
+    "practice_outlasted[starts+hold-pair1@0.75-1M]": {
+      "value": 0.101,
+      "unit": "share of games",
+      "n": 307
+    },
+    "practice_kills[starts-pair2@0.75-1M]": {
+      "value": 0.0439,
+      "unit": "share of games",
+      "n": 342
+    },
+    "practice_outlasted[starts-pair2@0.75-1M]": {
+      "value": 0.0029,
+      "unit": "share of games",
+      "n": 342
+    },
+    "practice_kills[starts+hold-pair2@0.75-1M]": {
+      "value": 0.0061,
+      "unit": "share of games",
+      "n": 330
+    },
+    "practice_outlasted[starts+hold-pair2@0.75-1M]": {
+      "value": 0.0455,
+      "unit": "share of games",
+      "n": 330
+    },
+    "practice_kills[starts-pair1@1-1.5M]": {
+      "value": 0.0077,
+      "unit": "share of games",
+      "n": 651
+    },
+    "practice_outlasted[starts-pair1@1-1.5M]": {
+      "value": 0.0492,
+      "unit": "share of games",
+      "n": 651
+    },
+    "practice_kills[starts+hold-pair1@1-1.5M]": {
+      "value": 0.0062,
+      "unit": "share of games",
+      "n": 481
+    },
+    "practice_outlasted[starts+hold-pair1@1-1.5M]": {
+      "value": 0.3035,
+      "unit": "share of games",
+      "n": 481
+    },
+    "practice_kills[starts-pair2@1-1.5M]": {
+      "value": 0.0147,
+      "unit": "share of games",
+      "n": 613
+    },
+    "practice_outlasted[starts-pair2@1-1.5M]": {
+      "value": 0.0734,
+      "unit": "share of games",
+      "n": 613
+    },
+    "practice_kills[starts+hold-pair2@1-1.5M]": {
+      "value": 0.0054,
+      "unit": "share of games",
+      "n": 559
+    },
+    "practice_outlasted[starts+hold-pair2@1-1.5M]": {
+      "value": 0.1252,
+      "unit": "share of games",
+      "n": 559
+    },
+    "practice_kills[starts-pair1@1.5-2M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 486
+    },
+    "practice_outlasted[starts-pair1@1.5-2M]": {
+      "value": 0.2798,
+      "unit": "share of games",
+      "n": 486
+    },
+    "practice_kills[starts+hold-pair1@1.5-2M]": {
+      "value": 0.0043,
+      "unit": "share of games",
+      "n": 461
+    },
+    "practice_outlasted[starts+hold-pair1@1.5-2M]": {
+      "value": 0.3427,
+      "unit": "share of games",
+      "n": 461
+    },
+    "practice_kills[starts-pair2@1.5-2M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 431
+    },
+    "practice_outlasted[starts-pair2@1.5-2M]": {
+      "value": 0.348,
+      "unit": "share of games",
+      "n": 431
+    },
+    "practice_kills[starts+hold-pair2@1.5-2M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 404
+    },
+    "practice_outlasted[starts+hold-pair2@1.5-2M]": {
+      "value": 0.4505,
+      "unit": "share of games",
+      "n": 404
+    },
+    "practice_kills[starts-pair1@2-5M]": {
+      "value": 0.0013,
+      "unit": "share of games",
+      "n": 2372
+    },
+    "practice_outlasted[starts-pair1@2-5M]": {
+      "value": 0.5093,
+      "unit": "share of games",
+      "n": 2372
+    },
+    "practice_kills[starts+hold-pair1@2-5M]": {
+      "value": 0.0034,
+      "unit": "share of games",
+      "n": 2322
+    },
+    "practice_outlasted[starts+hold-pair1@2-5M]": {
+      "value": 0.4914,
+      "unit": "share of games",
+      "n": 2322
+    },
+    "practice_kills[starts-pair2@2-5M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 2131
+    },
+    "practice_outlasted[starts-pair2@2-5M]": {
+      "value": 0.5697,
+      "unit": "share of games",
+      "n": 2131
+    },
+    "practice_kills[starts+hold-pair2@2-5M]": {
+      "value": 0.0004,
+      "unit": "share of games",
+      "n": 2263
+    },
+    "practice_outlasted[starts+hold-pair2@2-5M]": {
+      "value": 0.4887,
+      "unit": "share of games",
+      "n": 2263
+    },
+    "practice_kills[starts-pair1@5-8M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 1819
+    },
+    "practice_outlasted[starts-pair1@5-8M]": {
+      "value": 0.7125,
+      "unit": "share of games",
+      "n": 1819
+    },
+    "practice_kills[starts+hold-pair1@5-8M]": {
+      "value": 0.0023,
+      "unit": "share of games",
+      "n": 1766
+    },
+    "practice_outlasted[starts+hold-pair1@5-8M]": {
+      "value": 0.701,
+      "unit": "share of games",
+      "n": 1766
+    },
+    "practice_kills[starts-pair2@5-8M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 1677
+    },
+    "practice_outlasted[starts-pair2@5-8M]": {
+      "value": 0.7788,
+      "unit": "share of games",
+      "n": 1677
+    },
+    "practice_kills[starts+hold-pair2@5-8M]": {
+      "value": 0.0006,
+      "unit": "share of games",
+      "n": 1804
+    },
+    "practice_outlasted[starts+hold-pair2@5-8M]": {
+      "value": 0.6497,
+      "unit": "share of games",
+      "n": 1804
+    },
+    "practice_kills[starts-pair1@8-10M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 1028
+    },
+    "practice_outlasted[starts-pair1@8-10M]": {
+      "value": 0.8123,
+      "unit": "share of games",
+      "n": 1028
+    },
+    "practice_kills[starts+hold-pair1@8-10M]": {
+      "value": 0.0021,
+      "unit": "share of games",
+      "n": 973
+    },
+    "practice_outlasted[starts+hold-pair1@8-10M]": {
+      "value": 0.7914,
+      "unit": "share of games",
+      "n": 973
+    },
+    "practice_kills[starts-pair2@8-10M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 107
+    },
+    "practice_outlasted[starts-pair2@8-10M]": {
+      "value": 0.8411,
+      "unit": "share of games",
+      "n": 107
+    },
+    "practice_kills[starts+hold-pair2@8-10M]": {
+      "value": 0.0,
+      "unit": "share of games",
+      "n": 121
+    },
+    "practice_outlasted[starts+hold-pair2@8-10M]": {
+      "value": 0.6198,
+      "unit": "share of games",
+      "n": 121
+    },
+    "window_moves_before_release[starts-pair1]": {
+      "value": 45,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves[starts-pair1]": {
+      "value": 50,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves_by_1M[starts-pair1]": {
+      "value": 50,
+      "unit": "moves",
+      "n": 10
+    },
+    "trained_steps[starts-pair1]": {
+      "value": 10000384,
+      "unit": "steps",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 1]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 2]": {
+      "value": 3,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 3]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 4]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 5]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 6]": {
+      "value": 4,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 7]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 8]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 9]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair1, win 10]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    },
+    "window_moves_before_release[starts+hold-pair1]": {
+      "value": 45,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves[starts+hold-pair1]": {
+      "value": 46,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves_by_1M[starts+hold-pair1]": {
+      "value": 46,
+      "unit": "moves",
+      "n": 10
+    },
+    "trained_steps[starts+hold-pair1]": {
+      "value": 10000384,
+      "unit": "steps",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 1]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 2]": {
+      "value": 3,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 3]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 4]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 5]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 6]": {
+      "value": 4,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 7]": {
+      "value": 5,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 8]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 9]": {
+      "value": 5,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair1, win 10]": {
+      "value": 1,
+      "unit": "level",
+      "n": 1
+    },
+    "window_moves_before_release[starts-pair2]": {
+      "value": 47,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves[starts-pair2]": {
+      "value": 53,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves_by_1M[starts-pair2]": {
+      "value": 53,
+      "unit": "moves",
+      "n": 10
+    },
+    "trained_steps[starts-pair2]": {
+      "value": 8228864,
+      "unit": "steps",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 1]": {
+      "value": 8,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 2]": {
+      "value": 3,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 3]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 4]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 5]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 6]": {
+      "value": 5,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 7]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 8]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 9]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts-pair2, win 10]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    },
+    "window_moves_before_release[starts+hold-pair2]": {
+      "value": 47,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves[starts+hold-pair2]": {
+      "value": 51,
+      "unit": "moves",
+      "n": 10
+    },
+    "window_moves_by_1M[starts+hold-pair2]": {
+      "value": 51,
+      "unit": "moves",
+      "n": 10
+    },
+    "trained_steps[starts+hold-pair2]": {
+      "value": 8224768,
+      "unit": "steps",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 1]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 2]": {
+      "value": 3,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 3]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 4]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 5]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 6]": {
+      "value": 5,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 7]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 8]": {
+      "value": 7,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 9]": {
+      "value": 6,
+      "unit": "level",
+      "n": 1
+    },
+    "window_level[starts+hold-pair2, win 10]": {
+      "value": 2,
+      "unit": "level",
+      "n": 1
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "wall_clock_s": 19290.8,
+  "env": {
+    "python": "3.12.16",
+    "os": "Windows 10.0.26200",
+    "packages": [
+      "cloudpickle==3.1.3",
+      "colorama==0.4.6",
+      "farama-notifications==0.0.6",
+      "filelock==4.3.2",
+      "fsspec==2026.9.0",
+      "gymnasium==1.4.0",
+      "hypothesis==6.170.36",
+      "imageio-ffmpeg==0.6.0",
+      "iniconfig==2.3.1",
+      "jinja2==3.1.6",
+      "markupsafe==3.0.4",
+      "maturin==1.16.0",
+      "mpmath==1.3.0",
+      "networkx==3.7",
+      "numpy==2.4.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "psutil==7.2.2",
+      "pygments==2.21.0",
+      "pytest==9.2.0",
+      "setuptools==84.2.1",
+      "sortedcontainers==2.4.0",
+      "sympy==1.14.0",
+      "torch==2.10.0+cu128",
+      "typing-extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128"
+  },
+  "stage_b": {
+    "outcome": "stopped by the user after two of six pairs",
+    "rules_applied": false,
+    "practice_steps_m": [
+      [
+        0,
+        0.5
+      ],
+      [
+        0.5,
+        0.75
+      ],
+      [
+        0.75,
+        1
+      ],
+      [
+        1,
+        1.5
+      ],
+      [
+        1.5,
+        2
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        5,
+        8
+      ],
+      [
+        8,
+        10.1
+      ]
+    ]
+  }
+}

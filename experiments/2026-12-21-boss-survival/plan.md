@@ -3,7 +3,7 @@ id: 2026-12-21-boss-survival
 title: boss-survival - does paying for staying alive while the stage stands still teach Gunbird's first boss, without reading the boss's health
 claims: []
 assumptions: [salimans2018learning#A1, salimans2018learning#A2, salimans2018learning#A3, salimans2018learning#A5, uchendu2023jump#A6]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 2045
 budget_downloads_mb: 0
