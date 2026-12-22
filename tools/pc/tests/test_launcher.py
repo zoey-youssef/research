@@ -8,6 +8,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -17,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAUNCHER = os.path.join(os.path.dirname(HERE), "launcher.ps1")
 PS = shutil.which("powershell.exe") if os.name == "nt" else None
 PS_ARGS = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass"]
+BASH = r"C:\Program Files\Git\bin\bash.exe"
 STATUS_CONTROL_C_EXIT = -1073741510  # 0xC000013A
 
 
@@ -74,9 +76,9 @@ class LauncherTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.out, ignore_errors=True)
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
 
-    def cmd(self, *args, delay=0):
+    def cmd(self, *args, delay=0, save=60):
         return [PS] + PS_ARGS + ["-File", LAUNCHER, "-Root", self.root,
-                                 "-ExitDelay", str(delay)] + list(args)
+                                 "-ExitDelay", str(delay), "-SaveFor", str(save)] + list(args)
 
     def output(self):
         self.runs += 1
@@ -90,10 +92,10 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, self.diag())
         return res
 
-    def popen(self, delay=0):
+    def popen(self, delay=0, save=60):
         f = self.output()
         self.addCleanup(f.close)
-        p = subprocess.Popen(self.cmd(delay=delay), stdout=f, stderr=f)
+        p = subprocess.Popen(self.cmd(delay=delay, save=save), stdout=f, stderr=f)
         self.addCleanup(lambda: p.poll() is None and p.kill())
         return p
 
@@ -483,6 +485,85 @@ class LauncherTest(unittest.TestCase):
             self.assertFalse(alive(pid), pid)
         self.assertEqual([h["result"] for h in self.handled()], ["cancelled while queued", "cancelling"])
 
+    def scheduler_job(self, trainer, python):
+        """A job as an experiment's: Git Bash runs a script that runs a scheduler, which starts a
+        trainer (``trainer``: its code, with `boss_gone`) and writes both pids. Returns them."""
+        d = self.job("a", None, folder="incoming")
+        with open(os.path.join(d, "trainer.py"), "w") as f:
+            f.write("""import ctypes, os, sys, time
+def boss_gone():
+    k32 = ctypes.windll.kernel32
+    h = k32.OpenProcess(0x1000, False, int(sys.argv[1]))
+    code = ctypes.c_ulong()
+    ok = h and k32.GetExitCodeProcess(h, ctypes.byref(code)) and code.value == 259
+    if h: k32.CloseHandle(h)
+    return not ok
+""" + trainer)
+        with open(os.path.join(d, "scheduler.py"), "w") as f:
+            f.write("""import os, subprocess, sys, time
+p = subprocess.Popen([sys.executable, "trainer.py", str(os.getpid())])
+with open("pids.tmp", "w") as f: f.write("%d %d" % (os.getpid(), p.pid))
+os.rename("pids.tmp", "pids")
+time.sleep(120)
+""")
+        with open(os.path.join(d, "run.sh"), "w", newline="\n") as f:
+            f.write('"$1" scheduler.py\n"$1" -c "open(\'went-on\', \'w\')"\n')
+        with open(os.path.join(d, "job.json"), "w") as f:
+            json.dump({"command": [BASH, "run.sh", python.replace("\\", "/")], "resume": False}, f)
+        os.rename(d, os.path.join(self.root, "queue", "a"))
+        return os.path.join(self.root, "running", "a", "pids")
+
+    def start_scheduler_job(self, trainer, save, python):
+        """(the launcher, [the scheduler's pid, the trainer's])."""
+        if not os.path.exists(BASH):
+            self.skipTest("needs Git Bash")
+        for folder in ("incoming", "queue"):
+            os.makedirs(os.path.join(self.root, folder), exist_ok=True)
+        pidfile = self.scheduler_job(trainer, python)
+        launcher = self.popen(save=save)
+        try:
+            wait_for(lambda: os.path.exists(pidfile), what="the scheduler")
+        except AssertionError as e:
+            self.fail("%s\n%s" % (e, self.diag()))
+        with open(pidfile) as f:
+            pids = [int(x) for x in f.read().split()]
+        for pid in pids:
+            self.addCleanup(lambda pid=pid: alive(pid) and os.kill(pid, signal.SIGTERM))
+        time.sleep(2)  # the trainer is up
+        return launcher, pids
+
+    def cancel_scheduler_job(self, trainer, save, python):
+        launcher, pids = self.start_scheduler_job(trainer, save, python)
+        self.assertEqual(self.request("-Cancel", "a")[0], 0)
+        self.assertEqual(launcher.wait(timeout=120), 0, self.diag())
+        st = self.read("a")
+        self.assertEqual(st["status"], "cancelled", self.diag())
+        self.assertNotIn("error", st)
+        self.assertNotIn("left", st)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "done", "a", "went-on")))
+        for pid in pids:
+            self.assertFalse(alive(pid), self.diag())
+
+    SAVES = """
+while not boss_gone(): time.sleep(0.1)
+time.sleep(1)
+open("saved", "w").close()
+"""
+
+    def test_cancel_reaches_git_bashs_children_and_lets_them_save(self):
+        self.cancel_scheduler_job(self.SAVES, 60, sys.executable)
+        self.assertTrue(os.path.exists(os.path.join(self.root, "done", "a", "saved")), self.diag())
+
+    def test_cancel_with_a_venvs_python(self):
+        """Its python.exe is a stub with the real Python below it, as in TheaterPC's runs."""
+        venv = os.path.join(self.out, "venv")
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", venv], check=True)
+        self.cancel_scheduler_job(self.SAVES, 60, os.path.join(venv, "Scripts", "python.exe"))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "done", "a", "saved")), self.diag())
+
+    def test_cancel_kills_what_does_not_leave(self):
+        self.cancel_scheduler_job("time.sleep(120)\n", 2, sys.executable)
+
     def test_cancel_requested_job_is_ended_by_the_next_launcher(self):
         """A launcher took the cancel but died before ending the job: the next one kills the job
         (here adopted from attempt-1.json) and ends it cancelled, not resumed."""
@@ -499,7 +580,33 @@ class LauncherTest(unittest.TestCase):
         job.wait(timeout=30)  # killed by the launcher, or this times out
         for name in "ab":
             st = self.read(name)
-            self.assertEqual((st["status"], st["attempts"]), ("cancelled", 1), self.diag())
+            self.assertEqual((st["status"], st["attempts"]), ("unknown", 1), self.diag())  # the wrapper was gone
+            self.assertIn("none that was is still running", st["error"])
+
+    def test_cancel_leaves_a_reused_pid_alone(self):
+        """A pid on record that another process has now (its start time differs) isn't touched."""
+        other = subprocess.Popen([PS] + PS_ARGS + ["-Command", "Start-Sleep 120"])
+        self.addCleanup(lambda: other.poll() is None and other.kill())
+        self.job("a", ["cmd", "/c", "exit 0"], folder="running", state=self.interrupted_state(
+            cancel_requested="2026-01-01T00:00:00Z",
+            left=[{"pid": other.pid, "proc_start": "2000-01-01T00:00:00.0000000Z", "name": "python"}]))
+        self.write("a", "attempt-1.json", {"pid": other.pid, "proc_start": "2000-01-01T00:00:00.0000000Z"})
+        self.launch()
+        self.assertIsNone(other.poll())
+        self.assertEqual(self.read("a")["status"], "unknown", self.diag())
+
+    def test_a_launcher_that_dies_during_the_cancel(self):
+        """While the trainer has time to save, the launcher is killed. The next one finds the trainer on
+        record, though its parents and the job object's name are gone, stops it, and doesn't say cancelled."""
+        first, (scheduler, trainer) = self.start_scheduler_job("time.sleep(120)\n", save=60, python=sys.executable)
+        self.assertEqual(self.request("-Cancel", "a")[0], 0)
+        wait_for(lambda: not alive(scheduler), what="the scheduler to be stopped")
+        self.assertTrue(alive(trainer), self.diag())
+        first.kill()
+        first.wait()
+        self.assertEqual(self.popen(save=1).wait(timeout=120), 0, self.diag())
+        self.assertFalse(alive(trainer), self.diag())
+        self.assertEqual(self.read("a")["status"], "unknown", self.diag())
 
     def done_job(self, name, ended):
         state = {"status": "succeeded", "attempts": 1}

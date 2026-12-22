@@ -43,9 +43,11 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
   that is still queued or running (`--partial` copies a running job as it is so far) and a
   `<dest>/<id>` that already exists.
 - `cancel` stops a queued or running job: it ends `cancelled` and is never resumed. The
-  launcher acts on it within about a minute (at once if it is waiting on a job). Until then
-  `status` shows the job `running` with the request pending, then `cancelling` until the kill
-  is done. On a job that has already ended (a final status, in `done\` or still in `running\`)
+  launcher acts on it within about a minute (at once if it is waiting on a job). It stops the
+  job's main program first (an experiment's scheduler, say) and gives the rest up to 60 s to save
+  and leave, as trainers do whose scheduler is gone. Then it kills what is left. Until then
+  `status` shows the job `running` with the request pending, then `cancelling` until every
+  process is gone. On a job that has already ended (a final status, in `done\` or still in `running\`)
   it sends no request: it prints how the job ended and exits 0.
 - `prune --older-than DAYS` deletes the job folders in `done\` whose `ended` is more than DAYS
   days old (at least 1), and handled requests as old. It prints the folders first; `--dry-run`
@@ -85,8 +87,8 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
   settling the job, and the next launcher does it, after the reboot if there is one. A failed
   job therefore shows `running` for a minute before `failed`.
   The final statuses are `succeeded`, `failed` (non-zero exit, or the command didn't start),
-  `interrupted` (gone, and not resumable or out of resumes), `invalid` (bad `job.json`) and
-  `cancelled`.
+  `interrupted` (gone, and not resumable or out of resumes), `invalid` (bad `job.json`),
+  `cancelled`, and `unknown` (a cancel that can't tell whether everything is gone, below).
 - **Requests.** `cancel` and `prune` run `launcher.ps1 -Cancel <id>` and
   `-Prune <days>`, which only check their argument and write a request file to `requests\`
   (`-Prune -DryRun` only lists). `cancel` first looks the job up (the lookup `fetch` uses) and
@@ -96,13 +98,24 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
   the launcher builds and checks every path itself.
 - **Cancel.** A queued job moves straight to `done\` as `cancelled` (if the move fails, the
   next launcher moves it and never runs it). A running one gets
-  `cancel_requested` in `state.json`; the launcher then kills the wrapper (first, and waits
-  for it, so it records no exit), the job and both their process trees, and settles the job `cancelled`. A
-  launcher that dies part way leaves `cancel_requested`, and the next one finishes the cancel
-  instead of resuming. Process trees come from a Toolhelp snapshot (via `Add-Type`), since
-  `taskkill /T` and `Get-CimInstance Win32_Process` go through WMI, which refuses `claude`'s
-  ssh logon. A child counts only if it started after its parent, so a reused pid isn't taken
-  for one; a process whose parent already exited isn't found.
+  `cancel_requested` in `state.json`, and the launcher stops it from the top: the wrapper (first, and
+  waits for it, so it records no exit), then the shells, then the first program below them. The
+  others have `-SaveFor` seconds (60) before they are killed. A trainer whose scheduler is already gone, such as
+  when a second launcher finishes a cancel, counts as a first program and gets no time to save. A
+  process is only ever stopped through an open handle whose start time still matches, never by its
+  pid alone.
+  - `cancelled` means that the job object below is empty.
+  - While a process can't be stopped, the job stays in `running\` with the error `unknown, still
+    running: <pids and names>`, nothing else starts, and each later launcher tries again.
+  - `unknown` is the end of a cancel whose wrapper was gone, such as one that a dying launcher left
+    half done. The next launcher stops the processes on record (`left` in `state.json`, written before the
+    first is stopped), but can't see any other: check with `Get-Process` and the GPU.
+- **Which processes are the job's.** The wrapper puts itself in a Windows job object, which every
+  process it starts belongs to from then on, also when its parent is gone or Git Bash has broken the
+  chain of parents. The launcher also walks the tree of parents, from a Toolhelp snapshot (via
+  `Add-Type`), since `taskkill /T` and `Get-CimInstance Win32_Process` go through WMI, which refuses
+  `claude`'s ssh logon. There a child counts only if it started after its parent, so a reused pid
+  isn't taken for one.
 - **Prune** deletes only folders directly in `done\` whose names are job ids, by a path it
   builds from `done\` and the name and checks unchanged after normalising. Links inside a job
   folder (junctions, symlinks) are removed, never followed.
@@ -130,11 +143,15 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
 
 - Tasks that run "whether logged on or not" have no desktop. Runs that capture the screen or
   play a game need the user logged in at the PC, so they can't use the launcher.
-- `cancel` misses a grandchild whose parent exited before the cancel (a detached daemon). Such
-  a process goes on (on the GPU, unseen by `status`) while the next job starts: find it with
+- `cancel` can miss a process whose parent is gone when the wrapper is gone too, since the job object's
+  name goes with it, or when `launcher.log` says there was no job object. The job then ends `unknown`. Such a
+  process goes on (on the GPU, unseen by `status`) while the next job starts: find it with
   `Get-Process` (name and `StartTime`) and `Stop-Process` it. `taskkill` and
   `Get-CimInstance Win32_Process` fail over ssh with "Access denied" (WMI, as above).
   `Stop-Process` of the job's own pid by hand still works, and ends the job `failed`.
+- `cancel` tells a job's shells from its programs by name (`$Shells` in `launcher.ps1`). A job whose
+  main program does its own saving, with nothing above it, is killed without a chance to save: its
+  last checkpoint counts.
 - A launcher that dies between starting a wrapper and saving its pid (a few milliseconds) can
   leave a job that runs twice.
 

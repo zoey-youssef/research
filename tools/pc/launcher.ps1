@@ -18,8 +18,10 @@
 #
 # Requests: -Cancel <id> and -Prune <days> only write a request file to requests\ (and -Prune
 # -DryRun only lists); the launcher holding the lock acts on them, between jobs and while it
-# waits on one, and moves each to requests\done\ with its result. A cancel kills the job's
-# process tree and ends it `cancelled`, never resumed. A prune deletes done\ job folders that
+# waits on one, and moves each to requests\done\ with its result. A cancel stops the job's
+# processes from the top, gives the rest -SaveFor seconds to save and leave, kills what is left and
+# ends the job `cancelled`, never resumed, once its job object is empty. When that can't be known
+# (the wrapper went before the cancel was over) it ends `unknown` instead. A prune deletes done\ job folders that
 # ended more than <days> days ago, by paths it builds and checks itself.
 #
 # PowerShell 5.1, Windows' own: no newer syntax.
@@ -32,6 +34,8 @@ param(
     [switch]$DryRun,
     # Seconds to wait before recording a non-zero exit (tests pass 0).
     [int]$ExitDelay = 60,
+    # Seconds a cancelled job's processes have to save and leave once its main program is stopped.
+    [int]$SaveFor = 60,
     # Wrapper mode, used by the launcher itself: run attempt $Attempt ($Kind) of the job in $JobDir.
     [string]$JobDir,
     [int]$Attempt,
@@ -44,7 +48,7 @@ $Utf8 = New-Object System.Text.UTF8Encoding $false
 $Self = $PSCommandPath
 
 # Final statuses; any other status in running\ means the job is not settled yet.
-$Final = @('succeeded', 'failed', 'interrupted', 'invalid', 'cancelled')
+$Final = @('succeeded', 'failed', 'interrupted', 'invalid', 'cancelled', 'unknown')
 # Exit codes of a process ended from outside rather than by itself: STATUS_CONTROL_C_EXIT
 # (0xC000013A, a console's ctrl/close/shutdown event) and DBG_TERMINATE_PROCESS (0x40010004).
 # A resumable job that exits with one is treated as interrupted. -1 (Stop-Process, or a kill) is
@@ -135,8 +139,47 @@ function Record-Exit([string]$dir, [int]$n, [int]$code) {
     Write-Json (Join-Path $dir "exit-$n.json") ([pscustomobject]@{ exit_code = $code; ended = (Now) })
 }
 
+# A Windows job object per wrapper: every process the command starts is in it, whoever its parent is
+# (Git Bash's children lose theirs) and whether that parent still runs.
+function Load-Group {
+    if ('LaunchGroup' -as [type]) { return }
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class LaunchGroup {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateJobObjectW(IntPtr security, string name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenJobObjectW(uint access, bool inherit, string name);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool QueryInformationJobObject(IntPtr job, int what, IntPtr buffer, int size, IntPtr got);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool inside);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+    static string Name(int wrapper) { return "Global\\research-launcher-" + wrapper; }
+    // The handle stays open until this process ends: the name lasts as long as it.
+    public static void Enter(int wrapper) {
+        IntPtr job = CreateJobObjectW(IntPtr.Zero, Name(wrapper));
+        if (job == IntPtr.Zero || !AssignProcessToJobObject(job, GetCurrentProcess())) throw new System.ComponentModel.Win32Exception();
+    }
+    public static IntPtr Open(int wrapper) { return OpenJobObjectW(4, false, Name(wrapper)); }  // JOB_OBJECT_QUERY
+    public static bool Has(IntPtr job, IntPtr process) { bool inside; return IsProcessInJob(process, job, out inside) && inside; }
+    public static int[] Pids(IntPtr job) {
+        const int most = 4096;
+        IntPtr buffer = Marshal.AllocHGlobal(8 + most * IntPtr.Size);
+        try {
+            if (!QueryInformationJobObject(job, 3, buffer, 8 + most * IntPtr.Size, IntPtr.Zero)) throw new System.ComponentModel.Win32Exception();  // JobObjectBasicProcessIdList
+            var pids = new int[Marshal.ReadInt32(buffer, 4)];
+            for (int i = 0; i < pids.Length; i++) pids[i] = (int)Marshal.ReadIntPtr(buffer, 8 + i * IntPtr.Size);
+            return pids;
+        } finally { Marshal.FreeHGlobal(buffer); }
+    }
+}
+'@
+}
+
 # Wrapper mode: runs one attempt's command and records its pid and exit.
 if ($JobDir) {
+    try { Load-Group; [LaunchGroup]::Enter($PID) }
+    catch { Log "$(Split-Path -Leaf $JobDir): no job object, so a cancel may miss processes: $_" }
     try {
         $job = Read-Json (Join-Path $JobDir 'job.json')
         $argv = if ($Kind -eq 'resume') { @($job.resume_command) } else { @($job.command) }
@@ -362,7 +405,8 @@ function Get-Tree($roots) {
             if ($tree.ContainsKey($c)) { continue }
             $cp = Get-Process -Id $c -ErrorAction SilentlyContinue
             if (-not $cp) { continue }
-            try { if ($cp.StartTime -lt $p.StartTime) { continue } } catch { continue }
+            # The handle first: while it is open the pid can't become another process's.
+            try { $null = $cp.Handle; if ($cp.HasExited -or $cp.StartTime -lt $p.StartTime) { continue } } catch { continue }
             $tree[$c] = $cp
             $todo.Enqueue($cp)
         }
@@ -370,39 +414,126 @@ function Get-Tree($roots) {
     @($tree.Values)
 }
 
-# Kills the current attempt's wrapper (first, so it records no exit), its job and their process
-# trees. Returns the pids that are still alive afterwards.
+$Shells = @('bash', 'sh', 'cmd', 'powershell', 'pwsh', 'env')
+
+# Every process a cancel stops is one of these: its handle is open, so its pid can't pass to another
+# process, and its start time is checked again at the kill.
+function Stop-Exact($e) {
+    try { if (-not $e.proc.HasExited -and (Start-Key $e.proc) -eq $e.start) { $e.proc.Kill() } } catch { }
+}
+
+function Describe-Left($left) { (@($left | ForEach-Object { "$($_.pid) ($($_.name))" }) -join ', ') }
+
+# Stops the current attempt from the top: the wrapper (first, so it records no exit), then the shells,
+# then the first program below them, such as an experiment's scheduler, whose trainers save and leave
+# when it is gone. What is still there after $SaveFor seconds is killed. Returns @{ left; certain }:
+# the processes alive even then, and whether the job object says that there are no others.
+# $st.left is saved before anything is stopped, for a launcher that comes after this one's death.
 function Stop-Attempt([string]$dir, $st) {
     $wrapper = Find-Live $st.pid $st.proc_start
     $n = [int]$st.attempts
     $a = if ($n -gt 0) { Read-JsonIf (Join-Path $dir "attempt-$n.json") } else { $null }
-    $job = if ($a) { Find-Live $a.pid $a.proc_start } else { $null }
-    $procs = @(Get-Tree @($wrapper, $job))
-    # The wrapper first, and waited on, so it can't record an exit for a job that ends cancelled.
+    $roots = @($wrapper) + @(if ($a) { Find-Live $a.pid $a.proc_start }) + @($st.left | Where-Object { $_ } | ForEach-Object { Find-Live $_.pid $_.proc_start })
+    # Opened before the wrapper goes: the name goes with it.
+    $group = [IntPtr]::Zero
+    if ($wrapper) {
+        try {
+            Load-Group
+            $group = [LaunchGroup]::Open($wrapper.Id)
+            # One the wrapper made but couldn't enter is empty, which proves nothing.
+            if ($group -ne [IntPtr]::Zero -and -not [LaunchGroup]::Has($group, $wrapper.Handle)) { $null = [LaunchGroup]::CloseHandle($group); $group = [IntPtr]::Zero }
+        } catch { Log "job object: $_"; $group = [IntPtr]::Zero }
+    }
+    $seen = @{}
+    foreach ($p in @(Get-Tree $roots)) { $seen[$p.Id] = @{ proc = $p; start = (Start-Key $p) } }
+    # Those alive now, with any started since.
+    $living = {
+        if ($group -ne [IntPtr]::Zero) {
+            foreach ($id in [LaunchGroup]::Pids($group)) {
+                if ($seen.ContainsKey($id) -and -not $seen[$id].proc.HasExited) { continue }
+                $p = Get-Process -Id $id -ErrorAction SilentlyContinue
+                # In the job object still, now that the handle is open: not a pid used again.
+                try { if ($p -and [LaunchGroup]::Has($group, $p.Handle)) { $seen[$id] = @{ proc = $p; start = (Start-Key $p) } } } catch { }
+            }
+        }
+        @($seen.Values | Where-Object { -not $_.proc.HasExited })
+    }
+    $save = {
+        $st.left = @(& $living | Where-Object { -not $wrapper -or $_.proc.Id -ne $wrapper.Id } | ForEach-Object { [pscustomobject]@{ pid = $_.proc.Id; proc_start = $_.start; name = $_.proc.ProcessName } })
+        Save-State $dir $st
+        $seen.Count
+    }
+    $known = & $save
+    # A process's parent stays on record after it has gone.
+    $parents = @{}
+    $isShell = @{}
+    $look = {
+        foreach ($kv in (Get-ParentMap).GetEnumerator()) { $parents[$kv.Key] = $kv.Value }
+        foreach ($e in @(& $living)) { $isShell[$e.proc.Id] = $Shells -contains $e.proc.ProcessName }
+    }
+    . $look
     if ($wrapper) {
         try { $wrapper.Kill(); $null = $wrapper.WaitForExit(10000) } catch { }
     }
-    foreach ($p in $procs) {
-        if ($wrapper -and $p.Id -eq $wrapper.Id) { continue }
-        try { $p.Kill() } catch { }
+    # The shells before their programs: a script would go on with its next command.
+    $until = (Get-Date).AddSeconds(5)
+    while (($shellsLeft = @(& $living | Where-Object { $Shells -contains $_.proc.ProcessName })).Count -and (Get-Date) -lt $until) {
+        foreach ($e in $shellsLeft) { Stop-Exact $e }
+        Start-Sleep -Milliseconds 100
     }
-    $left = @()
-    foreach ($p in $procs) {
-        try { if (-not $p.WaitForExit(10000)) { $left += $p.Id } } catch { }
+    . $look
+    foreach ($e in @(& $living)) {
+        if ($e.proc.ProcessName -eq 'conhost') { continue }  # its console's programs would go with it, unsaved
+        # A program with no other program of the job above it.
+        $up = $parents[$e.proc.Id]
+        for ($k = 0; $k -lt 64 -and $up -and $isShell[$up]; $k++) { $up = $parents[$up] }
+        if (-not $isShell.ContainsKey([int]$up)) { Stop-Exact $e }
     }
-    if ($procs.Count) { Log "$(Split-Path -Leaf $dir): stopped pids $(@($procs | ForEach-Object { $_.Id }) -join ' ')" }
-    $left
+    $until = (Get-Date).AddSeconds($SaveFor)
+    while (@(& $living).Count -and (Get-Date) -lt $until) {
+        if ($seen.Count -ne $known) { $known = & $save }
+        Start-Sleep -Milliseconds 500
+    }
+    $until = (Get-Date).AddSeconds(10)
+    while (($alive = @(& $living)).Count -and (Get-Date) -lt $until) {
+        foreach ($e in $alive) { Stop-Exact $e }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($seen.Count) { Log "$(Split-Path -Leaf $dir): stopped, or tried to: pids $(@($seen.Keys) -join ' ')" }
+    $null = & $save
+    $left = @($st.left)
+    $certain = $group -ne [IntPtr]::Zero
+    if ($certain) {
+        # One that couldn't be opened is there all the same.
+        foreach ($id in [LaunchGroup]::Pids($group)) {
+            if (-not @($left | Where-Object { $_.pid -eq $id }).Count) { $left += [pscustomobject]@{ pid = $id; proc_start = ''; name = 'not opened' } }
+        }
+        $null = [LaunchGroup]::CloseHandle($group)
+    }
+    @{ left = $left; certain = $certain }
 }
 
-# Ends a running\ job that has a cancel request: kills what is left of it and settles it as
-# cancelled, never resumed.
+# Ends a running\ job that has a cancel request, never resumed: `cancelled` if the job object says
+# that all of it is gone, and otherwise `unknown`, since a process nobody recorded may go on. While one
+# is known to go on the job stays in running\, so that nothing starts beside it, and the next launcher
+# tries again.
 function Cancel-Running([string]$dir, $st) {
-    $left = @(Stop-Attempt $dir $st)
-    $st.Remove('pid'); $st.Remove('proc_start')
+    $got = Stop-Attempt $dir $st
+    $left = @($got.left)
+    $st.Remove('pid'); $st.Remove('proc_start'); $st.Remove('error')
+    if ($left.Count) {
+        $st.left = $left
+        $st.error = "unknown, still running: $(Describe-Left $left)"
+        Save-State $dir $st
+        Log "$(Split-Path -Leaf $dir): $($st.error)"
+        $script:Defer = $true
+        return
+    }
+    $st.Remove('left')
     $last = $st.history[-1]
     if ($last) { $last | Add-Member -Force cancelled (Now) }
-    $why = if ($left.Count) { "still running after the kill: pids $($left -join ' ')" } else { $null }
-    Finish-Job $dir $st 'cancelled' $why
+    if ($got.certain) { Finish-Job $dir $st 'cancelled' $null; return }
+    Finish-Job $dir $st 'unknown' 'cancelled, but the wrapper was gone, so not every process may have been found; none that was is still running'
 }
 
 # A cancel request: a queued job is moved to done\ as cancelled; a running one gets

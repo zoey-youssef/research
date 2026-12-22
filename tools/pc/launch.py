@@ -324,7 +324,7 @@ def launcher_json(remote, *args):
 
 
 # launcher.ps1's $Final: a job with one of these statuses has ended.
-FINAL = ("succeeded", "failed", "interrupted", "invalid", "cancelled")
+FINAL = ("succeeded", "failed", "interrupted", "invalid", "cancelled", "unknown")
 
 
 def describe_end(where):
@@ -349,8 +349,8 @@ def cancel(remote, jid, out=None):
               file=out or sys.stdout)
         return 0
     data = launcher_json(remote, "-Cancel", jid)
-    print("cancel of %s (%s) requested as %s. The launcher kills it within about a minute; "
-          "`status` then shows it cancelled." % (jid, data["folder"], data["request"]),
+    print("cancel of %s (%s) requested as %s. The launcher stops it within about a minute and "
+          "gives its processes another to save; `status` shows it cancelled once all are gone." % (jid, data["folder"], data["request"]),
           file=out or sys.stdout)
     return 0
 
