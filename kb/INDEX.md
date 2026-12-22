@@ -436,7 +436,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 47 (0 skimmed, 47 read, 0 verified)
+Notes: 48 (0 skimmed, 48 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -466,6 +466,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - kostrikov2021augmentation (2021): Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels
 - laskin2021urlb (2021): URLB: Unsupervised Reinforcement Learning Benchmark
 - machado2018revisiting (2018): Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents
+- mania2018simple (2018): Simple random search provides a competitive approach to reinforcement learning
 - mnih2015human (2015): Human-level control through deep reinforcement learning
 - mnih2016asynchronous (2016): Asynchronous Methods for Deep Reinforcement Learning
 - munos2003error (2003): Error Bounds for Approximate Policy Iteration

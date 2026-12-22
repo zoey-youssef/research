@@ -24,6 +24,7 @@ first, then terms of art.
 - DPR: Dense Passage Retrieval: a retriever that finds passages by comparing learned vectors of
   the query and of each passage
 - IMDB: Internet Movie Database: here a sentiment-classification dataset of its movie reviews
+- LSPI: Least-Squares Policy Iteration: a method that alternates a least-squares fit of a policy's action values with taking the greedy policy
 - LAMBADA: a benchmark where a model must predict the last word of a passage that needs the wider
   context
 - LMM: large multimodal model: a large model that takes images as well as text
