@@ -383,6 +383,8 @@ Also reported per run: distance, reach, ships at the boss, how far back each win
   boss was forgotten.
 - **Any time:** a loss that isn't finite, a fourth death of one trainer, or twice the budget.
 - Poor play stops nothing else. No arm is changed midway.
+- **Known weakness, found after the code was reviewed and before the 12 runs; the rule stays as approved.** The first half of the rule after pairs 1 and 2 can hardly fire. A window leaves the 30 s once it has moved three times, and the first windows are nearly free: an untrained network killed the boss in 72 of 100 games there, in 20 of 60 three moves back, and in 2 of 60 six moves back. So a window's first four or five moves don't show learning, and the table's "5% (luck)" doesn't hold for them. The verdicts don't rest on windows: both rules use only full games from the normal start.
+- **At the 5M evaluations,** look first at how many games lose a ship before the boss, then at clears by waiting, both per arm. In the shake-down more games lost a ship on the way once the pull had ended. These are observations, not criteria.
 
 ### Assumptions
 
