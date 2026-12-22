@@ -18,6 +18,7 @@ import main as M  # noqa: E402
 import numpy as np  # noqa: E402
 
 from boss import context, env, progress, reward, scheduler, settings, smoke, stage, starts  # noqa: E402
+from hold import reward as H
 from hold import stops, versions  # noqa: E402
 from scoring import cores, sets, steps  # noqa: E402
 from scoring import game as G  # noqa: E402
@@ -55,9 +56,14 @@ def rewards(spec, folder, work):
             hold.held = held
             want = versions.counts(t, credit, steps.clock(t), G.GUNBIRD.fps)
             hold.moving, clock = moving, steps.clock(t)
-            both = [hold.step(int(t.frames[k]), moved=bool(clock[k] > clock[k - 1]), playing=bool(t["playing"][k]), lives=int(t["lives"][k]), cleared=bool(t["stage"][k] > t["stage"][k - 1])) for k in range(1, len(t))]
+            pay, scored = [], H.Scored()
+            scored.used = used
+            both = []
+            for k in range(1, len(t)):
+                both.append(hold.step(int(t.frames[k]), moved=bool(clock[k] > clock[k - 1]), playing=bool(t["playing"][k]), lives=int(t["lives"][k]), cleared=bool(t["stage"][k] > t["stage"][k - 1])))
+                pay.append(scored.step(bool(t["score"][k] > t["score"][k - 1]), playing=bool(t["playing"][k]), lives=int(t["lives"][k]), hold=hold))
             still, rest = np.array(both).T
-            for name, x in (("scroll", want["scroll"]), ("stage", want["stage"]), ("lost", want["lost"]), ("over", want["over"]), ("points", want["points"]), ("hold:still", still), ("hold:rest", rest)):
+            for name, x in (("scroll", want["scroll"]), ("stage", want["stage"]), ("lost", want["lost"]), ("over", want["over"]), ("points", want["points"]), ("hold:still", still), ("hold:rest", rest), (versions.SCORED, np.array(pay))):
                 need([g[name] for g in got] == x.tolist(), "%s differs from the scorer's (depth %d, seed %d)" % (name, depth, seed))
             total = {k: sum(g[k] for g in got) for k in got[0]}
             need(np.isclose(paid, reward.pay(reward.weights(settings.CANDIDATE), total), atol=1e-3) and total["late"] == 1 and (held is None or used <= 100), "a late game's reward %s" % total)

@@ -7,7 +7,6 @@ import os
 import tempfile
 
 import numpy as np
-import torch
 from gthrl import device as devices
 from gthrl.ppo import LinearDecay, Teacher
 from gthrun import entry

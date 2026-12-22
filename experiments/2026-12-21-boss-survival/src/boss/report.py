@@ -12,7 +12,7 @@ from hold import versions
 from . import context, measures, progress, reward, rules, settings
 
 GAMES_CSV = "stage-b-games.csv"
-COLUMNS = ("run", "arm", "pair", "agent", "steps", "kind", "start", "seed", "stage", "score", "distance", "reach", "cleared", "how", "boss_seconds", "boss_points", "ships_at_boss", "presses", "shot_steps", "boss_steps", "frames", "truncated")
+COLUMNS = ("run", "arm", "pair", "agent", "steps", "kind", "start", "seed", "stage", "score", "distance", "reach", "cleared", "how", "boss_seconds", "boss_points", "ships_at_boss", "lost_at_boss", "ships_left", "bombs_left", "presses", "shot_steps", "boss_steps", "frames", "truncated")
 
 
 def gather(ctx):
@@ -135,12 +135,12 @@ def sections(ctx, runs, judged, starts_ok):
     lines += ["| `%s` | %s |" % (n, " | ".join("%.0f (%d/%d)" % (r["done"]["windows"]["reach_s"][w], r["done"]["windows"]["levels"][w], starts_ok["last"][w]) for w in wins)) for n, r in runs.items()]
     out.append(("Stage B: late starts", lines))
     lines = ["Over the full games of each evaluation. Paid away: times `hold`'s rest was paid anywhere but at a stage clear. Limit: share of games in which one stop paid for all its %d scoring steps. Longest: frames, with a cap of %d." % (H.SCORED_MOST, settings.PROTOCOL["max_episode_frames"]), "",
-             "| Run | Steps | Paid away | Limit | Ships lost at the boss | Ships left at a clear | Bombs left | Longest | Cut off | Critic off, all steps | Critic off, near a clear | Best game (seed) | Longest game (seed) |", "|---" * 13 + "|"]
+             "| Run | Steps | Paid away | Limit | Ships lost at the boss | Ships left after a kill | Ships left when it left | Bombs left | Longest | Cut off | Critic off, all steps | Critic off, near a clear | Best game (seed) | Longest game (seed) |", "|---" * 14 + "|"]
     for name, r in runs.items():
         for when, steps in (("mid", sc.mid_steps), ("end", sc.end_steps)):
             m, games = r[when], r["games"][steps, "final"]
             best, longest = ("%d" % max(games, key=lambda k: games[k][what])[1] if games else "-" for what in ("return", "frames"))
-            lines.append("| `%s` | %d | %d | %s | %s | %s | %s | %d | %d | %s | %s | %s | %s |" % (name, steps, m["rests_away"], _n(m["limit"]), _n(m["lost_at_boss"]), _n(m["ships_left"]), _n(m["bombs_left"]), m["longest"], m["truncated"], _n(r["critic"][when][0]), _n(r["critic"][when][1]), best, longest))
+            lines.append("| `%s` | %d | %d | %s | %s | %s | %s | %s | %d | %d | %s | %s | %s | %s |" % (name, steps, m["rests_away"], _n(m["limit"]), _n(m["lost_at_boss"]), _n(m["ships_left_killed"]), _n(m["ships_left_waited"]), _n(m["bombs_left"]), m["longest"], m["truncated"], _n(r["critic"][when][0]), _n(r["critic"][when][1]), best, longest))
     out.append(("Stage B: is the reward being cheated?", lines + ["", "The recordings of these games stay on the machine that trained (`runs/<run>/recordings/`)."]))
     terms = ("scroll", "stage", "over", "lost", versions.SCORED, "hold:still", "hold:rest")
     lines = ["Each term's share of the reward's total size in training, and how the return goes with the distance scrolled (correlation over full games).", "", "| Run | Games | Number | %s | Correlation |" % " | ".join(terms), "|---" * (4 + len(terms)) + "|"]

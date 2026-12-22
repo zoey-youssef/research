@@ -5,7 +5,7 @@ import numpy as np
 from checks import training
 from checks.training import column, fed, toy_table
 from hold import reward as H
-from hold import versions
+from hold import stops, versions
 from scoring import game as G
 
 KIND = "reference"
@@ -55,5 +55,10 @@ def run(smoke):
     c.begin(line(score=100), start={"held": limit - 30, "moving": 0, "used": H.SCORED_MOST - 2, "row": line()}, frames=20)
     got = [c.step(line(score=100 * (k + 2)), 4) for k in range(5)]
     assert [g["hold:still"] for g in got] == [4, 4, 2, 0, 0] and [g[versions.SCORED] for g in got] == [1, 0, 0, 0, 0]
+    # The boss dies in the wait and its byte falls: the clear is still a kill's, and counts for the window.
+    c.begin(line(boss=0, score=stops.KILL_POINTS), start={"held": None, "moving": 0, "used": 0, "row": line()}, frames=20)
+    c.step(line(boss=0, score=stops.KILL_POINTS), 4)
+    got = c.step(line(boss=0, score=stops.KILL_POINTS, stage=row["stage"] + 1), 4)
+    assert (got["first_kill"], got["first_wait"], got["clears"]) == (1, 0, 1)
     return "%d late starts in made-up wins, %d inside a stop, %d with scoring steps used" % (tried, inside, used_up)
 

@@ -39,6 +39,7 @@ class Counter:
         self.boss = bool(self.row["boss"])
         if start is not None:
             self.hold.held, self.hold.moving, self.scored.used = start["held"], start["moving"], start["used"]
+            self.boss = bool(dict(zip(self.names, start["row"]))["boss"])  # as it was cut: the boss can die in the wait
             now, self.row, self.moving = row, dict(zip(self.names, start["row"])), [start["row"][i] for i in self.scroll]
             self.step(now, frames)
 

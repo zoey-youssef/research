@@ -6,6 +6,7 @@ made-up game (`smoke`). `--stage starts`, `shake` and `b` are stage B's (`boss.s
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import types
@@ -26,6 +27,8 @@ from scoring.report import put_first  # noqa: E402
 from hold import measures, pins, replays, report, reward, rule  # noqa: E402
 
 SCAFFOLD = False
+_freeze = RES.pip_freeze
+RES.pip_freeze = lambda python: [no_folder(x) for x in _freeze(python)]
 GAME = "gunbird"
 REPO = os.path.dirname(_LIB)
 RUNS = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
@@ -75,6 +78,31 @@ def stage_a(work, *, spent, beat, cut=lambda chosen: chosen):
     ).run()
 
 
+def no_folder(line):
+    """A `pip freeze` line without this machine's folders: a package built from a folder keeps the folder's name only."""
+    return re.sub(r"file:\S*?([^/\\\s]+)[/\\]*(?=$|\s)", r"builds/\1", line)
+
+
+def local_paths(folder, names=("results.json", "results.md")):
+    """The places in the results' files that name a folder of this machine, which the repo may not have."""
+    out, here = [], [p for p in (os.path.expanduser("~"), REPO) if len(p) > 3]
+    for name in names:
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            text = f.read().replace("\\\\", "/").replace("\\", "/")
+        found = re.findall(r"(?:file:|(?<![\w.])/(?:Users|home|private)/|\b[A-Za-z]:/)[^\s\"')`]*", text) + [p for p in here if p.replace("\\", "/") in text]
+        out += ["%s: %s" % (name, x) for x in found]
+    return out
+
+
+def tell_paths(run, names):
+    """Fails a smoke, and warns after a full run: its numbers are worth more than the line that needs an edit."""
+    found = local_paths(run.out_dir, names)
+    if found and run.smoke:
+        raise AssertionError("the results name this machine's folders: %s" % found[:5])
+    if found:
+        print("WARNING: the results name this machine's folders, which CI refuses: %s" % found[:5], flush=True)
+
+
 def run_checks(run):
     """The checks, in a process of their own: stage B's scheduler stays in this one for a day, without torch."""
     out = os.path.join(run.work, "checks.json")
@@ -96,6 +124,7 @@ def write_a(run, out, a, checks):
         reproduce_extra=["Stage A alone is `./run.sh --stage a`. The Mac's folders are found from `REWARD_SCORING_HOME` (default: the home folder): `src/scoring/sets.py`."],
     )
     put_first(os.path.join(run.out_dir, "results.md"), report.opening(a))
+    tell_paths(run, ("results.json", "results.md"))
     print("%s: %s; results in %s (%.1f s over %d invocation(s))" % (run.id, a["outcome"], run.out_dir, res["wall_clock_s"], len(res["invocations"])))
 
 
@@ -118,6 +147,7 @@ def write_b(run, sched, outcome, why, memory, checks, device, a_folder):
     put_first(os.path.join(run.out_dir, "results.md"), first + R.opening(judged, why))
     stage.copy_stage_a(a_folder, run.out_dir)
     R.write_games(os.path.join(run.out_dir, R.GAMES_CSV), runs)
+    tell_paths(run, ("results.json", "results.md", R.GAMES_CSV))
     print("%s: %s; results in %s (%.1f s)" % (run.id, outcome, run.out_dir, res["wall_clock_s"]))
     return runs, judged
 
@@ -139,12 +169,12 @@ def stage_b(args):
     exp_dir = os.path.dirname(_SRC)
     os.makedirs(RUNS, exist_ok=True)
     if args.stage == "b":
-        stage.refuse(args, exp_dir, RUNS)
+        stage.refuse(args, exp_dir, RUNS, harness_commit())
     if args.stage == "shake":
         lines = os.path.join(RUNS, "shake-checks.json")
         if stage.run_main("--checks", lines):
             sys.exit("the correctness checks failed")
-        sys.exit(stage.shake(args, exp_dir, RUNS))
+        sys.exit(stage.shake(args, exp_dir, RUNS, harness_commit()))
     run = entry.Run(__file__, args)
     checks = run_checks(run)
     d = stage.context_dict(args, os.path.join(run.work, "state"), "full", settings.BUDGET_MIN)

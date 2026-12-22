@@ -3,6 +3,7 @@
 import itertools
 import json
 import os
+import subprocess
 import tempfile
 import types
 
@@ -51,8 +52,49 @@ def begins():
     four = "A4: the rest was paid away from a clear"
     assert a(rule.PASSED) is None and a(rule.ASK, [four], [stop(6), stop(0, how="stage clear"), stop(1, rest=0)]) is None
     assert a(rule.ASK, [four], [stop(6), stop(0)]) and a(rule.ASK, [four, "A3: x"], [stop(6)]) and a(rule.ASK, [four]) and a(rule.ASK) and a("rejected")
-    found = {"passed": True, "why": [], "inputs": {"a": 1}, "starts_sha256": "s"}
-    assert stage.shaken(found, {"a": 1}, "s") is None and stage.shaken({**found, "passed": False}, {"a": 1}, "s") and stage.shaken(found, {"a": 2}, "s") and stage.shaken(found, {"a": 1}, "t")
+    core = {"data cores/fbneo.dll": "c", "harness": "h", "starts": "s", "agent C-seed1": "a"}
+    found = {"passed": True, "why": [], "inputs": {"a": 1}, "machine": core}
+    assert stage.shaken(found, {"a": 1}, dict(core)) is None and stage.shaken({**found, "passed": False}, {"a": 1}, core) and stage.shaken(found, {"a": 2}, core)
+    for k in core:
+        less = {n: v for n, v in core.items() if n != k}
+        assert k in stage.shaken(found, {"a": 1}, {**core, k: "other"}) and k in stage.shaken(found, {"a": 1}, less) and k in stage.shaken({**found, "machine": less}, {"a": 1}, core)
+
+
+def refuses():
+    """`stage.refuse` as a whole: it lets the 12 runs begin, and stops them when any one thing is off."""
+    from boss import stage
+    from hold import rule
+
+    exp_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    trees = stage.scored_trees(exp_dir)
+    src = subprocess.run(["git", "rev-parse", "HEAD:./src"], cwd=exp_dir, capture_output=True, text=True, check=True).stdout.strip()
+    assert trees(src) == trees(None) and len(set(trees(None))) == len(stage.SCORED)
+    was = stage.RES.provenance, stage.machine, stage.scored_trees, stage.context_dict
+    with tempfile.TemporaryDirectory() as d:
+        def go(*, dirty=False, inputs="now", core="core", src="scored", a=(), shaken=(), resume=False, begun=False, clear=True):
+            runs = tempfile.mkdtemp(dir=d)
+            for name, obj in (("results.json", {"exploratory": False, "commits": [{"dirty": False}], "inputs": {"src": src}, "stage_a": {"outcome": rule.PASSED, "why": [], "stops": []}, **dict(a)}), (stage.SHAKEDOWN, {"passed": True, "why": [], "inputs": {"src": "now"}, "machine": {"core": "core"}, **dict(shaken)})):
+                with open(os.path.join(runs, name), "w", encoding="utf-8") as f:
+                    json.dump(obj, f)
+            if begun:
+                os.mkdir(os.path.join(runs, "state"))
+            stage.RES.provenance, stage.machine = (lambda _: ("sha", dirty, {"src": inputs}, [" M src/boss/settings.py"] if dirty else [])), (lambda ctx, harness: {"core": core})
+            stage.scored_trees, stage.context_dict = (lambda _: lambda tree: ["1", "2"] if tree in (None, "scored") else ["1", "3"]), (lambda *_: {})
+            try:
+                stage.refuse(types.SimpleNamespace(gates_clear=clear, stage_a=runs, resume=resume), exp_dir, runs, {})
+            except SystemExit as e:
+                return str(e)
+            return None
+
+        try:
+            assert go() is None and go(resume=True, begun=True) is None
+            bad = [dict(dirty=True), dict(inputs="edited"), dict(core="faster"), dict(src="other"), dict(a={"exploratory": True}), dict(a={"commits": [{"dirty": True}]}), dict(a={"stage_a": {"outcome": rule.REJECTED, "why": [], "stops": []}}), dict(shaken={"passed": False}), dict(clear=False)]
+            for how in bad:
+                assert go(**how) and go(**how, resume=True, begun=True), how
+            assert go(begun=True)
+        finally:
+            stage.RES.provenance, stage.machine, stage.scored_trees, stage.context_dict = was
+    return len(bad)
 
 
 def first():
@@ -78,5 +120,6 @@ def run(smoke):
     rules_2(R, list(settings.ARMS))
     stops_early(R)
     begins()
+    n = refuses()
     first()
-    return "5 outcomes of rule 1, 3 of rule 2, 64 swaps, 7 early stops, 12 beginnings"
+    return "5 outcomes of rule 1, 3 of rule 2, 64 swaps, 7 early stops; %d ways to refuse the 12 runs, at the start and at a resume" % n

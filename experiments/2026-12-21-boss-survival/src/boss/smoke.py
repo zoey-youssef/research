@@ -3,6 +3,7 @@ and resumed each time. The scheduler, the trainers, the environments' processes 
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import shutil
@@ -171,6 +172,12 @@ def shakedown(sched):
     need(all("killed" in w or "projected" in w for w in good["why"]), good)  # how fast this machine is doesn't matter here
     need(all(p["late_games"] > 0 and p["needed"] > 0 for p in good["pace"].values()) and all(len(g) == 3 for g in good["full_games"].values()), good)
     need(not stage.verdict(sched, "guard", "x")["passed"], "a stopped shake-down passed")
+    thin = stage.verdict(sched, scheduler.DONE, "", full=dataclasses.replace(settings.FULL, total_steps=sched.ctx.scale.total_steps))
+    wide = stage.verdict(sched, scheduler.DONE, "", full=dataclasses.replace(settings.FULL, total_steps=10**12))
+    need(len(thin["warnings"]) == len(sched.ctx.runs) and not wide["warnings"], "the windows' pace: %s, %s" % (thin["warnings"], wide["warnings"]))
+    rows = progress.read_json(sched.ctx.path("status.json"))["runs"]
+    need(all(r["rest_paid_away_in_training"] is not None and set(r["evaluated"]) == {str(n) for n in (sched.ctx.scale.mid_steps, sched.ctx.scale.end_steps)} for r in rows), "status.json: %s" % rows)
+    need(all(r["evaluated"][str(sched.ctx.scale.end_steps)]["games"] == len(sched.ctx.scale.final_seeds) for r in rows), "status.json: %s" % rows)
     sched.game_s = [1e6]
     need(any("projected" in w for w in stage.verdict(sched, scheduler.DONE, "")["why"]), "an endless projection passed")
     sched.ctx.d["device"] = "cuda"

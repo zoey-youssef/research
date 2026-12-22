@@ -72,6 +72,7 @@ def of_run(games):
         "distance": mean([g["distance"] for g in games]), "reach": mean([g["reach"] for g in games]), "stage": mean([g["stage"] for g in games]), "score": mean([g["score"] for g in games]),
         "rests_away": sum(how != reward.CLEARED for g in games for _, _, how, _ in g["rests"]), "limit": mean([float(g["limit"]) for g in games]), "longest": max((g["frames"] for g in games), default=0), "truncated": sum(bool(g["truncated"]) for g in games),
         "lost_at_boss": mean([g["lost_at_boss"] for g in there]), "ships_left": mean([g["ships_left"] for g in there]), "bombs_left": mean([g["bombs_left"] for g in there]),
+        **{"ships_left_" + word: mean([g["ships_left"] for g in there if g["how"] == how]) for word, how in (("killed", KILLED), ("waited", LEFT))},
         "at_boss": len(there), "ships_at_boss": mean([g["ships_at_boss"] for g in there]), "boss_seconds": mean([g["boss_seconds"] for g in there]), "boss_points": mean([g["boss_points"] for g in there]),
         "long_fights": mean([float(g["boss_seconds"] > settings.LONG_FIGHT_S) for g in there]), "parts": {k: mean([g["parts"][k] for g in there]) for k in ("6000", "1000", "10000")},
         "presses_per_s": sum(g["presses"] for g in there) / seconds if seconds else None, "shot_share": sum(g["shot_steps"] for g in there) / max(1, sum(g["boss_steps"] for g in there)) if there else None,

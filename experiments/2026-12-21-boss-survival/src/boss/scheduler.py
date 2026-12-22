@@ -14,7 +14,7 @@ from gthrun import memguard
 
 from scoring import stages
 
-from . import context, env, progress, rules, settings, tasks
+from . import context, env, measures, progress, rules, settings, tasks
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -48,7 +48,7 @@ class Scheduler:
         self.ctx, self.guard, self.log = ctx, guard, ctx.log
         self.wall_fn, self.beat_fn, self.free_fn = wall_fn, beat_fn, free_fn
         self.trainers = Trainers(ctx, silence_s=ctx.d["silence_s"])
-        self.pool, self.queued, self.game_s = None, set(), []
+        self.pool, self.queued, self.game_s, self.seen = None, set(), [], {}
         self.last_status = self.last_gpu = self.last_scan = 0.0
         self.gpu_peak, self.stage = None, "setup"
         os.makedirs(ctx.path("runs"), exist_ok=True)
@@ -289,12 +289,30 @@ class Scheduler:
     def missing(self):
         return [(name, nominal, kind, start, seed) for name, nominal, kind, _ in self.wanted() for start, seed in settings.games_of(self.ctx.scale, kind) if (start, seed) not in context.played(self.ctx, name, nominal, kind)]
 
+    def evaluated(self, name):
+        """{step: what the full games of a finished evaluation show}, for whoever watches the run."""
+        out = {}
+        for nominal, kinds in settings.snapshots(self.ctx.scale).items():
+            if "final" not in kinds:
+                continue
+            side = context.sidecar(self.ctx.run_dir(name), nominal)
+            key = (name, nominal, side and side["snapshot_id"])
+            if side and key not in self.seen:
+                games = context.played(self.ctx, name, nominal, "final")
+                if len(games) < len(self.ctx.scale.final_seeds):
+                    continue
+                m = measures.of_run(games.values())
+                self.seen[key] = {k: m[k] for k in ("games", "clears", "kills", "distance", "rests_away", "limit", "lost_at_boss", "ships_left_killed", "ships_left_waited", "presses_per_s", "truncated")}
+            if side:
+                out[str(nominal)] = self.seen[key]
+        return out
+
     def status(self):
         rows = []
         for arm, pair in self.ctx.runs:
             name = settings.run_name(arm, pair)
             last = (progress.read_jsonl(os.path.join(self.ctx.run_dir(name), "curve.jsonl")) or [{}])[-1]
-            rows.append({"run": name, "steps": last.get("global_step", 0), "of": self.ctx.scale.total_steps, "sps": last.get("sps_recent"), "windows": last.get("levels"), "done": self.finished(name)})
+            rows.append({"run": name, "steps": last.get("global_step", 0), "of": self.ctx.scale.total_steps, "sps": last.get("sps_recent"), "windows": last.get("levels"), "rest_paid_away_in_training": last.get("alarms"), "evaluated": self.evaluated(name), "done": self.finished(name)})
         progress.publish_json(self.ctx.path("status.json"), {
             "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "stage": self.stage, "wall_min": round(self.wall_fn() / 60, 1), "budget_min": self.ctx.d["budget_min"],
             "waiting_games": len(self.pool.pending()) if self.pool and not self.stage.startswith("stopped") else 0, "runs": rows,

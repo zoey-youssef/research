@@ -18,6 +18,8 @@ from scoring import game as G
 from . import context, cut, progress, scheduler, settings
 
 STAGE_6 = 6
+SCORED = ("hold", "scoring")
+"""The folders of src/ that stage A's numbers come from."""
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 SHAKEDOWN = "shakedown.json"
 
@@ -81,15 +83,59 @@ def may_train(stage_a):
     return "stage A's outcome is %r (%s)" % (stage_a["outcome"], "; ".join(stage_a["why"]) or "no reason given")
 
 
-def shaken(found, inputs, starts_sha256):
-    """Why the shake-down's result doesn't allow the 12 runs, or None."""
+def full_stage_a(result, trees):
+    """Why a results.json isn't a full stage A of the code here, or None. ``trees``: a tree's id -> the ids of its `SCORED`
+    folders, for the result's `src` and, for None, the one here."""
+    if result["exploratory"]:
+        return "stage A's result is a smoke's or an exploratory run's"
+    if any(c["dirty"] for c in result["commits"]):
+        return "stage A ran on uncommitted code"
+    if trees(result["inputs"]["src"]) != trees(None):
+        return "stage A's `%s` aren't the ones here" % "` and `".join(SCORED)
+    return None
+
+
+def scored_trees(exp_dir):
+    """`full_stage_a`'s ``trees``, from git."""
+    def ids(src):
+        out = []
+        for name in SCORED:
+            at = "%s:%s" % (src, name) if src else "HEAD:./src/%s" % name
+            got = subprocess.run(["git", "rev-parse", "--verify", "--quiet", at], cwd=exp_dir, capture_output=True, text=True)
+            if got.returncode:
+                raise SystemExit("stage B may not begin: git doesn't know %s, so stage A's code can't be compared" % at)
+            out.append(got.stdout.strip())
+        return out
+
+    return ids
+
+
+def machine(d, harness):
+    """What a run stands on besides the committed code: {name: its hash}. ``harness``: `main.harness_commit`'s."""
+    data, spec = d["spec"]["data_dir"], d["spec"]
+    files = [os.path.join(at, f) for at, _, fs in os.walk(data) for f in fs]  # the cores and their system files
+    if not any("fbneo" in os.path.basename(p) for p in files):
+        raise SystemExit("%s has no FBNeo core" % data)
+    return {
+        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, "rom": progress.sha256(os.path.join(spec["rom_dir"], spec["game"] + ".zip")), "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""), "starts": progress.sha256(os.path.join(d["starts"], "starts.json")),
+        **{"agent " + a: progress.sha256(os.path.join(d["agents"], a, "checkpoint.pt")) for a in settings.AGENTS},
+    }
+
+
+def other_machine(was, now):
+    """Why ``now`` isn't what the shake-down, or the run before a resume, stood on, or None."""
+    differ = sorted(k for k in {*was, *now} if was.get(k) != now.get(k))
+    return "changed since then: %s" % ", ".join(differ) if differ else None
+
+
+def shaken(found, inputs, now):
+    """Why the shake-down's result doesn't allow the 12 runs, or None. ``now``: `machine`'s."""
     if not found["passed"]:
         return "the shake-down failed: %s" % "; ".join(found["why"])
     if found["inputs"] != inputs:
         return "the code changed since the shake-down"
-    if found["starts_sha256"] != starts_sha256:
-        return "the shake-down had other start points"
-    return None
+    why = other_machine(found["machine"], now)
+    return "the shake-down had something else: %s" % why if why else None
 
 
 # The shake-down's verdict.
@@ -168,6 +214,7 @@ def verdict(sched, outcome, why, full=settings.FULL):
         if ctx.spec.game != "toy" and not all(r and os.path.exists(r) for r in recorded):
             bad.append("%s has no recorded game" % name)
     out = {"full_games": after_critic(ctx), "first_windows": first_windows(ctx), "pace": pace(ctx, full), "critic": critic_seen(ctx), "sps": speeds, "game_s": statistics.mean(sched.game_s) if sched.game_s else None, "gpu_peak_gb": sched.gpu_peak, "starts": progress.read_json(ctx.path("starts-ok.json"))}
+    out["warnings"] = ["%s: at this pace the windows could make %.0f moves in a full run, and opening every whole fight needs %d" % (n, p["possible"], p["needed"]) for n, p in out["pace"].items() if p["possible"] < p["needed"]]
     if out["game_s"] is None:
         bad.append("no game was timed: run the shake-down afresh")
     else:
@@ -191,7 +238,7 @@ def context_dict(args, state, scale, budget_min):
     }
 
 
-def shake(args, exp_dir, runs):
+def shake(args, exp_dir, runs, harness):
     """The shake-down. Returns the exit code; its result is `SHAKEDOWN` in ``runs``."""
     work = os.path.join(runs, "shake")
     if os.path.exists(work) and not args.resume:
@@ -202,25 +249,33 @@ def shake(args, exp_dir, runs):
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
     d = context_dict(args, os.path.join(work, "state"), "shake", settings.SHAKEDOWN_MIN)
+    now, seen = machine(d, harness), os.path.join(work, "machine.json")
+    why = other_machine(progress.read_json(seen), now) if os.path.exists(seen) else None
+    if why:
+        raise SystemExit("this shake-down can't go on: %s" % why)
+    progress.write_json(seen, now)
     s, outcome, code, why, memory = schedule(d, ledger.total_s, ledger.beat)
     ledger.end()
-    found = {**verdict(s, outcome, why), "inputs": ledger.records()[0]["prov"]["inputs"], "starts_sha256": d["starts_sha256"], "wall_min": ledger.total_s() / 60, "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    found = {**verdict(s, outcome, why), "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "wall_min": ledger.total_s() / 60, "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, SHAKEDOWN), found)
     print("shake-down: %s %s" % ("passed" if found["passed"] else "FAILED", found))
+    for w in found.get("warnings", []):
+        print("WARNING: %s" % w)
     return code or (0 if found["passed"] else settings.SHAKEDOWN_EXIT)
 
 
-def refuse(args, exp_dir, runs):
-    """Everything that must hold before the 12 runs begin; raises SystemExit otherwise."""
+def refuse(args, exp_dir, runs, harness):
+    """Everything that must hold before the 12 runs begin, and again at every resume; raises SystemExit otherwise."""
     if not args.gates_clear:
         raise SystemExit("--stage b waits for the supervisor's word that every gate is clear (--gates-clear)")
     a = progress.read_json(os.path.join(args.stage_a, "results.json"))
-    why = may_train(a["stage_a"])
+    _, dirty, inputs, lines = RES.provenance(exp_dir)
+    why = "there are uncommitted changes: %s" % "; ".join(lines[:5]) if dirty else full_stage_a(a, scored_trees(exp_dir)) or may_train(a["stage_a"])
     found = os.path.join(runs, SHAKEDOWN)
     if why is None and not os.path.exists(found):
         why = "there is no shake-down here (%s)" % found
     if why is None:
-        why = shaken(progress.read_json(found), RES.provenance(exp_dir)[2], progress.sha256(os.path.join(args.starts, "starts.json")))
+        why = shaken(progress.read_json(found), inputs, machine(context_dict(args, "", "full", 0), harness))
     if why:
         raise SystemExit("stage B may not begin: %s" % why)
     if os.path.exists(os.path.join(runs, "state")) and not args.resume:

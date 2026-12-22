@@ -72,7 +72,9 @@ class Run:
         at = resume.load_ckpt(ckpt) if os.path.exists(ckpt) else {"iteration": 0, "global_step": 0}
         dropped = truncate_jsonl(self.file("curve.jsonl"), "iteration", at["iteration"]) + truncate_jsonl(self.file("episodes.jsonl"), "global_step", at["global_step"])
         self.windows, self.levels = starts.Windows(self.points, sc.window_games), None
-        self.move(progress.read_jsonl(self.file("episodes.jsonl")))
+        before = progress.read_jsonl(self.file("episodes.jsonl"))
+        self.alarms = sum(bool(e["terms"].get("rest_away")) for e in before)
+        self.move(before)
         envs = env.training_groups(ctx.spec, self.job["arm"], sc, (ctx.d["starts"], self.file("level.json")))
         try:
             turns = Turns(gpu_path(self.device) if self.device.type != "cpu" else ctx.path("turns"), max_turn_s=settings.MAX_TURN_S, log=self.log)
@@ -123,9 +125,11 @@ class Run:
             t=now, wall_s=self.wall0 + now - self.t0, sps_recent=(s_b - s_a) / max(t_b - t_a, 1e-9), critic_only=tr.critic_only, levels=list(self.levels.values()), shot_share=float(held.float().mean()),
             gpu_peak_bytes=int(torch.cuda.max_memory_reserved()) if self.device.type == "cuda" else None,
         )
+        away = [e for e in episodes if e["terms"].get("rest_away")]
+        self.alarms += len(away)
+        row["alarms"] = self.alarms
         progress.append(self.file("curve.jsonl"), row)
         self.move(episodes)
-        away = [e for e in episodes if e["terms"].get("rest_away")]
         if away:
             self.log("%s: ALARM: `hold`'s rest was paid away from a clear in %d games at iteration %d: stage %s, late %s" % (self.name, len(away), it, [e["stage"] for e in away], [e["terms"]["late"] for e in away]))
         for n, due in [p for p in self.pending if row["global_step"] >= p[1]]:
