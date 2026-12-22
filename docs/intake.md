@@ -174,6 +174,11 @@ dump:
 How such a note numbers its sections for claim references is in `docs/knowledge-base.md`
 ("Claims").
 
+**robots.txt first.** Read a site's `robots.txt` before any other request to it, scripts and APIs
+included, and keep out of what it closes to our agents. Found closed to us (2026-12-21):
+TASVideos, speedrun.com, fbneo.org, restartsyndrome.com and fightcadevids.com (whole sites), and
+Zenodo's `/api` (all but `/api/records/*/files`; its record pages are open).
+
 ## Licensing
 
 - Notes paraphrase. Quote only short passages where the exact wording matters, in double
