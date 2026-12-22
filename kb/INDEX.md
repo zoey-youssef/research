@@ -436,7 +436,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 44 (0 skimmed, 44 read, 0 verified)
+Notes: 45 (0 skimmed, 45 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -486,6 +486,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
 - vanhasselt2016magnitude (2016): Learning values across many orders of magnitude
 - wang2016dueling (2016): Dueling Network Architectures for Deep Reinforcement Learning
+- wolczyk2024forgetting (2024): Fine-tuning Reinforcement Learning Models is Secretly a Forgetting Mitigation Problem
 
 ### Distillation and compression (`distillation-compression`)
 
