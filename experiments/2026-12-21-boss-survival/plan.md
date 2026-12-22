@@ -86,7 +86,7 @@ Both studied another game, and neither tested this reward.
 - P3: Moving the start back step by step through one demonstration beat it on Montezuma's Revenge [[salimans2018learning#C2]], and did much less well on Gravitar and Pitfall [[salimans2018learning#C7]]
 - P4: The authors say late starts gave nothing without moving back step by step [[salimans2018learning#C5]], while in another setting random switch points were called quite competitive [[uchendu2023jump#C7]] (prior: we move back step by step, the safer reading)
 - P5: A policy trained from demonstration starts lost most of its score under sticky actions [[salimans2018learning#C4]] (prior: ours trains with them, which may help)
-- P6: A trained policy with a critic that starts from random values can lose its skill [[uchendu2023jump#C1]] (prior: shown on Ant Maze with other learners; our critic knows another reward, so it is trained first)
+- P6: A trained policy with a critic that starts from random values can lose its skill [[uchendu2023jump#C1]] (prior: training the critic first is a guess. The same claim reports a run whose critic was warmed up and whose agent still fell to zero, on Ant Maze with other learners. So the shake-down looks at full games right after the policy is let go)
 - P7: A discount of 0.995 drops most of what happens more than about 200 steps, or 13 s, later [[schulman2016generalized#C6]]
 - P8: Outside the potential form, an added reward can change which policy is best [[ng1999policy#C2]] (prior: `hold` is not a potential, so progress in full games is the judge)
 - P9: Two groups of 5 seeds of the same setting can differ significantly [[henderson2018matters#C6]] (prior: so the runs are paired by starting agent and the margin is large)
@@ -310,23 +310,38 @@ flowchart TD
 | Network and PPO | The control's (`stack-kick`, γ 0.995, λ 0.95, 128 steps, 16 environments), also for the `LR` agents |
 | Steps | 10M, the learning rate falling from 1.25e-4 to 0 |
 | Critic first | For the first 0.5M steps only the critic's last layers train, on the arm's own reward. The policy can't move |
-| Pull toward the starting agent | 0.5, falling to 0 between 0.5M and 1.5M steps |
+| Pull toward the starting agent | 0.5, falling to 0 between 0.5M and 1.5M steps. Only on the way to the first boss |
 | Reward size | Everything times 10, so returns are about as large as the critic is used to |
 | Seeds | 1 to 6, one per pair, the same for both arms |
 
 The learning rate, the critic's 0.5M steps, the pull and the factor of 10 are guesses, the same in both arms.
+
+**The pull** (narrowed on 2026-12-21, before B was reviewed): it applies only to steps on the way to the first boss, that is in stage 1, with the stage moving and no boss up.
+
+- **Why:** the starting agents know that part. None has beaten the boss or seen stage 2, which late games reach after a clear, so there a pull would only hold the agent back.
+- **Strength:** each step it applies to is pulled as hard as before.
+- **End:** still 0 from 1.5M steps on. If full games lose the way to the boss in the shake-down, a longer fall is the first thing to try, before the 12 runs.
 
 **Late starts:**
 
 - **From:** Zoey's 13 recorded wins over the first boss. Ten give start points, one every 2 s. The last three (93936, 97374, 1745) are held out for measuring. `lib/gthrl`'s export already
   cuts such points, about 500 in all (guess).
 - **How many:** 8 of the 16 environments always start late. The other 8 play full games, so the way to the boss isn't forgotten.
-- **Where:** every one of the ten wins has its own window, first 10 to 20 s before its stage clear. When at least 20% of the window's last 20 games kill the boss, that window moves back 4 s. The 20% is
+- **Where:** every one of the ten wins has its own window, first 10 to 20 s before its stage clear. As soon as 4 of the window's last 20 games (20%) have killed the boss, that window moves back 4 s. The 20% is
   the value [[salimans2018learning]] used, the rest my guess. Once a window reaches 10 s before the boss, its starts are drawn from the whole fight.
 - **What counts:** only games that began at the window's present place. A kill is a clear with the 10,000 points in the 12 s before it. A clear without them, the boss having left, counts neither for nor against,
   and is reported. A game over counts against.
-- **Why 20 games and not 50:** each win gets a tenth of the late games. With 50, I estimate that a window could just reach the boss's entrance by the end of a run, if every step went well.
-- **Which win:** drawn evenly over the ten, then a point evenly within its window. So wins whose window lags get as many games as the others.
+- **Why 20 games and not 50:** each win gets a tenth of the late games. I tried the rule on a made-up learner, with ten windows, fights as long as the recorded ones and 6,000 late games (a guess: half of 10M steps at about 800 a game).
+  The table gives how much of the way back to the boss's entrance the windows went. `check_starts` repeats the middle row.
+
+  | Window | A kill in 5% of games (luck) | 20% | 30% |
+  |---|---|---|---|
+  | 10 games | 34% | 100% | 100% |
+  | **20 games** | **5%** | **98%** | **100%** |
+  | 50 games | 0% | 42% | 73% |
+
+- **Which win:** a win whose window lags is drawn more often, at most twice as often as one that has arrived. Then a point is drawn evenly within its window. This is a choice: Tao et al. do something like it but never test it by itself.
+- **Pace:** the shake-down projects how many late games a full run gets, and says whether the windows could arrive.
 - **After the clear** the game goes on until game over, so the agent also learns what follows.
 - **`hold` in a late start** continues the recorded stop: time already spent in it counts as paid. Otherwise a start near the end would earn two minutes' pay for ten seconds.
 - **Waiting counts as a success here too,** and is reported apart.
@@ -347,7 +362,13 @@ The reward can't say, so this is measured beside it:
 - **No health readout:** the boss-table experiment was abandoned (the user, 2026-12-21: no more boss-health work), so points, the clock and shots stand in for it. The picture signal is dropped too: a review found that it had passed on the boss's death explosion.
 - The boss's health is never part of the reward or of what the agent sees.
 - **Does waiting matter for progress?** Not at this boss: the stage clears either way, and progress is the judge. It matters for games whose bosses never leave. Rule 2 therefore asks for kills.
-- **At every evaluation, from the first on:** shots per second at the boss, and the share of clears that are kills.
+- **At every evaluation, from the first on:** shots per second at the boss, the share of clears that are kills, and the signs of a cheated reward:
+  - every payment of `hold`'s rest, with its stage and whether a boss was up; training logs an alarm when one isn't at a clear;
+  - ships lost at the boss, and ships and bombs left at a clear;
+  - how often a stop reaches the limit of paid scoring steps;
+  - the critic's error over the 5 s before a clear;
+  - the longest game, with the cap of 288,000 frames;
+  - recordings of all full games, kept on the PC, with the best and the longest named.
 - **Warning sign, reported:** `starts+hold` shoots less than half as often at the boss as `starts` and doesn't clear more.
 
 Also reported per run: distance, reach, ships at the boss, how far back each window moved, late clears with and without the kill, each reward term's share, progress against return during training, and 60 games from the held-out wins (15, 45 and
@@ -385,7 +406,7 @@ In `src/checks/`, run first:
 - `check_resume_stop`: a late start carries over the time already spent.
 - `check_scored`: the pay for scoring steps, its limit in a stop, and that no limit applies outside.
 - `check_starts`: each window moves as written, on kills only, held-out recordings are never used, and 8 environments start late.
-- `check_critic_first`: the policy's outputs stay the same, bit for bit, for the first 0.5M steps.
+- `check_critic_first`: the policy stays the same, bit for bit, while only the critic trains, and the pull reaches only the steps it should. `check_same_reward` covers which steps those are: none in stage 2.
 - `check_arms`: the two arms of a pair differ in `hold` only.
 - `check_kill`: killed, left and lost on made-up fights.
 - `check_rules`: every outcome, on and beside each boundary, and the p over all 64 swaps.
