@@ -75,6 +75,34 @@ records emulator memory", "RAM state annotation Atari objects memory addresses")
 
 No claim is tested, so there are no verdict lines. The rules below are fixed now, and `results.md` records the outcome they give.
 
+### Amendment, 2026-12-21: lost ships, real wins, and a player that aims
+
+Zoey approved the first three rows on 2026-12-21 (*"Go ahead with the changes"*), after a look at the development fights. No test fight had been opened or played.
+The bars, their numbers, the tolerances and the 180 minutes stay. Where the text below differs, this table holds.
+
+| | Before | Now | Why |
+|---|---|---|---|
+| **A lost ship** | Every fall of a part's health is damage | The boss's last form loses 1/8 of its health when the player loses a ship. That goes to "skipped". Only what falls beyond it on the same frame is a hit. Which kinds do this is learned on development fights without shots | Otherwise a reward would pay an agent for dying |
+| **A win** | The stage is cleared | The last form is killed, with its points. In `kills_sooner` the time runs to that kill, and a boss that leaves counts as not beaten | Left alone, the last form leaves after about 140 s and the stage clears anyway |
+| **The scripted player** | Random or sweeping | It aims: it moves under the living enemy with the least health, of those that started with 150 or more, with a random error that changes every 40 frames. It dodges nothing. Half of the games use bombs. In half of the lost games a random or a sweeping player plays, as before. A replaced game keeps its player | Random play killed the boss in 1 of 4 development games, aiming in 4 of 4 |
+
+- **The limit of aiming:** the player finds its target in the same table the readout uses, by fixed places for health and position and not by the learned kinds. It changes how these
+  games are played, not what is counted, but they are less independent than planned.
+- `leaving_counted` keeps its 8,000 frames. The last form leaves just after that, so the development fights without shots run for 10,000.
+
+**Reported in addition, with no bar:**
+- Per fight, how much of the boss went to damage, to "skipped" by a timer and to "skipped" by a lost ship. `results.md` says so if the last form
+  went mostly by lost ships in the scripted wins.
+- Zoey's question: does every boss lose 1/8 when a ship is lost, or only the first? The second boss's development fights answer it for that boss. For the later ones, one game
+  plays on through all bosses without shooting at them, ships given back.
+
+**Details of the method that the development fights showed to be needed** (they settle how a rule is applied; no bar depends on a choice made here):
+- *The last phase:* the stage clear came 384 to 579 frames after its kill, so "a fixed time" can't be seen there. The byte 0x26e, which the harness's notes call a boss-death flag, is
+  set 16 frames after the kill in all five search fights, and is used instead.
+- *Phases of several kinds:* the three parts of phase 1 have three kinds, and the turrets two. Kinds that join within 150 frames of each other form one phase.
+- *Never killed:* one kind appears every 130 frames in every fight, has 10 health and is never destroyed. A kind that isn't killed in at least 3 of the 5 search fights is no part of the boss.
+- *Overlap:* when a timer ends a phase, the next one starts up to 150 frames before the old parts leave.
+
 ### The readout
 
 **Which record is what**
