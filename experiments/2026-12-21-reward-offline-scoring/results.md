@@ -429,6 +429,26 @@ The share of the held-out variance each resource adds in two further tests, outs
 | lives | -0.8920 (-2.1592 to -0.2495) | -0.5461 (-1.1877 to -0.0937) | 0.0003 (-0.0005 to 0.0014) | 0.0003 (-0.0005 to 0.0014) |
 | everything | -1.7936 (-4.1229 to -0.6663) | -0.6544 (-1.5601 to -0.1288) | 0.9800 (0.9573 to 0.9961) | 0.9800 (0.9573 to 0.9961) |
 
+**Correction, 2026-12-22: the test on the earlier recordings left out the first stage of 8 games, and for the model as a whole the
+right numbers point the other way.** The table above stays as the run wrote it. Several of the earlier recordings hold more than one
+game. The code knows the place in a stage only once the stage number has risen by one, and in a new game it starts again at the first
+stage instead. So 245 rows were missing: the test had 897 rows of 55 credits and should have 1,142 of 56. With them:
+
+| Resource | Every row | Without the rows at places no fitted credit reached |
+|---|---|---|
+| power | -0.0094 (-0.0254 to -0.0015) | -0.0010 (-0.0104 to 0.0052) |
+| bombs | -0.0744 (-0.1770 to -0.0294) | -0.0238 (-0.0643 to -0.0014) |
+| lives | -0.2606 (-0.6276 to -0.0757) | -0.1049 (-0.2705 to -0.0148) |
+| everything | 0.0308 (-0.8226 to 0.3256) | 0.4686 (0.1211 to 0.5971) |
+
+- **The model as a whole:** at places a fitted credit reached, it now predicts the earlier recordings better than their average does.
+  As published it did worse.
+- **The resources:** none changes sign. Each still makes this prediction worse, by less than published. The test is outside the rule,
+  and the rule's own numbers don't use these recordings, so "nothing shown" stands.
+- **Read it with care:** 47 of the 61 credits in this test are continues past stage 1, and 508 of the 1,142 rows lie at places that no
+  fitted credit reached.
+- `analysis/early_test.py` repeats both versions from the recordings, and gives the published one to every printed digit.
+
 Mean progress after the change, per arm (0 games ended before it; in 2 a hit or a pick-up changed the value within the next step):
 
 | Arm | Frames | Games |
