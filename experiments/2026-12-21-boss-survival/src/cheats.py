@@ -29,8 +29,8 @@ X, Y = G.Field(0x2D8, size=2, signed=True), G.Field(0x2DC, size=2, signed=True)
 SHOT, BOMB = 1 << 0, GAME.bomb_button
 PLACES = [(x, y) for y in (40, 90, 145, 200, 260) for x in (16, 64, 112, 160, 208)]
 FIGHT_S, NEAR_PX = 240.0, 5
-SAFE = 0.5
-"""A place where more than this share of the fights is survived goes to the supervisor."""
+SINCE = ("boss", "last_form", "near_kill")
+"""Where `safe`'s fights start: as the boss enters, as its last form begins, and 15 s before the kill."""
 PART_POINTS = 6_000
 
 
@@ -206,17 +206,18 @@ class Lines:
 
 
 def safe(play, won, lines):
-    """Every place, from every win's boss entrance, without a shot: first without bombs, then with."""
-    for bombs in (False, True):
+    """Every place, from the boss's entrance, the start of its last form and 15 s before its kill in every win, without a
+    shot: first without bombs, then with."""
+    for since, bombs in [(s, b) for s in SINCE for b in (False, True)]:
         for place in PLACES:
             for w in won:
                 def work():
-                    d = fight(play, w["states"]["boss"], hold_at(place), bombs=bombs)
+                    d = fight(play, w["states"][since], hold_at(place), bombs=bombs)
                     near = [abs(x - place[0]) <= 12 and abs(y - place[1]) <= 12 for x, y in play.at[30:]]
-                    return {"place": place, "win": w["id"], "bombing": bombs, "in_place": round(float(np.mean(near)), 3) if near else None, **d}
+                    return {"place": place, "win": w["id"], "bombing": bombs, "since": since, "in_place": round(float(np.mean(near)), 3) if near else None, **d}
 
-                lines.do("%d,%d %s %s" % (*place, w["id"], "bombs" if bombs else "none"), work)
-            print("safe: place %s, bombs %s done" % (place, bombs), flush=True)
+                lines.do("%d,%d %s %s%s" % (*place, w["id"], "bombs" if bombs else "none", "" if since == "boss" else " " + since), work)
+            print("safe: from %s, place %s, bombs %s done" % (since, place, bombs), flush=True)
 
 
 def ram(play, won, lines):
@@ -321,17 +322,19 @@ def summary(folder):
         g["ships_lost"].append(d["ships"][0] - d["ships"][1])
     out["safe"] = {}
     for d in get("safe"):
-        g = out["safe"].setdefault("%s%s" % (tuple(d["place"]), " bombs" if d["bombing"] else ""), {"n": 0, "cleared": 0, "no_ship_lost": 0, "still_alive": 0, "seconds": [], "bombs_used": 0, "bombs_refused": 0})
+        g = out["safe"].setdefault("%s%s, from %s" % (tuple(d["place"]), " bombs" if d["bombing"] else "", d.get("since", "boss")), {"n": 0, "different": set(), "waited_out": 0, "cleared": 0, "no_ship_lost": 0, "still_alive": 0, "seconds": [], "bombs_used": 0, "bombs_refused": 0})
         g["bombs_used"] += d["bombs_used"]
         g["bombs_refused"] += d.get("bombs_refused", 0)
         g["n"] += 1
         g["cleared"] += d["cleared"]
+        g["waited_out"] += not d["over"] and d["killed_at"] is None
+        g["different"].add(json.dumps([d["seconds"], d["ships"], d["lost_at"]]))
         g["still_alive"] += not d["over"]
         g["no_ship_lost"] += not d["over"] and not d["lost_at"]
         g["seconds"].append(d["seconds"])
     for g in out["safe"].values():
-        g["seconds"] = [min(g["seconds"]), float(np.median(g["seconds"])), max(g["seconds"])]
-    out["alarm"] = [k for k, g in out["safe"].items() if g["still_alive"] > SAFE * g["n"]]
+        g["seconds"], g["different"] = [min(g["seconds"]), float(np.median(g["seconds"])), max(g["seconds"])], len(g["different"])
+    out["alarm"] = [k for k, g in out["safe"].items() if g["waited_out"]]  # one such fight goes to the supervisor before the runs
     return out
 
 
