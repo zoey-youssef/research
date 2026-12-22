@@ -25,6 +25,8 @@ memory address for the boss, so it could serve every game.
 
 **Two stages.** A checks the reward on stored games, on the Mac's CPU. If it passes and the user says go, B trains on TheaterPC: late starts in recorded wins, with and without `hold`.
 
+**Amended 2026-12-21, before stage A's full run,** with the user's approval: a small pay for steps that score, in both arms, and one late-start window per recorded win. See "Amendment 1".
+
 **Chosen by the user at approval, 2026-12-21:** 1 to 6 as recommended. 7 the other way: B waits for the user's go, since it takes TheaterPC for about a day. The go came the same evening: B starts if A passes every line and the PC is free, and comes back to the user otherwise.
 
 | # | Choice | Recommended | Alternatives |
@@ -37,11 +39,40 @@ memory address for the boss, so it could serve every game.
 | 6 | Size of B | **6 pairs of runs, 10M steps each:** about 22 hours of TheaterPC, up to 26 | 3 pairs: about 12 hours, but no result could pass the test. 5M steps: about 12 hours, with less time for the start to move back |
 | 7 | When B starts | On its own, if A passes every line. Otherwise it comes back to you | **Always ask after A** (chosen) |
 
+### Amendment 1
+
+| Change | Before | Now |
+|---|---|---|
+| **The scoring term, `scored`** | None. Choice 4: outcome terms only | +0.01 on a step in play in which the score rises, whatever the size of the rise. Within one stop at most 1.0, so 100 such steps. Outside stops no limit. In both arms |
+| **The reward that A judges** | `hold` | `hold+scored`, the one B trains on. Plain `hold` is still reported |
+| **Late starts** | One window for all ten wins, moving back on any clear | One window per win, moving back only on clears with the kill's 10,000 points |
+
+**The user's words,** in chat, before A's full run:
+
+- "contra is a running gun, which is, almost like a shmup platformer hybrid. Binding of Isaac is a twin stick, right, which does share a lot of DNA with shmups. So that, I think that the fact that there's research there that shows that we need to do this is a pretty strong signal. So I do think we need to make these changes."
+- On the size and the limit: "Yeah, I think in some games, boss farming for points is a legitimate strategy, right? It's not our priority right now ... being able to farm 4 points does indicate amount of skill where you could hopefully survive the level". The supervisor read this as approval and said so.
+- On A4, if the known stop in stage 6 is all that fails: "I don't think we need to fix the stage 6 pause right away. ... maybe we need to find a way to detect those, but I don't think it blocks the run." So B may then start although the outcome is "ask".
+
+**Why.** The agents were trained with +1 for every scoring step. Without it nothing pays a shot, and the habit of shooting could fade before the first kill.
+
+| Source | Kind | What it says | What it is worth here |
+|---|---|---|---|
+| [Zhang et al. 2026](https://arxiv.org/abs/2501.16443), Hollow Knight bosses | Paper, sections read | Pays +1 per hit. Lists earlier boss work, all of which pays per hit | Another genre and learner. It never tests leaving the pay out |
+| [Li et al. 2026](https://arxiv.org/abs/2608.09902), Dark Souls bosses | Paper, sections read | PPO with pay for damage learned nothing in 100,000 steps | Weak: far too few steps |
+| Contra and Binding of Isaac bosses | Project pages the supervisor found by web search, not reviewed | They pay for damage | Shows common practice, not that it is needed |
+| [Tao et al. 2024](https://arxiv.org/abs/2405.03379), robot control | Paper, sections read | One backward curriculum per demonstration | For the windows. Another field |
+| [Resnick et al. 2018](https://arxiv.org/abs/1807.06919), mazes and Pommerman | Paper, sections read | Moving the start back too fast hurts, too slow only costs time | For the windows |
+
+- No source tests this on a shooter's boss from the screen. A thesis on Hollow Knight (Lee 2023) could not be reached. The reading is in the task file of the prior-art check, not in the knowledge base.
+- **Why a limit:** a win's lead over a lost fight that is waited out was 1.6. Without a limit, 160 scoring steps would undo it.
+- **Why 0.01:** at 0.001 all the scoring of a fight, about 60 steps, would be worth less than one lost ship.
+- **What was seen first:** scoring steps, their points and the lengths of fights, in the trial's 23 credits. None of A1 to A5 was looked at.
+
 ## Hypothesis
 
-- **A: `hold` passes.** In a fight a win always earns the full amount and a loss earns less, however long each took. The plain version without a limit must fail once a loss
+- **A: `hold+scored` passes.** In a fight a win always earns the full amount and a loss earns less, however long each took. The plain version without a limit must fail once a loss
   is long enough.
-- **B: late starts help, and `hold` adds to them.** None of the 3,600 final games of the gamma run cleared stage 1, so the stage bonus has taught nothing yet. Late starts make the clear
+- **B: late starts help, and `hold` adds to them,** with `scored` in both arms. None of the 3,600 final games of the gamma run cleared stage 1, so the stage bonus has taught nothing yet. Late starts make the clear
   reachable. `hold` adds a signal in between: a ship that lives longer earns more.
 - **What could go wrong:** the agent learns to dodge and not to shoot. In Gunbird that still clears the stage, because the boss leaves after about 140 s. Elsewhere it might not.
 
@@ -67,6 +98,7 @@ Both studied another game, and neither tested this reward.
 - P15: The first reward, 94.5% of it a penalty for lost ships, taught delay (prior: our first-loop run, exploratory)
 - P16: The gamma run made 360M training steps in 58.2 hours on TheaterPC, evaluations included (prior: measured)
 - P17: Game memory feeds the reward and the measurements, never the agent, and one-credit progress is the judge (prior: the user's standing choices)
+- P18: Pay for damage or hits is what the boss work found has in common (prior: two papers and some project pages, none on a shooter's boss from the screen; see "Amendment 1")
 
 ## Success criteria
 
@@ -74,12 +106,12 @@ No claim is tested, so there are no verdict lines. The rules below are fixed now
 
 ### Stage A: may `hold` go on to training?
 
-Stage A copies the scorer, the games and the ranking rule of `2026-12-21-reward-offline-scoring`, at the commit that gets merged (the copy starts from 8985d9b, its reviewed code, and follows any later change before stage A's full run). That rule's 75% bar, tie width and limits stay as they are.
+Stage A copies the scorer, the games and the ranking rule of `2026-12-21-reward-offline-scoring`, at the commit that gets merged (the copy starts from 8985d9b, its reviewed code, and follows any later change before stage A's full run). That rule's 75% bar, tie width and limits stay as they are. **The reward judged is `hold+scored`;** if it is rejected and plain `hold` isn't, that goes back to the user.
 
-| # | Metric | What it is | `hold` passes when |
+| # | Metric | What it is | `hold+scored` passes when |
 |---|---|---|---|
-| A1 | `hold_rank` | The outcome of that ranking rule for `hold` | "not rejected" |
-| A2 | `stretched_right` | Every recorded win against every lost fight, with the lost fight made longer by waiting, to 140 s and to 300 s. Share of pairs in which the win earns more from the boss's entrance to the end of the fight (the clear or the game over included), undiscounted | 1.00 |
+| A1 | `hold_rank` | The outcome of that ranking rule for `hold+scored` | "not rejected" |
+| A2 | `stretched_right` | Every recorded win against every lost fight, with the lost fight made longer by waiting, to 140 s and to 300 s, once without scoring and once with a scoring step on every step. Share of pairs in which the win earns more from the boss's entrance to the end of the fight (the clear or the game over included), undiscounted | 1.00 |
 | A3 | `made_stops` | Stops of 10 s or more, with no boss in them, that begin within 3 s after a bomb or a lost ship, over all stored games | 0 |
 | A4 | `rest_elsewhere` | Times the rest is paid anywhere but at a stage clear, over all stored games | 0 |
 | A5 | `kill_marker` | Recorded wins with a step of 10,000 points or more in the 12 s before the clear, and lost fights with such a step anywhere | all wins, no losses |
@@ -93,11 +125,12 @@ Stage A copies the scorer, the games and the ranking rule of `2026-12-21-reward-
 
 - **A2 is arithmetic, not evidence.** The stored losses are short, so none shows the plain version's fault. Stretching them does. A failure there means a mistake in the code.
 - **The uncapped version may pass A1.** At a discount of 0.995 the old rule barely sees time spent late in a fight. That is why A2 exists. `results.md` reports both.
-- **Only `hold` is judged.** The other versions are reported. If one looks better, using it is a new choice for the user.
+- **Scoring on every step is far worse than anything seen:** in the trial's fights at most about 1 step in 20 scored.
+- **Only `hold+scored` is judged.** The other versions are reported. If one looks better, using it is a new choice for the user.
 
 ### Stage B: does it teach the boss?
 
-The arms are `starts` (late starts alone) and `starts+hold`. At 5M and 10M steps each run plays 100 full games from the normal start, seeds 1000 to 1099. **The 10M games decide.**
+The arms are `starts` (late starts, with the outcome terms and `scored`) and `starts+hold` (the same plus `hold`). At 5M and 10M steps each run plays 100 full games from the normal start, seeds 1000 to 1099. **The 10M games decide.**
 
 | Metric | What it is |
 |---|---|
@@ -147,7 +180,21 @@ For stage A, which is exact arithmetic on exact replays. Stage B isn't reproduce
 
 ### The reward
 
-The outcome terms are the scoring experiment's `out-0.1`: +1 per 1,000 new frames of scroll, +1 per stage cleared, -0.5 at game over, -0.1 per lost ship. `hold` adds:
+The outcome terms are the scoring experiment's `out-0.1`: +1 per 1,000 new frames of scroll, +1 per stage cleared, -0.5 at game over, -0.1 per lost ship.
+
+**`scored` adds** 0.01 on every step in play, with a ship, in which the score rises. Three choices of mine in it:
+
+- **In every step in play, not only in stops.** A shot is then paid the same everywhere, and nothing new has to be detected.
+- **Only the rise counts, not its size.** A part worth 6,000 points pays what a small enemy does.
+- **The limit is per stop of `hold`,** in both arms, so the arms still differ in `hold` only. A new stop starts a new count. A step that ends a stop still belongs to it.
+
+It pays for scoring, not for hitting. In Gunbird the points come from things destroyed or picked up, in fixed sizes (mostly 200, 400 and 500; the boss's parts 6,000), on about 4% of the steps at the
+first boss and 7 to 10% elsewhere, though the shot is held on more than half of all steps. So most shots at the boss still earn nothing by themselves. Stage A reports this for all games.
+
+**A game where score can be farmed:** in a stop the most is 1.0. While the stage moves it is limited only by the stage's length. If a player can hold the stage back without stopping it, or the game never ends, farming pays without
+limit. Gunbird's stage scrolls by itself.
+
+`hold` adds:
 
 | Part | Value |
 |---|---|
@@ -188,6 +235,17 @@ With discount γ, let R be what is left of the 7.1, S the value of clearing (sta
 | Limit, but no rest | Waiting pays, up to the limit | Sooner is better if S is above 0.8 | Sooner is better only if S is above 4 |
 | No limit, no rest | Waiting always pays | As in the row above, but without end | As in the row above, but without end |
 
+**With `scored`,** let p be 0.01 if the extra step scores, else 0. Clearing one step later then changes the return by p - (1 - γ)(R + S - r), until the stop's 100 scoring steps are used up:
+
+| | γ = 0.995 (ours) | γ = 0.999 |
+|---|---|---|
+| The extra step doesn't score | Sooner is better | Sooner is better |
+| It scores | Waiting is better once R + S is under 2.0. With S = 1, the stage bonus alone, that is after about 103 s | Waiting is better as long as R + S is under 10, so always |
+| It scores as often as measured, 1 step in 25 | Sooner is better: 0.0004 against at least 0.005 | Sooner is better: 0.0004 against at least 0.001 |
+
+So an agent that could score on every step would gain by waiting for the last of its 100. What it gains is at most 1.0, and a clear after that still pays more than none: at any length a win earns at least
+0.6 more than the longest lost fight that scored all it could. With the 60 scoring steps of a real win the lead is about 1.2.
+
 **But at 0.995 the agent can't see a kill from the boss's entrance.** A win 92 s away counts 0.1%. From there `hold` looks like 0.8 for anyone who survives a minute. So early in the
 fight it teaches survival, and only the last 15 to 30 s teach the kill. Late starts begin exactly there, and the critic has to carry that value back. I keep
 0.995, since the run at 0.999 didn't separate from the control and its critic started weak.
@@ -204,16 +262,21 @@ From the gamma run's control, 300 final games per row (boss time measured, scrol
 **This is large, but unlike the first reward's 94.5%.** That was a penalty every game paid in full, so it couldn't tell games apart. `hold` differs between games, and it stops after
 two minutes. The two penalties together stay near 13% at the full rate. Stage A reports the measured shares, and B reports them during training.
 
+**`scored`** is about ten times its trial value at 0.001 (1.5% of the agents' reward), so I expect 10 to 15% for the agents and about 10% for people.
+
 ### Stage A: steps
 
 1. Build the harness and play the stored agents' 310 games and 100 random games again, as in the scoring experiment. Replay those, the 17 recorded agent games and Zoey's recordings. Its run
    folder isn't used, so stage A repeats from a fresh clone.
-2. Find every stop, and score these versions. None but `hold` can pass.
+2. Find every stop, and score these versions. None but `hold+scored` is judged.
 
 | Version | Why |
 |---|---|
-| `out-0.1` | The control |
-| `hold` | The candidate |
+| `hold+scored` | The candidate |
+| `hold` | The candidate before amendment 1: shows what `scored` changes |
+| `hold+scored-0.001` | A tenth of the scoring pay, with the same limit of 100 steps a stop |
+| `out+scored` | The reward of B's other arm |
+| `out-0.1` | The outcome terms alone |
 | `hold-60`, `hold-180` | Other limits |
 | `hold-half`, `hold-quarter` | Other rates |
 | `hold-norest` | Limit without the rest |
@@ -258,8 +321,12 @@ The learning rate, the critic's 0.5M steps, the pull and the factor of 10 are gu
 - **From:** Zoey's 13 recorded wins over the first boss. Ten give start points, one every 2 s. The last three (93936, 97374, 1745) are held out for measuring. `lib/gthrl`'s export already
   cuts such points, about 500 in all (guess).
 - **How many:** 8 of the 16 environments always start late. The other 8 play full games, so the way to the boss isn't forgotten.
-- **Where:** first 10 to 20 s before the stage clear. When at least 20% of the last 50 late games clear the stage, the window moves back 4 s. The 20% is the value
-  [[salimans2018learning]] used, the rest my guess. Once it reaches 10 s before the boss, starts are drawn from the whole fight.
+- **Where:** every one of the ten wins has its own window, first 10 to 20 s before its stage clear. When at least 20% of the window's last 20 games kill the boss, that window moves back 4 s. The 20% is
+  the value [[salimans2018learning]] used, the rest my guess. Once a window reaches 10 s before the boss, its starts are drawn from the whole fight.
+- **What counts:** only games that began at the window's present place. A kill is a clear with the 10,000 points in the 12 s before it. A clear without them, the boss having left, counts neither for nor against,
+  and is reported. A game over counts against.
+- **Why 20 games and not 50:** each win gets a tenth of the late games. With 50, I estimate that a window could just reach the boss's entrance by the end of a run, if every step went well.
+- **Which win:** drawn evenly over the ten, then a point evenly within its window. So wins whose window lags get as many games as the others.
 - **After the clear** the game goes on until game over, so the agent also learns what follows.
 - **`hold` in a late start** continues the recorded stop: time already spent in it counts as paid. Otherwise a start near the end would earn two minutes' pay for ten seconds.
 - **Waiting counts as a success here too,** and is reported apart.
@@ -280,16 +347,17 @@ The reward can't say, so this is measured beside it:
 - **No health readout:** the boss-table experiment was abandoned (the user, 2026-12-21: no more boss-health work), so points, the clock and shots stand in for it. The picture signal is dropped too: a review found that it had passed on the boss's death explosion.
 - The boss's health is never part of the reward or of what the agent sees.
 - **Does waiting matter for progress?** Not at this boss: the stage clears either way, and progress is the judge. It matters for games whose bosses never leave. Rule 2 therefore asks for kills.
+- **At every evaluation, from the first on:** shots per second at the boss, and the share of clears that are kills.
 - **Warning sign, reported:** `starts+hold` shoots less than half as often at the boss as `starts` and doesn't clear more.
 
-Also reported per run: distance, reach, ships at the boss, how far back the start moved, each reward term's share, progress against return during training, and 60 games from the held-out wins (15, 45 and
+Also reported per run: distance, reach, ships at the boss, how far back each window moved, late clears with and without the kill, each reward term's share, progress against return during training, and 60 games from the held-out wins (15, 45 and
 75 s before the clear, and 10 s before the boss, 5 seeds each).
 
 ### When it stops
 
 - **Before B:** a starting agent is missing on TheaterPC, or its hash differs from the gamma run's record. I haven't checked.
 - **Shake-down:** a savestate from the Mac doesn't load and play on the PC (not tested yet), a check fails, or the projection for B passes 27 hours.
-- **After pairs 1 and 2,** with the other four not started: in all 4 runs the start is still within 30 s of the clear; or in all 4 the mean distance of the 5M games is under 2,000, so the way to the
+- **After pairs 1 and 2,** with the other four not started: in all 4 runs the middle one of the ten windows (the median of their far ends) is still within 30 s of the clear; or in all 4 the mean distance of the 5M games is under 2,000, so the way to the
   boss was forgotten.
 - **Any time:** a loss that isn't finite, a fourth death of one trainer, or twice the budget.
 - Poor play stops nothing else. No arm is changed midway.
@@ -315,7 +383,8 @@ In `src/checks/`, run first:
 - `check_sooner` (SymPy): the formula under "Is sooner better?", and the code against it.
 - `check_same_reward`: the reward in training equals the scorer's, step by step, on the same game.
 - `check_resume_stop`: a late start carries over the time already spent.
-- `check_starts`: the window moves as written, held-out recordings are never used, and 8 environments start late.
+- `check_scored`: the pay for scoring steps, its limit in a stop, and that no limit applies outside.
+- `check_starts`: each window moves as written, on kills only, held-out recordings are never used, and 8 environments start late.
 - `check_critic_first`: the policy's outputs stay the same, bit for bit, for the first 0.5M steps.
 - `check_arms`: the two arms of a pair differ in `hold` only.
 - `check_kill`: killed, left and lost on made-up fights.
