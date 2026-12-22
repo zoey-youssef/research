@@ -768,4 +768,5 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-12-reward-sign-smoke | done |  |  |
 | 2026-12-15-gunbird-gamma | done | andrychowicz2021matters#C15, andrychowicz2021matters#C16, andrychowicz2021matters#C18, andrychowicz2021matters#C21 | andrychowicz2021matters#C15 inconclusive, andrychowicz2021matters#C16 inconclusive, andrychowicz2021matters#C18 inconclusive, andrychowicz2021matters#C21 inconclusive |
 | 2026-12-21-gunbird-boss-health | done |  |  |
+| 2026-12-21-gunbird-boss-table | proposed |  |  |
 | 2026-12-21-gunhed-boss-health | done |  |  |
