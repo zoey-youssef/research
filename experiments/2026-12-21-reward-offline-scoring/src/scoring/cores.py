@@ -166,6 +166,19 @@ def replay(harness, path, *, frames=False, audio=False, state_when=None):
     }
 
 
+def try_pokes(core, game, state, arms):
+    """{arm: {"kept": whether its values last a step after being set in ``state``, "after": the
+    resources a step later}}."""
+    out = {}
+    for arm, values in arms.items():
+        core.unserialize(state)
+        kept = poke(core, game, values)
+        core.run_inputs([(0, game.frameskip)])
+        now = dict(zip(game.columns, game.read(core.memory(G.SYSTEM_RAM))))
+        out[arm] = {"kept": kept, "after": {n: now[n] for n, _ in game.resources}}
+    return out
+
+
 def poke(core, game, values):
     """Sets fields through a savestate and checks that nothing else changed. An empty ``values``
     goes through the same savestate. Returns whether every resource set was still there an agent

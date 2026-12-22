@@ -52,6 +52,8 @@ def run(entry_run, src, lib):
         assert victim + ".json" not in before[stage]
     e.run()
     assert e.sound and e.starts > 0
+    tried = e.read_back(e.sets.recordings)
+    assert len(tried) == e.starts and all(set(t) == set(experiment.arms(e.game)) and t["control"]["kept"] for t in tried.values())
     print("smoke: killed in %d stages and resumed" % len(victims), flush=True)
 
     _no_sound(e)

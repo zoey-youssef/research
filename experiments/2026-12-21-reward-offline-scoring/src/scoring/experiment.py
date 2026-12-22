@@ -104,6 +104,20 @@ class Experiment:
             # fitted to, the one from the fit.
             g["bonus"] = {n: learnt[n].get(g["id"], v) for n, v in g["frozen"].items()}
 
+    def read_back(self, recordings):
+        """For the trial: {start: `cores.try_pokes`} at every second-stage start among the human
+        ``recordings``. Reads whether the values last, and nothing of how the games went."""
+        late = self.game.new_stages[0]
+        todo = [{"id": "start-" + r["id"], "path": r["path"], "played": None, "keep_frames": False, "state_at_stage": late} for r in recordings if r["kind"] == "human"]
+        got = self._run("starts", "replay", todo, self.read)
+        starts = []
+        for j in todo:
+            p = jobs.paths(self.stages.data, j["id"])
+            found = steps.credits(steps.Table.load(p["table"]), self.game.ships)
+            if got[j["id"]]["state"] and found and found[0].whole:
+                starts.append({"id": j["id"], "state": p["state"], "arms": arms(self.game)})
+        return self._run("read_back", "read_back", starts, self.play, threads=self.play_threads)
+
     def _change(self, die):
         s = self.sets
         starts = []

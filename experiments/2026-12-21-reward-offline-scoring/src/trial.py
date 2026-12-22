@@ -1,5 +1,6 @@
 """A trial of the full run on a few of the real games: the builds, the old code, the emulator and
-every stage, which the smoke's made-up game can't show. For the Mac, not CI. Writes only under
+every stage, which the smoke's made-up game can't show; and whether a changed value lasts a step at
+every second-stage start of the full run. For the Mac, not CI. Writes only under
 runs/<id>/trial/, no results, and says how long each stage took.
 
     runs/<id>/.venv/bin/python -I -B -u src/trial.py
@@ -23,7 +24,12 @@ HUMAN = ("-88658-", "-90068-", "-90491-", "-5263-", "-89507-", "-88401-")
 """Three that beat the first boss, one that loses to it, one that quits, one with no play."""
 
 
+everyone = []
+"""Every human recording, for the read-back at each second-stage start."""
+
+
 def cut(s):
+    everyone[:] = [r for r in s.recordings if r["kind"] == "human"]
     most = {"1500000": 1, "10000000": 3, "24999936": 3, "random": 3}
     seen, plays = {}, []
     for p in s.plays:
@@ -49,10 +55,13 @@ def main():
     os.makedirs(work, exist_ok=True)
     t0 = time.time()
     out, totals = M.full(work, spent=lambda: time.time() - t0, beat=lambda: None, cut=cut)
+    tried = out.read_back(everyone)
     a = report.everything(out, totals=totals)
     metrics = report.metrics(a, out.game, RES.metric, sum(g["kind"] == "agent" for g in out.ranked))
-    save_json(os.path.join(work, "trial.json"), {"metrics": metrics, **report.extra(a, out)})
+    save_json(os.path.join(work, "trial.json"), {"metrics": metrics, "read_back": tried, **report.extra(a, out)})
     print("\n".join("\n## %s\n\n%s" % (h, "\n".join(lines)) for h, lines in report.sections(a, out)))
+    gone = {s: {arm: t["after"] for arm, t in by.items() if not t["kept"]} for s, by in tried.items()}
+    print("\nread-back: each value set once at %d second-stage starts; not there a step later: %s" % (len(tried), {s: g for s, g in gone.items() if g} or "none"))
     print("seconds:", out.stages.seconds, "in all %.0f, peak memory %.1f GB" % (time.time() - t0, out.stages.watchdog.peak))
 
 

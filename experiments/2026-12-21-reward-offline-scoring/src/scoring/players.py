@@ -95,6 +95,14 @@ class Toy:
         return watch.result()
 
 
+    def read_back(self, job):
+        """Every arm of ``job`` set once in its savestate (`cores.try_pokes`)."""
+        from . import toy
+
+        with open(job["state"], "rb") as f:
+            return cores.try_pokes(toy.ToyCore(audio=False), self.game, f.read(), job["arms"])
+
+
 class OldRun:
     """The 25M run's own code and harness (sys.path must have them first: `scoring.worker`).
     ``where``: {"data", "roms", "state" (the run folder's parent), "probe"}."""
@@ -199,6 +207,16 @@ class OldRun:
         finally:
             env.close()
         return watch.result()
+
+    def read_back(self, job):
+        """Every arm of ``job`` set once in its savestate, on the core `change` plays on."""
+        env = self.games.make_env(self.spec)
+        try:
+            env.reset(seed=0)
+            with open(job["state"], "rb") as f:
+                return cores.try_pokes(env.unwrapped._core, self.game, f.read(), job["arms"])
+        finally:
+            env.close()
 
 
 PLAYERS = {"toy": Toy, "harness": OldRun}

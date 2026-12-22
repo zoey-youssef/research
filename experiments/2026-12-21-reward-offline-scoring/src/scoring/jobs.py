@@ -40,6 +40,10 @@ def change(job, ctx):
     return _player(ctx).change(job)
 
 
+def read_back(job, ctx):
+    return _player(ctx).read_back(job)
+
+
 def paths(folder, name):
     return {k: os.path.join(folder, name + ext) for k, ext in (("table", ".npz"), ("frames", ".frames.zst"), ("spectra", ".spectra.npy"), ("state", ".state"))}
 
@@ -175,4 +179,4 @@ def score(job, ctx):
     return {"rows": len(game["frames"])}
 
 
-FUNCTIONS = {f.__name__: f for f in (exact, record, change, replay, fit, score)}
+FUNCTIONS = {f.__name__: f for f in (exact, record, change, read_back, replay, fit, score)}
