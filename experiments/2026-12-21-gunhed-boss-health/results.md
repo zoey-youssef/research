@@ -943,7 +943,7 @@ A rerun reproduces when every criterion's verdict is unchanged and each toleranc
 ## Notes
 
 **Written after the fact.** These notes interpret the run and change no outcome. They were checked only against what the run saved, without
-a new run. So they are leads, not findings.
+a new run. One number, in note 4, comes from elsewhere and is marked. So they are leads, not findings.
 
 "Not found" means that this search left no readout that passes. It doesn't mean that Gunhed has no boss health in memory.
 
@@ -954,6 +954,12 @@ a new run. So they are leads, not findings.
 - So it is flat while a part takes hits: the readout falls in 24 of 178 windows with shots, where the bar asks for half.
 - The other number, 0x17bc, started at three different values in the five search fights, and never joined the eight won fights played without shots. Nothing shows
   that it is health.
+- **The bars that were met don't show that it is health:**
+  - `kills_sooner` (13 of 16) compares "set to 1" with "lowered by 1". In 9 of the 13 the lowered game never cleared the area within 6,000 frames, though the
+    unchanged game did. So lowering this count seems to stop the boss from being beaten, which health wouldn't do. Setting it to 1 does have a
+    real effect: 12 of 16 clear at least 300 frames sooner than the unchanged game.
+  - `wins_emptied` (7 of 8) is nearly automatic for a count of parts left. The win that misses it is random-110, whose count went from 2 to 0 at once and was read as leaving.
+  - `losses_not_emptied` (8 of 8) says little: these fights last 9 to 14 s, and in 6 of them no part was lost.
 
 **2. The boss loses parts without a shot being fired, so two bars may be out of reach here for any readout.**
 
@@ -961,7 +967,8 @@ a new run. So they are leads, not findings.
 - With the ship parked in a corner, the boss kept all 3 parts. So the likely cause is the invincible ship touching it. The run doesn't show the
   touch itself.
 - If so, these falls are real damage, and `leaving_counted` (8, bar 0) counts it against the readout. The same goes for `falls_without_shots`: 6 of 178 windows,
-  where the bar allows 3. A readout of the true health would probably fail them too, and the rule would call it "partly" at best.
+  where the bar allows 3. If so, a readout of the true health would probably fail them too. It would then be
+  "not found" by the rule, whatever the search had kept. If it failed only `leaving_counted`, it would be "partly".
 - The plan's amendment names this risk. The bars stay as approved, and so does the outcome.
 
 **3. Where the health may be: a byte for each enemy at 0x1338 to 0x133f.**
@@ -976,11 +983,13 @@ a new run. So they are leads, not findings.
   and leaves two others alive would pass neither test, even if the number is its health. Whether that is so here isn't shown.
 - *A follow-up would need to:* set each of these bytes to 1 on the search fights and see whether 0xbb falls at the next hit. Then run a held-out test on new
   seeds, with a ship that stays clear of the boss. The held-out fights here are used up.
+- **This lead isn't being followed:** Zoey has decided against more boss-health runs.
 
 **4. Does a fall ever land on the frame in which a ship is lost?** On Gunbird one did. Here no fall can be tied to a lost ship, but the run hardly tests it:
 
 - the search games and the 8 wins are played invincible, so no ship is lost;
-- the 8 lost fights stop 300 frames before GAME OVER, and the last ship is hit later than that (77 frames before it, in the games played while the settings were written);
+- the 8 lost fights stop 300 frames before GAME OVER, and the last ship seems to be hit later than that: 77 frames before it, in games
+  played while the settings were written. **That number isn't in this run's saved output,** and the held-out losses weren't checked for it;
 - in the user's recordings, the lost fight has no fall. Her won fight has some. A lost ship sends the game back to a checkpoint and ends the fight, so a fight that is
   won shouldn't contain one. The run didn't save the frames of her ship losses, so that is an inference.
 
@@ -989,12 +998,16 @@ a new run. So they are leads, not findings.
 - **Area 1's boss leaves after 92 s: true in every fight in which it lived that long.** With all 3 parts left it gives 11 ships, 20 bombs and about 150,000 points. With a part gone it gave none
   of that. A kill pays 50,000. For reward work: a reward for lives or score would teach an agent to wait.
 - **Mini-bosses halt the scroll: true for the ones in Areas 1, 2 and 4.** Area 3 has none. The next fight comes a fixed time after each ends (within 21 frames for Area 2's).
-- **No other boss left within 200 s,** up to Area 4, in one game. Area 2's mini-boss ended by itself after 124 s, without the leaving mark, with no part left and 30,000 points paid: as after a kill, with no shot fired. Why isn't known.
+- **No other boss left within 200 s,** up to Area 4, in one game. Area 2's mini-boss ended by itself after 124 s, without the leaving mark, with no part left and 30,000 points paid: as after a kill, with no shot fired.
+  This corrects the plan's amendment, which says that each was left alone for 200 s and none left. Why it ended isn't known. The amendment also says that touching this mini-boss hurts it, so touch
+  is possible, but the ship was parked in a corner and this wasn't tested.
 - The boss's readout doesn't follow the first mini-boss, nor any later boss.
 
 **6. The picture test failed one bar of three.** One lost fight (random-206) has a higher total, 225, than the lowest win (random-110), 205.
 
-**7. No health bar** shows in the five frames of Area 1's boss that were looked at.
+**7. No health bar** shows in the three frames that show Area 1's boss, of the five written. The other two come after the fight.
+
+**8. The 50 minutes bought a search that found nothing.** So they aren't yet the price of a game whose boss health is mapped.
 
 From the run:
 
