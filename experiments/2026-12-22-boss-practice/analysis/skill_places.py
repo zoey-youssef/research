@@ -17,7 +17,12 @@ and 15.
    quarter, because chosen levels look better than they are. Every rate is drawn afresh in each try. Wanted, for each starting agent: an
    untrained network graded "lost" in at least 99% of tries, and an unchanged agent "kept" in at least 95%. Of the bars 0.75, 2/3 and 0.5 the
    highest that some number of games up to 1,200 per agent meets; then the smallest such number (`GAMES`).
-5. Whatever comes out, the shares graded "kept" at half the skill and at no skill are reported with it."""
+5. Whatever comes out, the shares graded "kept" at half the skill and at no skill are reported with it.
+
+Corrected after the first 4,800 games, with their outcome known (it chose levels 3, 4, 5 and 7). An untrained network plays almost uniformly at
+random, so with the same start points and seeds both networks had played the same games: 152 of the second's 153 kills were also the
+first's. The rule counted 200 games as 400. The rule stays; the second network now has start points and seeds of its own (`OWN`), and its first
+games aren't used."""
 
 import json
 import os
@@ -31,7 +36,13 @@ import numpy as np  # noqa: E402
 LEVELS, EACH, SEED, NETWORKS = (3, 4, 5, 6, 7, 8), 200, 500_000, (2, 3)
 BARS, GAMES = (0.75, 2 / 3, 0.5), (300, 450, 600, 750, 900, 1050, 1200)
 SHRINK, LOST_AT_LEAST, KEPT_AT_LEAST, TRIES = 0.75, 0.99, 0.95, 20_000
+OWN = {"untrained-%d" % NETWORKS[1]: 250_000}
+"""Added to `SEED`: whose games aren't those of the others."""
 WORKERS, Z = 6, 1.959964
+
+
+def game_file(out, a, level, i):
+    return os.path.join(out, "places", "%s%s-L%d-%03d.json" % (a, "-own" if a in OWN else "", level, i))
 
 
 def play(folder, snaps, data, out):
@@ -62,9 +73,10 @@ def play(folder, snaps, data, out):
     for level in LEVELS:
         for i in range(EACH):
             choices = points.choices(points.wins[i % len(points.wins)], level)
-            places[level, i] = choices[int(np.random.default_rng([SEED, level, i]).integers(len(choices)))]["file"]
+            for own in {0, *OWN.values()}:
+                places[own, level, i] = choices[int(np.random.default_rng([SEED + own, level, i]).integers(len(choices)))]["file"]
     pool = EvalPool(workers=WORKERS, initializer=tasks.init_worker, initargs=(1,), tries=3, timeout_s=3600.0, log_dir=ctx.path("evaluator"), memory=lambda: {}, out_of_memory=tasks.out_of_memory)
-    file = lambda a, level, i: ctx.path("places", "%s-L%d-%03d.json" % (a, level, i))  # noqa: E731
+    file = lambda a, level, i: game_file(out, a, level, i)  # noqa: E731
     try:
         for a, (path, sha) in agents.items():
             if context.sidecar(ctx.run_dir(a)) is None:
@@ -79,7 +91,7 @@ def play(folder, snaps, data, out):
                         side = context.sidecar(ctx.run_dir(a))
                         pool.submit("%s/%d/%d" % (a, level, i), tasks.game, {
                             "spec": ctx.spec, "obs_hwc": ctx.obs_hwc, "mask": ctx.mask, "shot": ctx.shot, "snapshot": os.path.join(ctx.run_dir(a), "snapshots", side["file"]), "snapshot_id": side["snapshot_id"], "probe": ctx.path("probe.npy"),
-                            "seed": SEED + 1000 * level + i, "start": places[level, i], "starts": d["starts"], "record_dir": None, "arm": settings.CONTROL, "player": a, "die": None,
+                            "seed": SEED + OWN.get(a, 0) + 1000 * level + i, "start": places[OWN.get(a, 0), level, i], "starts": d["starts"], "record_dir": None, "arm": settings.CONTROL, "player": a, "die": None,
                         }, priority=1)
         done = 0
         while pool.pending():
@@ -120,7 +132,7 @@ def judge(out):
         for level in LEVELS:
             how = []
             for i in range(EACH):
-                with open(os.path.join(out, "places", "%s-L%d-%03d.json" % (a, level, i)), encoding="utf-8") as f:
+                with open(game_file(out, a, level, i), encoding="utf-8") as f:
                     how.append(json.load(f)["how"])
             kills[a, level], waits[a, level] = how.count("killed"), how.count("outlasted")
     print("| Level | %s |" % " | ".join(names) + " Lead of C-seed1 (95%) | Lead of LR-seed1 (95%) | Chosen |\n" + "|---" * (len(names) + 4) + "|")
