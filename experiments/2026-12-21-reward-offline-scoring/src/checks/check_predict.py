@@ -46,19 +46,20 @@ def run(smoke):
     except ValueError:
         pass
 
-    # A place only one credit reached is left out of its test, and changes nothing.
+    # Without the rows at unknown places, a place only one credit reached changes nothing.
     whole = predict.added(rows, predict.folds(rows), GAME, np.random.default_rng(1), n=50)
     far = predict.Rows(np.append(rows.credit, 0), [*rows.place, (5, 0)], np.vstack([rows.held, [3, 3, 3]]), np.append(rows.to_come, 1e6))
-    with_far = predict.added(far, [(tr, te) for tr, te in predict.folds(far) if 0 in far.credit[te]], GAME, np.random.default_rng(1), n=50)
+    with_far = predict.added(far, [(tr, te) for tr, te in predict.folds(far) if 0 in far.credit[te]], GAME, np.random.default_rng(1), n=50, known_only=True)
     without = predict.added(rows, [(tr, te) for tr, te in predict.folds(rows) if 0 in rows.credit[te]], GAME, np.random.default_rng(1), n=50)
     assert with_far["rows"] == {"tested": 20, "left_out": 1} and with_far["power"]["value"] == without["power"]["value"]
     assert whole["rows"] == {"tested": 600, "left_out": 0}
     folds = [(tr, te) for tr, te in predict.folds(far) if 0 in far.credit[te]]
-    every = predict.added(far, folds, GAME, np.random.default_rng(1), n=50, every_row=True)
+    every = predict.added(far, folds, GAME, np.random.default_rng(1), n=50)
+    assert predict.added(far, predict.unknown(far, folds), GAME, rng, n=50, known_only=True) is None
     assert every["rows"] == {"tested": 21, "left_out": 0} and every["power"]["value"] != with_far["power"]["value"]
-    ((_, out),) = predict.left_out(far, folds)
-    assert out.tolist() == [600] and not predict.left_out(rows, predict.folds(rows))
-    wrong = predict.errors(far, predict.left_out(far, folds), rng, n=50)
+    ((_, out),) = predict.unknown(far, folds)
+    assert out.tolist() == [600] and not predict.unknown(rows, predict.folds(rows))
+    wrong = predict.errors(far, predict.unknown(far, folds), rng, n=50)
     assert wrong["rows"] == 1 and -1e6 < wrong["mean"]["value"] < -9.9e5 and np.isclose(wrong["typical"]["value"], -wrong["mean"]["value"])
     # On the places it knows, the model is off by the noise that was put in, and in neither direction.
     mean, typical = (predict.errors(unshuffled, predict.predictable(unshuffled, predict.folds(unshuffled)), np.random.default_rng(1))[k] for k in ("mean", "typical"))

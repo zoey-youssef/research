@@ -1,18 +1,21 @@
 """Which games, places and measure of progress feed each metric, on a few hand-made games; the
 savestate effects; and what the results say first."""
 
+import types
+
 import numpy as np
 
 from checks.tables import GAME, table
 from scoring import analysis, experiment, report, rules, steps
 
 KIND = "hand-worked"
-WHAT = "every ranking metric, the same-place and boss games, the savestate effects and their failed arms, and the results' opening"
+WHAT = "every ranking metric, the same-place and boss games, the savestate effects and their failed arms, which held-out rows decide question C, and what the results say of it"
 
 
-def game(name, kind, lost, *, boss=None, cleared=None):
+def game(name, kind, lost, *, boss=None, cleared=None, power=None, **more):
     """A credit whose stage moves 4 frames a step; ships go at the rows ``lost``. The boss stands
-    from row ``boss`` to the row ``cleared``, where the next stage begins."""
+    from row ``boss`` to the row ``cleared``, where the next stage begins. ``power``: the row on
+    which it rises to 2."""
     rows = [{} for _ in range(lost[-1] + 1)]
     for t in range(1, len(rows)):
         rows[t]["scroll0"] = t
@@ -20,11 +23,13 @@ def game(name, kind, lost, *, boss=None, cleared=None):
         rows[t]["lives"] = left
     if boss:
         rows[boss]["boss"] = 1
+    if power:
+        rows[power]["power"] = 2
     if cleared:
         rows[cleared].update(boss=0, stage=1)
     t = table(rows)
     (credit,) = steps.credits(t, GAME.ships)
-    return {"id": name, "kind": kind, "group": kind, "table": t, "credit": credit, "clock": steps.clock(t), "bonus": {}, "frozen": {}}
+    return {"id": name, "kind": kind, "group": kind, "table": t, "credit": credit, "clock": steps.clock(t), "bonus": {}, "frozen": {}, **more}
 
 
 # (reach, distance): A gets farther than B but loses its first ships early, so the two disagree.
@@ -43,6 +48,7 @@ def run(smoke):
     ranking()
     effects()
     failing()
+    predictions()
     opening()
     return "%d games, 6 metrics; failed arms on both sides of the limit" % len(GAMES)
 
@@ -114,17 +120,47 @@ def failing():
     assert none["effects"]["power_effect_s2"] is None and none["failed_arms"]
 
 
-def said(first, score, *, every=(0.1, 0.2), effects=True, off=(-1, 1), credits=5):
+def predictions():
+    """Question C's three tests count every held-out row; beside each, the value without the rows
+    at places no fitted credit reached. A row is 20 frames of clock, here 5 steps."""
+    games = [
+        # 200, 180, 188 and 320 frames: 10, 9, 10 and 16 rows, and only the last gets past 200.
+        game("a", "human", (15, 16, 50), power=10), game("b", "human", (38, 39, 45), power=30), game("c", "human", (20, 30, 47)), game("far", "human", (30, 60, 80), power=50),
+        # 400 frames, 80 more than any of those: 20 rows, 4 of them past the last.
+        game("e", "early", (40, 60, 100), power=20),
+        # Fitted on 100 frames, tested on 200: 5 rows of 10 are past the fitted credit.
+        game("even", "agent", (5, 10, 25), power=12, seed=0), game("odd", "agent", (15, 16, 50), power=10, seed=1),
+    ]
+    r = analysis.resources(types.SimpleNamespace(game=GAME, games=games, changed=changed()))
+    for test, rows, left in (("predicts", 45, 6), ("early", 20, 4), ("agent", 10, 5)):
+        known = r[test + analysis.KNOWN]
+        assert r[test]["rows"] == {"tested": rows, "left_out": 0} and known["rows"] == {"tested": rows - left, "left_out": left}, (test, r[test]["rows"], known["rows"])
+        assert r[test]["everything"]["value"] != known["everything"]["value"] and r[test]["power"]["value"] != known["power"]["value"]
+    assert {k: (e["rows"], e["credits"]) for k, e in r["errors"].items()} == {"known": (39, 4), "unknown": (6, 1)}
+    # The far rows have little left to come, and the model takes their places for average ones.
+    assert r["errors"]["unknown"]["mean"]["value"] > 0
+
+
+def made_up(first, score, *, known=(0.1, 0.2), effects=True):
+    """An analysis with these outcomes. Every row says that each resource predicts; ``known``: what
+    the rows at known places say."""
     up = lambda low, high: {"value": (low + high) / 2, "ci": (low, high, 0.95), "n": 9}  # noqa: E731
     names = [n for n, _ in GAME.resources]
     a = {
-        "rank": {"first": {"outcome": first}, "score": {"outcome": score}},
+        "rank": {n: {"outcome": o, "metrics": None} for n, o in (("first", first), ("score", score))},
         "resources": {
-            "predicts": {n: up(0.1, 0.2) for n in names}, "predicts_every_row": {n: up(*every) for n in names},
-            "errors": {"left out": {"credits": credits, "mean": up(*off)}},
+            **{k + end: {**{n: up(*v) for n in [*names, "everything"]}, "rows": {"tested": 45 - out, "left_out": out}} for k in ("predicts", "early", "agent") for end, v, out in (("", (0.1, 0.2), 0), (analysis.KNOWN, known, 6))},
+            "errors": {"known": {"rows": 39, "credits": 4, "mean": up(-1, 1), "typical": up(90, 110)}, "unknown": {"rows": 6, "credits": 1, "mean": up(500, 700), "typical": up(600, 800)}},
             "effects": {"%s_effect_%s" % (n, s): up(1, 2) if effects else None for n in names for s in ("s1", "s2")},
+            "arms": {}, "failed_arms": {}, "never_changed": 0, "gone_a_step_later": 0,
         },
+        "bonus": {"by": {}},
     }
+    return a
+
+
+def said(*outcomes, **more):
+    a = made_up(*outcomes, **more)
     return report.opening(a, ("first", "score"), GAME), report.rule_c(a, GAME)
 
 
@@ -137,10 +173,17 @@ def opening():
     (late,), _ = said(rules.PASSED, rules.WRONG)
     assert "does not reject `first` (not rejected)" in late and "known before" not in late
     assert said(rules.PASSED, rules.BLIND)[0] == [rules.TOO_WEAK]
-    # Rule C both ways: said at the top when the outcomes differ.
-    lines, _ = said(rules.DELAY, rules.WRONG, every=(-0.1, 0.2))
-    assert len(lines) == 2 and "power is \"%s\" without them and \"%s\" with them" % (rules.POTENTIAL, rules.NOTHING) in lines[1]
-    # And when the rows left out aren't noise, unless too few credits have any.
-    assert "not just noise" in said(rules.DELAY, rules.WRONG, off=(1, 2))[0][1]
-    assert len(said(rules.DELAY, rules.WRONG, off=(1, 2), credits=4)[0]) == 1
+    # Every row decides rule C and is the metric; a differing outcome without some is said at the
+    # top and in section C, with both values.
+    other = made_up(rules.DELAY, rules.WRONG, known=(-0.4, 0.2))
+    lines, section = report.opening(other, ("first", "score"), GAME), "\n".join(report._section_c(other, GAME))
+    assert set(report.rule_c(other, GAME).values()) == {rules.POTENTIAL} and sorted(report.unsettled(other, GAME)) == ["bombs", "lives", "power"]
+    assert np.isclose(report.metrics(other, GAME, lambda v, *more: v, 1)["power_predicts"], 0.15)
+    assert len(lines) == 2 and "unsettled" in lines[1] and "power is \"%s\" with them and \"%s\" without them" % (rules.POTENTIAL, rules.NOTHING) in lines[1]
+    row = "| power | 0.1500 (0.1000 to 0.2000) | -0.1000 (-0.4000 to 0.2000) |"
+    assert row + " %s | %s |" % (rules.POTENTIAL, rules.NOTHING) in section and row + " 0.1500 (0.1000 to 0.2000) | -0.1000 (-0.4000 to 0.2000) |" in section
+    assert "| power | **%s** (unsettled, below) |" % rules.POTENTIAL in section and "6 of the 45" in section
+    assert "At places no other credit reached | 6 | 1 | 700 (600 to 800) | 600 (500 to 700) |" in section
+    same = made_up(rules.DELAY, rules.WRONG)
+    assert "unsettled" not in "\n".join(report._section_c(same, GAME)) and "is the same both ways" in "\n".join(report._section_c(same, GAME))
     assert set(said(rules.DELAY, rules.WRONG, effects=False)[1].values()) == {rules.NOT_SCORED}

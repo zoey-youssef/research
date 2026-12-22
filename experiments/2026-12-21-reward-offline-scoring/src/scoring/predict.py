@@ -90,7 +90,7 @@ def folds(rows):
         yield np.flatnonzero(rows.credit != c), np.flatnonzero(rows.credit == c)
 
 
-def left_out(rows, splits):
+def unknown(rows, splits):
     """The test rows that `predictable` leaves out, in splits of their own."""
     out = []
     for train, test in splits:
@@ -103,8 +103,7 @@ def left_out(rows, splits):
 
 def errors(rows, splits, rng, n=rank.DRAWS):
     """How far the whole model's predictions are off, in frames, over the splits' test rows:
-    {"rows", "credits", "typical" (root mean square), "mean" (prediction less truth: near 0 for
-    noise, not for a systematic error)}, the last two as {"value", "ci", "n"} with intervals over
+    {"rows", "credits", "typical" (root mean square), "mean" (prediction less truth)}, the last two as {"value", "ci", "n"} with intervals over
     credits; or None without rows."""
     splits = list(splits)
     if not splits:
@@ -119,14 +118,17 @@ def errors(rows, splits, rng, n=rank.DRAWS):
     return {"rows": len(e), "credits": len(ids), "typical": said(typical), "mean": said(mean)}
 
 
-def added(rows, splits, game, rng, n=rank.DRAWS, *, every_row=False):
+def added(rows, splits, game, rng, n=rank.DRAWS, *, known_only=False):
     """{resource: {"value", "ci", "n"}}: the share of the held-out variance explained by adding
     the resource to the place and the other resources. Intervals draw the test credits again; the
-    fits stay. ``splits``: [(train rows, test rows)], no credit in both. "rows": how many rows
-    were tested and how many were left out (`predictable`). ``every_row``: leave none out; the
-    model then takes an unknown place for an average one."""
+    fits stay. ``splits``: [(train rows, test rows)], no credit in both. The model takes a place
+    that no fitted credit reached for an average one; ``known_only`` leaves those rows out
+    (`predictable`), and gives None when no other is left. "rows": how many rows were tested and
+    how many were left out."""
     every = list(splits)
-    splits = every if every_row else predictable(rows, every)
+    splits = predictable(rows, every) if known_only else every
+    if not splits:
+        return None
     for train, test in every:
         if set(rows.credit[train]) & set(rows.credit[test]):
             raise ValueError("a credit is in both the fit and the test")

@@ -125,8 +125,7 @@ with a bomb going off (0.5 is a coin flip).
 Per resource (`power`, `bombs`, `lives`):
 
 - `<r>_predicts`: how much of the variance in progress still to come is explained on held-out Marion credits by adding
-  the resource to a model that has position and the other two. Rows at places no fitted credit reached are left out
-  (changed on 2026-12-21 after a trial, "Plan changes"), and the value with every row is reported beside it.
+  the resource to a model that has position and the other two.
 - `<r>_effect_s1`, `<r>_effect_s2`: the change in progress, in frames, when only that resource is set high instead of low
   in a savestate, in stage 1 and in stage 2.
 
@@ -188,17 +187,15 @@ file's "User decision (fd5e1e7)"):
   games of an earlier run, 11 end before the boss.
 - **The limits of "no pairs"** (100 pairs, a quarter) are the experimenter's, set after the trial and before the full run.
 
-**2026-12-21, chosen by the experimenter after the trial, and approved by Zoey that evening on a condition** ("Yeah if its
-just noise we can remove it"; the task file's "User decision (M2)"):
+**2026-12-21, tried after the trial and dropped before the full run** (the task file's "User decision (M2, final)": "Yeah it
+seems like we should use all the rows"):
 
-- **What changed:** `<r>_predicts` leaves out the held-out rows at stage places that no fitted credit reached. The two
-  further tests of question C, outside the rule, do the same. An earlier version of this section failed to say so.
-- **Why:** the model has no position for those rows and takes them for an average place.
-- **What had been seen:** in the trial 22 of 240 rows went, and power moved from -0.67 to -0.75. The rows are the last ones of
-  the credits that got farthest, so leaving them out may not be neutral.
-- **The condition:** the results give the metric both ways, and the model's typical and mean error on the rows left out beside
-  the kept ones. Noise would have a mean error near 0. If rule C's outcome differs between the two, or the mean error on the
-  rows left out is clearly not 0 over at least 5 credits, `results.md` says so at the top and the choice goes back to Zoey.
+- **What was tried:** after the trial the experimenter had `<r>_predicts` and the two further tests of question C leave out the
+  held-out rows at stage places that no fitted credit reached. The model has no position for those and takes them for an average
+  place. An earlier version of this section failed to say so. In the trial 22 of 240 rows went, and power moved from -0.67 to -0.75.
+- **What holds:** every held-out row counts, in all three tests, as first approved.
+- **What is reported beside it:** each value without those rows, and the model's error on them and on the others. If rule C's
+  outcome differs between the two, `results.md` says at the top that the resource question is unsettled.
 
 **Other changes to the code after the trial's first run,** none of them to a weight, a bar or a tolerance:
 
@@ -206,7 +203,8 @@ just noise we can remove it"; the task file's "User decision (M2)"):
 - The timer set along with full power is not part of the read-back, since it runs down by itself.
 - Recordings are replayed on a newer harness, which captures sound.
 - After the code review: a savestate arm in which more than 10% of the games, and at least two, lost the changed value within a
-  step is reported as failed, and its resource as "not scored". The limit is the experimenter's. Before, such an arm stopped the run.
+  step is reported as failed, and its resource as "not scored". The limit is the experimenter's. An arm without a single game to pair
+  with the other arm's is treated the same. Before, both stopped the run.
 
 ## Method
 

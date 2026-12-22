@@ -219,21 +219,20 @@ def resources(run):
     rows = predict.rows_of(human, game)
     folds = list(predict.folds(rows))
     out = {
-        "predicts": predict.added(rows, folds, game, rng()),
-        "predicts_every_row": predict.added(rows, folds, game, rng(), every_row=True),
-        "errors": {"kept": predict.errors(rows, predict.predictable(rows, folds), rng()), "left out": predict.errors(rows, predict.left_out(rows, folds), rng())},
+        **_added("predicts", rows, folds, game),
+        "errors": {"known": predict.errors(rows, predict.predictable(rows, folds), rng()), "unknown": predict.errors(rows, predict.unknown(rows, folds), rng())},
     }
 
     early = []
     for t in steps.join([g["table"] for g in run.games if g["kind"] == "early"]):
         early += [(t, c) for c in steps.credits(t, game.ships) if c.ended]
     both = predict.rows_of(human + early, game)
-    out["early"] = _held_out(both, np.flatnonzero(both.credit < len(human)), np.flatnonzero(both.credit >= len(human)), game)
+    out.update(_held_out("early", both, np.flatnonzero(both.credit < len(human)), np.flatnonzero(both.credit >= len(human)), game))
 
     agent = [g for g in run.games if g["kind"] == "agent" and "seed" in g]
     mine = predict.rows_of([(g["table"], g["credit"]) for g in agent], game)
     odd = np.array([g["seed"] % 2 for g in agent])[mine.credit]
-    out["agent"] = _held_out(mine, np.flatnonzero(odd == 0), np.flatnonzero(odd == 1), game)
+    out.update(_held_out("agent", mine, np.flatnonzero(odd == 0), np.flatnonzero(odd == 1), game))
 
     return {**out, **effects(run.changed, game)}
 
@@ -279,10 +278,20 @@ def effects(changed, game):
     }
 
 
-def _held_out(rows, train, test, game):
-    if not predict.predictable(rows, [(train, test)]):
-        return None
-    return predict.added(rows, [(train, test)], game, rng())
+KNOWN = "_known_places"
+"""Ends the name of a prediction without the held-out rows at places no fitted credit reached."""
+
+
+def _added(name, rows, splits, game):
+    """A test of question C over every held-out row, as the plan has it, and beside it the one
+    without the rows at places no fitted credit reached."""
+    return {name: predict.added(rows, splits, game, rng()), name + KNOWN: predict.added(rows, splits, game, rng(), known_only=True)}
+
+
+def _held_out(name, rows, train, test, game):
+    if not len(train) or not len(test):
+        return {name: None, name + KNOWN: None}
+    return _added(name, rows, [(train, test)], game)
 
 
 # --- Outside the rule --------------------------------------------------------------------------
