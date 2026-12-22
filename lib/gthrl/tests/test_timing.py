@@ -1,4 +1,4 @@
-"""gthrl.timing, workclock and speed.times: the spans add up, the GPU's events are never read early or waited
+"""gthrl.timing, workclock, details and speed.times: the spans add up, the GPU's events are never read early or waited
 for, and a training learns the same bits measured and not."""
 
 import functools
@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+import types
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ import torch
 from test_overlap import Stub, config, factory, lockstep
 from test_unroll import whole_training
 
-from gthrl import timing, workclock
+from gthrl import details, timing, workclock
 from gthrl.encoders import make_encoder
 from gthrl.overlap import OverlapTrainer, make_groups
 from gthrl.policy import ActorCritic, Head
@@ -302,7 +303,9 @@ def test_training_learns_the_same_bits_measured_or_not(testcore, device, tmp_pat
         out = {on: whole_training(testcore, device, str(tmp_path / ("%s-%s.pt" % (kind, on))), kind, True, measure=on) for on in (True, False)}
         (with_, rows), (without, plain) = out[True], out[False]
         assert all(torch.equal(a, b) for a, b in zip(with_, without, strict=True)), kind
-        assert rows == plain
+        added = {"grad_norm", "grad_norm_max", "grad_clipped", "adv_mean", "adv_std"}
+        assert [{k: v for k, v in r.items() if k not in added} for r in rows] == plain and added <= rows[0].keys()
+        assert not added & plain[0].keys()
 
 
 def test_the_lockstep_trainer_and_turns_too(testcore, device, tmp_path, monkeypatch):
@@ -380,6 +383,22 @@ def test_a_trainings_files(testcore, device, tmp_path, cls):
             assert w["count"] == 4 and w["busy_s"] > 0 and w["idle_s"] > 0 and w["resets"] > 0
     assert os.path.exists(trace)
 
+    with open(tmp_path / "details.jsonl") as f:
+        lines = [json.loads(x) for x in f]
+    lines = [r for r in lines if r["kind"] == "iteration"]
+    assert [r["iteration"] for r in lines] == list(range(1, 17))
+    for r, logged in zip(lines, rows):
+        assert np.mean(r["epochs"]["approx_kl"]) == pytest.approx(logged["approx_kl"], rel=1e-3, abs=1e-6)
+        assert np.mean(r["epochs"]["clipfrac"]) == pytest.approx(logged["clipfrac"], rel=1e-3, abs=1e-6)
+        assert sum(r["actions"]["0"].values()) == 64
+        assert sum(p["steps"] for p in r["value_error"]["0"]) == 64
+        assert r["weight_norm"].keys() == r["update_norm"].keys() == dict(policy.named_parameters()).keys()
+        assert all(v > 0 for v in r["update_norm"].values())
+        assert ("dead_units" in r) == (r["iteration"] == 16)
+    assert lines[-1]["dead_units"]["trunk.0.res0.conv0"]["of"] == 16
+    now = {k: float(p.detach().norm()) for k, p in policy.named_parameters()}
+    assert lines[-1]["weight_norm"] == pytest.approx(now, rel=1e-4)
+
 
 class Asked(Exception):
     pass
@@ -414,6 +433,54 @@ def test_stopping_in_the_log_callback_leaves_whole_files_and_a_resume_goes_on(te
     lines = reader.read(str(tmp_path))[1]
     assert [r["iteration"] for r in lines] == [1, 2, 3, 4, 5, 6] and not any(r.get("cut") for r in lines)
     assert all(0 < r["workers"]["busy_s"] and r["workers"]["idle_s"] > 0 for r in lines)
+
+
+# What the update did.
+
+
+def test_dead_units(device):
+    torch.manual_seed(0)
+    for kind in ("impala", "nature"):
+        enc = make_encoder(kind, in_channels=2, obs_hw=(36, 36)).to(device)
+        obs = torch.randint(0, 256, (100, 2, 36, 36), dtype=torch.uint8, device=device)
+        before = [p.clone() for p in enc.parameters()]
+        units, dead = details.dead_units(enc, obs)
+        first, conv, of = ("trunk.0.res0.conv0", enc.trunk[0].res0.conv0, 16) if kind == "impala" else ("trunk.1", enc.trunk[0], 32)
+        assert units[first] == of and units["head.1"] == enc.out_dim
+        with torch.no_grad():
+            conv.weight[:], conv.bias[:] = 0, 1  # every channel fires
+            conv.bias[3:6] = -1  # but three
+        _, dead = details.dead_units(enc, obs)
+        assert dict(zip(units, dead.tolist()))[first] == 3
+        assert not any(m._forward_hooks or m._forward_pre_hooks for m in enc.modules())
+        assert sum(torch.equal(a, b) for a, b in zip(before, enc.parameters())) == len(before) - 2
+
+
+def test_actions_and_value_errors_by_head_and_part_of_the_game():
+    games = np.array([0, 1, 1])
+    taken = np.array([[5, 7, 7], [5, 0, 7]])
+    assert details.action_counts(taken, games) == {0: {5: 2}, 1: {0: 1, 7: 3}}
+    steps = np.array([[249, 0, 9000], [250, 1, 9001]])
+    values, returns = np.array([[1.0, 0, 0], [2.0, 0, 0]]), np.array([[0.0, 1, 3], [0.0, 1, 5]])
+    assert details.value_errors(steps, games, values, returns) == {
+        0: [{"from": 0, "steps": 1, "mse": 1.0, "return_var": 0.0}, {"from": 250, "steps": 1, "mse": 4.0, "return_var": 0.0}],
+        1: [{"from": 0, "steps": 2, "mse": 1.0, "return_var": 0.0}, {"from": 4000, "steps": 2, "mse": 17.0, "return_var": 1.0}],
+    }
+
+
+def test_the_gradients_norm_and_how_often_it_is_clipped():
+    tr = types.SimpleNamespace(policy=torch.nn.Linear(1, 1, bias=False), device="cpu", iteration=1, batch_size=2, n=1, values=torch.zeros(2, 1), taken=np.zeros((2, 1), int), game_np=np.zeros(1, int), game_steps=np.zeros((2, 1), int), cfg=types.SimpleNamespace(max_grad_norm=0.5))
+    d = details.Details(tr, [torch.empty(1, 1)])
+    for norm, kl in ((0.4, 1.0), (0.6, 3.0), (0.8, 5.0)):
+        d.minibatch(torch.tensor(norm), {"approx_kl": torch.tensor(kl), "clipfrac": torch.tensor(0.5)})
+        if norm != 0.4:
+            d.epoch()  # two minibatches, then one
+    with torch.no_grad():
+        tr.policy.weight += 2.0
+    logged, line = d.rows(torch.cat(d.tensors(torch.tensor([1.0, 3.0]), torch.zeros(2))).numpy())
+    assert logged == pytest.approx({"grad_norm": 0.6, "grad_norm_max": 0.8, "grad_clipped": 2 / 3, "adv_mean": 2.0, "adv_std": 1.0})
+    assert line["epochs"]["approx_kl"] == pytest.approx([2.0, 5.0]) and line["epochs"]["grad_norm"] == pytest.approx([0.5, 0.8])
+    assert line["update_norm"]["weight"] == pytest.approx(2.0)
 
 
 def test_not_a_number_is_null_in_the_files(tmp_path):

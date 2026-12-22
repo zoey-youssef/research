@@ -37,6 +37,7 @@ from torch import nn
 from . import device as devices
 from . import fused
 from .acting import Acting
+from .details import Details
 from .readouts import VecReadouts
 from .timing import SCHEMA, Lines, Times, machine
 from .unroll import Recorded
@@ -232,10 +233,10 @@ class Trainer:
             each iteration's log keep it, and `load` goes on with the checkpoint's.
         encoder_kernels: what computes the impala encoder in the update, "torch" or "fused" (README.md,
             "The encoder's kernels"); kept as ``conv_tf32`` is.
-        about: what the run is (its id, experiment, arm, core build, ...), a dict for the header of ``times.jsonl``,
-            or None.
-        measure: whether to measure where the time goes (README.md, "Where the time goes").
-            False is for finding out what that costs; it changes nothing that is learned.
+        about: what the run is (its id, experiment, arm, core build, ...), a dict for the header of ``times.jsonl``
+            and ``details.jsonl``, or None.
+        measure: whether to measure where the time goes and what the update did (README.md, "Where the time
+            goes"). False is for finding out what that costs; it changes nothing that is learned.
     """
 
     def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False, encoder_kernels="torch", about=None, measure=True):
@@ -289,6 +290,12 @@ class Trainer:
         self.teacher_weight = [t.weight_at(0) for t in self.teachers]
         self.obs_hwc = (h, w, c)
         t, n, d = config.num_steps, self.n, self.device
+        self.taken = np.zeros((t, n), dtype=np.int64)
+        """The rollout's actions, on the CPU."""
+        self.game_steps = np.zeros((t, n), dtype=np.int64)
+        """How many steps into its game each of the rollout's observations is."""
+        self.before = [torch.empty_like(p) for p in policy.parameters() if p.requires_grad] if self.measure else None
+        self.details, self.write_details = None, None
         self.obs = torch.zeros((t, n, config.frame_stack * c, h, w), dtype=torch.uint8, device=d)
         self.actions = torch.zeros((t, n), dtype=torch.long, device=d)
         self.logprobs = torch.zeros((t, n), device=d)
@@ -400,6 +407,7 @@ class Trainer:
                         self._teach(step)
             with span("act_wait"):
                 action = action.cpu().numpy()
+            self.taken[step], self.game_steps[step] = action, self.readouts.length
             with span("games"):
                 results = self.envs.step(action)
             with span("store"):
@@ -496,24 +504,31 @@ class Trainer:
 
     def _update(self, advantages, returns):
         with self.times.span("update"), self.times.gpu("update"):
-            sums, count, epochs = self._epochs(advantages, returns)
+            sums, count, epochs, details = self._epochs(advantages, returns)
         with self.times.span("details"), self.times.gpu("details"):
             ret = returns.reshape(-1)
             var_y = torch.var(ret)
             explained = 1 - torch.var(ret - self.values.reshape(-1)) / var_y
             values = torch.stack([*sums.values(), var_y, explained])
+            if details is not None:
+                values = torch.cat([values, *details.tensors(advantages, returns)])
         # One synchronisation for every statistic of the update.
         with self.times.span("update_wait"):
-            values = values.cpu().tolist()
-        stats = {k: v / count for k, v in zip(sums.keys(), values)}
-        stats["explained_variance"] = float("nan") if values[-2] == 0 else values[-1]
+            values = values.cpu()
+        n = len(sums)
+        ours = values[: n + 2].tolist()
+        stats = {k: v / count for k, v in zip(sums.keys(), ours)}
+        stats["explained_variance"] = float("nan") if ours[n] == 0 else ours[n + 1]
         stats["epochs"] = epochs
+        self.details = details and (details, values[n + 2 :].numpy())
         return stats
 
     def _epochs(self, advantages, returns):
-        """The update's passes: (each statistic's sum over the minibatches, their number, the epochs)."""
+        """The update's passes: (each statistic's sum over the minibatches, their number, the epochs, `Details` or
+        None)."""
         cfg, p = self.cfg, self.policy
         b = self._batch(advantages, returns)
+        details = Details(self, self.before) if self.measure else None
         sums = {k: torch.zeros((), device=self.device) for k in ("pg_loss", "v_loss", "entropy", "approx_kl", "old_approx_kl", "clipfrac")}
         sums.update({"distill_kl_%d" % k: torch.zeros((), device=self.device) for k, w in enumerate(self.teacher_weight) if w})
         count, epochs = 0, 0
@@ -526,14 +541,18 @@ class Trainer:
                     sums[k] += v
                 self.optimizer.zero_grad()
                 loss.backward()
-                nn.utils.clip_grad_norm_(p.parameters(), cfg.max_grad_norm)
+                norm = nn.utils.clip_grad_norm_(p.parameters(), cfg.max_grad_norm)
                 self.optimizer.step()
+                if details is not None:
+                    details.minibatch(norm, parts)
                 count += 1
+            if details is not None:
+                details.epoch()
             self.times.lap()
             # CleanRL checks the last minibatch's approximate KL after each epoch.
             if cfg.target_kl is not None and approx_kl.item() > cfg.target_kl:
                 break
-        return sums, count, epochs
+        return sums, count, epochs, details
 
     def train(self, *, until_step=None, checkpoint_path=None, checkpoint_every=None, guard=None):
         """Runs iterations until the run's total steps (or ``until_step``, rounded up to whole
@@ -541,20 +560,22 @@ class Trainer:
         iterations and at the end; with a `gthrun.memguard.MemoryGuard`, checks it every
         iteration and, when it trips, writes a checkpoint and raises its MemoryCapExceeded.
 
-        Beside the checkpoint goes ``times.jsonl`` (README.md, "Where the time goes"), a line per iteration; without a
-        ``checkpoint_path``, ``times.last`` has the last one's."""
+        Beside the checkpoint go ``times.jsonl`` and ``details.jsonl`` (README.md, "Where the time goes"), a line per
+        iteration each; without a ``checkpoint_path``, ``times.last`` and ``details`` have the last one's."""
         if (checkpoint_path is None) != (checkpoint_every is None):
             raise ValueError("checkpoint_path and checkpoint_every go together")
         if checkpoint_every is not None and checkpoint_every < 1:
             raise ValueError("checkpoint_every is a number of iterations >= 1, not %r" % checkpoint_every)
-        lines = None
+        files = []
         if self.measure and checkpoint_path is not None:
-            lines = Lines(os.path.join(os.path.dirname(os.path.abspath(checkpoint_path)), "times.jsonl"))
+            files = [Lines(os.path.join(os.path.dirname(os.path.abspath(checkpoint_path)), name)) for name in ("times.jsonl", "details.jsonl")]
         cut = True
         try:
-            if lines is not None:
-                lines.write(self._header(checkpoint_path))
-                self.times.write = lines.write
+            if files:
+                header = self._header(checkpoint_path)
+                for f in files:
+                    f.write(header)
+                self.times.write, self.write_details = (f.write for f in files)
             with devices.conv_tf32(self.conv_tf32):
                 out = self._train(until_step, checkpoint_path, checkpoint_every, guard)
             cut = False
@@ -567,9 +588,9 @@ class Trainer:
                     raise
                 warnings.warn("the last iterations' times are lost: %s" % e, stacklevel=2)  # not in place of what ended the training
             finally:
-                self.times.write = None
-                if lines is not None:
-                    lines.close()
+                self.times.write = self.write_details = None
+                for f in files:
+                    f.close()
 
     def _header(self, checkpoint_path):
         """What the lines after it belong to."""
@@ -621,6 +642,13 @@ class Trainer:
                         with span("update_wait"):
                             torch.cuda.synchronize()  # the next run's turn starts with the GPU free
             now = time.time()
+            if self.details is not None:  # out of this run's turn: the card is another's now
+                with span("details"):
+                    details, numbers = self.details
+                    logged, self.details = details.rows(numbers)
+                    stats.update(logged)
+                    if self.write_details is not None:
+                        self.write_details({"kind": "iteration", "iteration": self.iteration, "step": self.global_step, **self.details})
             with span("log"):
                 self.log(self._row(now, t0, step0, t_roll, t_upd, finished, stats))
             if checkpoint_path is not None and (self.iteration % checkpoint_every == 0 or self.iteration == limit):

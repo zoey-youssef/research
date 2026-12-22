@@ -813,7 +813,7 @@ The main thread's names:
 | `returns` | Launching the bootstrap value and the advantages |
 | `turn` | Waiting for this run's turn on the card ("Taking turns") |
 | `update`, `update_wait` | Launching the update, which also waits whenever the card's queue is full; waiting for it to end |
-| `details` | The update's statistics |
+| `details` | "What the update did" |
 | `log`, `save` | The `log` callback, with all the experiment does there (snapshots, checks); the checkpoint |
 | `timing`, `other` | Reading the clocks and events; the rest |
 
@@ -851,6 +851,24 @@ The main thread's names:
 
   So don't put events around something that runs hundreds of times an iteration without `calls=`. The clock in the
   environments' processes was on throughout; it takes 1.5 us of a step of about 6 ms.
+
+## What the update did
+
+`details.jsonl`, beside `times.jsonl` and with the same header, has a line per iteration (`details.py`):
+
+| Field | What it holds |
+|---|---|
+| `epochs` | `approx_kl`, `clipfrac` and `grad_norm`, each the mean of an epoch's minibatches |
+| `advantage` | Its smallest, 5%, median, 95% and largest value, before the minibatches normalise it |
+| `actions` | How often each action was chosen, by head |
+| `value_error` | By head and by how far into its game a step is (`details.PHASES`, in agent steps): the steps, the squared error of the values against the returns, and the returns' variance |
+| `weight_norm`, `update_norm` | Each parameter's norm after the update, and that of its change in it |
+| `dead_units` | Every 16 iterations, for each ReLU of the encoder: how many channels or features are 0 everywhere on 256 of the rollout's observations |
+
+The `log` callback's row also gets `grad_norm` and `grad_norm_max` (before clipping), `grad_clipped` (the share of
+minibatches whose gradient was clipped), `adv_mean` and `adv_std`. It all only reads the training: the card's part
+joins the update's one synchronisation, and dead units take a small forward pass with PyTorch's kernels.
+A resumed run logs again what lay past its checkpoint: of two lines for an iteration the later one counts.
 
 ## Profiling a run
 
@@ -953,7 +971,7 @@ return, across same-step resets and in the trainer's log), and the evaluator (a 
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
 or out of memory lose no game), the distance clocks, and
 clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
-demo set's rules and a whole export of test-core recordings, the profiling ("Profiling a run"), and the time split ("Where the time goes"). CI runs it on macOS and, with the Linux CUDA venv,
+demo set's rules and a whole export of test-core recordings, the profiling ("Profiling a run"), and the time split and the update's details ("Where the time goes"). CI runs it on macOS and, with the Linux CUDA venv,
 on Ubuntu 24.04, both on the CPU (`.github/workflows/lib-gthrl.yml`).
 
 `check.sh --mps` (or `--cuda` on TheaterPC or a Linux GPU machine) adds the Pong smoke: `train_atari.py` for 4096

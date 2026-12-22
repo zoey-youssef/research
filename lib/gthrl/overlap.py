@@ -253,6 +253,8 @@ class OverlapTrainer(Trainer):
                     action = self._act_on_device(g, step, teachers)
         with span("act_wait"):
             action = action.cpu().numpy()
+        sl = self.envs.slices[g]
+        self.taken[step, sl], self.game_steps[step, sl] = action, self.readouts.parts[g].length
         with span("send"):
             self.envs.groups[g].step_async(action)
         self.envs.stepped[g] += 1
