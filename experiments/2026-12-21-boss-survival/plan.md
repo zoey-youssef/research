@@ -3,13 +3,13 @@ id: 2026-12-21-boss-survival
 title: boss-survival - does paying for staying alive while the stage stands still teach Gunbird's first boss, without reading the boss's health
 claims: []
 assumptions: [salimans2018learning#A1, salimans2018learning#A2, salimans2018learning#A3, salimans2018learning#A5, uchendu2023jump#A6]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 2045
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-21
 ---
 
 # boss-survival - does paying for staying alive while the stage stands still teach Gunbird's first boss, without reading the boss's health
@@ -23,9 +23,9 @@ memory address for the boss, so it could serve every game.
 2. One stop pays for two minutes at most. After that it pays nothing.
 3. When the stage moves on, whatever is left of the two minutes is paid at once. After a game over it is lost.
 
-**Two stages.** A checks the reward on stored games, on the Mac's CPU. If it passes, B trains on TheaterPC: late starts in recorded wins, with and without `hold`.
+**Two stages.** A checks the reward on stored games, on the Mac's CPU. If it passes and the user says go, B trains on TheaterPC: late starts in recorded wins, with and without `hold`.
 
-**For the user to choose at approval** (the plan is written for the recommended options):
+**Chosen by the user at approval, 2026-12-21:** 1 to 6 as recommended. 7 the other way: B waits for the user's go, since it takes TheaterPC for about a day.
 
 | # | Choice | Recommended | Alternatives |
 |---|---|---|---|
@@ -35,7 +35,7 @@ memory address for the boss, so it could serve every game.
 | 4 | The other rewards in B | **Outcome terms only:** distance, stage cleared, game over, small penalty for a lost ship. With today's reward, `hold` would be drowned out by the +1 for every scoring step | Today's reward in both arms: a known setup, but a poor test of `hold` |
 | 5 | Where B's runs start | **From six agents trained for 20M steps** that already reach the boss with 2 to 3 ships | From scratch: twice the steps or more, much of it spent on learning to reach the boss |
 | 6 | Size of B | **6 pairs of runs, 10M steps each:** about 22 hours of TheaterPC, up to 26 | 3 pairs: about 12 hours, but no result could pass the test. 5M steps: about 12 hours, with less time for the start to move back |
-| 7 | When B starts | **On its own, if A passes every line.** Otherwise it comes back to you | Always ask after A |
+| 7 | When B starts | On its own, if A passes every line. Otherwise it comes back to you | **Always ask after A** (chosen) |
 
 ## Hypothesis
 
@@ -74,7 +74,7 @@ No claim is tested, so there are no verdict lines. The rules below are fixed now
 
 ### Stage A: may `hold` go on to training?
 
-Stage A copies the scorer, the games and the ranking rule of `2026-12-21-reward-offline-scoring`, at the commit that gets merged. That rule's 75% bar, tie width and limits stay as they are.
+Stage A copies the scorer, the games and the ranking rule of `2026-12-21-reward-offline-scoring`, at the commit that gets merged (the copy starts from 8985d9b, its reviewed code, and follows any later change before stage A's full run). That rule's 75% bar, tie width and limits stay as they are.
 
 | # | Metric | What it is | `hold` passes when |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Stage A copies the scorer, the games and the ranking rule of `2026-12-21-reward-
 | **The test is too weak** | The uncapped version has a `stretched_right` of 0.75 or more | Stop: A2 is broken. Back to the user |
 | **Rejected** | A1 gives "rejected" or "blind at the boss", or A2 fails | No training. Back to the user |
 | **Ask** | A3, A4 or A5 fails, or A1 gives "no pairs" | The stops or fights concerned are listed. The user decides |
-| **Passed** | Otherwise | Stage B starts |
+| **Passed** | Otherwise | The user is asked whether stage B starts |
 
 - **A2 is arithmetic, not evidence.** The stored losses are short, so none shows the plain version's fault. Stretching them does. A failure there means a mistake in the code.
 - **The uncapped version may pass A1.** At a discount of 0.995 the old rule barely sees time spent late in a fight. That is why A2 exists. `results.md` reports both.
@@ -229,7 +229,8 @@ earn the same there. Its 11 extra ships earn nothing directly.
 
 ```mermaid
 flowchart TD
-  A["stage A passed"] --> C["code, smoke, code review"]
+  A["stage A passed"] --> G["the user says go"]
+  G --> C["code, smoke, code review"]
   C --> S["shake-down on TheaterPC, 2 hours"]
   S -->|"a check fails, or over 27 hours projected"| X["stop, report"]
   S --> P["pairs 1 and 2"]
@@ -275,9 +276,9 @@ The reward can't say, so this is measured beside it:
 | Points at the boss, and parts destroyed by their known points (6,000, 1,000, 10,000) | Points only |
 | Time at the boss, and share of fights over 120 s | The clock |
 | Shots per second at the boss | The agent's buttons |
-| Share of the boss's health taken by hits | The boss-table experiment's readout, if it reports "found". Health lost because a ship was lost doesn't count (P12) |
-| Damage seen in the picture | Only if the readout isn't found. It was usable, but only just |
+| Damage seen in the picture | The picture signal. It was usable, but only just |
 
+- **No health readout:** the boss-table experiment was abandoned (the user, 2026-12-21: no more boss-health work), so points, the clock, shots and the picture stand in for it.
 - The boss's health is never part of the reward or of what the agent sees.
 - **Does waiting matter for progress?** Not at this boss: the stage clears either way, and progress is the judge. It matters for games whose bosses never leave. Rule 2 therefore asks for kills.
 - **Warning sign, reported:** `starts+hold` shoots less than half as often at the boss as `starts` and doesn't clear more.
@@ -307,7 +308,7 @@ Also reported per run: distance, reach, ships at the boss, how far back the star
 ### Code and checks
 
 New code goes in `src/`: the reward, the late starts, the critic's first steps, the measures and the rules. The scorer is copied, with its commit named. No change to `lib/` or the harness: a reset from a
-savestate exists. `run.sh` takes the stage, so A can be repeated alone. If the scorer isn't merged when A is approved, A waits.
+savestate exists. `run.sh` takes the stage, so A can be repeated alone. The code is written before the scorer is merged. If that run reports its rule as too weak, this one stops.
 
 In `src/checks/`, run first:
 
