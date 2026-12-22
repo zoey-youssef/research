@@ -1,10 +1,14 @@
 """The entry point behind run.sh for the experiment in plan.md. `--stage a` scores the reward `hold+scored`
 on stored games (`hold.replays`, `hold.measures`, `hold.report`); the smoke does the same on a
-made-up game (`smoke`). `scoring/` is copied from another experiment (`hold.pins`)."""
+made-up game (`smoke`). `--stage starts`, `shake` and `b` are stage B's (`boss.stage`). `scoring/` is copied from another experiment (`hold.pins`)."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
+import argparse
+import json
 import os
+import subprocess
 import sys
+import types
 
 if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # gthrun.resume.CUBLAS_WORKSPACE
@@ -23,6 +27,8 @@ from hold import measures, pins, replays, report, reward, rule  # noqa: E402
 
 SCAFFOLD = False
 GAME = "gunbird"
+REPO = os.path.dirname(_LIB)
+RUNS = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
 SEEDS = [experiment.SEED]  # the bootstraps'; the games' seeds are in scoring.sets
 DEVICE = "cpu"
 EXPECTED_WALL_S = 75 * 60  # from trial.py's rates; plan.md allows 90 min
@@ -69,23 +75,20 @@ def stage_a(work, *, spent, beat, cut=lambda chosen: chosen):
     ).run()
 
 
-def main():
-    p = entry.parser("Scores the reward `hold+scored` on stored games (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["a"], default="a", help="a: the check on stored games")
-    args = p.parse_args()
-    run = entry.Run(__file__, args)
-    checks = entry.run_checks(run)
-    entry.seed_all(SEEDS[0])
-    if run.smoke or not args.resume:
-        experiment.clear(run.work)
-    if run.smoke:
-        import smoke
+def run_checks(run):
+    """The checks, in a process of their own: stage B's scheduler stays in this one for a day, without torch."""
+    out = os.path.join(run.work, "checks.json")
+    if os.path.exists(out):
+        os.remove(out)
+    code = subprocess.run([sys.executable, "-I", "-B", "-u", "-X", "utf8", os.path.abspath(__file__), "--checks", out] + (["--smoke"] if run.smoke else [])).returncode
+    if code or not os.path.exists(out):
+        sys.exit("the correctness checks failed (exit code %d)" % code)
+    with open(out, encoding="utf-8") as f:
+        return json.load(f)
 
-        out, a = smoke.run(run, _SRC, _LIB)
-    else:
-        out = stage_a(run.work, spent=run.invocations.total_s, beat=run.invocations.beat)
-        a = measures.everything(out)
-        checks.append("- in the run: %d stored games played again exactly; %d recordings replayed without a desync, each with the totals its player reported" % (len(out.exact), len(out.read_out)))
+
+def write_a(run, out, a, checks):
+    """Stage A's results."""
     res = run.write(
         verdicts={}, metrics=report.metrics(a, RES.metric), seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS,
         notes=[*([] if run.smoke else NOTES), "Peak memory of the run and its workers: %.1f GB." % out.stages.watchdog.peak, "`src/scoring/` is copied from `2026-12-21-reward-offline-scoring` at %s." % pins.SCORER_COMMIT[:7]],
@@ -94,6 +97,127 @@ def main():
     )
     put_first(os.path.join(run.out_dir, "results.md"), report.opening(a))
     print("%s: %s; results in %s (%.1f s over %d invocation(s))" % (run.id, a["outcome"], run.out_dir, res["wall_clock_s"], len(res["invocations"])))
+
+
+def write_b(run, sched, outcome, why, memory, checks, device, a_folder):
+    """Both stages' results: ``a_folder`` holds stage A's, kept beside them as stage-a.json and stage-a.md."""
+    from boss import progress, scheduler, settings, stage
+    from boss import report as R
+
+    ctx = sched.ctx
+    a = progress.read_json(os.path.join(a_folder, "results.json"))
+    runs = R.gather(ctx)
+    judged = R.judge(runs) if outcome == scheduler.DONE else None
+    res = run.write(
+        verdicts={}, metrics={**a["metrics"], **R.metrics(ctx, runs, judged, RES.metric)}, seeds=list(range(1, ctx.scale.pairs + 1)), device=device, checks=checks, expected_wall_s=settings.BUDGET_MIN * 60, memory=memory,
+        deviations=settings.DEVIATIONS, notes=["Stage A's own report, with its deviations, is [stage-a.md](stage-a.md); its numbers are repeated in results.json."], sections=R.sections(ctx, runs, judged, progress.read_json(ctx.path("starts-ok.json"))),
+        extra={"stage_a": a["stage_a"], **R.extra(runs, judged, outcome, why)}, other_commits=[harness_commit()],
+        reproduce_extra=["Stage A alone is `./run.sh --stage a`, and only it is reproduced. Stage B: `./run.sh --stage starts --starts <folder>` on the Mac, then `--stage shake` and `--stage b` on TheaterPC with the arguments that `src/main.py` lists."],
+    )
+    first = ["Stage A: %s.%s" % (a["stage_a"]["outcome"], " Why: %s." % "; ".join(a["stage_a"]["why"]) if a["stage_a"]["why"] else "")]
+    put_first(os.path.join(run.out_dir, "results.md"), first + R.opening(judged, why))
+    stage.copy_stage_a(a_folder, run.out_dir)
+    R.write_games(os.path.join(run.out_dir, R.GAMES_CSV), runs)
+    print("%s: %s; results in %s (%.1f s)" % (run.id, outcome, run.out_dir, res["wall_clock_s"]))
+    return runs, judged
+
+
+def harness_dir():
+    return os.environ.get("GTHRL_HARNESS_DIR") or os.path.join(REPO, "runs", "gthrl", "harness")
+
+
+def harness_commit():
+    """The harness that lib/gthrl/check.sh built."""
+    git = lambda *a: subprocess.run(["git", "-C", harness_dir(), *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+    return {"repo": "game-transformer-harness", "sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
+
+
+def stage_b(args):
+    """`--stage shake` and `--stage b`, on TheaterPC."""
+    from boss import settings, stage
+
+    exp_dir = os.path.dirname(_SRC)
+    os.makedirs(RUNS, exist_ok=True)
+    if args.stage == "b":
+        stage.refuse(args, exp_dir, RUNS)
+    if args.stage == "shake":
+        lines = os.path.join(RUNS, "shake-checks.json")
+        if stage.run_main("--checks", lines):
+            sys.exit("the correctness checks failed")
+        sys.exit(stage.shake(args, exp_dir, RUNS))
+    run = entry.Run(__file__, args)
+    checks = run_checks(run)
+    d = stage.context_dict(args, os.path.join(run.work, "state"), "full", settings.BUDGET_MIN)
+    sched, outcome, code, why, memory = stage.schedule(d, run.invocations.total_s, run.invocations.beat)
+    if code:
+        run.invocations.end()
+        sys.exit(code)
+    write_b(run, sched, outcome, why, memory, checks, args.device, args.stage_a)
+
+
+def main():
+    p = entry.parser("The reward `hold+scored` on stored games, and in training (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["a", "starts", "shake", "b"], default="a", help="a: the check on stored games; starts: cut the late starts (the Mac); shake: the shake-down, and b: the 12 runs (TheaterPC)")
+    p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where stage B trains (shake, b)")
+    p.add_argument("--data-dir", help="the harness's data folder (shake, b; starts: whose core cuts them)")
+    p.add_argument("--rom-dir", help="the ROMs' folder (shake, b)")
+    p.add_argument("--agents", help="the gamma run's runs, with <agent>/checkpoint.pt (shake, b)")
+    p.add_argument("--starts", help="the start points' folder, outside the repo: they hold the game's memory (starts, shake, b)")
+    p.add_argument("--stage-a", help="the folder with stage A's results.json and results.md (b)")
+    p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (shake, b; 24 on TheaterPC)")
+    p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the 12 runs is clear (b)")
+    for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
+        p.add_argument(hidden, help=argparse.SUPPRESS)
+    args = p.parse_args()
+    if args.trainer:
+        from boss import trainer
+
+        sys.exit(trainer.main(args.trainer))
+    if args.checks:
+        with open(args.checks + ".part", "w", encoding="utf-8") as f:
+            json.dump(entry.run_checks(types.SimpleNamespace(src=_SRC, smoke=args.smoke)), f)
+        os.replace(args.checks + ".part", args.checks)
+        return
+    if args.device_check:
+        from boss import device
+
+        print("device check: %s" % device.run(args.device_check), flush=True)
+        return
+    if args.scenario:
+        from boss import smoke as boss_smoke
+
+        sys.exit(boss_smoke.scenario_process(args.scenario))
+    needs = {"starts": ("starts",), "shake": ("device", "data_dir", "rom_dir", "agents", "starts", "ram_cap_gb"), "b": ("device", "data_dir", "rom_dir", "agents", "starts", "stage_a", "ram_cap_gb")}
+    missing = [n for n in needs.get(args.stage, ()) if not args.smoke and getattr(args, n) is None]
+    if missing:
+        p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
+    if not args.smoke and args.stage == "starts":
+        from boss import stage
+
+        stage.make_starts(os.path.abspath(args.starts), harness_dir(), args.data_dir and os.path.abspath(args.data_dir))
+        return
+    if not args.smoke and args.stage in ("shake", "b"):
+        if args.stage == "b" and not args.exploratory:
+            p.error("--stage b needs --exploratory: it isn't reproduced (plan.md, \"Budget\")")
+        stage_b(args)
+        return
+    run = entry.Run(__file__, args)
+    checks = run_checks(run)
+    entry.seed_all(SEEDS[0])
+    if run.smoke or not args.resume:
+        experiment.clear(run.work)
+    if run.smoke:
+        import smoke
+
+        out, a = smoke.run(run, _SRC, _LIB)
+        write_a(run, out, a, checks)
+        from boss import smoke as boss_smoke
+
+        boss_smoke.run(run, checks, write_b)
+        return
+    out = stage_a(run.work, spent=run.invocations.total_s, beat=run.invocations.beat)
+    checks.append("- in the run: %d stored games played again exactly; %d recordings replayed without a desync, each with the totals its player reported" % (len(out.exact), len(out.read_out)))
+    write_a(run, out, measures.everything(out), checks)
 
 
 if __name__ == "__main__":

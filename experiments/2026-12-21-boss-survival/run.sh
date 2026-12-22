@@ -6,7 +6,9 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py (--stage a: the check on stored games). The full run needs this experiment's recordings, ROM and
+# Other arguments go to src/main.py. --stage a (the default): the check on stored games, on the Mac.
+# --stage starts: cut the late starts, on the Mac. --stage shake and --stage b: the shake-down and the
+# 12 training runs, on TheaterPC. Stage A needs this experiment's recordings, ROM and
 # harness checkout, found from $REWARD_SCORING_HOME (default: the home folder; src/scoring/sets.py).
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
@@ -14,6 +16,8 @@
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
+#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe, for lib/gthrl/check.sh --setup.
+#   GTH_HARNESS_URL  where check.sh fetches the harness from (default: GitHub); a local checkout works.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
@@ -32,10 +36,15 @@ venv_python() { if [ -x "$1/Scripts/python.exe" ]; then echo "$1/Scripts/python.
 has_reqs() { grep -Eqv '^[[:space:]]*(#.*)?$' "$1"; }
 
 MODE=full
+STAGE=a
+prev=
 for a in "$@"; do
   case "$a" in
     --smoke) MODE=smoke ;;
+    --stage=*) STAGE="${a#--stage=}" ;;
   esac
+  if [ "$prev" = --stage ]; then STAGE="$a"; fi
+  prev="$a"
 done
 
 # The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
@@ -79,6 +88,23 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. Stage B and the smoke train through lib/gthrl: its check.sh builds the harness at its pinned commit
+#     under runs/gthrl/, and a .pth puts it on this venv's path. Stage A builds its own (src/scoring/stages.py).
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/boss-survival-harness.pth"
+BOSS_SURVIVAL_TRAINS=
+if [ "$MODE" = smoke ] || [ "$STAGE" != a ]; then
+  bash "$REPO/lib/gthrl/check.sh" --setup
+  native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/boss-survival-harness.pth"
+  BOSS_SURVIVAL_TRAINS=1
+fi
+export BOSS_SURVIVAL_TRAINS
+
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
+# guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
