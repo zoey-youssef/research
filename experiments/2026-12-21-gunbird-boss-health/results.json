@@ -1,0 +1,256 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-21-gunbird-boss-health",
+ "date": "2026-12-21",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "b1a46b45c4748ba55beb4c738eccacdaa1af7346",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "0f82e32a5b96369f79d44849e08e1d61e56713b6",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "e34e23adfd07a376640633e7a3ee346df7755bf4",
+  "run.sh": "6e5fe5814ae3622729fa847952eb9f8c51f64679",
+  "requirements.txt": "64b30bb4a64705fdce56f9649ab06fbd1391c69a",
+  "lib": {
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "kills_sooner": {
+   "value": 2.0,
+   "unit": "savestates",
+   "n": 16
+  },
+  "falls_without_shots": {
+   "value": 0.0035211267605633804,
+   "unit": "share",
+   "n": 284
+  },
+  "falls_with_shots": {
+   "value": 0.23943661971830985,
+   "unit": "share",
+   "n": 284
+  },
+  "wins_emptied": {
+   "value": 8.0,
+   "unit": "fights",
+   "n": 8
+  },
+  "losses_not_emptied": {
+   "value": 0.0,
+   "unit": "fights",
+   "n": 3
+  },
+  "leaving_counted": {
+   "value": 0.0,
+   "unit": "fights",
+   "n": 8
+  },
+  "pixel_rate_without_shots": {
+   "value": 0.12366914957867188,
+   "unit": "ratio",
+   "n": 284
+  },
+  "pixel_losses_below": {
+   "value": 3.0,
+   "unit": "fights",
+   "n": 3
+  },
+  "pixel_longest_flat_s": {
+   "value": 1.8384213189407994,
+   "unit": "s",
+   "n": 8
+  },
+  "readout_parts": {
+   "value": 10.0,
+   "unit": "addresses",
+   "n": 449
+  }
+ },
+ "seeds": [
+  0
+ ],
+ "wall_clock_s": 3315.9,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "hypothesis==6.170.36",
+   "maturin==1.16.0",
+   "numpy==2.4.1",
+   "psutil==7.2.2",
+   "sortedcontainers==2.4.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-21T23:34:19Z",
+   "wall_s": 3315.9,
+   "sha": "b1a46b45c4748ba55beb4c738eccacdaa1af7346",
+   "dirty": false
+  }
+ ],
+ "outcome": "not found",
+ "readout": [
+  {
+   "core": false,
+   "down": true,
+   "hit": 25,
+   "kill": 0,
+   "marker": null,
+   "offset": 124352,
+   "order": "le",
+   "pays": {
+    "points": 400,
+    "within": 0
+   },
+   "start": 50,
+   "width": 2
+  },
+  {
+   "core": true,
+   "down": true,
+   "hit": 1,
+   "kill": 0,
+   "marker": null,
+   "offset": 722,
+   "order": "",
+   "pays": null,
+   "start": 3,
+   "width": 1
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 13,
+   "kill": 0,
+   "marker": null,
+   "offset": 127936,
+   "order": "le",
+   "pays": {
+    "points": 200,
+    "within": 0
+   },
+   "start": 300,
+   "width": 2
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 5,
+   "kill": 0,
+   "marker": null,
+   "offset": 130592,
+   "order": "",
+   "pays": {
+    "points": 200,
+    "within": 52
+   },
+   "start": 5,
+   "width": 1
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 25,
+   "kill": 0,
+   "marker": null,
+   "offset": 131008,
+   "order": "le",
+   "pays": {
+    "points": 600,
+    "within": 0
+   },
+   "start": 300,
+   "width": 2
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 11,
+   "kill": 0,
+   "marker": null,
+   "offset": 125120,
+   "order": "le",
+   "pays": {
+    "points": 400,
+    "within": 0
+   },
+   "start": 50,
+   "width": 2
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 26160,
+   "kill": 0,
+   "marker": null,
+   "offset": 130594,
+   "order": "le",
+   "pays": {
+    "points": 200,
+    "within": 52
+   },
+   "start": 26160,
+   "width": 2
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 26160,
+   "kill": 0,
+   "marker": null,
+   "offset": 127778,
+   "order": "le",
+   "pays": {
+    "points": 200,
+    "within": 36
+   },
+   "start": 26160,
+   "width": 2
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 5,
+   "kill": 0,
+   "marker": null,
+   "offset": 127776,
+   "order": "",
+   "pays": {
+    "points": 200,
+    "within": 36
+   },
+   "start": 5,
+   "width": 1
+  },
+  {
+   "core": false,
+   "down": true,
+   "hit": 3,
+   "kill": 0,
+   "marker": null,
+   "offset": 127950,
+   "order": "",
+   "pays": {
+    "points": 200,
+    "within": 0
+   },
+   "start": 3,
+   "width": 1
+  }
+ ]
+}

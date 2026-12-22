@@ -3,7 +3,7 @@ id: 2026-12-21-gunbird-boss-health
 title: gunbird-boss-health - can the first boss's health be read from Gunbird's memory, and if not, does the picture show the damage
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 240
 budget_downloads_mb: 0
@@ -89,8 +89,8 @@ the budget of 240 minutes stay. Changed passages are marked "(amendment 2)".
 
 ### Amendment 3, 2026-12-21: any part may leave
 
-Zoey on amendment 2: *"turrets aren't the only thing that can leave"*. A whole boss may fly off if it isn't shot. **This waits for
-her OK, and the full run doesn't start before it.** Still no search has run and no held-out recording has been opened. The bars, the
+Zoey on amendment 2: *"turrets aren't the only thing that can leave"*. A whole boss may fly off if it isn't shot. She approved it on
+2026-12-21. Still no search has run and no held-out recording has been opened. The bars, the
 tolerances and the 240 minutes stay, as does the rest of amendment 2. Changed passages are marked "(amendment 3)".
 
 | | Amendment 2 | Now | Why |
