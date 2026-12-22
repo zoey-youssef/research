@@ -3,7 +3,7 @@ id: 2026-12-21-reward-offline-scoring
 title: reward-offline-scoring - which candidate rewards rank stored Gunbird games wrongly, where the bonuses peak, and whether power, bombs and lives predict progress
 claims: []
 assumptions: [burda2019exploration#A2, gan2020noisy#A1, gan2020noisy#A2, gan2020noisy#A3, ng1999policy#A2]
-status: approved
+status: done
 gpu: no
 budget_wall_min: 560
 budget_downloads_mb: 0
@@ -205,6 +205,9 @@ seems like we should use all the rows"):
 - After the code review: a savestate arm in which more than 10% of the games, and at least two, lost the changed value within a
   step is reported as failed, and its resource as "not scored". The limit is the experimenter's. An arm without a single game to pair
   with the other arm's is treated the same. Before, both stopped the run.
+- After the second review: one more trial on the same games, on the reviewed code, just before the full run. It also set each value
+  of question C once at all 13 second-stage starts, and every value was still there a step later. For those starts it printed
+  only that. Nothing was changed after it.
 
 ## Method
 
