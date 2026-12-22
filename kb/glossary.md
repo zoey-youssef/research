@@ -388,6 +388,7 @@ first, then terms of art.
 - GNN: Graph Neural Network: a network that passes messages between nodes of a graph, such as a
   robot's joints
 - GPE: Gross pitch error: a speech-quality metric, percentage of frames with badly wrong pitch
+- GPI: Generalised Policy Improvement: act greedily on the best of several policies' action values
 - GPS: Global Positioning System: satellite-based location sensing
 - GPT: Generative Pre-trained Transformer: a transformer language model family that predicts the
   next token autoregressively with causal self-attention
