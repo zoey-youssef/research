@@ -435,7 +435,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 42 (0 skimmed, 42 read, 0 verified)
+Notes: 43 (0 skimmed, 43 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -461,6 +461,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
 - ho2016generative (2016): Generative Adversarial Imitation Learning
 - kakade2001natural (2001): A Natural Policy Gradient
+- knox2023reward (2023): Reward (Mis)design for Autonomous Driving
 - kostrikov2021augmentation (2021): Image Augmentation Is All You Need: Regularizing Deep Reinforcement Learning from Pixels
 - laskin2021urlb (2021): URLB: Unsupervised Reinforcement Learning Benchmark
 - machado2018revisiting (2018): Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents
