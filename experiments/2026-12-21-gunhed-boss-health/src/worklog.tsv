@@ -1,0 +1,20 @@
+2026-12-21T23:34:35Z	start	reading the plan, the docs and the shared code
+2026-12-21T23:36:46Z	settings	shared code copied at b1a46b4; first Gunhed setting
+2026-12-21T23:37:18Z	player	invincibility is a timer (0x1310), refilled by the machine; sweeper written
+2026-12-21T23:37:52Z	looking	first look at frames: no health bar, 3 parts, the boss leaves unshot (random seed 300), entrance not at a fixed frame
+2026-12-21T23:38:57Z	settings	found the encounter phase 0xb6, parts left 0xbb, leaving flag in 0xb9; mode 0x80 also follows a boss that left
+2026-12-21T23:42:33Z	looking	unshot boss leaves at 5502 frames with +11 lives, +20 bombs, +150,000; a lost ship restarts from a checkpoint; searching a left/killed mark
+2026-12-21T23:44:59Z	settings	no single byte tells left from killed in every case: the leaving flag must be latched; looking for the ship byte
+2026-12-21T23:47:17Z	code	writing the adapter, the settings and the players
+2026-12-21T23:49:31Z	code	reported extras, entry point, smoke and checks
+2026-12-21T23:56:04Z	looking	only Area 1 boss leaves by itself up to Area 4; the invincible ship hurts bosses by touch
+2026-12-21T23:57:05Z	code	extras fixed, plan amendment written
+2026-12-21T23:58:22Z	looking	where the score and ship panels sit
+2026-12-21T23:59:07Z	checks	amendment committed, faults planted, smoke on the real game
+2026-12-22T00:03:50Z	fixing	the ship byte only knew the last ship; replaced by the ship record at 0x1400; smoke again
+2026-12-22T00:08:37Z	checks	commits, each checked in a clean clone
+2026-12-22T00:15:25Z	report	report for the code review
+2026-12-22T00:15:36Z	waiting	for the code review
+2026-12-22T00:25:15Z	fixing	review 1: the short-fight rule read a fact that games don't give; checks for it and for five smaller findings
+2026-12-22T00:28:16Z	checks	faults planted, smoke on the real game
+2026-12-22T00:31:32Z	done	review 1 fixed; the times from 23:57 on were taken from the session's own record
