@@ -125,6 +125,9 @@ def real(folder, whole_run, metrics, run_):
 
     What stays replaced, and why. The numbers in `SETS`, `LATER`, `LAST_AREA` and `LONG`, and the limits in what `protocol` returns: for time.
     What the search returns (it runs, on the real game): with these limits it finds nothing, and the steps after it need a readout.
+    So the held-out change tests never write here: the score differs in every game, the stand-in never joins a fight, and each changed
+    game is a plain replay. The reviewer of 3cea307 covered that gap with main.full on seeds 300 and up, with fewer games and a smaller
+    search but the search's own readout: every changed game wrote to memory, and nothing failed.
     The folder of the user's recordings: theirs stay shut, so one made here is read in their place. `Limits` isn't used: check_store has it."""
 
     def small_search(store, machine, game, proto, recs, stage, log, later=False):
@@ -161,7 +164,7 @@ def real(folder, whole_run, metrics, run_):
     need(not r["failed"], "a reported step failed on the real game: %s" % r["failed"])
     need(r["n"]["states"] == 4 and r["n"]["windows"] and r["picture"]["fights"] and r["later"]["second"], "the real game's steps: %s" % r["n"])
     report.sections(r, gunhed.GUNHED, proto)
-    line = "Gunhed itself, with small limits: %d games played, %d windows; every step of the full run ran, with a stand-in for what the search finds." % (len(own[2][1]) - 4, r["n"]["windows"])
+    line = "Gunhed itself, with small limits: %d games played, %d windows; every step of the full run ran, with a stand-in for what the search finds, so the held-out change tests wrote nothing." % (len(own[2][1]) - 4, r["n"]["windows"])
     print(line, flush=True)
     return line, own
 

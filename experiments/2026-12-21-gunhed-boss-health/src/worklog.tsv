@@ -17,4 +17,7 @@
 2026-12-22T00:15:36Z	waiting	for the code review
 2026-12-22T00:25:15Z	fixing	review 1: the short-fight rule read a fact that games don't give; checks for it and for five smaller findings
 2026-12-22T00:28:16Z	checks	faults planted, smoke on the real game
-2026-12-22T00:31:32Z	done	review 1 fixed; the times from 23:57 on were taken from the session's own record
+2026-12-22T00:31:32Z	checks	review 1 fixed; commit, clean clone and report
+2026-12-22T00:33:35Z	waiting	for the second code review
+2026-12-22T00:48:44Z	fixing	review 2: the smoke says that its held-out change tests write nothing
+2026-12-22T00:49:05Z	done	review 2 fixed; the times from 23:57 on were taken from the session's own record
