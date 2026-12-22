@@ -49,7 +49,10 @@ def _times(folder):
 def run(entry_run, src, lib):
     """(the finished run, its analysis)."""
     stages.POLL_S = 0.2
-    _limits(entry_run.work, src, lib)
+    if os.name == "nt":
+        print("smoke: stage A's limits are skipped on Windows: they kill a process group, and stage A runs on the Mac only", flush=True)
+    else:
+        _limits(entry_run.work, src, lib)
 
     # Killed in every stage in turn, and resumed: what was done isn't done again.
     e = _replays(entry_run.work, src, lib, beat=entry_run.invocations.beat)
