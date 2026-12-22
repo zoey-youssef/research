@@ -437,7 +437,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 51 (0 skimmed, 51 read, 0 verified)
+Notes: 52 (0 skimmed, 52 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -492,6 +492,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
 - vanhasselt2016magnitude (2016): Learning values across many orders of magnitude
+- vanseijen2017hybrid (2017): Hybrid Reward Architecture for Reinforcement Learning
 - wang2016dueling (2016): Dueling Network Architectures for Deep Reinforcement Learning
 - wolczyk2024forgetting (2024): Fine-tuning Reinforcement Learning Models is Secretly a Forgetting Mitigation Problem
 
