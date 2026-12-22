@@ -6,13 +6,18 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py. --stage score (the default): the new reward on stored games and on
+# practice games, on the Mac. --stage shake and --stage train: the shake-down, then the measure's own test and
+# the six training runs, on TheaterPC. The scoring needs this Mac's recordings, ROM and harness checkout, found
+# from $REWARD_SCORING_HOME (default: the home folder; src/scoring/sets.py), and the folders that src/main.py lists.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
+#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe, for lib/gthrl/check.sh --setup.
+#   GTH_HARNESS_URL  where check.sh fetches the harness from (default: GitHub); a local checkout works.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
@@ -36,6 +41,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
@@ -75,6 +83,18 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
+#     runs/gthrl/, and a .pth puts it on this venv's path. The stored games have a harness of their own (src/scoring/stages.py).
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/boss-practice-harness.pth"
+bash "$REPO/lib/gthrl/check.sh" --setup
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/boss-practice-harness.pth"
+
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
+# guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
