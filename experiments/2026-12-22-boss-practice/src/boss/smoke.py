@@ -155,7 +155,7 @@ def run(run, out, a, checks, write_score, write_training):
     (agents, lost), points = make_agents(os.path.join(stand_ins, "agents")), make_starts(stand_ins)
     print("smoke: %d start points, the whole fight from level %s" % (len(points.points), list(points.last.values())), flush=True)
     d = {
-        "scale": "smoke", "device": "cpu", "state": state, "agents": os.path.join(stand_ins, "agents"), "agent_sha256": agents, "lost": stage.lost_files(os.path.join(stand_ins, "agents")), "lost_sha256": lost, "held_back": [], "starts": points.folder,
+        "scale": "smoke", "device": "cpu", "state": state, "agents": os.path.join(stand_ins, "agents"), "agent_sha256": agents, "lost": stage.lost_files(os.path.join(stand_ins, "agents")), "lost_sha256": lost, "held_back": [], "decision": None, "starts": points.folder,
         "starts_sha256": progress.sha256(os.path.join(points.folder, starts.MANIFEST)), "spec": dict(game="toy", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "budget_min": settings.BUDGET_MIN, "silence_s": 120.0, "hooks": {},
     }
     folder = scoring(run, out, a, checks, write_score, d, points, {w: os.path.join(stand_ins, "recordings", w) for w in points.wins})

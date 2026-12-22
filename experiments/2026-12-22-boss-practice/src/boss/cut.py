@@ -1,4 +1,4 @@
-"""Cuts the start points of late games out of recorded wins (`run.sh --stage starts`, on the Mac). They hold the
+"""Cuts the start points of late games out of recorded wins (2026-12-21-boss-survival's `run.sh --stage starts`, on the Mac). They hold the
 game's memory: never commit or share them. `gthrl.export_demos` cuts states too, but doesn't keep the stage's position, which
 the time already spent in a stop needs."""
 

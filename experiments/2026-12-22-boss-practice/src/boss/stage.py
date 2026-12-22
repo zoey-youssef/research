@@ -44,9 +44,16 @@ def schedule(d, wall_fn, beat_fn, **how):
 # When the training may begin.
 
 
-def held_back(score):
-    """The arms that may not train, from the scoring's results.json."""
-    return [] if score["scoring"]["outcome"] == kill.PASSED else [settings.KILL]
+def held_back(score, decision=None):
+    """The arms that may not train, from the scoring's results.json. ``decision``: the user's own words that let `later+kill`
+    train although the scoring didn't pass (`--user-allows-kill`)."""
+    if score["scoring"]["outcome"] == kill.PASSED:
+        if decision is not None:
+            raise SystemExit("the scoring passed: there is nothing for --user-allows-kill to decide")
+        return []
+    if decision is not None and not decision.strip():
+        raise SystemExit("--user-allows-kill needs the user's decision, in words and with its date")
+    return [settings.KILL] if decision is None else []
 
 
 def full_score(result, trees):
@@ -84,7 +91,7 @@ def machine(d, harness):
         raise SystemExit("%s has no FBNeo core" % data)
     return {
         **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, "rom": progress.sha256(os.path.join(spec["rom_dir"], spec["game"] + ".zip")), "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
-        "starts": progress.sha256(os.path.join(d["starts"], "starts.json")), "held back": ", ".join(d["held_back"]) or "none",
+        "starts": progress.sha256(os.path.join(d["starts"], "starts.json")), "held back": ", ".join(d["held_back"]) or "none", "the user's decision": d["decision"] or "none",
         **{"agent " + a: progress.sha256(os.path.join(d["agents"], a, "checkpoint.pt")) for a in settings.AGENTS}, **{"agent " + a: progress.sha256(p) for a, p in d["lost"].items()},
     }
 
@@ -175,7 +182,7 @@ def lost_files(folder):
 def context_dict(args, state, scale, budget_min, held=()):
     starts = os.path.abspath(args.starts)
     return {
-        "scale": scale, "device": args.device, "state": state, "agents": args.agents and os.path.abspath(args.agents), "agent_sha256": settings.AGENTS, "lost": lost_files(args.lost), "lost_sha256": settings.LOST, "held_back": list(held),
+        "scale": scale, "device": args.device, "state": state, "agents": args.agents and os.path.abspath(args.agents), "agent_sha256": settings.AGENTS, "lost": lost_files(args.lost), "lost_sha256": settings.LOST, "held_back": list(held), "decision": args.user_allows_kill,
         "starts": starts, "starts_sha256": settings.STARTS_SHA256, "spec": dict(game="gunbird", protocol=settings.PROTOCOL, data_dir=os.path.abspath(args.data_dir), rom_dir=os.path.abspath(args.rom_dir)),
         "ram_cap_gb": args.ram_cap_gb, "budget_min": budget_min, "silence_s": settings.SILENCE_S, "hooks": {},
     }
@@ -195,7 +202,7 @@ def read_score(args, exp_dir):
 
 def shake(args, exp_dir, runs, harness):
     """The shake-down. Returns the exit code; its result is `SHAKEDOWN` in ``runs``."""
-    held = held_back(read_score(args, exp_dir))
+    held = held_back(read_score(args, exp_dir), args.user_allows_kill)
     work = os.path.join(runs, "shake")
     if os.path.exists(work) and not args.resume:
         raise SystemExit("%s exists: pass --resume, or delete it for a new shake-down" % work)
@@ -226,7 +233,7 @@ def refuse(args, exp_dir, runs, harness):
     _, dirty, inputs, lines = RES.provenance(exp_dir)
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
-    held, found = held_back(read_score(args, exp_dir)), os.path.join(runs, SHAKEDOWN)
+    held, found = held_back(read_score(args, exp_dir), args.user_allows_kill), os.path.join(runs, SHAKEDOWN)
     why = "there is no shake-down here (%s)" % found if not os.path.exists(found) else shaken(progress.read_json(found), inputs, machine(context_dict(args, "", "full", 0, held), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)

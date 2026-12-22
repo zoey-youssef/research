@@ -95,15 +95,7 @@ def run(d, windows, tables, *, watchdog, beat, each=GAMES_EACH, workers=3, die=N
 
     ctx = context.Context(d)
     points = {p["file"]: p for p in starts.Set(d["starts"]).points}
-    if not os.path.exists(ctx.path("probe.npy")):
-        e = env.base(ctx.spec)
-        try:
-            frames = env.random_steps(e, ctx.mask, ctx.scale.probe_n + 3, 12345)
-        finally:
-            e.close()
-        os.makedirs(d["state"], exist_ok=True)
-        np.save(ctx.path("probe.tmp.npy"), frames)
-        os.replace(ctx.path("probe.tmp.npy"), ctx.path("probe.npy"))
+    ctx.make_probe()
     file = lambda agent, seed: ctx.path("practice", "%s-%d.json" % (agent, seed))  # noqa: E731
     todo = [(a, s) for a in windows for s in range(FIRST_SEED, FIRST_SEED + each)]
     pool = EvalPool(workers=workers, initializer=tasks.init_worker, initargs=(2,), tries=settings.GAME_TRIES, timeout_s=settings.GAME_TIMEOUT_S, log_dir=ctx.path("evaluator"), memory=lambda: {}, out_of_memory=tasks.out_of_memory)

@@ -13,6 +13,8 @@ from __future__ import annotations
 import os
 import time
 
+import numpy as np
+
 from . import env, progress, settings, starts
 
 
@@ -30,7 +32,7 @@ def logger(path):
 
 class Context:
     """``d``: {"id", "scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "agents" (the folder of the starting
-    agents), "agent_sha256", "lost" ({agent that lost its kills: its snapshot}), "lost_sha256", "held_back" (arms that may not train), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min",
+    agents), "agent_sha256", "lost" ({agent that lost its kills: its snapshot}), "lost_sha256", "held_back" (arms that may not train), "decision" (the user's, that lets a held-back arm train, or None), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min",
     "silence_s", "hooks", ...}."""
 
     def __init__(self, d):
@@ -45,6 +47,20 @@ class Context:
 
     def path(self, *p):
         return os.path.join(self.state, *p)
+
+    def make_probe(self):
+        """The frames on which every snapshot's load is checked, once per state folder."""
+        path = self.path("probe.npy")
+        if os.path.exists(path):
+            return
+        e = env.base(self.spec)
+        try:
+            frames = env.random_steps(e, self.mask, self.scale.probe_n + 3, 12345)
+        finally:
+            e.close()
+        os.makedirs(self.state, exist_ok=True)
+        np.save(self.path("probe.tmp.npy"), frames)
+        os.replace(self.path("probe.tmp.npy"), path)
 
     def arm_of(self, name):
         return next(arm for arm, pair in self.runs if settings.run_name(arm, pair) == name)

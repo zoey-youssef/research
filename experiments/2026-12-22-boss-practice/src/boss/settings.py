@@ -217,5 +217,6 @@ DEVIATIONS = [
     "The release takes effect at the end of the first iteration that reaches 500,000 steps (501,760). A practice game counts if it began after that.",
     "The wait after a late start counts for the stop that is on, and pays nothing.",
     "A free slot takes the next run in the plan's order; it doesn't wait for the run beside it to end.",
+    "A practice game that outlasts the boss counts neither for nor against moving its window back: it is left out of the last 20 games.",
     "If two runs don't fit in memory together, they go on one after the other.",
 ]

@@ -98,7 +98,7 @@ def main(folder, snaps, data):
         os.makedirs(os.path.join(work, "agents", a))
         shutil.copyfile(os.path.join(snaps, a + ".pt"), os.path.join(work, "agents", a, "checkpoint.pt"))
     d = {
-        "scale": "trial", "device": "cpu", "state": os.path.join(work, "state"), "agents": os.path.join(work, "agents"), "agent_sha256": settings.AGENTS, "lost": stage.lost_files(snaps), "lost_sha256": settings.LOST, "held_back": [],
+        "scale": "trial", "device": "cpu", "state": os.path.join(work, "state"), "agents": os.path.join(work, "agents"), "agent_sha256": settings.AGENTS, "lost": stage.lost_files(snaps), "lost_sha256": settings.LOST, "held_back": [], "decision": None,
         "starts": os.path.abspath(folder), "starts_sha256": settings.STARTS_SHA256, "spec": spec, "ram_cap_gb": 10.0, "budget_min": 120, "silence_s": 900.0, "hooks": {},
     }
 

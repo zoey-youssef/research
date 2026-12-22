@@ -170,6 +170,7 @@ def sections(ctx, runs, unchanged, judged, starts_ok, measure):
     lines += ["| `%s` | %.3f | %s | %s |" % (n, t["wall_s"], " | ".join(share(t["shares"][k]) for k in ("games", "acting", "update", "rest")), share(t["gpu_shares"] and t["gpu_shares"]["idle"])) for n, r in runs.items() for t in [r["time"]] if t]
     seconds = {k: [g["seconds"] for r in runs.values() for g in r["games"][k].values()] for k in settings.KINDS}
     lines += ["", "An evaluation game took %s." % "; ".join("%.1f s (%s, %d games)" % (sum(v) / len(v), k, len(v)) for k, v in seconds.items() if v)]
+    lines += ["", "What the log itself costs isn't in this table: `gthrl` measures that apart, on this card (lib/gthrl/README.md, \"What it costs\")."]
     out.append(("Where the time went", lines))
     return out
 

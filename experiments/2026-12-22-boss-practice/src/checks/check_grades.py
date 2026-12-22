@@ -104,7 +104,7 @@ def refuses(S):
         assert k in stage.shaken(found, {"a": 1}, {**core, k: "other"}) and k in stage.shaken(found, {"a": 1}, less) and k in stage.shaken({**found, "machine": less}, {"a": 1}, core)
     was = stage.RES.provenance, stage.machine, stage.scored_trees, stage.context_dict
     with tempfile.TemporaryDirectory() as d:
-        def go(*, dirty=False, inputs="now", core="core", src="scored", score=(), outcome=kill.PASSED, shaken=(), resume=False, begun=False, clear=True, missing=None):
+        def go(*, dirty=False, inputs="now", core="core", src="scored", score=(), outcome=kill.PASSED, shaken=(), resume=False, begun=False, clear=True, missing=None, decision=None):
             runs = tempfile.mkdtemp(dir=d)
             files = {"results.json": {"exploratory": False, "commits": [{"dirty": False}], "inputs": {"src": src}, "scoring": {"outcome": outcome}, **dict(score)}, stage.SHAKEDOWN: {"passed": True, "why": [], "inputs": {"src": "now"}, "machine": {"core": "core"}, **dict(shaken)}}
             for name, obj in files.items():
@@ -116,12 +116,14 @@ def refuses(S):
             stage.RES.provenance, stage.machine = (lambda _: ("sha", dirty, {"src": inputs}, [" M src/boss/settings.py"] if dirty else [])), (lambda ctx, harness: {"core": core})
             stage.scored_trees, stage.context_dict = (lambda _: lambda tree: ["1", "2"] if tree in (None, "scored") else ["1", "3"]), (lambda *_: {})
             try:
-                return stage.refuse(types.SimpleNamespace(gates_clear=clear, score=runs, resume=resume), exp_dir, runs, {})
+                return stage.refuse(types.SimpleNamespace(gates_clear=clear, user_allows_kill=decision, score=runs, resume=resume), exp_dir, runs, {})
             except SystemExit as e:
                 return str(e)
 
         try:
             assert go() == [] == go(resume=True, begun=True) and go(outcome=kill.FAILED) == go(outcome=kill.FEW) == [S.KILL]
+            assert go(outcome=kill.FEW, decision="yes, 2026-12-23") == go(outcome=kill.FAILED, decision="yes, 2026-12-23") == []
+            assert isinstance(go(decision="yes"), str) and isinstance(go(outcome=kill.FEW, decision=" "), str)
             bad = [
                 dict(dirty=True), dict(inputs="edited"), dict(core="faster"), dict(src="other"), dict(score={"commits": [{"dirty": True}]}), dict(score={"scoring": {"outcome": kill.PASSED, "smoke": True}}), dict(shaken={"passed": False, "why": ["x"]}),
                 dict(clear=False), dict(missing="results.json"), dict(missing=stage.SHAKEDOWN),

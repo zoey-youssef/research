@@ -147,10 +147,10 @@ def write_training(run, sched, memory, checks, device, score_folder):
     res = run.write(
         verdicts={}, metrics={**{k: v for k, v in score["metrics"].items() if "[" not in k}, **R.metrics(runs, unchanged, RES.metric)}, seeds=sorted({pair for _, pair in ctx.runs}), device=device, checks=checks, expected_wall_s=EXPECTED_WALL_S, memory=memory,
         deviations=settings.DEVIATIONS, notes=["The scoring of the new reward has its own report, with its deviations: [scoring.md](scoring.md). Its numbers for the new reward are repeated here, those of the other versions are only there."],
-        sections=R.sections(ctx, runs, unchanged, judged, progress.read_json(ctx.path("starts-ok.json")), measure), extra={"scoring": score["scoring"], **R.extra(runs, unchanged, judged, measure)}, other_commits=[harness_commit()],
+        sections=R.sections(ctx, runs, unchanged, judged, progress.read_json(ctx.path("starts-ok.json")), measure), extra={"scoring": {**score["scoring"], "user_allows_kill": ctx.d["decision"]}, **R.extra(runs, unchanged, judged, measure)}, other_commits=[harness_commit()],
         reproduce_extra=["Only the scoring is reproduced: `./run.sh --stage score`. The training: `./run.sh --stage shake`, then `--stage train --exploratory --gates-clear`, on TheaterPC with the arguments that `src/main.py` lists."],
     )
-    put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged) + ["The new reward's scoring: %s." % score["scoring"]["outcome"]])
+    put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged) + ["The new reward's scoring: %s." % score["scoring"]["outcome"] + (" `later+kill` trained all the same, by the user's decision: %s" % ctx.d["decision"] if ctx.d["decision"] else "")])
     for name in ("results.json", "results.md"):
         shutil.copyfile(os.path.join(score_folder, name), os.path.join(run.out_dir, "scoring" + os.path.splitext(name)[1]))
     R.write_games(os.path.join(run.out_dir, R.GAMES_CSV), runs, unchanged)
@@ -222,6 +222,7 @@ def main():
     p.add_argument("--starts", help="the start points' folder, outside the repo: they hold the game's memory")
     p.add_argument("--score", help="the folder with the scoring's results.json and results.md (shake, train)")
     p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (shake, train; 24 on TheaterPC)")
+    p.add_argument("--user-allows-kill", metavar="DECISION", help="the user's decision, with its date, that `later+kill` trains although the scoring held it back; recorded in results.json (shake, train: the same words)")
     p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the runs is clear (train)")
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)

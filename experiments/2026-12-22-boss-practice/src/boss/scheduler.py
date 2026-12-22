@@ -8,14 +8,13 @@ import os
 import subprocess
 import time
 
-import numpy as np
 from gthrl.evalpool import EvalPool
 from gthrl.speed import times
 from gthrun import memguard
 
 from scoring import stages
 
-from . import context, env, measures, progress, rules, settings, starts, tasks
+from . import context, measures, progress, rules, settings, starts, tasks
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -125,14 +124,7 @@ class Scheduler:
             got = progress.sha256(path) if os.path.exists(path) else "no file"
             if got != want:
                 raise Stop("wrong-agent", settings.STARTS_EXIT, "%s, %s: SHA-256 %s, not the recorded %s" % (agent, path, got, want))
-        if not os.path.exists(ctx.path("probe.npy")):
-            e = env.base(ctx.spec)
-            try:
-                frames = env.random_steps(e, ctx.mask, ctx.scale.probe_n + 3, 12345)
-            finally:
-                e.close()
-            np.save(ctx.path("probe.tmp.npy"), frames)
-            os.replace(ctx.path("probe.tmp.npy"), ctx.path("probe.npy"))
+        ctx.make_probe()
         self.make_pool(ctx.scale.workers)
         manifest = progress.sha256(os.path.join(ctx.d["starts"], "starts.json"))
         if manifest != ctx.d["starts_sha256"]:
