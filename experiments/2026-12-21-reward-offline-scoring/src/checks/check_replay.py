@@ -10,12 +10,13 @@ from checks.tables import GAME
 from scoring import bonus, cores, toy
 
 KIND = "hand-worked"
-WHAT = "a bomb on one step is in that step's row of the spectra, frames and buttons, and each network gets the frame and event of the right step"
+WHAT = "a bomb on one step is in that step's row of the spectra, frames and buttons, each network gets the frame and event of the right step, and a set value is read back a whole step later"
 AT, STEPS = 6, 20
 
 
 def run(smoke):
     replayed()
+    read_back()
     given()
     return "a bomb on step %d of %d; 9 steps through both networks" % (AT, STEPS)
 
@@ -42,6 +43,16 @@ def replayed():
     loud = got["spectra"][:, high]
     hot = np.flatnonzero(loud > (loud.min() + loud.max()) / 2).tolist()
     assert hot == list(range(AT, AT + 6)), (hot, loud.round(2).tolist())
+
+
+def read_back():
+    """A value set is read again after a whole step: the toy's power rises on that step's second
+    frame when the stage has 2 more to go to a pick-up."""
+    for at, stays in ((43, False), (0, True)):
+        core = toy.ToyCore(audio=False)
+        core["flash"], core["at"] = 200, at  # nothing hits the ship during a flash
+        assert cores.poke(core, GAME, {"power": 0, "lives": 1}) == stays, at
+        assert (core["power"], core["lives"], core["at"]) == (0, 1, at), "the step wasn't undone"
 
 
 def given():
