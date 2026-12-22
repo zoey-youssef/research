@@ -1,0 +1,312 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-21-gunhed-boss-health",
+ "date": "2026-12-21",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "4ce6f96113797c0709e714ee6b9bb8c82aa30dbd",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "0f82e32a5b96369f79d44849e08e1d61e56713b6",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "f974752b8eac4a942402603b1e574d24043f9991",
+  "run.sh": "6e5fe5814ae3622729fa847952eb9f8c51f64679",
+  "requirements.txt": "64b30bb4a64705fdce56f9649ab06fbd1391c69a",
+  "lib": {
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "kills_sooner": {
+   "value": 13.0,
+   "unit": "savestates",
+   "n": 16
+  },
+  "falls_without_shots": {
+   "value": 0.033707865168539325,
+   "unit": "share",
+   "n": 178
+  },
+  "falls_with_shots": {
+   "value": 0.1348314606741573,
+   "unit": "share",
+   "n": 178
+  },
+  "wins_emptied": {
+   "value": 7.0,
+   "unit": "fights",
+   "n": 8
+  },
+  "losses_not_emptied": {
+   "value": 8.0,
+   "unit": "fights",
+   "n": 8
+  },
+  "leaving_counted": {
+   "value": 8.0,
+   "unit": "fights",
+   "n": 8
+  },
+  "pixel_rate_without_shots": {
+   "value": 0.18455334987593053,
+   "unit": "ratio",
+   "n": 178
+  },
+  "pixel_losses_below": {
+   "value": 7.0,
+   "unit": "fights",
+   "n": 8
+  },
+  "pixel_longest_flat_s": {
+   "value": 7.1046472751588094,
+   "unit": "s",
+   "n": 8
+  },
+  "readout_parts": {
+   "value": 2.0,
+   "unit": "addresses",
+   "n": 132
+  }
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  200,
+  201,
+  202,
+  203,
+  204,
+  205,
+  206,
+  207
+ ],
+ "wall_clock_s": 890.2,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "hypothesis==6.170.36",
+   "maturin==1.16.0",
+   "numpy==2.4.1",
+   "psutil==7.2.2",
+   "sortedcontainers==2.4.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-22T00:51:30Z",
+   "wall_s": 890.2,
+   "sha": "4ce6f96113797c0709e714ee6b9bb8c82aa30dbd",
+   "dirty": false
+  }
+ ],
+ "outcome": "not found",
+ "repeatable": "not shown",
+ "readout": [
+  {
+   "core": false,
+   "down": true,
+   "hit": 327680,
+   "kill": 0,
+   "marker": null,
+   "offset": 6076,
+   "order": "le",
+   "pays": null,
+   "start": 327680,
+   "width": 4
+  },
+  {
+   "core": true,
+   "down": true,
+   "hit": 1,
+   "kill": 0,
+   "marker": null,
+   "offset": 187,
+   "order": "",
+   "pays": null,
+   "start": 3,
+   "width": 1
+  }
+ ],
+ "games": {
+  "search": [
+   [
+    0,
+    "sweeper",
+    "used"
+   ],
+   [
+    1,
+    "sweeper",
+    "used"
+   ],
+   [
+    2,
+    "sweeper",
+    "used"
+   ],
+   [
+    3,
+    "sweeper",
+    "used"
+   ],
+   [
+    4,
+    "sweeper",
+    "used"
+   ]
+  ],
+  "win": [
+   [
+    100,
+    "sweeper",
+    "used"
+   ],
+   [
+    101,
+    "sweeper",
+    "used"
+   ],
+   [
+    102,
+    "sweeper",
+    "used"
+   ],
+   [
+    103,
+    "sweeper",
+    "used"
+   ],
+   [
+    104,
+    "random",
+    "the boss was left"
+   ],
+   [
+    108,
+    "random",
+    "used"
+   ],
+   [
+    105,
+    "random",
+    "the boss was left"
+   ],
+   [
+    109,
+    "random",
+    "the boss was left"
+   ],
+   [
+    110,
+    "random",
+    "used"
+   ],
+   [
+    106,
+    "random",
+    "the boss was left"
+   ],
+   [
+    111,
+    "random",
+    "the boss was left"
+   ],
+   [
+    112,
+    "random",
+    "used"
+   ],
+   [
+    107,
+    "random",
+    "the boss was left"
+   ],
+   [
+    113,
+    "random",
+    "the boss was left"
+   ],
+   [
+    114,
+    "random",
+    "used"
+   ]
+  ],
+  "loss": [
+   [
+    200,
+    "random",
+    "lost within 313 frames"
+   ],
+   [
+    208,
+    "random",
+    "used"
+   ],
+   [
+    201,
+    "random",
+    "used"
+   ],
+   [
+    202,
+    "random",
+    "lost within 488 frames"
+   ],
+   [
+    209,
+    "random",
+    "used"
+   ],
+   [
+    203,
+    "random",
+    "used"
+   ],
+   [
+    204,
+    "random",
+    "used"
+   ],
+   [
+    205,
+    "random",
+    "used"
+   ],
+   [
+    206,
+    "random",
+    "used"
+   ],
+   [
+    207,
+    "random",
+    "used"
+   ]
+  ]
+ }
+}

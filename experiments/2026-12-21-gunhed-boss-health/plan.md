@@ -3,7 +3,7 @@ id: 2026-12-21-gunhed-boss-health
 title: gunhed-boss-health - does the search for a boss's health work on a second game, and what does a new game cost
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 165
 budget_downloads_mb: 0
@@ -62,7 +62,7 @@ upwards, the readout is turned round first. It is frozen before any held-out fig
 
 ### Amendment, 2026-12-21: the Gunbird plan's changes, and what Gunhed turned out to be
 
-**This waits for Zoey's OK, and the full run doesn't start before it.** No seed of any set below had been played for the search, and none of her
+**Zoey approved this on 2026-12-21, before the full run.** No seed of any set below had been played for the search, and none of her
 recordings opened, when it was written. The facts come from other seeds (300 and up), played while the settings were written. Changed passages are
 marked "(amended)". The hypothesis, the five bars' numbers, their tolerances and the 165 minutes stay.
 
