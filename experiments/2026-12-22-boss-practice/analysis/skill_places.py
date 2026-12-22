@@ -35,6 +35,7 @@ import numpy as np  # noqa: E402
 
 LEVELS, EACH, SEED, NETWORKS = (3, 4, 5, 6, 7, 8), 200, 500_000, (2, 3)
 BARS, GAMES = (0.75, 2 / 3, 0.5), (300, 450, 600, 750, 900, 1050, 1200)
+PARTS = (0.0, 0.25, 0.5, 0.75, 1.0)
 SHRINK, LOST_AT_LEAST, KEPT_AT_LEAST, TRIES = 0.75, 0.99, 0.95, 20_000
 OWN = {"untrained-%d" % NETWORKS[1]: 250_000}
 """Added to `SEED`: whose games aren't those of the others."""
@@ -118,10 +119,10 @@ def lead(k, n, k0, n0):
     return p - q - np.hypot(p - lo, hi0 - q), p - q + np.hypot(hi - p, q - lo0)
 
 
-def grades(rng, rates, start, run, level_games, bar, tries=TRIES):
+def grades(rng, rates, start, run, level_games, bar, tries=TRIES, networks=2):
     """The share of tries in which a run with the rates ``run`` is graded "kept". Rates are per level: of the untrained, of the starting agent and of the run."""
-    of = lambda p, networks=1: sum(rng.binomial(networks * level_games, x, tries) for x in p) / (networks * level_games * len(p))  # noqa: E731
-    none, first, now = of(rates, 2), of(start), of(run)
+    of = lambda p, sets=1: sum(rng.binomial(sets * level_games, x, tries) for x in p) / (sets * level_games * len(p))  # noqa: E731
+    none, first, now = of(rates, networks), of(start), of(run)
     return float(np.mean((first > none) & (now - none >= bar * (first - none))))
 
 
@@ -158,6 +159,15 @@ def judge(out):
             if ok and found is None:
                 found = bar, each * len(chosen)
     print("by the rule: %s" % ("bar %.2f with %d games per agent" % found if found else "no bar and number of games meets it"))
+    if found is None:
+        return
+    # Not part of the rule: what the chosen measure does. "One network": against one untrained network's games only, as in the test before training.
+    bar, each = found[0], found[1] // len(chosen)
+    for title, by in (("lead cut by a quarter", SHRINK), ("lead as measured", 1.0)):
+        for a in names[:2]:
+            rate = none + by * (np.array([kills[a, v] / EACH for v in chosen]) - none)
+            print("%s, %s: graded kept at %s of the skill: %s; no skill against one network: %.4f" % (
+                title, a, " / ".join("%d%%" % (100 * p) for p in PARTS), " / ".join("%.3f" % grades(rng, none, rate, none + p * (rate - none), each, bar) for p in PARTS), grades(rng, none, rate, none, each, bar, networks=1)))
 
 
 if __name__ == "__main__":
