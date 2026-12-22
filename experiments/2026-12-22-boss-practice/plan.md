@@ -32,6 +32,8 @@ The second and third arm each differ from `later` in one thing. Each arm trains 
 | 2 | What `later+pull` adds to | `later`, so the pull is the only difference | `later+kill`: then a pass wouldn't say whether the pull works without the new reward |
 | 3 | How long the pull lasts at the boss | As on the way there: full until 0.5M steps, gone at 1.5M. The verdict then comes from an agent that has trained 0.5M steps without it | Kept on to the end: kills could then last only because the agent is held in place |
 
+**Amendment 1 is waiting for the user:** a new measure, under "Success criteria". It replaces choice 1 above.
+
 **Nothing trains until** the training logs' time split (branch `gthrl-time-split`) is merged and this branch contains it (the user, 2026-12-22).
 
 ## Hypothesis
@@ -60,7 +62,98 @@ All of this comes from two starting agents with one run per arm, so it is likely
 
 No claim is tested, so there are no verdict lines. These rules are fixed now, and `results.md` records what they give.
 
+### Amendment 1: a measure that can tell skill from none
+
+**Proposed 2026-12-22, not approved yet.** It replaces "The measure", "Before training: is the measure able to fail?" and the budget. The arms, what each pattern means and the reward's scoring stay. No arm has been trained.
+
+**Why.** The code review let two untrained networks play the approved 300 games. They killed the boss in 103 and 104, `C-seed1` in 116 and `LR-seed1` in 148. An agent that had lost all its skill would have been graded "kept" against `C-seed1`. These places are too easy for that agent to show anything.
+
+#### New places
+
+200 games per agent at each of levels 3 to 8, on the Mac. A level is used if both starting agents beat the untrained networks there with the 95% interval of the lead above 0. The rule was committed before the games (539e979b).
+
+| Level | Starts at the earliest, before the clear | `C-seed1` kills | `LR-seed1` kills | Untrained, two networks | Used |
+|---|---|---|---|---|---|
+| 3 | 32 s | 98 | 104 | 68, 64 | **yes** |
+| 4 | 36 s | 66 | 68 | 48, 40 | **yes** |
+| 5 | 40 s | 44 | 41 | 28, 26 | **yes** |
+| 6 | 44 s | 18 | 9 | 9, 7 | no: `LR-seed1` doesn't lead |
+| 7 | 48 s | 14 | 9 | 0, 3 | **yes** |
+| 8 | 52 s | 12 | 5 | 3, 2 | no: `LR-seed1` doesn't lead |
+
+- Over the four levels both starting agents kill in 28% of games and an untrained network in 17%. **So the skill to be kept is about 10 kills in 100 games.** That is little, and it is why many games are needed.
+- **One correction, made with the first outcome known (13eeceb3).** An untrained network plays almost at random, so with shared seeds my two had played the same games. I gave the second one games of its own. The rule stayed, and chose the same four levels both times.
+
+#### New measure
+
+**`skill_kept[run]`** = (run's kill rate - untrained rate) / (starting agent's kill rate - untrained rate), all over the same four levels. It is 1 for an agent as good as before and 0 for one without skill. It replaces `kills_kept`, which is still reported.
+
+- **Games:** 1,052 per agent, 263 at each level. New start points and seeds, not those that chose the levels. The untrained rate comes from two networks with games of their own, 2,104 together.
+
+| Grade of a run, first match | When |
+|---|---|
+| **Better** | It kills in at least 10 more games of 100 than its starting agent (as before). That is now about twice the skill |
+| **Kept** | `skill_kept` is at least 2/3 |
+| **Lost** | Otherwise |
+
+An arm still passes when both its runs are "kept" or "better" and practice moved back at least three times in each.
+
+**How sharp it is,** simulated from these kill rates, 20,000 tries. The first number assumes that the starting agents' lead is a quarter smaller than measured, because chosen levels look better than they are. The second takes the lead as measured.
+
+| Skill that a run has left | Graded "kept" or better |
+|---|---|
+| None | 0%, 0% |
+| A quarter | 1%, 0% |
+| Half | 19%, 12 to 13% |
+| Three quarters | 67%, 71 to 72% |
+| All | 96%, 99% |
+
+The bar and the number of games follow from the committed rule: the highest of three bars (3/4, 2/3, 1/2) at which no skill is graded "lost" in 99% of tries and all of it "kept" in 95%, with at most 1,200 games. At 3/4, 1,200 games weren't enough.
+
+#### New test before training
+
+All of these must be graded "lost" against both starting agents. If one isn't, the measure is blind: stop, back to the user.
+
+- **Each untrained network,** with the other one's games as the untrained rate.
+- **The stopped run's `starts` agent of pair 1 at 5M steps,** as before.
+
+It also stops if a starting agent doesn't kill more often than the untrained networks.
+
+#### Where the games are played, and the time
+
+**To decide:**
+
+| Choice | TheaterPC is busy | Mac's processor is busy, beyond the scoring |
+|---|---|---|
+| **The Mac plays all games from fixed places (recommended)** | About 2 h 35 min with the margin. That is less than the 3 hours approved | About 75 min: 35 before the training, 40 after |
+| TheaterPC plays them, as approved | About 4.5 to 6.5 hours (guess) | None |
+
+- The Mac plays such a game in 2.3 s with six at once, so 5,260 games before the training and 6,312 after take 35 and 40 minutes. In the stopped run TheaterPC took about 10 s for a similar game beside the training.
+- With the Mac, the test before training is done before TheaterPC is touched. All agents are played on the same machine, so none is favoured. The six trained agents are copied over (small files), and each is checked to give the same outputs before it plays.
+
+**New budget: 515 minutes instead of 425.**
+
+| Change | Minutes |
+|---|---|
+| Games that chose the levels, already played | +40 |
+| Fixed games on the Mac | +75 |
+| Fixed games on TheaterPC (10 for the test, about 15 of the 20 after the runs) | -25 |
+
+#### What was already seen, added
+
+- The reviewer's 1,200 games at levels 1, 3 and 5: untrained 60, 36, 7 and 61, 36, 7 of 100; `C-seed1` 63, 38, 15; `LR-seed1` 69, 56, 23.
+- The 6,000 games that chose the levels, 1,200 of them the replaced ones.
+- An earlier test of 60 games each at levels 3, 6, 10 and 15.
+- No game of a trained arm, and none of the 5M agent at these places.
+
+#### What it still can't show
+
+- **Skill at the whole boss fight.** The places are its last 32 to 48 seconds, at the earliest.
+- **A loss of a quarter to a half** is often not told from none, or from all.
+
 ### The measure
+
+*Amendment 1 proposes to replace this section.*
 
 **`kills_kept[run]`**: the agent at 2M steps plays 300 games from fixed places, and so does its unchanged starting agent. The measure is the first one's kills divided by the second one's.
 
@@ -94,6 +187,8 @@ No claim is tested, so there are no verdict lines. These rules are fixed now, an
 - **A pass doesn't start a long run.** It shows that kills last for 2M steps in practice, not that the agent beats the boss in a full game. There it arrives with about 2 ships and no bombs. The runs keep the 10M schedule, so a passing one can be continued from its checkpoint, with a plan of its own.
 
 ### Before training: is the measure able to fail?
+
+*Amendment 1 proposes to replace this section.*
 
 The stopped run's `starts` agent of pair 1 at 5M steps is known to have lost its kills. It plays the same 300 games. If it isn't graded "lost" against its starting agent, the measure is blind: stop, back to the user.
 
