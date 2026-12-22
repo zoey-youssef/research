@@ -150,7 +150,7 @@ Area page: [areas/world-models.md](areas/world-models.md)
 
 Scope: Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.
 
-Notes: 18 (0 skimmed, 18 read, 0 verified)
+Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
@@ -170,6 +170,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 - schrittwieser2020mastering (2020): Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model
 - silver2018general (2018): A general reinforcement learning algorithm that masters chess, shogi and Go through self-play
 - sobal2025rewardfree (2025): Learning from Reward-Free Offline Data: A Case for Planning with Latent Dynamics Models
+- tsividis2021theory (2021): Human-Level Reinforcement Learning through Theory-Based Modeling, Exploration, and Planning
 - wang2024efficientzero (2024): EfficientZero V2: Mastering Discrete and Continuous Control with Limited Data
 - xu2023crosstask (2023): On the Feasibility of Cross-Task Transfer with Model-Based Reinforcement Learning
 - ye2021mastering (2021): Mastering Atari Games with Limited Data
