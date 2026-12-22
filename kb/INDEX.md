@@ -121,7 +121,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 
 Scope: Learned generative or predictive models of environments, from video with or without actions.
 
-Notes: 19 (0 skimmed, 19 read, 0 verified)
+Notes: 20 (0 skimmed, 20 read, 0 verified)
 
 Area page: [areas/world-models.md](areas/world-models.md)
 
@@ -137,6 +137,7 @@ Area page: [areas/world-models.md](areas/world-models.md)
 - lusch2018universal (2018): Deep learning for universal linear embeddings of nonlinear dynamics
 - nag2026koopman (2026): MoK: A Mixture of Koopman Operators for Learning Visuomotor Policies
 - nvidia2025cosmos (2025): Cosmos World Foundation Model Platform for Physical AI
+- onoda2026exposures (2026): How Many Exposures Does a World Model Need? Learning Mechanics in Unseen Games at Test Time
 - shin2026remember (2026): A Mesh to Remember: Persistent Appearance for Interactive Video Worlds
 - spaitialteam2026echo (2026): Introducing Echo-3 and the SpAItial app: your world, faithfully reconstructed
 - tang2026koopman (2026): Koopman Operator, Koopman Spectrum, and Their Learning on Reproducing Kernel Banach Spaces
