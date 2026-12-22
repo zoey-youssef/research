@@ -480,6 +480,18 @@ Mean progress after the change, per arm (0 games ended before it; in 2 a hit or 
 
 The Mac's folders are found from `REWARD_SCORING_HOME` (default: the home folder): `src/scoring/sets.py`.
 
+**Pin the recordings first.** The run reads live folders, so a plain rerun also picks up whatever
+was recorded since: the first reproduction stopped after 86 minutes on a later recording, made
+with a newer FBNeo core than the harness replays with. Point `REWARD_SCORING_HOME` at a folder
+that holds links to `~/code`, `~/roms` and `~/gth-recordings`, and a `gth-inbox/verified/gunbird`
+with links to the recordings in `recordings.csv` only, after checking their SHA-256.
+
+Pinned that way, the run was reproduced on 2026-12-22 (92 min, the same Mac): every outcome and
+every metric came out identical, the 89 toleranced values included.
+
+To stop a run, stop its stage processes too: killing only `run.sh`'s process group leaves the
+stage's workers running, and a `--resume` then overlaps them.
+
 Expected wall clock: about 100 min.
 Tolerances (plan.md): `agree_agent: 0.01`; `agree_cross: 0.01`; `disc_agent: 0.01`; `agree_boss: 0.01`; `boss_gap: 0.05`; `loss_share: 0.01`; `rnd_new_over_bomb: 0.05`; `snd_new_over_bomb: 0.05`; `power_predicts: 0.01`; `bombs_predicts: 0.01`; `lives_predicts: 0.01`; `power_effect_s1: 15`; `bombs_effect_s1: 15`; `lives_effect_s1: 15`; `power_effect_s2: 15`; `bombs_effect_s2: 15`; `lives_effect_s2: 15`.
 A rerun reproduces when every criterion's verdict is unchanged and each toleranced metric is within its tolerance.
