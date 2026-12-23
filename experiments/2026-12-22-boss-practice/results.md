@@ -8,7 +8,7 @@
 
 **The new reward's scoring: passed.**
 
-Experiment `2026-12-22-boss-practice`, run on 2026-12-23 at research `8b4a811b1240` (code id `inputs.src` `c1f91eb64efa`), exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
+Experiment `2026-12-22-boss-practice`, run on 2026-12-23 at research `1fd440156abb` (code id `inputs.src` `6afe7445ac9d`), exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
 
 ## Reading the result
 
