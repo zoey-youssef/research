@@ -304,7 +304,7 @@ Notes: 15 (0 skimmed, 15 read, 0 verified)
 
 Area page: [areas/exploration.md](areas/exploration.md)
 
-Questions: [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [How do we keep an agent from losing what it could already do while it learns more, and does a larger network help?](questions/keeping-skills-while-training.md), [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](questions/long-horizon-exploration-shmup.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - badia2020agent57 (2020): Agent57: Outperforming the Atari Human Benchmark
 - badia2020never (2020): Never Give Up: Learning Directed Exploration Strategies
@@ -443,11 +443,11 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 56 (0 skimmed, 56 read, 0 verified)
+Notes: 58 (0 skimmed, 58 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
-Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md), [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [What do token reduction, recurrent or attention layers and encoder size cost a game policy?](questions/architecture-token-efficiency.md), [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md), [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](questions/game-general-reward.md), [How do we keep an agent from losing what it could already do while it learns more, and does a larger network help?](questions/keeping-skills-while-training.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [Which settings matter most for PPO on a pixel game, and what ranges are sensible?](questions/ppo-settings-pixel-games.md), [How much can a small memory hold, what is lost, and does it help an agent?](questions/small-memory.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - agarwal2021deep (2021): Deep Reinforcement Learning at the Edge of the Statistical Precipice
 - andrychowicz2021matters (2021): What Matters In On-Policy Reinforcement Learning? A Large-Scale Empirical Study
@@ -457,6 +457,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
 - christiano2017deep (2017): Deep Reinforcement Learning from Human Preferences
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
+- dohare2024plasticity (2024): Loss of plasticity in deep continual learning
 - engstrom2020implementation (2020): Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO
 - espeholt2018impala (2018): IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures
 - eysenbach2022maximum (2022): Maximum Entropy RL (Provably) Solves Some Robust RL Problems
@@ -498,6 +499,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - schulman2017proximal (2017): Proximal Policy Optimization Algorithms
 - schwarz2018progress (2018): Progress & Compress: A scalable framework for continual learning
 - skalse2022defining (2022): Defining and Characterizing Reward Hacking
+- sokar2023dormant (2023): The Dormant Neuron Phenomenon in Deep Reinforcement Learning
 - tao2024reverse (2024): Reverse Forward Curriculum Learning for Extreme Sample and Demo Efficiency
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
@@ -514,7 +516,7 @@ Notes: 58 (0 skimmed, 58 read, 0 verified)
 
 Area page: [areas/distillation-compression.md](areas/distillation-compression.md)
 
-Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
+Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](questions/efficient-architectures.md), [How do we keep an agent from losing what it could already do while it learns more, and does a larger network help?](questions/keeping-skills-while-training.md), [Which general distillation methods transfer the most at a given student size, and under which conditions?](questions/knowledge-distillation-methods.md), [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](questions/model-compression.md), [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](questions/policy-distillation-per-game-student.md), [What lets a learner that starts from a teacher, guide or demonstrations end above it?](questions/student-past-teacher-own-reward.md)
 
 - bolya2023merging (2023): Token Merging: Your ViT But Faster
 - cai2019proxylessnas (2019): ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware
@@ -579,7 +581,7 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 7 (0 skimmed, 7 read, 0 verified)
+Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
@@ -587,9 +589,11 @@ Questions: [How many runs, and which statistics, does it take to say one RL agen
 
 - godbole2024playbook (2024): Deep Learning Tuning Playbook
 - henderson2018matters (2018): Deep Reinforcement Learning that Matters
+- hilton2023scaling (2023): Scaling laws for single-agent reinforcement learning
 - jaderberg2017population (2017): Population Based Training of Neural Networks
 - kingma2015adam (2015): Adam: A Method for Stochastic Optimization
 - li2018hyperband (2018): Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization
+- ramasesh2022scale (2022): Effect of model and pretraining scale on catastrophic forgetting in neural networks
 - reddi2018convergence (2018): On the Convergence of Adam and Beyond
 - yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
 

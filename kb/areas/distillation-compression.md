@@ -8,6 +8,7 @@ Primer: none yet.
 ## Questions
 
 - [Which vision backbones fit a 60 Hz frame at a given accuracy, on which device and precision?](../questions/efficient-architectures.md)
+- [How do we keep an agent from losing what it could already do while it learns more, and does a larger network help?](../questions/keeping-skills-while-training.md)
 - [Which general distillation methods transfer the most at a given student size, and under which conditions?](../questions/knowledge-distillation-methods.md)
 - [What do pruning, quantisation and low-rank methods cost in accuracy at a given size and latency?](../questions/model-compression.md)
 - [How much of a larger or multi-game teacher's score does a small distilled student keep, and what does the recipe need?](../questions/policy-distillation-per-game-student.md)
