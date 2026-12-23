@@ -5,11 +5,11 @@ claims: []
 assumptions: [salimans2018learning#A1, salimans2018learning#A2, salimans2018learning#A3, salimans2018learning#A5, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2, schmitt2018kickstarting#A3, schmitt2018kickstarting#A4, schmitt2018kickstarting#A6, schmitt2018kickstarting#A7, uchendu2023jump#A6]
 status: approved
 gpu: yes
-budget_wall_min: 425
+budget_wall_min: 515
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved: zoey-youssef 2026-12-22
+approved: zoey-youssef 2026-12-23
 ---
 
 # boss-practice - does an agent keep killing Gunbird's first boss in practice games when practice waits for it, when only a kill pays, or when it is held to its old habits there
@@ -32,7 +32,7 @@ The second and third arm each differ from `later` in one thing. Each arm trains 
 | 2 | What `later+pull` adds to | `later`, so the pull is the only difference | `later+kill`: then a pass wouldn't say whether the pull works without the new reward |
 | 3 | How long the pull lasts at the boss | As on the way there: full until 0.5M steps, gone at 1.5M. The verdict then comes from an agent that has trained 0.5M steps without it | Kept on to the end: kills could then last only because the agent is held in place |
 
-**Amendment 1 is waiting for the user:** a new measure, under "Success criteria". It replaces choice 1 above.
+**Amendment 1, approved by the user on 2026-12-23** (the plan itself on 2026-12-22): a new measure, under "Success criteria". It replaces choice 1 above. The Mac plays the fixed games, and the budget is 515 minutes.
 
 **Nothing trains until** the training logs' time split (branch `gthrl-time-split`) is merged and this branch contains it (the user, 2026-12-22).
 
@@ -64,7 +64,7 @@ No claim is tested, so there are no verdict lines. These rules are fixed now, an
 
 ### Amendment 1: a measure that can tell skill from none
 
-**Proposed 2026-12-22, not approved yet.** It replaces "The measure", "Before training: is the measure able to fail?" and the budget. The arms, what each pattern means and the reward's scoring stay. No arm has been trained.
+**Proposed 2026-12-22, approved by the user 2026-12-23 as recommended.** It replaces "The measure", "Before training: is the measure able to fail?" and the budget. The arms, what each pattern means and the reward's scoring stay. No arm has been trained.
 
 **Why.** The code review let two untrained networks play the approved 300 games. They killed the boss in 103 and 104, `C-seed1` in 116 and `LR-seed1` in 148. An agent that had lost all its skill would have been graded "kept" against `C-seed1`. These places are too easy for that agent to show anything.
 
@@ -121,7 +121,7 @@ It also stops if a starting agent doesn't kill more often than the untrained net
 
 #### Where the games are played, and the time
 
-**To decide:**
+**Decided 2026-12-23: the Mac.**
 
 | Choice | TheaterPC is busy | Mac's processor is busy, beyond the scoring |
 |---|---|---|
@@ -153,7 +153,7 @@ It also stops if a starting agent doesn't kill more often than the untrained net
 
 ### The measure
 
-*Amendment 1 proposes to replace this section.*
+*Replaced by Amendment 1. Kept as the record of what was first approved.*
 
 **`kills_kept[run]`**: the agent at 2M steps plays 300 games from fixed places, and so does its unchanged starting agent. The measure is the first one's kills divided by the second one's.
 
@@ -188,7 +188,7 @@ It also stops if a starting agent doesn't kill more often than the untrained net
 
 ### Before training: is the measure able to fail?
 
-*Amendment 1 proposes to replace this section.*
+*Replaced by Amendment 1. Kept as the record of what was first approved.*
 
 The stopped run's `starts` agent of pair 1 at 5M steps is known to have lost its kills. It plays the same 300 games. If it isn't graded "lost" against its starting agent, the measure is blind: stop, back to the user.
 
@@ -331,7 +331,7 @@ In `src/checks/`, beside the copied ones:
 
 ## Budget
 
-**425 minutes: 325 for the run and 100 for reproducing the scoring. TheaterPC is busy for about 2 h 40 min, 3 hours with the margin.**
+**515 minutes since Amendment 1: 415 for the run and 100 for reproducing the scoring. TheaterPC is busy for about 2 h 35 min with the margin.** The table below is the first approval's, 425 minutes; Amendment 1 lists what it changes.
 
 | Item | Minutes | Basis |
 |---|---|---|
