@@ -16,6 +16,7 @@ first, then terms of art.
 - DNC: Differentiable Neural Computer: a recurrent controller that reads and writes an external memory matrix by differentiable operations
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
   actions and rewards
+- EWC: elastic weight consolidation: a penalty that pulls each weight towards its old value, harder the more the old task depended on it
 - ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
 - SFT: Supervised Fine-Tuning: training a model by imitating chosen examples before or instead of
   learning from preferences
