@@ -3,13 +3,13 @@ id: 2026-12-23-sees-bombs
 title: sees-bombs - do the Gunbird agents see how many bombs are left, and does it change when they drop one
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 60
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-23
 ---
 
 # sees-bombs - do the Gunbird agents see how many bombs are left, and does it change when they drop one
@@ -57,6 +57,8 @@ A link gets its direction: more sparing with fewer bombs if the interval of `rat
 | other combinations | | | said to be unclear |
 
 ## Method
+
+**What was approved:** the outline of the four looks, given in chat on 2026-12-23 (this Mac, no training). Zoey hadn't seen the text of this plan, so its limits, controls and numbers are the experimenter's.
 
 - **Agents:** `C-seed1`, `LR-seed1` (before the boss practice), `later+pull-pair1`, `later+pull-pair2`, `later-pair1` (after it), and `untrained-2`, a network with random weights. No training.
 - **States:** at least 300, from stage 1. From the 13 recorded wins, every 2 s on the way and every 4 s at the boss; from the five agents' recorded boss games, two each at random (seed 0). Not used: within 4 s after a bomb, or while no ship is in play.
