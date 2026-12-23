@@ -443,7 +443,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 56 (0 skimmed, 56 read, 0 verified)
+Notes: 57 (0 skimmed, 57 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -498,6 +498,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - schulman2017proximal (2017): Proximal Policy Optimization Algorithms
 - schwarz2018progress (2018): Progress & Compress: A scalable framework for continual learning
 - skalse2022defining (2022): Defining and Characterizing Reward Hacking
+- sokar2023dormant (2023): The Dormant Neuron Phenomenon in Deep Reinforcement Learning
 - tao2024reverse (2024): Reverse Forward Curriculum Learning for Extreme Sample and Demo Efficiency
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
