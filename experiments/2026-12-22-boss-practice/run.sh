@@ -7,8 +7,8 @@
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py. --stage score (the default): the new reward on stored games and on
-# practice games, on the Mac. --stage shake and --stage train: the shake-down, then the measure's own test and
-# the six training runs, on TheaterPC. The scoring needs this Mac's recordings, ROM and harness checkout, found
+# practice games, on the Mac. Then --stage measure (the measure's own test, on the Mac), --stage shake and --stage
+# train (the shake-down and the six training runs, on TheaterPC), --stage grade (the trained agents' fixed games, on the Mac). The scoring needs this Mac's recordings, ROM and harness checkout, found
 # from $REWARD_SCORING_HOME (default: the home folder; src/scoring/sets.py), and the folders that src/main.py lists.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python

@@ -20,12 +20,12 @@ def run(smoke):
     assert all(cfg[k] == v for k, v in want.items()), cfg
     f = settings.FULL
     assert (f.num_envs, f.stop_steps, f.schedule_steps, f.critic_steps, f.pull_end, f.late_from, f.window_games) == (16, 2_000_896, 10_000_384, 500_000, 1_500_000, 1_500_000, 20) and f.stop_steps % f.batch == f.schedule_steps % f.batch == 0
-    assert f.final_seeds == tuple(range(1000, 1040)) and (f.fixed_levels, f.fixed_each, f.window_each) == ((1, 3, 5), 100, 100) and settings.PULL == 0.5
+    assert f.final_seeds == tuple(range(1000, 1040)) and (f.fixed_levels, f.fixed_each, f.window_each) == ((3, 4, 5, 7), 263, 100) and settings.PULL == 0.5
     order = [("later", 1), ("later+kill", 1), ("later+pull", 1), ("later+pull", 2), ("later", 2), ("later+kill", 2)]
     assert settings.runs(f) == order and settings.runs(f, ["later+kill"]) == [r for r in order if r[0] != "later+kill"]
     s = settings.SHAKE
     assert settings.runs(s) == [("later+kill", 1), ("later+pull", 1)] and settings.runs(s, ["later+kill"]) == [("later", 1), ("later+pull", 1)] and s.stop_steps % s.batch == 0
     ahead = f.stop_steps / s.stop_steps
     assert all(abs(getattr(f, k) / getattr(s, k) / ahead - 1) < 0.01 for k in ("schedule_steps", "critic_steps", "pull_end", "late_from")) and s.kill_at * s.batch > s.critic_steps
-    assert [settings.agent_of(p) for p in (1, 2)] == ["C-seed1", "LR-seed1"] and len(settings.REFERENCES) == 3
+    assert [settings.agent_of(p) for p in (1, 2)] == ["C-seed1", "LR-seed1"] and settings.REFERENCES == ["unchanged-C-seed1", "unchanged-LR-seed1"]
     return "3 arms, 2 settings; %d settings of the learner" % len(want)

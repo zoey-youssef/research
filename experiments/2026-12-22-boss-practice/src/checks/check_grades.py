@@ -3,32 +3,42 @@
 import itertools
 import json
 import os
+import re
 import subprocess
 import tempfile
 import types
 
 KIND = "hand-worked, exhaustive"
-WHAT = "every grade and every pattern of plan.md, on and beside each boundary; when the measure is blind; which places and seeds the agents play; the shake-down's projection; what refuses the training, at the start and at a resume"
+WHAT = "every grade and every pattern of plan.md, on and beside each boundary; when the measure can't tell skill from none; which places and seeds the agents play; the shake-down's projection; what refuses the training, at the start and at a resume"
 
 
 def grades(R):
-    cases = [(100, 300, 100, 300, R.KEPT), (75, 300, 100, 300, R.KEPT), (74, 300, 100, 300, R.LOST), (129, 300, 100, 300, R.KEPT), (130, 300, 100, 300, R.BETTER), (0, 300, 1, 300, R.LOST), (31, 300, 1, 300, R.BETTER), (30, 300, 1, 300, R.KEPT), (3, 12, 4, 12, R.KEPT)]
-    for now, n, before, m, want in cases:
-        assert R.grade(now, n, before, m) == want, (now, before)
-    for before in range(1, 301):  # "better" comes first, and nothing falls between the grades
-        for now in range(301):
-            want = R.BETTER if 10 * (now - before) >= 300 else R.KEPT if 4 * now >= 3 * before else R.LOST
-            assert R.grade(now, 300, before, 300) == want
-    try:
-        R.grade(5, 300, 0, 300)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("graded against no kills")
+    """With 1052 games of a run and its starting agent and 2104 untrained ones, as in the full run, and with 60, where the bars fall on whole games."""
+    # 60 games: the starting agent kills in 30, an untrained network in 12 of 60 (24 of 120). The lead is 18, two thirds of it 12, so the bar is at 24.
+    cases = [(24, R.KEPT), (23, R.LOST), (35, R.KEPT), (36, R.BETTER), (30, R.KEPT), (12, R.LOST), (0, R.LOST), (60, R.BETTER)]
+    for now, want in cases:
+        assert R.grade((now, 60), (30, 60), (24, 120)) == want, now
+    # The plan's rates: 28% and 17%. The lead is 294.5 - 178.5 = 116, so the bar is at 178.5 + 77.33 = 255.8.
+    big = lambda now: R.grade((now, 1052), (294, 1052), (357, 2104))  # noqa: E731
+    assert (big(255), big(256), big(399), big(400)) == (R.LOST, R.KEPT, R.KEPT, R.BETTER)
+    assert [float(R.skill_kept((x, 60), (30, 60), (24, 120))) for x in (12, 21, 30, 39, 3)] == [0, 0.5, 1, 1.5, -0.5]
+    n = 0
+    for none in range(0, 41):  # in halves of a kill, for two networks together
+        for before in range(21):
+            for now in range(21):
+                if 2 * before <= none:
+                    try:
+                        R.grade((now, 20), (before, 20), (none, 40))
+                    except ValueError:
+                        continue
+                    raise AssertionError("graded without a lead")
+                want = R.BETTER if now - before >= 2 else R.KEPT if 3 * (2 * now - none) >= 2 * (2 * before - none) else R.LOST
+                assert R.grade((now, 20), (before, 20), (none, 40)) == want
+                n += 1
     assert R.run_passes(R.KEPT, 3) and R.run_passes(R.BETTER, 3) and not R.run_passes(R.BETTER, 2) and not R.run_passes(R.LOST, 50)
     k, lo = (R.KEPT, 3), (R.LOST, 3)
     assert [R.arm(x) for x in ([k, k], [k, lo], [lo, k], [lo, lo], [k, (R.KEPT, 2)], None)] == [R.PASSES, R.UNSETTLED, R.UNSETTLED, R.FAILS, R.UNSETTLED, R.WAITS]
-    return len(cases)
+    return n
 
 
 def patterns(R, S):
@@ -51,22 +61,38 @@ def patterns(R, S):
 
 
 def blind(R, S):
-    first, second = S.AGENTS
-    of = lambda x, y, z: R.blind({first: x, second: y, S.KNOWN_LOST: z}, 300)  # noqa: E731
-    assert of(100, 90, 0) is None and of(100, 90, 74) is None and "graded \"kept\"" in of(100, 90, 75) and of(100, 90, 200) and of(0, 90, 0) and "LR-seed1" in of(100, 0, 0)
+    (first, second), (n2, n3) = S.AGENTS, S.UNTRAINED
+    of = lambda x=30, y=30, u=12, v=12, lost=5: R.blind({first: (x, 60), second: (y, 60), n2: (u, 60), n3: (v, 60), S.KNOWN_LOST: (lost, 60)})  # noqa: E731
+    assert of() is None and of(lost=23) is None
+    assert "starts-5M" in of(lost=24) and "\"kept\" against C-seed1" in of(lost=24) and "\"better\"" in of(lost=50)
+    assert "C-seed1 doesn't kill more often" in of(x=12) and "LR-seed1 doesn't kill more often" in of(y=12)
+    # One network against the other's rate: 21 of 60 against 9 leaves (21 - 9) / (27 - 9) = 2/3 of the skill, 20 doesn't.
+    assert of(x=27, y=27, u=20, v=9) is None and "untrained-2" in of(x=27, y=27, u=21, v=9) and "untrained-3" in of(x=27, y=27, u=9, v=21)
+    assert "against LR-seed1" in of(x=40, y=27, u=21, v=9)
 
 
 def places(S):
-    from boss import starts
+    from boss import skill, starts
     from checks.check_starts import manifest
 
     with tempfile.TemporaryDirectory() as d:
         s = manifest(d, (60, 100, 80))
-        got = starts.fixed_places(s, S.FULL)
-        assert sorted(got) == [(n, i) for n in (1, 3, 5) for i in range(100)] and got == starts.fixed_places(s, S.FULL)
-        for (n, i), p in got.items():
-            assert p["recording"] == s.wins[i % 3] and 10 + 4 * n <= p["before_clear"] <= 20 + 4 * n
-        assert len({p["before_clear"] for (n, _), p in got.items() if n == 1}) == 6
+        for i, p in enumerate(s.points):  # told apart
+            p["file"] = "f%d" % i
+        got, at = [skill.places(s, S.FULL, g) for g in range(3)], {p["file"]: p for p in s.points}
+        assert got == [skill.places(s, S.FULL, g) for g in range(3)] and all(len(rows) == 1052 for rows in got)
+        seeds = [g["seed"] for rows in got for g in rows]
+        assert len(set(seeds)) == 3 * 1052 and min(seeds) >= 2_000_000
+        for rows in got:
+            assert [g["place"] for g in rows] == ["L%d-%03d" % (n, i) for n in (3, 4, 5, 7) for i in range(263)]
+            for k, g in enumerate(rows):
+                n, p = (3, 4, 5, 7)[k // 263], at[g["file"]]
+                assert p["recording"] == s.wins[k % 263 % 3] and 10 + 4 * n <= p["before_clear"] <= 20 + 4 * n
+        assert len({at[g["file"]]["before_clear"] for g in got[0][:263]}) == 6
+        same = [sum(a["file"] == b["file"] for a, b in zip(got[x], got[y])) / 1052 for x, y in ((0, 1), (0, 2), (1, 2))]
+        assert all(0.1 < x < 0.24 for x in same), same  # each draws one of six points for itself
+        names = [S.reference(a) for a in (*S.AGENTS, S.KNOWN_LOST, *S.UNTRAINED)] + [S.run_name(*r) for r in S.SIX]
+        assert [skill.group_of(n) for n in names] == [0, 0, 0, 1, 2] + [0] * 6
         game = lambda step, win, level, late=1: {"global_step": step, "terms": {"late": late, "late_win": win, "late_level": level}}  # noqa: E731
         rows = [game(1_500_000, 1, 1), game(1_500_001, 2, 4), game(1_600_000, 0, 0, late=0), game(2_000_896, 3, 6)]
         last = starts.last_places(s, rows, S.FULL)
@@ -87,36 +113,54 @@ def projection(S):
     assert stage.speeds([row(500_000, 9), row(500_001, 1), row(1_500_000, 3), row(1_500_001, 5)], f) == [9, 2, 5] and stage.speeds([row(1, 9)], f) == [9, None, None]
 
 
+def imports(*names):
+    """The files of boss/ that these modules come to over their imports from there, themselves included. Not the smoke's game."""
+    here, seen, todo = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "boss"), set(), list(names)
+    while todo:
+        name = todo.pop()
+        if name in seen or name == "toy":
+            continue
+        seen.add(name)
+        with open(os.path.join(here, name + ".py"), encoding="utf-8") as f:
+            for one, many in re.findall(r"^ *from \.(\w*) import (.+)$", f.read(), re.M):
+                todo += [one] if one else [n.strip() for n in many.split(",")]
+    return {"boss/%s.py" % n for n in seen}
+
+
 def refuses(S):
     """`stage.refuse` as a whole: it lets the runs begin, and stops them when any one thing is off."""
     from boss import stage
     from hold import kill
 
     exp_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    trees = stage.scored_trees(exp_dir)
+    trees = stage.parts_of(exp_dir, stage.SCORED)
     src = subprocess.run(["git", "rev-parse", "HEAD:./src"], cwd=exp_dir, capture_output=True, text=True, check=True).stdout.strip()
     assert trees(src) == trees(None) and len(set(trees(None))) == len(stage.SCORED)
+    for parts in (stage.MEASURED, stage.TRAINED):
+        assert stage.parts_of(exp_dir, parts)(src) == stage.parts_of(exp_dir, parts)(None)
+    for parts, names in ((stage.MEASURED, ("skill",)), (stage.TRAINED, ("trainer", "scheduler"))):
+        assert imports(*names) <= set(parts), "not compared: %s" % sorted(imports(*names) - set(parts))
     core = {"data cores/fbneo.dll": "c", "harness": "h", "starts": "s", "agent C-seed1": "a", "held back": "none"}
     found = {"passed": True, "why": [], "inputs": {"a": 1}, "machine": core}
     assert stage.shaken(found, {"a": 1}, dict(core)) is None
     for k in core:
         less = {n: v for n, v in core.items() if n != k}
         assert k in stage.shaken(found, {"a": 1}, {**core, k: "other"}) and k in stage.shaken(found, {"a": 1}, less) and k in stage.shaken({**found, "machine": less}, {"a": 1}, core)
-    was = stage.RES.provenance, stage.machine, stage.scored_trees, stage.context_dict
+    was = stage.RES.provenance, stage.machine, stage.parts_of, stage.context_dict
     with tempfile.TemporaryDirectory() as d:
-        def go(*, dirty=False, inputs="now", core="core", src="scored", score=(), outcome=kill.PASSED, shaken=(), resume=False, begun=False, clear=True, missing=None, decision=None):
+        def go(*, dirty=False, inputs="now", core="core", src="scored", score=(), outcome=kill.PASSED, shaken=(), resume=False, begun=False, clear=True, missing=None, decision=None, measure=()):
             runs = tempfile.mkdtemp(dir=d)
-            files = {"results.json": {"exploratory": False, "commits": [{"dirty": False}], "inputs": {"src": src}, "scoring": {"outcome": outcome}, **dict(score)}, stage.SHAKEDOWN: {"passed": True, "why": [], "inputs": {"src": "now"}, "machine": {"core": "core"}, **dict(shaken)}}
+            files = {"results.json": {"exploratory": False, "commits": [{"dirty": False}], "inputs": {"src": src}, "scoring": {"outcome": outcome}, **dict(score)}, stage.SHAKEDOWN: {"passed": True, "why": [], "inputs": {"src": "now", "lib": {"gthrl": "1"}}, "machine": {"core": "core"}, **dict(shaken)}, stage.MEASURE: {"levels": [3, 4, 5, 7], "each": 263, "blind": None, "inputs": {"src": "measured", "lib": {"gthrl": "1"}}, "dirty": False, **dict(measure)}}
             for name, obj in files.items():
                 if name != missing:
                     with open(os.path.join(runs, name), "w", encoding="utf-8") as f:
                         json.dump(obj, f)
             if begun:
                 os.mkdir(os.path.join(runs, "state"))
-            stage.RES.provenance, stage.machine = (lambda _: ("sha", dirty, {"src": inputs}, [" M src/boss/settings.py"] if dirty else [])), (lambda ctx, harness: {"core": core})
-            stage.scored_trees, stage.context_dict = (lambda _: lambda tree: ["1", "2"] if tree in (None, "scored") else ["1", "3"]), (lambda *_: {})
+            stage.RES.provenance, stage.machine = (lambda _: ("sha", dirty, {"src": inputs, "lib": {"gthrl": "1"}}, [" M src/boss/settings.py"] if dirty else [])), (lambda ctx, harness: {"core": core})
+            stage.parts_of, stage.context_dict = (lambda _, parts: lambda tree: ["1", "2"] if tree in (None, "scored" if parts == stage.SCORED else "measured") else ["1", "3"]), (lambda *_: {})
             try:
-                return stage.refuse(types.SimpleNamespace(gates_clear=clear, user_allows_kill=decision, score=runs, resume=resume), exp_dir, runs, {})
+                return stage.refuse(types.SimpleNamespace(gates_clear=clear, user_allows_kill=decision, score=runs, measure=runs, resume=resume), exp_dir, runs, {})
             except SystemExit as e:
                 return str(e)
 
@@ -126,13 +170,14 @@ def refuses(S):
             assert isinstance(go(decision="yes"), str) and isinstance(go(outcome=kill.FEW, decision=" "), str)
             bad = [
                 dict(dirty=True), dict(inputs="edited"), dict(core="faster"), dict(src="other"), dict(score={"commits": [{"dirty": True}]}), dict(score={"scoring": {"outcome": kill.PASSED, "smoke": True}}), dict(shaken={"passed": False, "why": ["x"]}),
-                dict(clear=False), dict(missing="results.json"), dict(missing=stage.SHAKEDOWN),
+                dict(clear=False), dict(missing="results.json"), dict(missing=stage.SHAKEDOWN), dict(missing=stage.MEASURE),
+                dict(measure={"blind": "x"}), dict(measure={"each": 6}), dict(measure={"levels": [1, 2]}), dict(measure={"dirty": True}), dict(measure={"inputs": {"src": "other", "lib": {"gthrl": "1"}}}), dict(measure={"inputs": {"src": "measured", "lib": {"gthrl": "2"}}}),
             ]
             for how in bad:
                 assert isinstance(go(**how), str) and isinstance(go(**how, resume=True, begun=True), str), how
             assert isinstance(go(begun=True), str)
         finally:
-            stage.RES.provenance, stage.machine, stage.scored_trees, stage.context_dict = was
+            stage.RES.provenance, stage.machine, stage.parts_of, stage.context_dict = was
     return len(bad)
 
 
@@ -140,9 +185,9 @@ def run(smoke):
     from boss import rules as R
     from boss import settings as S
 
-    grades(R)
+    count = grades(R)
     n = patterns(R, S)
     blind(R, S)
     places(S)
     projection(S)
-    return "90,300 grades, %d patterns; %d ways to refuse the runs" % (n, refuses(S))
+    return "%d grades, %d patterns; %d ways to refuse the runs" % (count, n, refuses(S))

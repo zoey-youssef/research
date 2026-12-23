@@ -5,6 +5,7 @@ which holds the game's memory: never share it.
 
     runs/<id>/.venv/bin/python -I -B -u src/trial_b.py <start points> <agents: C-seed1.pt, LR-seed1.pt, starts-5M.pt and .json, ...> <data folder: cores, system>"""
 
+import argparse
 import os
 import shutil
 import sys
@@ -16,7 +17,7 @@ import main as M  # noqa: E402
 
 import numpy as np  # noqa: E402
 
-from boss import context, env, practice, progress, report, reward, scheduler, settings, smoke, stage, starts  # noqa: E402
+from boss import context, env, practice, progress, report, reward, rules, scheduler, settings, skill, smoke, stage, starts  # noqa: E402
 from hold import kill, pins, versions  # noqa: E402
 from hold import reward as H  # noqa: E402
 from scoring import cores, sets, stages, steps  # noqa: E402
@@ -69,18 +70,18 @@ def rewards(spec, folder, work):
     return checked, pulled
 
 
-def recordings(ctx, harness):
+def recordings(ctx, fixed, harness):
     """Every recorded game replays without a desync into the numbers its evaluation wrote down: (how many, their mean size)."""
     n = size = 0
-    for name in [*settings.REFERENCES, *(settings.run_name(*r) for r in ctx.runs)]:
-        for kind in context.kinds(name):
-            for (place, seed), g in context.played(ctx, name, kind).items():
-                want = kind == "final" or kind == "fixed" and int(place.split("-")[1]) < ctx.scale.recorded_each
-                need(bool(g.get("recording")) == want, "%s, %s, %s: recorded: %s" % (name, kind, place, g.get("recording")))
-                if want:
-                    t = cores.replay(harness, g["recording"])["table"]
-                    need(int(t["score"].max()) == g["score"] and int(t["stage"].max()) == g["stage"], "%s: the replay's score %d, not %d" % (g["recording"], t["score"].max(), g["score"]))
-                    n, size = n + 1, size + sum(os.path.getsize(os.path.join(g["recording"], f)) for f in os.listdir(g["recording"]))
+    played = [(name, kind, context.played(ctx, name, kind)) for name in (settings.run_name(*r) for r in ctx.runs) for kind in context.kinds(name)] + [(name, skill.KIND, games) for name, games in fixed.items()]
+    for name, kind, games in played:
+        for (place, seed), g in games.items():
+            want = kind == "final" or kind == skill.KIND and int(place.split("-")[1]) < ctx.scale.recorded_each
+            need(bool(g.get("recording")) == want, "%s, %s, %s: recorded: %s" % (name, kind, place, g.get("recording")))
+            if want:
+                t = cores.replay(harness, g["recording"])["table"]
+                need(int(t["score"].max()) == g["score"] and int(t["stage"].max()) == g["stage"], "%s: the replay's score %d, not %d" % (g["recording"], t["score"].max(), g["score"]))
+                n, size = n + 1, size + sum(os.path.getsize(os.path.join(g["recording"], f)) for f in os.listdir(g["recording"]))
     return n, size / max(1, n)
 
 
@@ -98,7 +99,7 @@ def main(folder, snaps, data):
         os.makedirs(os.path.join(work, "agents", a))
         shutil.copyfile(os.path.join(snaps, a + ".pt"), os.path.join(work, "agents", a, "checkpoint.pt"))
     d = {
-        "scale": "trial", "device": "cpu", "state": os.path.join(work, "state"), "agents": os.path.join(work, "agents"), "agent_sha256": settings.AGENTS, "lost": stage.lost_files(snaps), "lost_sha256": settings.LOST, "held_back": [], "decision": None,
+        "scale": "trial", "device": "cpu", "state": os.path.join(work, "state"), "agents": os.path.join(work, "agents"), "agent_sha256": settings.AGENTS, "lost": stage.lost_files(snaps), "lost_sha256": settings.LOST, "untrained_digest": settings.UNTRAINED_DIGEST, "held_back": [], "decision": None,
         "starts": os.path.abspath(folder), "starts_sha256": settings.STARTS_SHA256, "spec": spec, "ram_cap_gb": 10.0, "budget_min": 120, "silence_s": 900.0, "hooks": {},
     }
 
@@ -120,12 +121,26 @@ def main(folder, snaps, data):
     s, outcome, code, why, memory = stage.schedule(d, since, lambda: None)
     need(outcome == scheduler.DONE, "it ended %s: %s" % (outcome, why))
     print("trained: %s, peak memory %.1f GB (%.0f s)" % (outcome, memory["peak_private_bytes"] / 1e9, since()), flush=True)
-    n, size = recordings(s.ctx, harness)
+
+    # The Mac's two stages as `main.py` runs them, at the trial's scale; the copy from TheaterPC is the folder itself.
+    exp_dir = os.path.dirname(M._SRC)
+    args = argparse.Namespace(data_dir=data, rom_dir=w["roms"], agents=d["agents"], lost=snaps, starts=folder, trained=work, resume=False, device=None, ram_cap_gb=None, user_allows_kill=None)
+    code = stage.measure(args, exp_dir, work, M.harness_commit(), scale="trial")
+    found = progress.read_json(os.path.join(work, "skill", stage.MEASURE))
+    need(code in (0, settings.BLIND_EXIT) and all(n == 8 for _, n in found["kills"].values()), found)  # 8 games can't tell skill from none
+    print("fixed games before: %s, blind: %s; %.1f min (%.0f s)" % (found["kills"], found["blind"], found["wall_min"], since()), flush=True)
+    stage.pack(s.ctx, prov=stage.RES._prov_record(exp_dir)[0], env={}, invocations=[], checks=[], harness=M.harness_commit(), out=work)
+    trained = stage.read_training(work, scale="trial")
+    need(stage.other_code(trained, exp_dir, stage.TRAINED) is None and stage.other_code(found, exp_dir, stage.MEASURED) is None and stage.other_machine(found["machine"], stage.machine(stage.context_dict(args, "", "full", 0), M.harness_commit())) is None, "the grading would be refused")
+    of, fixed = stage.grade(args, work, trained, spent=since, beat=lambda: None, scale="trial")
+    print("fixed games after: %s (%.0f s)" % ({n: skill.tally(g) for n, g in fixed.items()}, since()), flush=True)
+    n, size = recordings(s.ctx, fixed, harness)
     print("recordings: %d replayed, %.0f KB each (%.0f s)" % (n, size / 1e3, since()), flush=True)
     print("the shake-down's report on it:", stage.verdict(s, outcome, why))
-    runs, unchanged = report.gather(s.ctx)
-    print("graded: %s" % {name: (r["fixed"], r.get("grade"), r["moves"]) for name, r in runs.items()})
-    print("unchanged: %s (%.0f s)" % ({a: r["levels"] for a, r in unchanged.items()}, since()))
+    if all(found["kills"][a][0] / 8 > rules.pooled([found["kills"][n] for n in settings.UNTRAINED])[0] / 16 for a in settings.AGENTS):
+        runs, unchanged = report.gather(of, fixed)
+        print("graded: %s" % {name: (r["fixed"], r["grade"], r["moves"]) for name, r in runs.items()})
+    print("done (%.0f s)" % since())
 
 
 if __name__ == "__main__":

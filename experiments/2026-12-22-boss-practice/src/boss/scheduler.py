@@ -1,5 +1,5 @@
-"""The training's one long-lived process: it tries the start points, tests whether the measure can fail, trains the runs in
-the plan's order, two at a time, plays their evaluation games beside and after them, and stops where plan.md says. Everything finished is on
+"""The training's one long-lived process: it tries the start points, trains the runs in
+the plan's order, two at a time, plays their full games and those in their last windows beside and after them, and stops where plan.md says. Everything finished is on
 disk, so `Scheduler.run` started again goes on at the first unfinished item. Torch-free. After the gamma run's scheduler."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from gthrun import memguard
 
 from scoring import stages
 
-from . import context, measures, progress, rules, settings, starts, tasks
+from . import context, measures, progress, settings, starts, tasks
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -59,8 +59,6 @@ class Scheduler:
         try:
             self.tick()
             self.prepare()
-            self.stage = "testing the measure"
-            self.measure()
             self.stage = "training"
             self.train()
             self.stage = DONE
@@ -132,17 +130,15 @@ class Scheduler:
         if not os.path.exists(done):
             self.do("starts", tasks.try_starts, {"spec": ctx.spec, "starts": ctx.d["starts"]}, "bad-starts", "a start point doesn't work on this machine", lambda value: progress.write_json(done, value))
         self.points = starts.Set(ctx.d["starts"])
-        if not os.path.exists(context.places_file(ctx, None, "fixed")):
-            context.write_fixed(ctx, self.points)
         for agent, path, want in self.agents():
             name = settings.reference(agent)
             if context.sidecar(ctx.run_dir(name)) is None:
                 self.do("agent", tasks.reference, {"ctx": ctx.d, "name": name, "agent": agent, "path": path, "sha256": want}, "wrong-agent", "%s can't play" % agent)
 
     def agents(self):
-        """[(agent, its file, the hash it must have)] of those that don't train: the starting agents, and the one that lost its kills."""
+        """[(starting agent, its file, the hash it must have)]."""
         d = self.ctx.d
-        return [(a, os.path.join(d["agents"], a, "checkpoint.pt"), d["agent_sha256"][a]) for a in settings.AGENTS] + [(settings.KNOWN_LOST, d["lost"][settings.KNOWN_LOST], d["lost_sha256"][settings.KNOWN_LOST])]
+        return [(a, os.path.join(d["agents"], a, "checkpoint.pt"), d["agent_sha256"][a]) for a in settings.AGENTS]
 
     def do(self, key, fn, job, outcome, what, then=lambda value: None):
         """One task in the pool, waited for."""
@@ -154,29 +150,6 @@ class Scheduler:
                     raise Stop(outcome, settings.STARTS_EXIT, "%s: %s" % (what, value))
                 self.log("%s: %s" % (key, value))
                 then(value)
-
-    # Can the measure fail? (plan.md, "Before training: is the measure able to fail?")
-
-    def measure(self):
-        path = self.ctx.path("measure.json")
-        if not os.path.exists(path):
-            self.pool.size = self.ctx.scale.burst
-            self.scan()
-            while self.pool.pending():
-                self.tick()
-                for key, how, value in self.pool.pump(wait_s=POLL_S):
-                    self.collect(key, how, value)
-            self.all_played()
-            games = len(context.games_of(self.ctx, settings.REFERENCES[0], "fixed"))
-            kills = {a: self.kills(settings.reference(a), "fixed") for a in (*settings.AGENTS, settings.KNOWN_LOST)}
-            progress.write_json(path, {"kills": kills, "games": games, "blind": rules.blind(kills, games)})
-        found = progress.read_json(path)
-        self.log("the measure's test: kills %s in %d games each; %s" % (found["kills"], found["games"], found["blind"] or "it can fail"))
-        if found["blind"] and self.ctx.scale.judge:
-            raise Stop("blind-measure", settings.BLIND_EXIT, "the measure is blind: %s" % found["blind"])
-
-    def kills(self, name, kind):
-        return sum(g["how"] == measures.KILLED for g in context.played(self.ctx, name, kind).values())
 
     # Training.
 
@@ -255,9 +228,9 @@ class Scheduler:
     # Evaluation games.
 
     def wanted(self):
-        """(name, kind, the snapshot that plays) of everything that may be played now: the agents that don't train, and the finished runs."""
-        for name in [*settings.REFERENCES, *(settings.run_name(*r) for r in self.ctx.runs if self.finished(settings.run_name(*r)))]:
-            if name not in settings.REFERENCES and not os.path.exists(context.places_file(self.ctx, name, "window")):
+        """(name, kind, the snapshot that plays) of everything that may be played now, of the finished runs."""
+        for name in (settings.run_name(*r) for r in self.ctx.runs if self.finished(settings.run_name(*r))):
+            if not os.path.exists(context.places_file(self.ctx, name)):
                 context.write_last(self.ctx, name, self.points)  # stopped between the run's end and this
             for kind in context.kinds(name):
                 who = context.player(self.ctx, name, kind)
@@ -280,11 +253,9 @@ class Scheduler:
         die = ctx.path("hooks", "worker-dies-" + hook) if "worker-dies-" + hook in ctx.hooks else "always" if "worker-always-dies-" + hook in ctx.hooks else None
         if die:
             os.makedirs(ctx.path("hooks"), exist_ok=True)
-        # Recorded: every full game, and a few from each fixed level, from which the aim at the boss is measured (analysis/aim.py).
-        recorded = kind == "final" or kind == "fixed" and int(place.split("-")[1]) < ctx.scale.recorded_each
         return {
             "spec": ctx.spec, "obs_hwc": ctx.obs_hwc, "mask": ctx.mask, "shot": ctx.shot, "snapshot": os.path.join(ctx.run_dir(who), "snapshots", side["file"]), "snapshot_id": "not this one" if "load-check-" + hook in ctx.hooks else side["snapshot_id"],
-            "probe": ctx.path("probe.npy"), "seed": seed, "start": file, "starts": ctx.d["starts"], "record_dir": os.path.join(rd, "recordings", kind) if recorded else None, "arm": settings.CONTROL if name in settings.REFERENCES else ctx.arm_of(name),
+            "probe": ctx.path("probe.npy"), "seed": seed, "start": file, "starts": ctx.d["starts"], "record_dir": os.path.join(rd, "recordings", kind) if kind == "final" else None, "arm": ctx.arm_of(name),
             "player": "boss-practice %s step %d" % (who, side["step"]), "die": die,
         }
 
@@ -309,7 +280,7 @@ class Scheduler:
     def evaluated(self, name):
         """{kind: how its games ended}, of the kinds that are finished, for whoever watches the run."""
         out = {}
-        if name not in settings.REFERENCES and not self.finished(name):
+        if not self.finished(name):
             return out
         for kind in context.kinds(name):
             if (name, kind) not in self.seen:
@@ -332,6 +303,6 @@ class Scheduler:
         progress.publish_json(self.ctx.path("status.json"), {
             "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "stage": self.stage, "wall_min": round(self.wall_fn() / 60, 1), "budget_min": self.ctx.d["budget_min"],
             "waiting_games": len(self.pool.pending()) if self.pool and not self.stage.startswith("stopped") else 0, "game_s": {k: round(sum(v) / len(v), 1) for k, v in self.game_s.items()},
-            "unchanged": {n: self.evaluated(n) for n in settings.REFERENCES}, "runs": rows,
+            "runs": rows,
         }, self.log)
         self.last_status = time.time()

@@ -31,8 +31,15 @@ LOST = {
     "starts+hold-5M": "9488c21372b26b7082fd169fe693558ee186386feb5025860b5b8c6b0576d6e9",
 }
 """{agent of 2026-12-21-boss-survival's pair 1 at 5M steps: its snapshot's SHA-256}. Both had stopped killing the boss. The first
-tests the measure (plan.md, "Before training: is the measure able to fail?"); both play A6's practice games."""
+tests the measure (plan.md, Amendment 1, "New test before training"); both play A6's practice games."""
 KNOWN_LOST = "starts-5M"
+UNTRAINED = {"untrained-2": 2, "untrained-3": 3}
+"""{network that never trained: the torch seed it is made with}. The two of analysis/skill_places.py: what no skill is worth at the fixed places."""
+UNTRAINED_DIGEST = {
+    "untrained-2": "11fd7ba18f71c67449da512fb3ce188b40ba959b3a0da6c6fbb1f5b90548b3d1",
+    "untrained-3": "7c13b54113e89c6eb3e68bfce1ec2ba8d148e95f71f946d6dea07a04c8badb43",
+}
+"""Their weights' (`model.digest`)."""
 LOST_WINDOWS = {
     "starts-5M": "a5aa6d4bfef56dfbfc287ddaccb8f2ecbdb62046edf2d84f551b12dd5fd106b3",
     "starts+hold-5M": "70165ff0dde1b7b2ae265133a23a76edc6df1dfb71db3f775a043d0c8eceafd1",
@@ -63,13 +70,18 @@ WINS = 13
 """Zoey's recorded wins over the first boss, the held-out ones included."""
 LONG_FIGHT_S = 120.0
 
-# The verdict (plan.md, "Success criteria"). `boss.rules` applies it.
-BETTER_BY, KEPT_RATIO, LEAST_MOVES = 0.10, 0.75, 3
+# The verdict (plan.md, Amendment 1). `boss.rules` applies it.
+BETTER_BY, KEPT_SHARE, LEAST_MOVES = (1, 10), (2, 3), 3
+"""The first two as fractions: more kills a game than the starting agent, and the share kept of its lead over the untrained networks."""
+SKILL_WORKERS = 6
+"""How many fixed games the Mac plays at once."""
 
 # When it stops (plan.md, "When it stops").
 TRAINER_DEATHS = 4
-BUDGET_MIN = 170
-"""plan.md, "Budget": the measure's test, the training, both kinds of games after it, and the margin."""
+BUDGET_MIN = 145
+"""plan.md, "Budget" and Amendment 1: the training on TheaterPC, its full games and those in the last windows, and the margin."""
+MEASURE_MIN, GRADE_MIN = 35, 40
+"""The fixed games on the Mac, before and after the training."""
 SHAKEDOWN_MIN = 10
 SCORE_MIN = 100
 WALL_LIMIT = 2.0
@@ -123,8 +135,6 @@ class Scale:
     """The starting agent's games in the windows that a run had after `late_from`."""
     recorded_each: int
     """Of each level's games, the first so many are recorded."""
-    judge: bool
-    """Whether a blind measure stops the run. Too few games can't tell in the shake-down."""
     probe_n: int
     checkpoint_every: int
     """In iterations."""
@@ -145,27 +155,27 @@ class Scale:
 SIX = ((CONTROL, 1), (KILL, 1), (PULLED, 1), (PULLED, 2), (CONTROL, 2), (KILL, 2))
 FULL = Scale(
     order=SIX, num_envs=16, env_groups=2, num_steps=128, num_minibatches=4, stop_steps=2_000_896, schedule_steps=10_000_384, critic_steps=500_000, pull_end=1_500_000, late_from=1_500_000, window_games=20,
-    final_seeds=tuple(range(1000, 1040)), fixed_levels=(1, 3, 5), fixed_each=100, window_each=100, recorded_each=10, judge=True,
+    final_seeds=tuple(range(1000, 1040)), fixed_levels=(3, 4, 5, 7), fixed_each=263, window_each=100, recorded_each=10,
     probe_n=32, checkpoint_every=100, workers=1, burst=8, eval_threads=2, trainer_threads=0, status_every_s=60.0,
 )
 SHAKE = dataclasses.replace(
     FULL, order=((KILL, 1), (PULLED, 1)), stop_steps=301_056, schedule_steps=1_501_184, critic_steps=75_000, pull_end=225_000, late_from=225_000,
-    final_seeds=(1000, 1001), fixed_each=4, window_each=4, recorded_each=1, judge=False, checkpoint_every=20, kill_at=90,
+    final_seeds=(1000, 1001), window_each=4, checkpoint_every=20, kill_at=90,
 )
 SMOKE = Scale(
     order=SIX, num_envs=2, env_groups=2, num_steps=16, num_minibatches=2, stop_steps=768, schedule_steps=3840, critic_steps=130, pull_end=300, late_from=300, window_games=3,
-    final_seeds=(1000, 1001), fixed_levels=(1, 2), fixed_each=6, window_each=3, recorded_each=1, judge=True, probe_n=4, checkpoint_every=2, workers=1, burst=2, eval_threads=1, trainer_threads=1, status_every_s=1.0,
+    final_seeds=(1000, 1001), fixed_levels=(1, 2), fixed_each=6, window_each=3, recorded_each=1, probe_n=4, checkpoint_every=2, workers=1, burst=2, eval_threads=1, trainer_threads=1, status_every_s=1.0,
 )
 TRIAL = dataclasses.replace(
-    SMOKE, order=((KILL, 1), (PULLED, 1)), num_steps=64, stop_steps=2048, schedule_steps=10_240, critic_steps=512, pull_end=1500, late_from=1500, fixed_levels=FULL.fixed_levels, fixed_each=2, window_each=2, judge=False, probe_n=8, eval_threads=2, trainer_threads=2,
+    SMOKE, order=((KILL, 1), (PULLED, 1)), num_steps=64, stop_steps=2048, schedule_steps=10_240, critic_steps=512, pull_end=1500, late_from=1500, fixed_levels=FULL.fixed_levels, fixed_each=2, window_each=2, probe_n=8, eval_threads=2, trainer_threads=2,
 )
 """`trial_b.py`'s, on the Mac."""
 SCALES = {"full": FULL, "shake": SHAKE, "smoke": SMOKE, "trial": TRIAL}
 
 END = "end"
 """The one snapshot of a run and of a starting agent."""
-KINDS = {"fixed": 0, "window": 1, "final": 2}
-"""{kind of evaluation game: its priority}: from the fixed places, in the run's last windows, and full games."""
+KINDS = {"window": 0, "final": 1}
+"""{kind of evaluation game beside the training: its priority}: in the run's last windows, and full games. The fixed games are `boss.skill`'s."""
 
 
 def runs(scale, held_back=()):
@@ -188,7 +198,8 @@ def reference(agent):
     return "unchanged-" + agent
 
 
-REFERENCES = [*map(reference, AGENTS), reference(KNOWN_LOST)]
+REFERENCES = [*map(reference, AGENTS)]
+"""Those that play beside the training, in the runs' last windows."""
 
 
 def late(env):
@@ -212,7 +223,8 @@ def kernels(device):
 
 
 DEVIATIONS = [
-    "Where the plan leaves the fixed places open: game i of a level starts from win i mod 10, at a point drawn once from that win's window at the level. The runs and the starting agents get the same points and seeds.",
+    "Where the plan leaves the fixed places open: game i of a level starts from win i mod 10, at a point drawn once from that win's window at the level. The runs, the starting agents and the stopped run's agent get the same points and seeds, each untrained network its own.",
+    "The untrained networks are the two that helped to choose the levels, with new start points and seeds.",
     "The starting agent's games in a run's last windows start from the wins and levels of 100 of the run's own practice games that ended after 1.5M steps, spread evenly over them.",
     "The release takes effect at the end of the first iteration that reaches 500,000 steps (501,760). A practice game counts if it began after that.",
     "The wait after a late start counts for the stop that is on, and pays nothing.",

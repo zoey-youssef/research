@@ -1,4 +1,4 @@
-"""The training's smoke, with A6 before it, on the made-up game of `boss.toy` on the CPU: six runs, stopped in every way a run can
+"""The training's smoke, with A6 and the measure's test before it and the grading after it, on the made-up game of `boss.toy` on the CPU: six runs, stopped in every way a run can
 stop and resumed each time. The scheduler, the trainers, the environments' processes and the evaluator are the real ones."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import numpy as np
 from hold import kill, versions
 from scoring import cores, stages
 
-from . import context, cut, env, practice, progress, report, rules, scheduler, settings, stage, starts, toy
+from . import context, cut, env, practice, progress, report, rules, scheduler, settings, skill, stage, starts, toy
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: that the harness's `RetroEnv` takes a savestate at a reset, that the Mac's savestates load on Windows, and what the agents do with either show only in `trial_b.py` (the Mac) and the shake-down.",
@@ -27,7 +27,7 @@ STUBS = [
 WINS = 6
 HELD_PLACES = (("clear", 5.0), ("clear", 10.0), ("boss", 5.0))
 """Where the held-out wins' points are cut, which nothing here plays."""
-PATHS = ("state", "stand-ins", "score", "a6")
+PATHS = ("state", "stand-ins", "score", "a6", "skill", "blind", "copied")
 
 
 def need(ok, what):
@@ -147,7 +147,121 @@ def scoring(run, out, a, checks, write, d, points, recordings):
     return folder
 
 
-def run(run, out, a, checks, write_score, write_training):
+def stopped(what, code, words, fn):
+    try:
+        fn()
+    except skill.Stop as e:
+        need(e.code == code and words in str(e), "%s: exit %d, %s" % (what, e.code, e))
+    else:
+        raise AssertionError("%s didn't stop it" % what)
+    print("smoke: %s stops the fixed games" % what, flush=True)
+
+
+def untrained(d, folder, names=("untrained-2", "untrained-3"), shooter=None):
+    """The untrained networks of the made-up game in the state folder ``folder``, which never shoot but for ``shooter``: {name: its weights' digest}."""
+    import torch
+    from gthrun import resume
+
+    from . import model
+
+    ctx, out = context.Context({**d, "state": folder}), {}
+    for i, name in enumerate(names):
+        torch.manual_seed(100 + i)
+        policy = model.make_policy(ctx.obs_hwc, ctx.mask, "toy")
+        with torch.no_grad():
+            policy.actors[0].bias += (4.0 if name == shooter else -4.0) * torch.as_tensor(ctx.shot, dtype=torch.float32)
+        os.makedirs(folder, exist_ok=True)
+        resume.save_ckpt(ctx.path(name + ".pt"), {"policy": policy.state_dict()})
+        out[name] = model.digest(policy.state_dict())
+    return out
+
+
+def before(d, work, lost):
+    """The measure's test: every way it stops, a dying worker, a resume that plays nothing twice, and every way the measure is blind. Returns
+    (its context, what it found)."""
+    folder, quiet = os.path.join(work, "skill"), lambda _: None
+    dog = lambda **how: stages.Watchdog(work, **{"spent": lambda: 0.0, "limit_s": 3600, **how})  # noqa: E731
+    d = {**d, "state": folder, "untrained_digest": untrained(d, folder)}
+    go = lambda *, dog=dog(), **change: skill.before(context.Context({**d, **change}), watchdog=dog, beat=lambda: None, log=quiet, workers=2)  # noqa: E731
+    stopped("other weights of an untrained network", settings.STARTS_EXIT, "untrained-3", lambda: go(untrained_digest={**d["untrained_digest"], "untrained-3": "0"}))
+    stopped("another starting agent", settings.STARTS_EXIT, "LR-seed1", lambda: go(agent_sha256={**d["agent_sha256"], "LR-seed1": "0" * 64}))
+    stopped("other start points", settings.STARTS_EXIT, "manifest", lambda: go(starts_sha256="0" * 64))
+    for words, how in (("disk", {"free": lambda _: 3.9}), ("memory", {"memory": lambda: 99.0}), ("twice", {"spent": lambda: 4000.0})):
+        try:
+            go(dog=dog(**how))
+        except stages.Stopped as e:
+            need(words in str(e), e)
+        else:
+            raise AssertionError("no limit on %s" % words)
+    # One worker dies once, one game never ends well.
+    unchanged = settings.reference("C-seed1")
+    stopped("a game that always kills its worker", settings.EVAL_EXIT, "L2-005", lambda: go(hooks={"worker-dies-%s-L1-001" % unchanged: 1, "always-worker-dies-%s-L2-005" % unchanged: 1}))
+    need(os.path.exists(os.path.join(folder, "hooks", "worker-dies-%s-L1-001" % unchanged)), "no worker died")
+    ctx = context.Context(d)
+    files = lambda: {p: os.stat(p).st_mtime_ns for p in (context.game_path(ctx.run_dir(q.name), skill.KIND, g["place"], g["seed"]) for q in skill.references(ctx) for g in skill.places_of(ctx, q.name)) if os.path.exists(p)}  # noqa: E731
+    was = files()
+    found = go()
+    now, sc = files(), ctx.scale
+    need(len(was) == len(now) - 1 == 5 * len(sc.fixed_levels) * sc.fixed_each - 1 and all(now[p] == t for p, t in was.items()), "games were played again, or are missing: %d, %d" % (len(was), len(now)))
+    need(found["blind"] is None and all(n == len(now) / 5 for _, n in found["kills"].values()), found)
+    need(go() == found and files() == now, "a finished test isn't what it was")
+    side = context.sidecar(ctx.run_dir(unchanged))
+    bad = skill.Player(unchanged, os.path.join(ctx.run_dir(unchanged), "snapshots", side["file"]), "not this one", ctx.path("probe.npy"), 0, settings.CONTROL)
+    stopped("a snapshot that isn't the recorded one", settings.LOAD_CHECK_EXIT, "reference outputs", lambda: skill.play(ctx, [bad], watchdog=dog(), beat=lambda: None, log=quiet, workers=1))
+    # Blind: an agent with its skill in the place of the one without, a network that kills, and starting agents without any lead.
+    shooter, silent = os.path.join(d["agents"], "C-seed1", "checkpoint.pt"), d["lost"][settings.KNOWN_LOST]
+    helpless = os.path.join(work, "stand-ins", "helpless")
+    for a in settings.AGENTS:
+        os.makedirs(os.path.join(helpless, a))
+        shutil.copyfile(silent, os.path.join(helpless, a, "checkpoint.pt"))
+    for what, words, shoots, change in (
+        ("an agent that kills as before", "starts-5M, which has no skill left", None, {"lost": {**d["lost"], settings.KNOWN_LOST: shooter}, "lost_sha256": {**lost, settings.KNOWN_LOST: d["agent_sha256"]["C-seed1"]}}),
+        ("an untrained network that kills", "untrained", "untrained-2", {}),
+        ("starting agents without a lead", "doesn't kill more often", None, {"agents": helpless, "agent_sha256": dict.fromkeys(settings.AGENTS, lost[settings.KNOWN_LOST])}),
+    ):
+        blind = os.path.join(work, "blind")
+        shutil.rmtree(blind, ignore_errors=True)
+        got = go(state=blind, untrained_digest=untrained(d, blind, shooter=shoots), **change)
+        need(got["blind"] and words in got["blind"], (what, got))
+        print("smoke: blind with %s: %s" % (what, got["blind"]), flush=True)
+    return ctx, found
+
+
+def after(ctx, of, folder):
+    """The trained agents' fixed games, from a copy of what the training left; a copy with a changed file is refused."""
+    trained = stage.read_training(folder, scale="smoke")
+    victim = os.path.join(folder, "state", *next(f for f in trained["files"] if f.endswith("episodes.jsonl")).split("/"))
+    with open(victim, "rb") as f:
+        whole = f.read()
+    for what, spoil in (("changed", lambda: open(victim, "ab").write(b" ")), ("missing", lambda: os.remove(victim))):
+        spoil()
+        try:
+            stage.read_training(folder, scale="smoke")
+        except SystemExit as e:
+            need("episodes.jsonl" in str(e), e)
+        else:
+            raise AssertionError("a copy with a %s file was graded" % what)
+        with open(victim, "wb") as f:
+            f.write(whole)
+    how = dict(watchdog=stages.Watchdog(folder, spent=lambda: 0.0, limit_s=3600), beat=lambda: None, log=lambda _: None, workers=2)
+    name = settings.run_name(*of.runs[0])
+    if not os.path.isdir(os.path.join(ctx.run_dir(name), "games")):  # the first grading
+        stopped("a trained agent's game that always kills its worker", settings.EVAL_EXIT, name, lambda: skill.after(context.Context({**ctx.d, "hooks": {"always-worker-dies-%s-L1-000" % name: 1}}), of, **how))
+    fixed = skill.after(ctx, of, **how)
+    each = len(ctx.scale.fixed_levels) * ctx.scale.fixed_each
+    need(len(fixed) == 5 + len(of.runs) and all(len(g) == each for g in fixed.values()), {n: len(g) for n, g in fixed.items()})
+    played = lambda n: [(k, g["start"]) for k, g in sorted(fixed[n].items())]  # noqa: E731
+    nets = [settings.reference(a) for a in settings.UNTRAINED]
+    need(all(played(n) == played(name) for n in fixed if n not in nets) and len({tuple(played(n)) for n in (name, *nets)}) == 3, "who plays which places")
+    need(all(g["snapshot_id"] == context.sidecar(of.run_dir(settings.run_name(*r)))["snapshot_id"] for r in of.runs for g in fixed[settings.run_name(*r)].values()), "another snapshot played")
+    away = context.game_path(ctx.run_dir(nets[0]), skill.KIND, *next(iter(fixed[nets[0]])))
+    os.rename(away, away + ".away")
+    stopped("a missing game from before the training", settings.EVAL_EXIT, nets[0], lambda: skill.after(ctx, of, **how))
+    os.rename(away + ".away", away)
+    return trained, fixed
+
+
+def run(run, out, a, checks, write_score, finish_training, write_training):
     work = run.work
     for sub in PATHS:
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
@@ -155,9 +269,10 @@ def run(run, out, a, checks, write_score, write_training):
     (agents, lost), points = make_agents(os.path.join(stand_ins, "agents")), make_starts(stand_ins)
     print("smoke: %d start points, the whole fight from level %s" % (len(points.points), list(points.last.values())), flush=True)
     d = {
-        "scale": "smoke", "device": "cpu", "state": state, "agents": os.path.join(stand_ins, "agents"), "agent_sha256": agents, "lost": stage.lost_files(os.path.join(stand_ins, "agents")), "lost_sha256": lost, "held_back": [], "decision": None, "starts": points.folder,
+        "scale": "smoke", "device": "cpu", "state": state, "agents": os.path.join(stand_ins, "agents"), "agent_sha256": agents, "lost": stage.lost_files(os.path.join(stand_ins, "agents")), "lost_sha256": lost, "untrained_digest": {}, "held_back": [], "decision": None, "starts": points.folder,
         "starts_sha256": progress.sha256(os.path.join(points.folder, starts.MANIFEST)), "spec": dict(game="toy", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "budget_min": settings.BUDGET_MIN, "silence_s": 120.0, "hooks": {},
     }
+    skill_ctx, found = before(d, work, lost)
     folder = scoring(run, out, a, checks, write_score, d, points, {w: os.path.join(stand_ins, "recordings", w) for w in points.wins})
 
     def scenario(what, expect, *, hooks=(), how=None, **changes):
@@ -179,48 +294,52 @@ def run(run, out, a, checks, write_score, write_training):
     scenario("no time left", "wall-clock", budget_min=1e-6)
     scenario("a full disk", "disk", how={"free_fn": lambda _: 3.9})
     scenario("another starting agent", "wrong-agent", agent_sha256={**agents, "LR-seed1": "0" * 64})
-    scenario("another agent for the measure's test", "wrong-agent", lost_sha256={**lost, settings.KNOWN_LOST: "0" * 64})
     for how in ("isn't what was cut", "loads as another"):
         bad = os.path.join(stand_ins, how.replace(" ", "-").replace("'", ""))
         sha = spoiled(points.folder, bad, how)
         scenario("a savestate that " + how, "bad-starts", starts=bad, starts_sha256=sha)
     scenario("other start points", "bad-starts", starts_sha256="0" * 64)
-    # The measure's own test: an agent that kills as before in the place of the one that lost its kills.
-    blind = os.path.join(work, "state", "blind")
-    same = {**d["lost"], settings.KNOWN_LOST: os.path.join(d["agents"], "C-seed1", "checkpoint.pt")}
-    for _ in range(2):  # and it stays so when resumed
-        _, _, why, _ = scenario("a blind measure", "blind-measure", state=blind, lost=same, lost_sha256={**lost, settings.KNOWN_LOST: agents["C-seed1"]})
-        need("graded" in why, why)
-    shutil.rmtree(blind)
     need(not trained(), "something trained before the checks passed: %s" % trained())
     first = settings.run_name(*settings.SIX[0])
-    unchanged = settings.reference("C-seed1")
     # The release comes after iteration 5: one kill before it, one after, each resumed from a checkpoint on its own side.
-    killed("everything killed after the release", first + "-kill-all-7", first + "-die-3", "worker-dies-%s-fixed-L1-000-1000" % unchanged)
-    need(os.path.exists(os.path.join(state, "hooks", "worker-dies-%s-fixed-L1-000-1000" % unchanged)), "no worker died")
+    killed("everything killed after the release", first + "-kill-all-7", first + "-die-3")
     # Each failure is set on a run that can't have got past it: a free slot takes the next run at once. The killed run went on from
     # iteration 6 at the latest and trains alone here; the fourth begins only once two of the first three are done, the fifth after it.
     progress.write_json(os.path.join(state, "parallel.json"), {"parallel": 1, "why": "the smoke: only the run that dies"})
     scenario("a trainer that dies again and again", "trainer-dead", hooks=[first + "-die-%d" % i for i in (8, 9, 10)])
     os.remove(os.path.join(state, "parallel.json"))
     fourth, fifth = (settings.run_name(*r) for r in settings.SIX[3:5])
-    scenario("a weight that isn't finite", "not-finite", hooks=(fourth + "-nan-4",))
-    scenario("no GPU memory for two, then a snapshot that isn't what was trained", "load-check-failed", hooks=(fifth + "-gpu-memory-7", "load-check-%s-fixed-L1-001-1001" % fourth))
+    dies = "worker-dies-%s-final-new-1000" % first  # once, in whichever of the next passes plays it
+    scenario("a weight that isn't finite", "not-finite", hooks=(fourth + "-nan-4", dies))
+    scenario("no GPU memory for two, then a snapshot that isn't what was trained", "load-check-failed", hooks=(fifth + "-gpu-memory-7", "load-check-%s-final-new-1001" % fourth, dies))
     need(progress.read_json(os.path.join(state, "parallel.json"))["parallel"] == 1, "two runs went on at once without the memory for them")
     os.remove(os.path.join(state, "parallel.json"))
     scenario("the guard's trip, then a game that always kills its worker", "evaluations-failed", hooks=("trip", "worker-always-dies-%s-window-W-001-9001" % fifth))
     need(progress.read_json(os.path.join(state, "parallel.json"))["parallel"] == 1, "the guard's trip didn't end two at once")
+    need(os.path.exists(os.path.join(state, "hooks", dies)), "no worker died")
     s, _, why, memory = scenario("the last resume", scheduler.DONE)
     asserts(s)
     shakedown(s)
-    runs, judged = write_training(run, s, memory, checks, "cpu", folder)
+
+    def graded(sched, memory):
+        """What TheaterPC packs, copied as to the Mac, played and written."""
+        copied = os.path.join(work, "copied")
+        shutil.rmtree(copied, ignore_errors=True)
+        finish_training(run, sched.ctx, memory, checks)
+        shutil.copytree(state, os.path.join(copied, "state"), ignore=shutil.ignore_patterns(*stage.SKIP))
+        shutil.move(os.path.join(work, stage.TRAINING), copied)
+        of = context.Context({**sched.ctx.d, "state": os.path.join(copied, "state")})
+        trained_, fixed = after(skill_ctx, of, copied)
+        return write_training(run, of, fixed, {**found, "wall_min": 0.0}, trained_, checks, folder)
+
+    runs, judged = graded(s, memory)
     need(len(runs) == 6 and set(judged["arms"]) == set(settings.ARMS) and rules.WAITS not in judged["arms"].values(), judged)
     with open(os.path.join(run.out_dir, report.GAMES_CSV), encoding="utf-8") as f:
         sc = settings.SMOKE
-        need(len(f.readlines()) == 1 + (3 + 6) * len(sc.fixed_levels) * sc.fixed_each + 6 * (sc.window_each + len(sc.final_seeds)), "%s doesn't have every game" % report.GAMES_CSV)
+        need(len(f.readlines()) == 1 + (5 + 6) * len(sc.fixed_levels) * sc.fixed_each + 6 * (sc.window_each + len(sc.final_seeds)), "%s doesn't have every game" % report.GAMES_CSV)
     # The same with `later+kill` held back: the others are judged without it.
     s, *_, memory = scenario("without `later+kill`", scheduler.DONE, held_back=[settings.KILL])
-    runs, judged = write_training(run, s, memory, checks, "cpu", folder)
+    runs, judged = graded(s, memory)
     need(len(runs) == 4 and judged["arms"][settings.KILL] == rules.WAITS and any("didn't train" in n for n in judged["pattern"]["notes"]), judged)
     print("smoke: the training's stubs\n" + "\n".join("  - " + s for s in STUBS), flush=True)
 
@@ -246,7 +365,7 @@ def shakedown(sched):
     need(any("no GPU times" in w for w in stage.verdict(sched, scheduler.DONE, "")["why"]), "a time log without the card's times passed")
     sched.ctx.d["device"] = "cpu"
     rows = progress.read_json(sched.ctx.path("status.json"))
-    need(all(r["time"]["limit"] and set(r["evaluated"]) == set(settings.KINDS) for r in rows["runs"]) and all(set(k) == {"fixed"} for k in rows["unchanged"].values()), "status.json: %s" % rows)
+    need(all(r["time"]["limit"] and set(r["evaluated"]) == set(settings.KINDS) for r in rows["runs"]), "status.json: %s" % rows)
 
 
 def asserts(sched):
@@ -254,7 +373,6 @@ def asserts(sched):
     ctx, sc = sched.ctx, sched.ctx.scale
     need(not sched.missing(), "games are missing: %s" % sched.missing()[:5])
     began, released = {}, sc.batch * -(-sc.critic_steps // sc.batch)
-    fixed = {}
     for arm, pair in ctx.runs:
         name = settings.run_name(arm, pair)
         rd = ctx.run_dir(name)
@@ -287,13 +405,9 @@ def asserts(sched):
             missing = {r["iteration"] for r in rows} - {r["iteration"] for r in lines if r["kind"] == "iteration"}
             need(lines[0]["about"]["run"] == name and len(missing) <= 2 * (sum(r["kind"] == "header" for r in lines) - 1), "%s: %s lacks iterations %s" % (name, f, sorted(missing)))
         need(any(r.get("workers") for r in progress.read_jsonl(os.path.join(rd, "times.jsonl"))), "%s: the environments' times" % name)
-        fixed[name] = context.played(ctx, name, "fixed")
         need(len(context.played(ctx, name, "window")) == sc.window_each and all(g["snapshot_id"] == ctx.d["agent_sha256"][settings.agent_of(pair)] for g in context.played(ctx, name, "window").values()), "%s: the starting agent's games" % name)
-    for a in settings.REFERENCES:
-        fixed[a] = context.played(ctx, a, "fixed")
-    need(len({tuple((k, g["start"]) for k, g in sorted(f.items())) for f in fixed.values()}) == 1, "the agents' fixed places differ")
     need(len({v for v in began.values()}) == 2 and all(began[arm, p] == began[settings.CONTROL, p] for arm in settings.ARMS for p in (1, 2)), "the arms don't begin alike: %s" % began)
     with open(ctx.path("log.txt"), encoding="utf-8") as f:
         log = f.read()
-    for needle in ("died (exit code", "no longer finite", "died 4 times", "ran out of GPU memory", "the memory guard tripped", "one run at a time from here", "failed its load check", "resumes at iteration", "asked to stop; saved", "it can fail", "failed (--resume tries it again)"):
+    for needle in ("died (exit code", "no longer finite", "died 4 times", "ran out of GPU memory", "the memory guard tripped", "one run at a time from here", "failed its load check", "resumes at iteration", "asked to stop; saved", "failed (--resume tries it again)"):
         need(needle in log, "the log lacks %r" % needle)

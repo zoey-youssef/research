@@ -16,17 +16,24 @@ TAKE = {
     "both": "Take `later+pull`. It needs no number from the game and leaves surviving paid.",
     None: "Stop. None of the three is enough alone. Whether to try the last two together is a new question for the user.",
 }
-_BETTER_BY, _KEPT = Fraction(str(settings.BETTER_BY)), Fraction(str(settings.KEPT_RATIO))
+_BETTER_BY, _KEPT = Fraction(*settings.BETTER_BY), Fraction(*settings.KEPT_SHARE)
 
 
-def grade(kills, games, kills_before, games_before):
-    """A run's grade against its unchanged starting agent."""
-    if not (games and games_before and kills_before):
-        raise ValueError("no grade from %d of %d kills before" % (kills_before, games_before))
-    now, before = Fraction(kills, games), Fraction(kills_before, games_before)
-    if now - before >= _BETTER_BY:
+def skill_kept(run, start, untrained):
+    """The share that a run has of its starting agent's lead over the untrained networks, a Fraction: 1 as good as before, 0 without
+    skill. Each argument: (kills, games)."""
+    now, before, none = (Fraction(*x) for x in (run, start, untrained))
+    if before <= none:
+        raise ValueError("the starting agent kills in %s of its games, an untrained network in %s: there is no skill to keep" % (before, none))
+    return (now - none) / (before - none)
+
+
+def grade(run, start, untrained):
+    """A run's grade against its unchanged starting agent. Each argument: (kills, games)."""
+    kept = skill_kept(run, start, untrained)
+    if Fraction(*run) - Fraction(*start) >= _BETTER_BY:
         return BETTER
-    return KEPT if now / before >= _KEPT else LOST
+    return KEPT if kept >= _KEPT else LOST
 
 
 def run_passes(grade, moves):
@@ -66,13 +73,22 @@ def pattern(results, grades):
     return {"chosen": chosen, "text": text, "notes": notes}
 
 
-def blind(kills, games):
-    """Why the measure can't fail, or None. ``kills``: {agent: its kills in the ``games`` fixed games}."""
+def pooled(counts):
+    """(kills, games) of several agents together."""
+    return sum(k for k, _ in counts), sum(n for _, n in counts)
+
+
+def blind(kills):
+    """Why the measure can't tell skill from none, or None (plan.md, Amendment 1, "New test before training"). ``kills``: {agent: (kills,
+    games)} of the starting agents, the untrained networks and the agent known to have lost its kills. An untrained network is graded
+    with the other's games as the untrained rate."""
+    nets = list(settings.UNTRAINED)
     for a in settings.AGENTS:
-        if not kills[a]:
-            return "the unchanged %s kills in none of its %d games, so nothing can be compared with it" % (a, games)
-    first = next(iter(settings.AGENTS))
-    g = grade(kills[settings.KNOWN_LOST], games, kills[first], games)
-    if g != LOST:
-        return "%s, which is known to have lost its kills, is graded \"%s\": %d kills against %d in %d games each" % (settings.KNOWN_LOST, g, kills[settings.KNOWN_LOST], kills[first], games)
+        for who in [settings.KNOWN_LOST, *nets]:
+            none = pooled([kills[n] for n in nets if n != who])
+            if Fraction(*kills[a]) <= Fraction(*none):
+                return "%s doesn't kill more often than the untrained networks: %d of %d games against %d of %d" % (a, *kills[a], *none)
+            g = grade(kills[who], kills[a], none)
+            if g != LOST:
+                return "%s, which has no skill left to keep, is graded \"%s\" against %s: %d of %d games, against %d of %d and %d of %d untrained" % (who, g, a, *kills[who], *kills[a], *none)
     return None

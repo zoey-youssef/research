@@ -9,7 +9,7 @@ from gthrl.speed import times
 
 from hold import versions
 
-from . import context, measures, progress, reward, rules, settings
+from . import context, measures, progress, reward, rules, settings, skill
 
 GAMES_CSV = "training-games.csv"
 COLUMNS = ("run", "arm", "pair", "agent", "kind", "place", "seed", "stage", "score", "distance", "reach", "cleared", "how", "boss_seconds", "boss_points", "ships_at_boss", "lost_at_boss", "ships_left", "bombs_left", "presses", "shot_steps", "boss_steps", "frames", "truncated")
@@ -50,19 +50,20 @@ def signs(arm, episodes, games, fps):
     }
 
 
-def gather(ctx):
-    """({run: its numbers} of the finished runs, {agent that doesn't train: how its fixed games ended})."""
+def gather(ctx, fixed_games):
+    """({run: its numbers} of the finished runs, {agent that doesn't train: how its fixed games ended}). ``fixed_games``: `skill.after`'s."""
     sc, unchanged = ctx.scale, {}
-    for a in (*settings.AGENTS, settings.KNOWN_LOST):
-        games = context.played(ctx, settings.reference(a), "fixed")
+    for a in (*settings.AGENTS, *settings.UNTRAINED, settings.KNOWN_LOST):
+        games = fixed_games[settings.reference(a)]
         unchanged[a] = {**ended(games.values()), "levels": levels(games), "games_by_place": games}
-    out = {}
+    count, out = lambda r: (r[measures.KILLED], r["games"]), {}  # noqa: E731
+    untrained = rules.pooled([count(unchanged[a]) for a in settings.UNTRAINED])
     for arm, pair in ctx.runs:
         name = settings.run_name(arm, pair)
         rd = ctx.run_dir(name)
         if not os.path.exists(os.path.join(rd, "done.json")):
             continue
-        games = {k: context.played(ctx, name, k) for k in settings.KINDS}
+        games = {**{k: context.played(ctx, name, k) for k in settings.KINDS}, skill.KIND: fixed_games[name]}
         done, episodes = progress.read_json(os.path.join(rd, "done.json")), progress.read_jsonl(os.path.join(rd, "episodes.jsonl"))
         agent = settings.agent_of(pair)
         fixed, before = ended(games["fixed"].values()), unchanged[agent]
@@ -72,10 +73,10 @@ def gather(ctx):
             "time": times.summary(times.read(rd)[1]), "ships_lost_before_boss": before_the_boss(games["final"].values(), ctx.spec.about.ships),
         }
         r["last_practice"] = _late(episodes, sc)
-        if fixed["games"] and before[measures.KILLED]:
-            r["kills_kept"] = (fixed[measures.KILLED] / fixed["games"]) / (before[measures.KILLED] / before["games"])
-            r["grade"] = rules.grade(fixed[measures.KILLED], fixed["games"], before[measures.KILLED], before["games"])
-            r["passes"] = rules.run_passes(r["grade"], r["moves"])
+        r["kills_kept"] = (fixed[measures.KILLED] / fixed["games"]) / (before[measures.KILLED] / before["games"])
+        r["skill_kept"] = float(rules.skill_kept(count(fixed), count(before), untrained))
+        r["grade"] = rules.grade(count(fixed), count(before), untrained)
+        r["passes"] = rules.run_passes(r["grade"], r["moves"])
     return out, unchanged
 
 
@@ -109,6 +110,7 @@ def metrics(runs, unchanged, make):
     out = {}
     for name, r in runs.items():
         n = r["fixed"]["games"]
+        out["skill_kept[%s]" % name] = make(r["skill_kept"], "of the starting agent's lead over the untrained", n)
         out["kills_kept[%s]" % name] = make(r["kills_kept"], "of the starting agent's kills", n)
         out["kills[%s]" % name] = make(r["fixed"][measures.KILLED] / n, "share of fixed games", n)
         out["moves[%s]" % name] = make(r["moves"], "window moves", len(r["done"]["windows"]["levels"]))
@@ -140,15 +142,15 @@ def opening(judged):
 def sections(ctx, runs, unchanged, judged, starts_ok, measure):
     sc, out = ctx.scale, []
     kills = lambda r: ", ".join("%d" % k for k in r["levels"].values())  # noqa: E731
-    lines = ["Kills in games from fixed places, %d each at levels %s: the same start points and seeds for every agent." % (sc.fixed_each, ", ".join(map(str, sc.fixed_levels))), "",
-             "| Run | Agent | Kills, by level | Kills | Outlasted | Lost | Unchanged agent's kills | `kills_kept` | Moves of practice | Grade | Passes |", "|---" * 11 + "|"]
+    lines = ["Kills in games from fixed places, %d each at levels %s, played on the Mac: the same start points and seeds for a run and its starting agent. `skill_kept` is the share kept of the starting agent's lead over the untrained networks, which kill in %s." % (sc.fixed_each, ", ".join(map(str, sc.fixed_levels)), _share(*rules.pooled([(unchanged[a][measures.KILLED], unchanged[a]["games"]) for a in settings.UNTRAINED]), of=True)), "",
+             "| Run | Agent | Kills, by level | Kills | Outlasted | Lost | Unchanged agent's kills | `skill_kept` | `kills_kept` | Moves of practice | Grade | Passes |", "|---" * 12 + "|"]
     for name, r in runs.items():
-        lines.append("| `%s` | %s | %s | %d of %d | %d | %d | %d | %.2f | %d | %s | %s |" % (name, r["agent"], kills(r), r["fixed"][measures.KILLED], r["fixed"]["games"], r["fixed"][measures.LEFT], r["fixed"][measures.LOST], unchanged[r["agent"]][measures.KILLED], r["kills_kept"], r["moves"], r["grade"], "yes" if r["passes"] else "no"))
+        lines.append("| `%s` | %s | %s | %d of %d | %d | %d | %d | %.2f | %.2f | %d | %s | %s |" % (name, r["agent"], kills(r), r["fixed"][measures.KILLED], r["fixed"]["games"], r["fixed"][measures.LEFT], r["fixed"][measures.LOST], unchanged[r["agent"]][measures.KILLED], r["skill_kept"], r["kills_kept"], r["moves"], r["grade"], "yes" if r["passes"] else "no"))
     lines += ["", "An arm passes when both its runs are \"kept\" or \"better\" and practice moved back at least %d times in each. %s" % (settings.LEAST_MOVES, "; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ".")]
     out.append(("The verdict", lines))
     lines = ["| Agent | Kills, by level | Kills | Outlasted | Lost |", "|---|---|---|---|---|"]
     lines += ["| %s, unchanged | %s | %d of %d | %d | %d |" % (a, kills(r), r[measures.KILLED], r["games"], r[measures.LEFT], r[measures.LOST]) for a, r in unchanged.items()]
-    out.append(("The measure's own test", lines + ["", "`%s` is the stopped run's agent that had lost its kills. %s" % (settings.KNOWN_LOST, ("The measure is blind: %s." % measure["blind"]) if measure["blind"] else "The measure grades it \"lost\", so it can fail.")]))
+    out.append(("The measure's own test", lines + ["", "Played before the training. `%s` is the stopped run's agent that had lost its kills, the untrained networks never had any skill. %s" % (settings.KNOWN_LOST, ("The measure is blind: %s." % measure["blind"]) if measure["blind"] else "The measure grades all three \"lost\" against both starting agents.")]))
     lines = ["| Run | Steps | Games | Killed | Outlasted | Lost | Bombs used |", "|---" * 7 + "|"]
     lines += ["| `%s` | %d to %d | %d | %d | %d | %d | %s |" % (n, p["from"], p["to"], p["games"], p["killed"], p["outlasted"], p["lost"], _n(p["bombs"])) for n, r in runs.items() for p in r["practice"]]
     lines += ["", STOPPED + " Here practice settles where kills are rare, so this share doesn't say how good an agent is (plan.md, \"Why the pass rule changed\").", "", "Each window's level at the end, of how many. Level n begins %g + %g n seconds before the clear. All start points loaded and played on this machine: %d." % (settings.WINDOW_FAR_S, settings.WINDOW_STEP_S, starts_ok["points"]), ""]
@@ -168,27 +170,38 @@ def sections(ctx, runs, unchanged, judged, starts_ok, measure):
     lines = ["Per iteration, from the trainers' always-on log. The evaluation runs in processes of its own beside the training.", "", "| Run | Seconds | Waiting for the games | Acting | Update | Rest | Card idle |", "|---" * 7 + "|"]
     share = lambda x: "-" if x is None else "%.0f%%" % (100 * x)  # noqa: E731
     lines += ["| `%s` | %.3f | %s | %s |" % (n, t["wall_s"], " | ".join(share(t["shares"][k]) for k in ("games", "acting", "update", "rest")), share(t["gpu_shares"] and t["gpu_shares"]["idle"])) for n, r in runs.items() for t in [r["time"]] if t]
-    seconds = {k: [g["seconds"] for r in runs.values() for g in r["games"][k].values()] for k in settings.KINDS}
-    lines += ["", "An evaluation game took %s." % "; ".join("%.1f s (%s, %d games)" % (sum(v) / len(v), k, len(v)) for k, v in seconds.items() if v)]
+    seconds = {k: [g["seconds"] for r in runs.values() for g in r["games"][k].values()] for k in (*settings.KINDS, skill.KIND)}
+    lines += ["", "An evaluation game took %s. The fixed ones were played on the Mac, the others beside the training." % "; ".join("%.1f s (%s, %d games)" % (sum(v) / len(v), k, len(v)) for k, v in seconds.items() if v)]
     lines += ["", "What the log itself costs isn't in this table: `gthrl` measures that apart, on this card (lib/gthrl/README.md, \"What it costs\")."]
     out.append(("Where the time went", lines))
     return out
 
 
-def _share(k, n):
+def _share(k, n, of=False):
+    if of:
+        return "%d of %d games (%.1f%%)" % (k, n, 100 * k / n)
     return "%d (%.0f%%)" % (k, 100 * k / n) if n else "-"
 
 
-def extra(runs, unchanged, judged, measure):
-    keep = ("arm", "pair", "agent", "fixed", "levels", "kills_kept", "grade", "passes", "moves", "window", "last_practice", "practice", "final", "final_ended", "ships_lost_before_boss", "signs", "time", "deaths")
-    return {"training": {"judged": judged, "measure": measure, "unchanged": {a: {k: v for k, v in r.items() if k != "games_by_place"} for a, r in unchanged.items()}, "runs": {n: {**{k: r[k] for k in keep}, "end_of_training": r["done"]} for n, r in runs.items()}}}
+def where(trained, measure):
+    """results.md's notes on the two stages that ran apart from this one."""
+    t = sum(i.get("wall_s", 0) for i in trained["invocations"]) / 60
+    return [
+        "Three stages: the measure's test (the Mac, %.0f min), the training with its full games and those in its last windows (%s, %s, %.0f min), and this one, the trained agents' fixed games (the Mac). Wall clock and `env` above are this one's; the training's are in results.json, `training.on`." % (measure["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
+        "The training ran at research `%s`, harness `%s`." % (trained["sha"][:12], trained["harness"]["sha"][:12]),
+    ]
+
+
+def extra(runs, unchanged, judged, measure, trained):
+    keep = ("arm", "pair", "agent", "fixed", "levels", "skill_kept", "kills_kept", "grade", "passes", "moves", "window", "last_practice", "practice", "final", "final_ended", "ships_lost_before_boss", "signs", "time", "deaths")
+    return {"training": {"on": {k: v for k, v in trained.items() if k != "files"}, "judged": judged, "measure": measure, "unchanged": {a: {k: v for k, v in r.items() if k != "games_by_place"} for a, r in unchanged.items()}, "runs": {n: {**{k: r[k] for k in keep}, "end_of_training": r["done"]} for n, r in runs.items()}}}
 
 
 def write_games(path, runs, unchanged):
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(COLUMNS)
-        rows = [({"run": settings.reference(a), "arm": "", "pair": "", "agent": a, "kind": "fixed"}, r["games_by_place"]) for a, r in unchanged.items()]
+        rows = [({"run": settings.reference(a), "arm": "", "pair": "", "agent": a, "kind": skill.KIND}, r["games_by_place"]) for a, r in unchanged.items()]
         rows += [({"run": n, "arm": r["arm"], "pair": r["pair"], "agent": r["agent"], "kind": k}, games) for n, r in runs.items() for k, games in r["games"].items()]
         for about, games in rows:
             for (place, seed), g in games.items():

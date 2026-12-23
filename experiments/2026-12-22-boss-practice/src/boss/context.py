@@ -1,11 +1,10 @@
 """What every process of the training shares: its settings (a JSON-able dict), where its files are, and the hooks the
 smoke forces failures with. Torch-free.
 
-Under ``state``: ``log.txt``, ``starts-ok.json``, ``measure.json`` (whether the measure can fail), ``fixed-places.json``,
-``parallel.json``, ``probe.npy``, ``evaluator/``, and ``runs/<arm>-pair<k>/`` with ``start.json``, ``level.json`` (the windows' levels, and whether they are
+Under ``state``: ``log.txt``, ``starts-ok.json``, ``parallel.json``, ``probe.npy``, ``evaluator/``, and ``runs/<arm>-pair<k>/`` with ``start.json``, ``level.json`` (the windows' levels, and whether they are
 released), ``checkpoint.pt``, ``curve.jsonl``, ``episodes.jsonl``, ``times.jsonl`` and ``details.jsonl`` (lib/gthrl/README.md), ``last-places.json``,
-``snapshots/end.json`` naming a ``.pt``, ``games/<kind>/<place>-<seed>.json``, ``recordings/``, ``deaths.jsonl`` and ``done.json``. The agents that
-don't train are ``runs/unchanged-<agent>/``, with a snapshot and games. A game counts only while its ``snapshot_id`` is that of the
+``snapshots/end.json`` naming a ``.pt``, ``games/<kind>/<place>-<seed>.json``, ``recordings/``, ``deaths.jsonl`` and ``done.json``. The starting
+agents are ``runs/unchanged-<agent>/``, with a snapshot. The fixed games have a state folder of their own (`boss.skill`). A game counts only while its ``snapshot_id`` is that of the
 snapshot it is played from: one taken again after a resume has a new id."""
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ def logger(path):
 
 class Context:
     """``d``: {"id", "scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "agents" (the folder of the starting
-    agents), "agent_sha256", "lost" ({agent that lost its kills: its snapshot}), "lost_sha256", "held_back" (arms that may not train), "decision" (the user's, that lets a held-back arm train, or None), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min",
+    agents), "agent_sha256", "lost" ({agent that lost its kills: its snapshot}), "lost_sha256", "untrained_digest" ({untrained network: its weights' digest}), "held_back" (arms that may not train), "decision" (the user's, that lets a held-back arm train, or None), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min",
     "silence_s", "hooks", ...}."""
 
     def __init__(self, d):
@@ -94,30 +93,25 @@ def player(ctx, name, kind):
 
 
 def kinds(name):
-    return ("fixed",) if name in settings.REFERENCES else tuple(settings.KINDS)
+    """The kinds of games played beside the training under ``name``. The starting agents' are kept with the runs whose windows they play."""
+    return () if name in settings.REFERENCES else tuple(settings.KINDS)
 
 
-def places_file(ctx, name, kind):
-    return ctx.path("fixed-places.json") if kind == "fixed" else os.path.join(ctx.run_dir(name), "last-places.json")
+def places_file(ctx, name):
+    return os.path.join(ctx.run_dir(name), "last-places.json")
 
 
 def games_of(ctx, name, kind):
     """[(the place's name or None, seed, its start point's file or None)] of a kind. A run's last windows are known once it is done."""
     if kind == "final":
         return [(None, s, None) for s in ctx.scale.final_seeds]
-    return [(g["place"], g["seed"], g["file"]) for g in progress.read_json(places_file(ctx, name, kind))]
-
-
-def write_fixed(ctx, points):
-    """The verdict's places: "L<level>-<i>", with seed 1000 * level + i."""
-    rows = [{"place": "L%d-%03d" % (level, i), "seed": 1000 * level + i, "file": p["file"]} for (level, i), p in starts.fixed_places(points, ctx.scale).items()]
-    progress.write_json(places_file(ctx, None, "fixed"), rows)
+    return [(g["place"], g["seed"], g["file"]) for g in progress.read_json(places_file(ctx, name))]
 
 
 def write_last(ctx, name, points):
     """The places in a finished run's last windows: "W-<i>", with seed 9000 + i."""
     episodes = progress.read_jsonl(os.path.join(ctx.run_dir(name), "episodes.jsonl"))
-    progress.write_json(places_file(ctx, name, "window"), [{"place": "W-%03d" % i, "seed": 9000 + i, "file": p["file"]} for i, p in enumerate(starts.last_places(points, episodes, ctx.scale))])
+    progress.write_json(places_file(ctx, name), [{"place": "W-%03d" % i, "seed": 9000 + i, "file": p["file"]} for i, p in enumerate(starts.last_places(points, episodes, ctx.scale))])
 
 
 def game_path(rd, kind, start, seed):
@@ -127,7 +121,7 @@ def game_path(rd, kind, start, seed):
 def played(ctx, name, kind):
     """{(place, seed): the game} of the finished games of ``name``, by the present snapshot of who plays them."""
     side, out = sidecar(ctx.run_dir(player(ctx, name, kind))), {}
-    if side is None or kind != "final" and not os.path.exists(places_file(ctx, name, kind)):
+    if side is None or kind != "final" and not os.path.exists(places_file(ctx, name)):
         return out
     for start, seed, _ in games_of(ctx, name, kind):
         p = game_path(ctx.run_dir(name), kind, start, seed)

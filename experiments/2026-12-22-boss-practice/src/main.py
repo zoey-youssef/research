@@ -1,6 +1,6 @@
 """The entry point behind run.sh for the experiment in plan.md. `--stage score` scores the reward of `later+kill` on stored
-games (`hold.replays`, `hold.measures`) and on practice games (`boss.practice`), by the rule in `hold.kill`. `--stage shake` and `train` are
-the training's (`boss.stage`). The smoke does all of it on a made-up game. The code is copied from 2026-12-21-boss-survival at 4ffe9b5d;
+games (`hold.replays`, `hold.measures`) and on practice games (`boss.practice`), by the rule in `hold.kill`. `--stage measure`, `shake`,
+`train` and `grade`, in this order, are the training's and its fixed games' (`boss.stage`). The smoke does all of it on a made-up game. The code is copied from 2026-12-21-boss-survival at 4ffe9b5d;
 `scoring/` is from another experiment (`hold.pins`)."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
@@ -135,20 +135,20 @@ def write_score(run, out, a, games, checks):
     return outcome, why
 
 
-def write_training(run, sched, memory, checks, device, score_folder):
-    """The whole experiment's results: ``score_folder`` holds the scoring's, kept beside them as scoring.json and scoring.md."""
+def write_training(run, ctx, fixed, measure, trained, checks, score_folder):
+    """The whole experiment's results. ``ctx``: over the state folder the training left; ``fixed``: `skill.after`'s; ``measure`` and ``trained``: the
+    files of the two stages before; ``score_folder`` holds the scoring's results, kept beside these as scoring.json and scoring.md."""
     from boss import progress, settings
     from boss import report as R
 
-    ctx = sched.ctx
     score = progress.read_json(os.path.join(score_folder, "results.json"))
-    runs, unchanged = R.gather(ctx)
-    judged, measure = R.judge(ctx, runs), progress.read_json(ctx.path("measure.json"))
+    runs, unchanged = R.gather(ctx, fixed)
+    judged = R.judge(ctx, runs)
     res = run.write(
-        verdicts={}, metrics={**{k: v for k, v in score["metrics"].items() if "[" not in k}, **R.metrics(runs, unchanged, RES.metric)}, seeds=sorted({pair for _, pair in ctx.runs}), device=device, checks=checks, expected_wall_s=EXPECTED_WALL_S, memory=memory,
-        deviations=settings.DEVIATIONS, notes=["The scoring of the new reward has its own report, with its deviations: [scoring.md](scoring.md). Its numbers for the new reward are repeated here, those of the other versions are only there."],
-        sections=R.sections(ctx, runs, unchanged, judged, progress.read_json(ctx.path("starts-ok.json")), measure), extra={"scoring": {**score["scoring"], "user_allows_kill": ctx.d["decision"]}, **R.extra(runs, unchanged, judged, measure)}, other_commits=[harness_commit()],
-        reproduce_extra=["Only the scoring is reproduced: `./run.sh --stage score`. The training: `./run.sh --stage shake`, then `--stage train --exploratory --gates-clear`, on TheaterPC with the arguments that `src/main.py` lists."],
+        verdicts={}, metrics={**{k: v for k, v in score["metrics"].items() if "[" not in k}, **R.metrics(runs, unchanged, RES.metric)}, seeds=sorted({pair for _, pair in ctx.runs}), device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S,
+        deviations=settings.DEVIATIONS, notes=["The scoring of the new reward has its own report, with its deviations: [scoring.md](scoring.md). Its numbers for the new reward are repeated here, those of the other versions are only there."] + R.where(trained, measure),
+        sections=R.sections(ctx, runs, unchanged, judged, progress.read_json(ctx.path("starts-ok.json")), measure), extra={"scoring": {**score["scoring"], "user_allows_kill": ctx.d["decision"]}, **R.extra(runs, unchanged, judged, measure, trained)}, other_commits=[harness_commit()],
+        reproduce_extra=["Only the scoring is reproduced: `./run.sh --stage score`. The rest, with the arguments that `src/main.py` lists: `./run.sh --stage measure` on the Mac, `--stage shake` and `--stage train --exploratory --gates-clear` on TheaterPC, and `--stage grade --exploratory` on the Mac with the copied results."],
     )
     put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged) + ["The new reward's scoring: %s." % score["scoring"]["outcome"] + (" `later+kill` trained all the same, by the user's decision: %s" % ctx.d["decision"] if ctx.d["decision"] else "")])
     for name in ("results.json", "results.md"):
@@ -169,6 +169,16 @@ def harness_commit():
     return {"repo": "game-transformer-harness", "sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
 
 
+def measure(args):
+    """`--stage measure`, on the Mac."""
+    from boss import stage
+
+    os.makedirs(RUNS, exist_ok=True)
+    if stage.run_main("--checks", os.path.join(RUNS, "measure-checks.json")):
+        sys.exit("the correctness checks failed")
+    sys.exit(stage.measure(args, os.path.dirname(_SRC), RUNS, harness_commit()))
+
+
 def training(args):
     """`--stage shake` and `--stage train`, on TheaterPC."""
     from boss import settings, stage
@@ -182,12 +192,37 @@ def training(args):
     held = stage.refuse(args, exp_dir, RUNS, harness_commit())
     run = entry.Run(__file__, args)
     checks = run_checks(run)
-    d = stage.context_dict(args, os.path.join(run.work, "state"), "full", settings.BUDGET_MIN, held)
+    d = stage.context_dict(args, os.path.join(run.work, "state"), "full", settings.BUDGET_MIN, held, args.user_allows_kill)
     sched, _, code, _, memory = stage.schedule(d, run.invocations.total_s, run.invocations.beat)
+    run.invocations.end()
     if code:
-        run.invocations.end()
         sys.exit(code)
-    write_training(run, sched, memory, checks, args.device, args.score)
+    finish_training(run, sched.ctx, memory, checks)
+
+
+def finish_training(run, ctx, memory, checks):
+    """What the Mac needs to grade the runs, beside the state folder."""
+    from boss import stage
+
+    env = RES.env_block(ctx.d["device"], memory, RES.pip_freeze(sys.executable))
+    stage.pack(ctx, prov=run.invocations.records()[0]["prov"], env=env, invocations=run.invocations.summary(), checks=checks, harness=harness_commit(), out=os.path.dirname(ctx.state))
+    print("trained: copy %s and the state folder beside it to the Mac, for --stage grade" % stage.TRAINING, flush=True)
+
+
+def grade(args):
+    """`--stage grade`, on the Mac: the trained agents' fixed games, and the results of the whole experiment."""
+    from boss import skill, stage
+
+    found, trained = stage.before_grading(args, os.path.dirname(_SRC), RUNS, harness_commit())
+    run = entry.Run(__file__, args)
+    checks = run_checks(run)
+    try:
+        of, fixed = stage.grade(args, RUNS, trained, spent=run.invocations.total_s, beat=run.invocations.beat)
+    except skill.Stop as e:
+        run.invocations.end()
+        print("stopped: %s" % e, flush=True)
+        sys.exit(e.code)
+    write_training(run, of, fixed, found, trained, checks, args.score)
 
 
 def score(args, run, checks):
@@ -213,14 +248,16 @@ def progress_sha(path):
 
 def main():
     p = entry.parser("The reward of `later+kill` on stored and practice games, and the training of the three arms (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["score", "shake", "train"], default="score", help="score: the new reward, on the Mac; shake: the shake-down, and train: the measure's test and the runs (TheaterPC)")
+    p.add_argument("--stage", choices=["score", "measure", "shake", "train", "grade"], default="score", help="score: the new reward (the Mac); then measure: the fixed games of the agents that don't train (the Mac); shake: the shake-down, and train: the runs (TheaterPC); grade: the trained agents' fixed games, and the results (the Mac)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (shake, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores that train")
     p.add_argument("--rom-dir", help="the ROMs' folder")
-    p.add_argument("--agents", help="the gamma run's runs, with <agent>/checkpoint.pt (shake, train)")
-    p.add_argument("--lost", help="the folder with the stopped run's agents at 5M steps: starts-5M.pt, starts+hold-5M.pt, and for the scoring their .json")
+    p.add_argument("--agents", help="the gamma run's runs, with <agent>/checkpoint.pt (all but score)")
+    p.add_argument("--lost", help="the folder with the stopped run's agents at 5M steps: starts-5M.pt, and for the scoring starts+hold-5M.pt and both .json (score, measure, grade)")
     p.add_argument("--starts", help="the start points' folder, outside the repo: they hold the game's memory")
-    p.add_argument("--score", help="the folder with the scoring's results.json and results.md (shake, train)")
+    p.add_argument("--score", help="the folder with the scoring's results.json and results.md (shake, train, grade)")
+    p.add_argument("--measure", help="the folder with the measure's test, measure.json, from the Mac's runs/<id>/skill/ (shake, train)")
+    p.add_argument("--trained", help="the folder with the training's training.json and state/, copied from TheaterPC's runs/<id>/ (grade)")
     p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (shake, train; 24 on TheaterPC)")
     p.add_argument("--user-allows-kill", metavar="DECISION", help="the user's decision, with its date, that `later+kill` trains although the scoring held it back; recorded in results.json (shake, train: the same words)")
     p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the runs is clear (train)")
@@ -249,15 +286,16 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    always = ("data_dir", "rom_dir", "lost", "starts")
-    needs = {"score": always, "shake": ("device", *always, "agents", "score", "ram_cap_gb"), "train": ("device", *always, "agents", "score", "ram_cap_gb")}
+    always = ("data_dir", "rom_dir", "starts")
+    pc = ("device", *always, "agents", "score", "measure", "ram_cap_gb")
+    needs = {"score": (*always, "lost"), "measure": (*always, "lost", "agents"), "shake": pc, "train": pc, "grade": (*always, "lost", "agents", "score", "trained")}
     missing = [n for n in needs[args.stage] if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
     if not args.smoke and args.stage != "score":
-        if args.stage == "train" and not args.exploratory:
-            p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")
-        training(args)
+        if args.stage in ("train", "grade") and not args.exploratory:
+            p.error("--stage %s needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")" % args.stage)
+        {"measure": measure, "grade": grade}.get(args.stage, training)(args)
         return
     run = entry.Run(__file__, args)
     checks = run_checks(run)
@@ -270,7 +308,7 @@ def main():
         from boss import smoke as boss_smoke
 
         out, a = smoke.run(run, _SRC, _LIB)
-        boss_smoke.run(run, out, a, checks, write_score, write_training)
+        boss_smoke.run(run, out, a, checks, write_score, finish_training, write_training)
         return
     score(args, run, checks)
 
