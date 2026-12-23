@@ -443,7 +443,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 57 (0 skimmed, 57 read, 0 verified)
+Notes: 58 (0 skimmed, 58 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -457,6 +457,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
 - christiano2017deep (2017): Deep Reinforcement Learning from Human Preferences
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
+- dohare2024plasticity (2024): Loss of plasticity in deep continual learning
 - engstrom2020implementation (2020): Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO
 - espeholt2018impala (2018): IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures
 - eysenbach2022maximum (2022): Maximum Entropy RL (Provably) Solves Some Robust RL Problems

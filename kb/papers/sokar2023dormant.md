@@ -177,6 +177,9 @@ Resetting whole layers or networks recovers it but throws away what was learned 
 - related [[taiga2023pretraining]]: its C8 has wider IMPALA (2×, 4×) improving Atari returns, more than
   the mild width effect of C9 here (different algorithm and training).
 - related [[schwarzer2021pretraining]]: its C5 has larger networks paying off only with pretraining.
+- related [[dohare2024plasticity]]: its C12 has PPO with ReDo and L2 still degrading where continual
+  backprop with L2 improves. C18 here finds the two selection metrics similar, but in DQN with a shared
+  fixed schedule, not in PPO.
 - related [[wolczyk2024forgetting]]: retention of old skills, which this paper does not measure.
 
 ## Experiments
