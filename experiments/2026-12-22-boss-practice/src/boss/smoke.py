@@ -310,12 +310,16 @@ def run(run, out, a, checks, write_score, finish_training, write_training):
     os.remove(os.path.join(state, "parallel.json"))
     fourth, fifth = (settings.run_name(*r) for r in settings.SIX[3:5])
     dies = "worker-dies-%s-final-new-1000" % first  # once, in whichever of the next passes plays it
-    scenario("a weight that isn't finite", "not-finite", hooks=(fourth + "-nan-4", dies))
-    scenario("no GPU memory for two, then a snapshot that isn't what was trained", "load-check-failed", hooks=(fifth + "-gpu-memory-7", "load-check-%s-final-new-1001" % fourth, dies))
+    # Of a pass's two stops the second can't come before the first, whatever the machine's speed. The guard trips as soon as two runs go,
+    # which the second and the third do before the fourth begins.
+    scenario("the guard's trip, then a weight that isn't finite", "not-finite", hooks=("trip", fourth + "-nan-4", dies))
+    need(progress.read_json(os.path.join(state, "parallel.json"))["parallel"] == 1, "the guard's trip didn't end two at once")
+    os.remove(os.path.join(state, "parallel.json"))
+    # The fifth run's games come after its own shortage, and a game that failed its load check hasn't been played.
+    scenario("no GPU memory for two, then a snapshot that isn't what was trained", "load-check-failed", hooks=(fifth + "-gpu-memory-7", "load-check-%s-final-new-1001" % fifth, dies))
     need(progress.read_json(os.path.join(state, "parallel.json"))["parallel"] == 1, "two runs went on at once without the memory for them")
     os.remove(os.path.join(state, "parallel.json"))
-    scenario("the guard's trip, then a game that always kills its worker", "evaluations-failed", hooks=("trip", "worker-always-dies-%s-window-W-001-9001" % fifth))
-    need(progress.read_json(os.path.join(state, "parallel.json"))["parallel"] == 1, "the guard's trip didn't end two at once")
+    scenario("a game that always kills its worker", "evaluations-failed", hooks=("worker-always-dies-%s-final-new-1001" % fifth, dies))
     need(os.path.exists(os.path.join(state, "hooks", dies)), "no worker died")
     s, _, why, memory = scenario("the last resume", scheduler.DONE)
     asserts(s)
