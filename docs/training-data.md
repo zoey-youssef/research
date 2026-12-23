@@ -106,3 +106,28 @@ WHERE kind = 'main' AND evaluation = 'final'
 GROUP BY ALL
 ORDER BY ALL;
 ```
+
+## Charts
+
+```sh
+runs/traindata/.venv/bin/python lib/traindata/chart.py --db ~/research-data/training.duckdb \
+  --experiment boss-survival --measure kills --measure outlasted --every 250000 --out curves.png
+```
+
+A row of panels per measure and a column per arm, on the same scale. A thin line is one run, the
+thick one their mean; the seeds (or pairs) are named above.
+
+- **Measures:** `kills`, `outlasted` (boss-survival's practice games), `score`, `length`,
+  `return` (training games), or any number column of `iterations`, such as `entropy`. A new named
+  measure is a line in `MEASURES`.
+- **`--every` is the only averaging:** a point is the mean of that many steps' games or
+  iterations, and the picture says so. It has no default, because it decides how smooth the
+  curves look.
+- **The mean stops where the first run stops,** so that it never moves because a run dropped out.
+- **A stretch of `--every` steps that a run trained through for less than half is left out:** a
+  run's last few steps hold a game or two, and drew a spike to 100%.
+- **NaN and infinite values** are left out of the means, and the picture says how many, in which
+  run. No line is drawn across a stretch without data.
+- **A run without training iterations** (imitation only) isn't drawn; the script names it.
+- **Only `main` runs,** unless `--kind` says otherwise. When an arm has a seed twice it asks you
+  to choose: `--runs 'gunbird-2x2/run-0d8a456%'` (SQL LIKE).
