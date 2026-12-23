@@ -162,7 +162,8 @@ def verdict(sched, outcome, why, full=settings.FULL):
             bad.append("%s: no practice game counted after the release" % name)
         if not any(x["pull_share"] > 0 for x in rows):
             bad.append("%s: no step was pulled" % name)
-        if not os.path.exists(os.path.join(rd, "times.jsonl")) or ctx.d["device"] == "cuda" and not any('"gpu": {' in line for line in open(os.path.join(rd, "times.jsonl"), encoding="utf-8")):
+        times = [x for x in progress.read_jsonl(os.path.join(rd, "times.jsonl")) if x.get("kind") == "iteration"]
+        if not times or ctx.d["device"] == "cuda" and not any(x.get("gpu") for x in times):
             bad.append("%s: its time log is missing, or has no GPU times" % name)
         recorded = [g.get("recording") for g in context.played(ctx, name, "final").values()]
         if ctx.spec.game != "toy" and not all(g and os.path.exists(g) for g in recorded):

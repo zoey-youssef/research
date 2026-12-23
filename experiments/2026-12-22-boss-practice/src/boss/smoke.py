@@ -363,6 +363,17 @@ def shakedown(sched):
         sched.gpu_peak = peak
         need(any("GPU memory" in w for w in stage.verdict(sched, scheduler.DONE, "")["why"]), "GPU memory of %s passed" % peak)
     need(any("no GPU times" in w for w in stage.verdict(sched, scheduler.DONE, "")["why"]), "a time log without the card's times passed")
+    kept = {}
+    for r in sched.ctx.runs:  # the same logs with the card's times in them, in gthrl's own spacing
+        path = os.path.join(sched.ctx.run_dir(settings.run_name(*r)), "times.jsonl")
+        with open(path, encoding="utf-8") as f:
+            kept[path] = f.read()
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"kind": "iteration", "gpu": {"update": 0.1}}, separators=(",", ":")) + "\n")
+    need(not any("GPU times" in w for w in stage.verdict(sched, scheduler.DONE, "")["why"]), "a time log with the card's times failed")
+    for path, text in kept.items():
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
     sched.ctx.d["device"] = "cpu"
     rows = progress.read_json(sched.ctx.path("status.json"))
     need(all(r["time"]["limit"] and set(r["evaluated"]) == set(settings.KINDS) for r in rows["runs"]), "status.json: %s" % rows)
