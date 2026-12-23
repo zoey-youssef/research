@@ -235,6 +235,13 @@ def read_measure(folder, exp_dir):
     return found
 
 
+def clean(exp_dir):
+    """Raises SystemExit on uncommitted changes, before a stage makes its folder: one without a ledger can neither be resumed nor begun."""
+    _, dirty, _, lines = RES.provenance(exp_dir)
+    if dirty:
+        raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
+
+
 def measure(args, exp_dir, runs, harness, scale="full"):
     """`--stage measure`, on the Mac: the exit code; its result is `MEASURE` in runs/<id>/skill/. ``scale``: the trial's."""
     from . import skill
@@ -242,6 +249,7 @@ def measure(args, exp_dir, runs, harness, scale="full"):
     work = os.path.join(runs, "skill")
     if os.path.exists(work) and not args.resume:
         raise SystemExit("%s exists: pass --resume (nothing was changed)" % work)
+    clean(exp_dir)
     os.makedirs(work, exist_ok=True)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=not args.resume, exploratory=False).start()
     d = context_dict(args, work, scale, settings.MEASURE_MIN)
@@ -304,7 +312,7 @@ def read_training(folder, scale="full"):
 def before_grading(args, exp_dir, runs, harness):
     """(the measure's test, the training's `TRAINING`); raises SystemExit unless both, and the scoring, fit the code and the machine here."""
     if RES.provenance(exp_dir)[1]:
-        raise SystemExit("the grading may not begin: there are uncommitted changes")
+        raise SystemExit("the grading may not begin: there are uncommitted changes. An earlier grading's own files (scoring.json, scoring.md, training-games.csv) count: commit them or move them away")
     read_score(args, exp_dir)
     work = os.path.join(runs, "skill")
     found, trained = read_measure(work, exp_dir), read_training(args.trained)
@@ -333,6 +341,7 @@ def shake(args, exp_dir, runs, harness):
     work = os.path.join(runs, "shake")
     if os.path.exists(work) and not args.resume:
         raise SystemExit("%s exists: pass --resume, or delete it for a new shake-down" % work)
+    clean(exp_dir)
     os.makedirs(work, exist_ok=True)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=not args.resume, exploratory=False).start()
     code = run_main("--device-check", args.device)

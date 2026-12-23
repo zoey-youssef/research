@@ -181,6 +181,65 @@ def refuses(S):
     return len(bad)
 
 
+def gates(S):
+    """What `stage.measure`, `stage.shake` and `stage.before_grading` do with a bad test of the measure and with uncommitted code."""
+    from boss import skill, stage
+
+    names = ("provenance", "Invocations")
+    was = {n: getattr(stage.RES, n) for n in names}, {n: getattr(stage, n) for n in ("machine", "context_dict", "read_score", "read_measure", "read_training", "run_main", "other_code")}, skill.before, stage.context.Context, stage.stages.Watchdog
+
+    def stopped(what, *args, **how):
+        try:
+            return what(*args, **how)
+        except SystemExit as e:
+            return str(e)
+
+    class Reached(Exception):
+        pass
+
+    def reached(*_, **__):
+        raise Reached
+
+    ledger = types.SimpleNamespace(total_s=lambda: 0, beat=None, end=lambda: None, records=lambda: [{"prov": {"inputs": {}, "dirty": False}}])
+    ledger.start = lambda: ledger
+    args = types.SimpleNamespace(resume=False, user_allows_kill=None, score="", measure="", trained="", device="cpu")
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            dirty = lambda yes: lambda _: ("sha", yes, {}, [" M x"] if yes else [])  # noqa: E731
+            stage.machine, stage.context_dict, stage.read_score, stage.run_main = lambda *_: {}, lambda *_, **__: {}, lambda *_: {"scoring": {"outcome": "passed"}}, reached
+            stage.RES.Invocations = lambda *_, **__: ledger
+            stage.context.Context = lambda _: types.SimpleNamespace(path=lambda f: os.path.join(d, f))
+            stage.stages.Watchdog = lambda *_, **__: types.SimpleNamespace(before_start=lambda: None, peak=0)
+            for n, (blind_, code) in enumerate((("x", S.BLIND_EXIT), (None, 0))):
+                stage.RES.provenance, skill.before = dirty(False), lambda *_, **__: {"kills": {}, "blind": blind_}  # noqa: B023
+                assert stage.measure(args, d, os.path.join(d, str(n)), {}) == code != (0 if blind_ else 1)
+            # Uncommitted code: refused, and no folder is left behind that would block the next start.
+            stage.RES.provenance, stage.read_measure = dirty(True), lambda *_: {"machine": {}}
+            for what in (stage.measure, stage.shake):
+                assert "uncommitted" in stopped(what, args, d, os.path.join(d, "none"), {}) and not os.path.exists(os.path.join(d, "none"))
+            assert "scoring.json" in stopped(stage.before_grading, args, d, d, {})
+            # A measure that doesn't count stops the shake-down before its folder, and the grading.
+            def refuse(*_):
+                raise SystemExit("blind")
+            stage.RES.provenance, stage.read_measure = dirty(False), refuse
+            assert stopped(stage.shake, args, d, os.path.join(d, "none"), {}) == "blind" and not os.path.exists(os.path.join(d, "none"))
+            assert stopped(stage.before_grading, args, d, d, {}) == "blind"
+            stage.read_measure, stage.read_training = lambda *_: {"machine": {}}, lambda _: {"t": 1}
+            for why in ("other code", None):
+                stage.other_code = lambda *_: why  # noqa: B023
+                assert stopped(stage.before_grading, args, d, d, {}) == ("the grading may not begin: other code" if why else ({"machine": {}}, {"t": 1}))
+            try:
+                stage.shake(args, d, os.path.join(d, "goes on"), {})
+                raise AssertionError("the shake-down didn't begin")
+            except Reached:
+                pass
+    finally:
+        for obj, old in ((stage.RES, was[0]), (stage, was[1])):
+            for n, v in old.items():
+                setattr(obj, n, v)
+        skill.before, stage.context.Context, stage.stages.Watchdog = was[2:]
+
+
 def run(smoke):
     from boss import rules as R
     from boss import settings as S
@@ -190,4 +249,5 @@ def run(smoke):
     blind(R, S)
     places(S)
     projection(S)
+    gates(S)
     return "%d grades, %d patterns; %d ways to refuse the runs" % (count, n, refuses(S))

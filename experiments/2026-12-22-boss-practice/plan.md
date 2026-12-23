@@ -267,12 +267,15 @@ flowchart TD
   M["time split merged, this branch on top of it"] --> C["code, smoke, code review"]
   C --> A["Mac: score the new reward"]
   A -->|"a line fails"| K["later+kill waits for the user"]
-  A --> S["TheaterPC: shake-down, then the measure's own test"]
-  K --> S
+  A --> B["Mac: the measure's own test (Amendment 1)"]
+  K --> B
+  B -->|"it is blind"| X
+  B --> S["TheaterPC: shake-down"]
   S -->|"a check fails"| X["stop, report"]
   S --> T["six runs of 2M steps, two at a time"]
-  T --> P["kills from the fixed places, 40 full games per run"]
-  P --> R["grades and pattern"]
+  T --> P["40 full games per run"]
+  P --> F["Mac: kills from the fixed places (Amendment 1)"]
+  F --> R["grades and pattern"]
 ```
 
 - **Order of the runs:** `later` and `later+kill` from `C-seed1`, then `later+pull` from both agents, then `later` and `later+kill` from `LR-seed1`. If `later+kill` waits, the rest run in the same order.

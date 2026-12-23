@@ -9,7 +9,7 @@ from gthrl.speed import times
 
 from hold import versions
 
-from . import context, measures, progress, reward, rules, settings, skill
+from . import context, measures, progress, reward, rules, settings, skill, spread
 
 GAMES_CSV = "training-games.csv"
 COLUMNS = ("run", "arm", "pair", "agent", "kind", "place", "seed", "stage", "score", "distance", "reach", "cleared", "how", "boss_seconds", "boss_points", "ships_at_boss", "lost_at_boss", "ships_left", "bombs_left", "presses", "shot_steps", "boss_steps", "frames", "truncated")
@@ -139,7 +139,7 @@ def opening(judged):
     return out + judged["pattern"]["notes"]
 
 
-def sections(ctx, runs, unchanged, judged, starts_ok, measure):
+def sections(ctx, runs, unchanged, judged, starts_ok, measure, sure):
     sc, out = ctx.scale, []
     kills = lambda r: ", ".join("%d" % k for k in r["levels"].values())  # noqa: E731
     lines = ["Kills in games from fixed places, %d each at levels %s, played on the Mac: the same start points and seeds for a run and its starting agent. `skill_kept` is the share kept of the starting agent's lead over the untrained networks, which kill in %s." % (sc.fixed_each, ", ".join(map(str, sc.fixed_levels)), _share(*rules.pooled([(unchanged[a][measures.KILLED], unchanged[a]["games"]) for a in settings.UNTRAINED]), of=True)), "",
@@ -147,7 +147,8 @@ def sections(ctx, runs, unchanged, judged, starts_ok, measure):
     for name, r in runs.items():
         lines.append("| `%s` | %s | %s | %d of %d | %d | %d | %d | %.2f | %.2f | %d | %s | %s |" % (name, r["agent"], kills(r), r["fixed"][measures.KILLED], r["fixed"]["games"], r["fixed"][measures.LEFT], r["fixed"][measures.LOST], unchanged[r["agent"]][measures.KILLED], r["skill_kept"], r["kills_kept"], r["moves"], r["grade"], "yes" if r["passes"] else "no"))
     lines += ["", "An arm passes when both its runs are \"kept\" or \"better\" and practice moved back at least %d times in each. %s" % (settings.LEAST_MOVES, "; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ".")]
-    out.append(("The verdict", lines))
+    out.append(("The verdict", lines + spread.beside(sure, runs)))
+    out.append(("How sure the grades are", spread.lines(sure, runs)))
     lines = ["| Agent | Kills, by level | Kills | Outlasted | Lost |", "|---|---|---|---|---|"]
     lines += ["| %s, unchanged | %s | %d of %d | %d | %d |" % (a, kills(r), r[measures.KILLED], r["games"], r[measures.LEFT], r[measures.LOST]) for a, r in unchanged.items()]
     out.append(("The measure's own test", lines + ["", "Played before the training. `%s` is the stopped run's agent that had lost its kills, the untrained networks never had any skill. %s" % (settings.KNOWN_LOST, ("The measure is blind: %s." % measure["blind"]) if measure["blind"] else "The measure grades all three \"lost\" against both starting agents.")]))
@@ -161,6 +162,7 @@ def sections(ctx, runs, unchanged, judged, starts_ok, measure):
     lines = ["The run's practice games after %d steps, and its unchanged starting agent in the same windows." % sc.late_from, "", "| Run | Practice games | Killed | Outlasted | Unchanged agent's games | Killed | Outlasted |", "|---" * 7 + "|"]
     lines += ["| `%s` | %d | %s | %s | %d | %s | %s |" % (n, t["games"], _share(t["killed"], t["games"]), _share(t["outlasted"], t["games"]), w["games"], _share(w[measures.KILLED], w["games"]), _share(w[measures.LEFT], w["games"])) for n, r in runs.items() for t, w in [(r["last_practice"], r["window"])]]
     out.append(("Against forgetting", lines))
+    out.append(("After the pull", spread.after_the_pull(sure)))
     lines = ["%d full games per run. Too few for a verdict." % len(sc.final_seeds), "", "| Run | At the boss | Ships lost before it | Ships there | Killed | Outlasted | Distance | Reach | Seconds there | Presses per s |", "|---" * 10 + "|"]
     lines += ["| `%s` | %d | %s | %s | %d | %d | %s | %s | %s | %s |" % (n, f["at_boss"], _n(r["ships_lost_before_boss"]), _n(f["ships_at_boss"]), r["final_ended"][measures.KILLED], r["final_ended"][measures.LEFT], _n(f["distance"], "%.0f"), _n(f["reach"], "%.0f"), _n(f["boss_seconds"], "%.1f"), _n(f["presses_per_s"])) for n, r in runs.items() for f in [r["final"]]]
     out.append(("Full games", lines + ["", "Every game is in [%s](%s)." % (GAMES_CSV, GAMES_CSV)]))
@@ -188,13 +190,14 @@ def where(trained, measure):
     t = sum(i.get("wall_s", 0) for i in trained["invocations"]) / 60
     return [
         "Three stages: the measure's test (the Mac, %.0f min), the training with its full games and those in its last windows (%s, %s, %.0f min), and this one, the trained agents' fixed games (the Mac). Wall clock and `env` above are this one's; the training's are in results.json, `training.on`." % (measure["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
+        "**Seen before the measure's test:** while building, a trial on the real game played 8 of each unchanged agent's fixed games, and their kills were seen (0 to 2 per agent). The code of the games and the rule didn't change after that, and the test played those games again.",
         "The training ran at research `%s`, harness `%s`." % (trained["sha"][:12], trained["harness"]["sha"][:12]),
     ]
 
 
-def extra(runs, unchanged, judged, measure, trained):
+def extra(runs, unchanged, judged, measure, trained, sure):
     keep = ("arm", "pair", "agent", "fixed", "levels", "skill_kept", "kills_kept", "grade", "passes", "moves", "window", "last_practice", "practice", "final", "final_ended", "ships_lost_before_boss", "signs", "time", "deaths")
-    return {"training": {"on": {k: v for k, v in trained.items() if k != "files"}, "judged": judged, "measure": measure, "unchanged": {a: {k: v for k, v in r.items() if k != "games_by_place"} for a, r in unchanged.items()}, "runs": {n: {**{k: r[k] for k in keep}, "end_of_training": r["done"]} for n, r in runs.items()}}}
+    return {"training": {"on": {k: v for k, v in trained.items() if k != "files"}, "judged": judged, "how_sure": sure, "measure": measure, "unchanged": {a: {k: v for k, v in r.items() if k != "games_by_place"} for a, r in unchanged.items()}, "runs": {n: {**{k: r[k] for k in keep}, "end_of_training": r["done"]} for n, r in runs.items()}}}
 
 
 def write_games(path, runs, unchanged):

@@ -138,16 +138,18 @@ def write_score(run, out, a, games, checks):
 def write_training(run, ctx, fixed, measure, trained, checks, score_folder):
     """The whole experiment's results. ``ctx``: over the state folder the training left; ``fixed``: `skill.after`'s; ``measure`` and ``trained``: the
     files of the two stages before; ``score_folder`` holds the scoring's results, kept beside these as scoring.json and scoring.md."""
-    from boss import progress, settings
+    from boss import progress, settings, spread
     from boss import report as R
 
     score = progress.read_json(os.path.join(score_folder, "results.json"))
     runs, unchanged = R.gather(ctx, fixed)
     judged = R.judge(ctx, runs)
+    starts_ok = progress.read_json(ctx.path("starts-ok.json"))
+    sure = spread.everything(ctx, runs, unchanged, len(starts_ok["last"]))
     res = run.write(
         verdicts={}, metrics={**{k: v for k, v in score["metrics"].items() if "[" not in k}, **R.metrics(runs, unchanged, RES.metric)}, seeds=sorted({pair for _, pair in ctx.runs}), device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S,
         deviations=settings.DEVIATIONS, notes=["The scoring of the new reward has its own report, with its deviations: [scoring.md](scoring.md). Its numbers for the new reward are repeated here, those of the other versions are only there."] + R.where(trained, measure),
-        sections=R.sections(ctx, runs, unchanged, judged, progress.read_json(ctx.path("starts-ok.json")), measure), extra={"scoring": {**score["scoring"], "user_allows_kill": ctx.d["decision"]}, **R.extra(runs, unchanged, judged, measure, trained)}, other_commits=[harness_commit()],
+        sections=R.sections(ctx, runs, unchanged, judged, starts_ok, measure, sure), extra={"scoring": {**score["scoring"], "user_allows_kill": ctx.d["decision"]}, **R.extra(runs, unchanged, judged, measure, trained, sure)}, other_commits=[harness_commit()],
         reproduce_extra=["Only the scoring is reproduced: `./run.sh --stage score`. The rest, with the arguments that `src/main.py` lists: `./run.sh --stage measure` on the Mac, `--stage shake` and `--stage train --exploratory --gates-clear` on TheaterPC, and `--stage grade --exploratory` on the Mac with the copied results."],
     )
     put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged) + ["The new reward's scoring: %s." % score["scoring"]["outcome"] + (" `later+kill` trained all the same, by the user's decision: %s" % ctx.d["decision"] if ctx.d["decision"] else "")])
