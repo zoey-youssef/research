@@ -10,6 +10,8 @@ import numpy as np
 import pictures as P
 
 GAP = 6
+LEVELS = 12
+"""Steps of a map's colour, and the picture's 16 greys under it: more would take a file past the repo's 500 KB."""
 
 
 def write_png(path, rgb):
@@ -52,9 +54,9 @@ def outline(rgb, box, k):
 
 def heat(picture, m):
     """The picture, darkened, with the map in yellow to red; full colour at the map's 99.5th percentile."""
-    a = np.clip(m / max(np.quantile(m, 0.995), 1e-30), 0, 1)[..., None]
+    a = np.round(np.clip(m / max(np.quantile(m, 0.995), 1e-30), 0, 1) * LEVELS)[..., None] / LEVELS
     colour = np.concatenate([np.full_like(a, 255), 230 * a, 0 * a], -1)
-    return (grey(picture) * 0.6 * (1 - a) + colour * a).astype(np.uint8)
+    return (grey(picture // 16 * 16) * 0.6 * (1 - a) + colour * a).astype(np.uint8)
 
 
 def saliency(path, d, rows, maps):

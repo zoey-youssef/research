@@ -45,7 +45,13 @@ def sections(d, r):
     C += ["", "**The reading** (plan.md, \"Where it is lost\").", ""] + table(["Agent", "Reading"], [["`%s`" % a, v] for a, v in r["readings"].items()])
     D = ["The share of the gradient in the icons' box, against its share of the picture's area, and the share of the other boxes of that size that get less.", ""]
     D += table(["Agent", "Output", "Share", "Times its area", "Boxes with less"], [["`%s`" % a, o, "%.2f%% (%.2f to %.2f)" % tuple(100 * v for v in y["share"]), "%.2f" % y["times_area"], "%.0f%%" % (100 * y["rank"])] for a, x in r["saliency"].items() for o, y in x.items()])
-    return [("States", A), ("Look 1: change it and see", B), ("Look 2: is it still in there", C), ("Look 3: saliency", D)]
+    E = ["Not in the plan: added after the first full run gave \"can't tell\" everywhere, to see why. They change no outcome above.", ""]
+    keys = list(dict.fromkeys(k for x in who.values() for k in x["added"]["chance"]))
+    E += ["**The bomb action's chance per step**, as the states are: 0.5 is what an untrained network gives, since half of its actions hold the bomb.", ""]
+    E += table(["Agent", "5% to 95% of the states"] + keys, [["`%s`" % a, "%.2f to %.2f" % (x["added"]["quantiles"][0], x["added"]["quantiles"][4])] + [ci(x["added"]["chance"][k]) if k in x["added"]["chance"] else "" for k in keys] for a, x in who.items()])
+    E += ["", "**How large the effects are.** `spread`: the standard deviation of the bomb action's log-odds over the states. `evenness`: 1 is every action equally likely. `actions changed`: the share of the whole action distribution that moves. The last column is what the plan's limits say of the icons if the positive control had passed.", ""]
+    E += table(["Agent", "spread", "evenness", "actions changed: 0 bombs", "ship moved", "one step earlier", "value: icons over same size", "Without the control's gate"], [["`%s`" % a, f(x["added"]["spread"]), f(x["added"]["evenness"]), ci(x["bombs"]["0"]["all"]), ci(x["controls"]["ship moved"]["all"]), ci(x["controls"]["one step earlier"]["all"]), ci(x["added"]["value_over_same_size"]), L.without_gate(list(x["bombs"].values()))] for a, x in who.items()])
+    return [("States", A), ("Look 1: change it and see", B), ("Look 2: is it still in there", C), ("Look 3: saliency", D), ("Added after the first run", E)]
 
 
 def metrics(r, n, metric):

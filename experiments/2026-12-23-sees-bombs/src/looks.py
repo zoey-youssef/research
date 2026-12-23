@@ -63,9 +63,12 @@ def outcome(effects, control):
     """``effects``: [`effect` at 0, 1 and 2 bombs against 3]; ``control``: of moving the ship."""
     if not control["size"][1] > SMALLEST:
         return "can't tell"
-    if any(map(large, effects)):
-        return "link"
-    return "no link" if all(map(small, effects)) else "unclear"
+    return without_gate(effects)
+
+
+def without_gate(effects):
+    """`outcome` had the positive control passed."""
+    return "link" if any(map(large, effects)) else "no link" if all(map(small, effects)) else "unclear"
 
 
 def direction(at_none):

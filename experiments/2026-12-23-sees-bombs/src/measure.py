@@ -48,12 +48,26 @@ def look1(d, g, out):
         e = {str(k): L.effect(g, out["bombs %d" % k]["p"], out["bombs %d" % k]["z"], full["p"], full["z"], where, 0.99) for k in P.COUNTS[:-1]}
         r["parts"][name] = {"n": int(where.sum()), "p_full": g.mean(full["p"], where, 0.99), "bombs": e, "large": any(map(L.large, e.values())), "small": all(map(L.small, e.values()))}
     effects = list(r["bombs"].values())
+    r["added"] = after_the_fact(d, g, now, full, out)
     r["outcome"] = L.outcome(effects, r["controls"]["ship moved"])
     r["value_outcome"] = L.value_outcome([e["value"] for e in effects], r["controls"]["ship moved"]["value"])
     r["direction"] = L.direction(effects[0])
     size = lambda a, b: np.abs(out[a]["z"] - out[b]["z"])  # noqa: E731
     r["over_same_size"] = g.mean(size("bombs 0", "bombs 3") - size("icons in the other corner", "as drawn"))
     return r
+
+
+def after_the_fact(d, g, now, full, out):
+    """Numbers that plan.md doesn't have, added when the first full run gave "can't tell": how the bomb action is chosen at all."""
+    acts = now["all"][:, P.MASK] if now["all"].shape[1] == P.N_ACTIONS else now["all"]
+    boss, value = d["phase"] == "boss", lambda a, b: np.abs(out[a]["v"] - out[b]["v"]) / float(full["v"].std())
+    where = {"in danger": d["danger"], "not in danger": ~d["danger"], **{"at the boss, %d bombs really left" % k: boss & (d["n_bombs"] == k) for k in P.COUNTS}}
+    return {
+        "quantiles": [float(q) for q in np.quantile(now["p"], (0.05, 0.25, 0.5, 0.75, 0.95))], "spread": float(now["z"].std()),
+        "chance": {k: g.mean(now["p"], w) for k, w in where.items() if len(np.unique(g.of[w])) > 1},
+        "evenness": float(-(acts * np.log(np.maximum(acts, 1e-30))).sum(1).mean() / np.log(acts.shape[1])),
+        "value_over_same_size": g.mean(value("bombs 0", "bombs 3") - value("icons in the other corner", "as drawn")),
+    }
 
 
 def look2(d, v, stages, activations, products, share_pairs=2000):

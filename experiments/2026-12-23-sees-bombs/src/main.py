@@ -21,11 +21,13 @@ from gthrun import results as RES  # noqa: E402
 
 SEEDS = [0]
 DEVICE = "cpu"
-EXPECTED_WALL_S = 900
+EXPECTED_WALL_S = 1330
 FOLDERS = ("harness", "data_dir", "rom_dir", "starts", "wins", "games", "agents", "trained")
 THREADS = 4
 MAPS = (("C-seed1", "bomb"), ("C-seed1", "value"), ("later+pull-pair1", "bomb"), ("later+pull-pair1", "value"), ("untrained-2", "bomb"))
 """The maps shown as pictures, by column."""
+SALIENCY = (("saliency-1.png", slice(0, 3)), ("saliency-2.png", slice(3, None)))
+FIGURE_MOST = 500_000
 
 
 def clock(run):
@@ -95,9 +97,13 @@ def measure(run, args):
     shown = M.moments(d)
     folder = os.path.join(run.out_dir, "figures")
     os.makedirs(folder, exist_ok=True)
-    figures.saliency(os.path.join(folder, "saliency.png"), d, [i for _, i in shown], [maps[a][o] for a, o in MAPS])
+    for name, part in SALIENCY:
+        figures.saliency(os.path.join(folder, name), d, [i for _, i in shown[part]], [maps[a][o] for a, o in MAPS])
     figures.as_seen(os.path.join(folder, "as-seen.png"), d, dict(shown).get("at the boss, calm", shown[0][1]), d["bombs"])
     r["moments"] = [{"what": what, "group": str(d["group"][i]), "whose": str(d["who"][i]), "step": int(d["step"][i]), "bombs": int(d["n_bombs"][i]), "ships": int(d["n_ships"][i])} for what, i in shown]
+    for name in os.listdir(folder):
+        if os.path.getsize(os.path.join(folder, name)) > FIGURE_MOST:
+            sys.exit("figures/%s is over the repo's 500 KB" % name)
     log("pictures")
     return d, r
 
@@ -121,11 +127,17 @@ def main():
         verdicts={}, metrics=report.metrics(r, len(d["base"]), RES.metric), seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, sections=report.sections(d, r), extra={"sees_bombs": r},
         figures=[
             ("figures/as-seen.png", "The game's picture and the network's of the same moment; below, the icons' corner in the network's picture at 0, 1, 2 and 3 bombs"),
-            ("figures/saliency.png", "Rows: %s. Columns: the picture, then the gradient of %s. The blue box is the bomb icons" % ("; ".join(m["what"] for m in r["moments"]), columns)),
+            *(("figures/" + name, "Rows: %s. Columns: the picture, then the gradient of %s. The blue box is the bomb icons" % ("; ".join(m["what"] for m in r["moments"][part]), columns)) for name, part in SALIENCY),
         ],
+        deviations=["The section \"Added after the first run\" isn't in the plan. The first full run's numbers were seen before it was written; no rule, limit or state was changed."],
         notes=["Agents: " + "; ".join("`%s` %s" % x for x in r["about"].items()) + "."],
         reproduce_extra=["The folders to give are listed at the top of `src/main.py`; the recordings, the agents and the game aren't in the repo."],
     )
+    path = os.path.join(run.out_dir, "results.md")
+    with open(path, encoding="utf-8") as f:
+        title, rest = f.read().split("\n", 1)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(title + "\n\n**In plain words, with the pictures: [summary.md](summary.md).**\n" + rest)
     print("%s: results in %s (%.1f s)" % (run.id, run.out_dir, res["wall_clock_s"]))
 
 
