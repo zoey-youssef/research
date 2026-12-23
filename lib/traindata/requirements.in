@@ -1,0 +1,6 @@
+# The venv of lib/traindata (check.sh). Regenerate requirements.txt with
+#   runs/traindata/.boot/bin/uv pip compile --universal --generate-hashes --python-version 3.12 \
+#     lib/traindata/requirements.in -o lib/traindata/requirements.txt
+duckdb==2.0.1
+matplotlib==3.11.2
+pytest==9.2.0

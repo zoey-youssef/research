@@ -26,6 +26,8 @@ Read the docs for the area you touch:
 - [docs/pc-launcher.md](docs/pc-launcher.md): before starting a long run on TheaterPC, or
   changing `tools/pc`. The scheduled-task launcher that keeps runs alive through ssh drops and
   reboots: queueing a job, resumable jobs, status and logs, the user's one-time setup.
+- [docs/training-data.md](docs/training-data.md): before copying training logs from TheaterPC, asking a
+  question across runs (DuckDB), drawing learning curves, or changing `lib/traindata`.
 - [docs/pods.md](docs/pods.md): before renting a GPU machine (today at Runpod), or changing `tools/pods`.
   The job list, the spending cap, how results come back and pods are deleted, what a provider must
   guarantee and how to add one, keys, and what only the real service can show. Nothing is rented
@@ -67,7 +69,7 @@ Rules that apply everywhere:
   once on `main`.
 - Branches: `paper-<id>` (or `papers-<topic>`) for notes, `exp-<slug>` for experiments.
 - Tools target Python 3.9 (the system `python3`) with the standard library only; experiments,
-  `lib/gthbaselines` and `lib/gthrun` pin their own dependencies.
+  `lib/gthbaselines`, `lib/gthrun` and `lib/traindata` pin their own dependencies.
 
 Check and index with `python3 kb.py check` and `python3 kb.py index` (docs/knowledge-base.md,
 "Tools"); CI runs both.

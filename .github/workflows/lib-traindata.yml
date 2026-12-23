@@ -1,0 +1,22 @@
+# The checks of lib/traindata (docs/training-data.md): the copy of the training logs, the DuckDB
+# file built from them and the charts, all on made-up logs.
+name: lib-traindata
+
+on:
+  push:
+    paths: &paths
+      - "lib/traindata/**"
+      - ".github/workflows/lib-traindata.yml"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: lib/traindata/check.sh
