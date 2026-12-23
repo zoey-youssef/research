@@ -51,3 +51,58 @@ training machine, and it never deletes anything here.
 - **A damaged copy:** `--verify` finds it, a fetch doesn't, since it trusts what it copied. Move
   the file away and fetch again.
 - **It stops before the disk has less than 6 GB free** (`--free-gb`).
+
+## Tables
+
+```sh
+runs/traindata/.venv/bin/python lib/traindata/build.py --runs ~/research-data/runs --db ~/research-data/training.duckdb
+```
+
+Every build starts from scratch and replaces the last file only once it is whole.
+
+| Table | A row is | From |
+|---|---|---|
+| `runs` | a run, and what it was made with | the run's own files and those above it |
+| `iterations` | a training iteration | `curve.jsonl` |
+| `episodes` | a training game | `episodes.jsonl` |
+| `evaluations` | an evaluation game, at `at_step` | `evals/`, `games/` |
+| `times` | where an iteration's time went | `times.jsonl` |
+| `details` | an iteration's learning in detail | `details.jsonl` |
+| `imitation` | an imitation update or its held-out test (`part`) | `imitation.jsonl`, `held-out.jsonl`, `blind-*.jsonl` |
+| `waits` | an iteration's waits and CPU time, from the speed tests | `iterations.jsonl` |
+| `problems` | a line or file that couldn't be read | |
+
+- **Join on `run_id`.** `line_no` is the line in the log file.
+- **A log's fields are the columns**, whatever they are; an older run has NULL where it didn't log
+  one. Lists and objects are JSON columns: `(terms->>'first_kill')::INT`. `return` is a reserved
+  word: `"return"`.
+- **An evaluation's `game_seed`** is the game's, `runs.seed` the training's.
+- **`times` and `details` start with a `header` row** per start of the run: filter
+  `kind = 'iteration'`.
+- **`runs` says `unknown` where no file gives a fact.** `commit_from`, `core_from`, `card_from`
+  and the like name the file it came from. The commit can come from the name of the clone's
+  folder (`run-<sha7>`, docs/experiments.md, "TheaterPC"), and arm and seed from the run's name
+  (`<arm>-seed<n>`). A run started at several commits lists them all.
+- **`core`** is the emulator core's build where the job names it, else the hash of every core
+  installed for the run.
+- **`finished`** is `true` or `false` where `done.json` or the run's entry in `status.json` says
+  so, else `unknown`: the speed tests and some early runs recorded neither.
+- **`kind`** comes from words in the run's name: `smoke`, `shake-down`, `measurement`, `pilot`,
+  `test`, else `main`. The `gthrl-*` experiments are speed tests, whatever their kind.
+
+Traps when comparing runs:
+
+- **A continued run repeats the rows of the run it continues:** `first-loop-continue` holds
+  `first-loop`'s, and `gunbird-2x2`'s `extend-25M` those of its 10M-step run. Don't add games up
+  across them.
+- **A run repeated in a second clone is there twice,** with the same arm and seed (`gunbird-2x2`,
+  `run-a5081b9` and `run-0d8a456`). `source` tells them apart.
+
+```sql
+-- The final evaluations of every main run: mean score and games.
+SELECT run_id, arm, seed, at_step, avg(score), count(*)
+FROM evaluations JOIN runs USING (run_id)
+WHERE kind = 'main' AND evaluation = 'final'
+GROUP BY ALL
+ORDER BY ALL;
+```
