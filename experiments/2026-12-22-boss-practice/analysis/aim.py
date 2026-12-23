@@ -1,10 +1,10 @@
 """The aim at the boss's last form (plan.md, "What is measured beside the verdict"): the share of the ship's shots that are fired from
-under it, per agent, from the recorded evaluation games. As measured on the stopped run by hand.
+under it, per agent, from the recorded games, on the steps where the form is recognised. As measured on the stopped run by hand.
 
     runs/<id>/.venv/bin/python -I -B -X utf8 analysis/aim.py <the run's state folder> <template.npy> <core> <rom zip> <system folder>
 
 The template is a piece of a game picture (the last form's trunk, 80 x 120 pixels, grey), so it stays outside the repo. Prints one
-line of JSON per agent: games, steps looked at (every 5th with the form in view), and the shares."""
+line of JSON per agent: games, steps looked at (every 5th in the fight, if the form is recognised), and the shares."""
 
 import glob
 import json
@@ -19,8 +19,9 @@ import numpy as np  # noqa: E402
 from scoring import cores  # noqa: E402
 from scoring import game as G  # noqa: E402
 
-LAST_FORM, EVERY, AFTER_STEPS, ALIKE = 17, 5, 110, 0.55
-"""The boss's state byte in its last form; one step in so many is looked at; the explosion and the scene after a won fight, which aren't the
+FIGHT, EVERY, AFTER_STEPS, ALIKE = 17, 5, 110, 0.55
+"""The state byte from a few seconds into the fight to its end, so not the last form alone: only the picture finds that, and it misses many steps
+(in one recorded win it finds 26 of about 59); one step in so many is looked at; the explosion and the scene after a won fight, which aren't the
 fight; how alike the picture and the template must be."""
 SHIP_X, SHOT = 0x2D8, 1
 
@@ -50,7 +51,7 @@ def of_game(harness, game, template):
         if len(masks):
             core.run_inputs([(int(m), 1) for m in masks])
         now = dict(zip(G.GUNBIRD.columns, G.GUNBIRD.read(core.memory(G.SYSTEM_RAM))))
-        if i % EVERY or not now["playing"] or not now["boss"] or now["state"] != LAST_FORM:
+        if i % EVERY or not now["playing"] or not now["boss"] or now["state"] != FIGHT:
             continue
         edges = trunk(core.native_frame(), template)
         if edges:

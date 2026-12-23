@@ -134,8 +134,11 @@ def _n(x, how="%.2f"):
     return "-" if x is None else how % x
 
 
-def opening(judged):
-    out = ["The small test: %s" % judged["pattern"]["text"], "; ".join("`%s` %s" % kv for kv in judged["arms"].items()) + "."]
+def opening(judged, worse=False):
+    """``worse``: `spread.everything`'s. Then the runs show less than the plan's sentence says, and more that it doesn't."""
+    text, only_pull = judged["pattern"]["text"], judged["pattern"]["chosen"] == settings.PULLED and list(judged["arms"].values()).count(rules.PASSES) == 1
+    said = ["Only the hold (`%s`) keeps the kills. Without it the agents end below untrained play and outlast the boss more often: they learn something that works against the kill. Forgetting alone doesn't explain that." % settings.PULLED, "The plan's words for this outcome, fixed beforehand: \"%s\" The hold also stops an agent from learning something new, so these runs can't tell the two apart." % text]
+    out = [*(said if worse and only_pull else ["The small test: %s" % text]), "; ".join("`%s` %s" % kv for kv in judged["arms"].items()) + "."]
     return out + judged["pattern"]["notes"]
 
 
@@ -191,7 +194,10 @@ def where(trained, measure):
     return [
         "Three stages: the measure's test (the Mac, %.0f min), the training with its full games and those in its last windows (%s, %s, %.0f min), and this one, the trained agents' fixed games (the Mac). results.json's wall clock and `env` are this one's, except `env.gpu`, which is the training's; the rest of the training's are in `training.on`." % (measure["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
         "**Seen before the measure's test:** while building, a trial on the real game played 8 of each unchanged agent's fixed games, and their kills were seen (0 to 2 per agent). The code of the games and the rule didn't change after that, and the test played those games again.",
-        "The training ran at research `%s`, harness `%s`." % (trained["sha"][:12], trained["harness"]["sha"][:12]),
+        "**The code changed after the training,** in the commits \"results say how sure each grade is\", \"results.json names the card that trained\" and \"the results say no more than the runs show\": only the report, its intervals and the tests of the gates. The code of the games, the rule and the training is the one that ran, which `stage.other_code` compares before a grading.",
+        "**The measure's test was played at \"the measure that compares with untrained networks\" and kept.** The first shake-down then failed on a faulty check: it looked for the card's times in the log as text, with a space that the log doesn't have. The fix (\"the shake-down reads the time log as JSON\") is in none of the files the test comes from. The second shake-down passed.",
+        "**The 12 s rule misses a few kills.** A kill counts when a step gains 10,000 points in the 12 s before the clear. In the review three fixed games looked like kills that it doesn't count: `later+pull-pair2` L4-090 (12.8 s before the clear), `unchanged-LR-seed1` L5-108 and `unchanged-untrained-3` L3-206. Counted as kills they change no grade. In a full game of `later+kill-pair2` (seed 1035) two parts destroyed in one step gave 12,000 points without a kill. `later+kill` wouldn't have paid a kill like the first. Before this reward is used again, the 12 s need another look.",
+        "The training ran at research `%s`, a commit from before the branch was rebased (its code is the tree `training.on.inputs.src` in results.json), harness `%s`." % (trained["sha"][:12], trained["harness"]["sha"][:12]),
     ]
 
 

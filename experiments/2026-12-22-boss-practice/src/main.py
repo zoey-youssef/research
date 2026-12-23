@@ -155,7 +155,7 @@ def write_training(run, ctx, fixed, measure, trained, checks, score_folder):
     # The card belongs to the training, which ran elsewhere; `run.write` only knows this machine, which has none.
     res["env"]["gpu"] = trained["env"]["gpu"] and "%s (the training's machine)" % trained["env"]["gpu"]
     RES.save_json(os.path.join(run.out_dir, "results.json"), res)
-    put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged) + ["The new reward's scoring: %s." % score["scoring"]["outcome"] + (" `later+kill` trained all the same, by the user's decision: %s" % ctx.d["decision"] if ctx.d["decision"] else "")])
+    put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged, sure["worse"]) + ["The new reward's scoring: %s." % score["scoring"]["outcome"] + (" `later+kill` trained all the same, by the user's decision: %s" % ctx.d["decision"] if ctx.d["decision"] else "")])
     for name in ("results.json", "results.md"):
         shutil.copyfile(os.path.join(score_folder, name), os.path.join(run.out_dir, "scoring" + os.path.splitext(name)[1]))
     R.write_games(os.path.join(run.out_dir, R.GAMES_CSV), runs, unchanged)
