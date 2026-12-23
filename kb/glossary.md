@@ -12,6 +12,7 @@ first, then terms of art.
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
 - DIAYN: Diversity Is All You Need: a skill-discovery method that rewards each latent-conditioned skill for visiting states from which a learned discriminator can tell which skill is running
 - DMD [notes: huang2026accelerating]: dynamic mode decomposition: a least-squares fit of a linear operator that advances snapshots of a dynamical system, used as a finite-dimensional approximation of the Koopman operator
+- PC [notes: kaplanis2019policy]: policy consolidation: PPO with a chain of slower hidden copies of the policy, tied together by KL terms
 - RQ [notes: singh2026kernelized]: rational quadratic kernel: a positive-definite kernel, 1/(1 + r²/(2γ²)) in the distance r
 - DNC: Differentiable Neural Computer: a recurrent controller that reads and writes an external memory matrix by differentiable operations
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
