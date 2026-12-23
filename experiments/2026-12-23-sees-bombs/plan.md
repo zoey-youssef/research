@@ -3,7 +3,7 @@ id: 2026-12-23-sees-bombs
 title: sees-bombs - do the Gunbird agents see how many bombs are left, and does it change when they drop one
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 60
 budget_downloads_mb: 0
