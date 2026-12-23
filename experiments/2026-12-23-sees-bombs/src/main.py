@@ -1,11 +1,10 @@
-"""The entry point behind run.sh for the experiment in plan.md, scaffolded by
-`kb.py new experiment` (docs/experiments.md, "Starting an experiment").
+"""The entry point behind run.sh for the experiment in plan.md. A full run is given the folders that stay outside the repo:
 
-The frame comes from lib/gthrun (`gthrun.entry`): the options (`--smoke`, `--resume`,
-`--exploratory`, plus the experiment's own), the checks in src/checks/, seeding, the
-invocations ledger, provenance and the `inputs` fingerprint, the environment record, and
-results.json and results.md. Write the experiment in `measure` and `verdicts` (and modules of
-its own in src/), then set SCAFFOLD = False: until then only the smoke runs.
+  ./run.sh --harness <a built game-transformer-harness> --data-dir <its cores and system files> --rom-dir <gunbird.zip's folder>
+           --starts <2026-12-21-boss-survival's start points> --wins <the 13 recorded wins> --games <boss-practice's skill/runs>
+           --agents <the starting agents> --trained <boss-practice's trained runs>
+
+The smoke needs none of them: it runs the four looks on made-up pictures (`fake`).
 """
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
@@ -20,44 +19,114 @@ sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib
 from gthrun import entry  # noqa: E402
 from gthrun import results as RES  # noqa: E402
 
-SCAFFOLD = True  # False once measure() and verdicts() implement plan.md
-SEEDS = [0]  # every seed the run uses (results.json `seeds`)
-DEVICE = "cpu"  # "cuda" or "mps" when plan.md says gpu: yes (results.json `env.gpu`)
-EXPECTED_WALL_S = 60  # the full run's wall clock, for results.md's Reproduce section
-# Why no correctness check applies, when src/checks/ has none (results.md `- none (<why>)`); a
-# full run without checks refuses while this is the placeholder.
-NO_CHECKS_WHY = "<why no correctness check applies>"
+SEEDS = [0]
+DEVICE = "cpu"
+EXPECTED_WALL_S = 900
+FOLDERS = ("harness", "data_dir", "rom_dir", "starts", "wins", "games", "agents", "trained")
+THREADS = 4
+MAPS = (("C-seed1", "bomb"), ("C-seed1", "value"), ("later+pull-pair1", "bomb"), ("later+pull-pair1", "value"), ("untrained-2", "bomb"))
+"""The maps shown as pictures, by column."""
+
+
+def clock(run):
+    import time
+
+    t0 = time.time()
+
+    def log(what):
+        print("[%6.1f s] %s" % (time.time() - t0, what), flush=True)
+        run.invocations.beat()
+
+    return log
+
+
+def get_states(run, args, log):
+    """The drawn states; a resumed run takes those on disk."""
+    import numpy as np
+
+    import fake
+
+    if run.smoke:
+        return fake.states(24)
+    path = os.path.join(run.work, "states.npz")
+    if not (args.resume and os.path.exists(path)):
+        import draw
+
+        draw.draw(args, path, log)
+    with np.load(path) as z:
+        return {k: z[k] for k in z.files}
 
 
 def measure(run, args):
-    """The experiment: returns the metrics by name, as results.json records them
-    (`RES.metric(value, unit, n, ci=None)`), named as plan.md's criteria name them. A smoke
-    (`run.smoke`) does the same work on a small, synthetic, CPU-only input. Scratch, caches and
-    checkpoints go under `run.work`."""
-    return {"scaffold_seeds": RES.metric(len(SEEDS), "1", len(SEEDS))}
+    import json
 
+    import figures
+    import looks
+    import measure as M
+    import nets
+    import torch
 
-def verdicts(run, metrics):
-    """Each claim's verdict as plan.md's criterion maps the metrics:
-    {claim: {"verdict": "supports" | "contradicts" | "inconclusive", "evidence": "<metric> <value>, criterion <...>"}}."""
-    return {c: {"verdict": "inconclusive", "evidence": "the scaffold measures nothing yet"} for c in run.claims}
+    torch.set_num_threads(THREADS)
+    log = clock(run)
+    d = get_states(run, args, log)
+    if len(d["base"]) < 300 and not run.smoke:
+        sys.exit("only %d states: the plan needs 300" % len(d["base"]))
+    log("%d states" % len(d["base"]))
+    if run.smoke:
+        policies = {a: nets.untrained(i) for i, a in enumerate(("C-seed1", "later+pull-pair1", nets.UNTRAINED))}
+        about = {a: "made up" for a in policies}
+    else:
+        policies, about = nets.load({"agents": args.agents, "trained": args.trained})
+    g, v = looks.Groups(d["group"]), M.versions(d)
+    r = {"about": about, "dropped": json.loads(str(d["dropped"])), "truth": M.truth(d, g), "agents": {}, "read_outs": {}, "readings": {}, "saliency": {}}
+    maps, picture = {}, None
+    for a, p in policies.items():
+        r["agents"][a] = M.look1(d, g, {k: nets.outputs(p, x) for k, x in v.items()})
+        log("%s: outputs" % a)
+        if picture is None:  # the input is the same for every agent
+            picture = M.look2(d, v, nets.STAGES[:1], lambda x, s: nets.activations(p, x, s), nets.products)
+        r["read_outs"][a] = {**picture, **M.look2(d, v, nets.STAGES[1:], lambda x, s: nets.activations(p, x, s), nets.products)}
+        log("%s: read-outs" % a)
+        maps[a] = nets.gradients(p, v["as drawn"])
+        r["saliency"][a] = M.look3(maps[a], g)
+        log("%s: gradients" % a)
+        read = r["read_outs"][a]
+        r["readings"][a] = looks.reading(looks.there(read["picture"]["bombs"]), looks.there(read["256 features"]["bombs"]), r["agents"][a]["outcome"])
+    shown = M.moments(d)
+    folder = os.path.join(run.out_dir, "figures")
+    os.makedirs(folder, exist_ok=True)
+    figures.saliency(os.path.join(folder, "saliency.png"), d, [i for _, i in shown], [maps[a][o] for a, o in MAPS])
+    figures.as_seen(os.path.join(folder, "as-seen.png"), d, dict(shown).get("at the boss, calm", shown[0][1]), d["bombs"])
+    r["moments"] = [{"what": what, "group": str(d["group"][i]), "whose": str(d["who"][i]), "step": int(d["step"][i]), "bombs": int(d["n_bombs"][i]), "ships": int(d["n_ships"][i])} for what, i in shown]
+    log("pictures")
+    return d, r
 
 
 def main():
     p = entry.parser("The experiment in plan.md (run.sh's header lists the modes).")
+    for f in FOLDERS:
+        p.add_argument("--" + f.replace("_", "-"))
     args = p.parse_args()
-    if SCAFFOLD and not args.smoke:
-        sys.exit("src/main.py is still the scaffold: implement measure() and verdicts(), then set SCAFFOLD = False")
+    missing = [f for f in FOLDERS if not getattr(args, f)]
+    if missing and not args.smoke:
+        sys.exit("a full run needs --%s" % ", --".join(m.replace("_", "-") for m in missing))
     run = entry.Run(__file__, args)
     checks = entry.run_checks(run)
-    if not checks:
-        if NO_CHECKS_WHY.startswith("<") and not run.smoke:
-            sys.exit("src/checks/ has no checks: add them, or say in NO_CHECKS_WHY why none applies")
-        checks = ["- none (%s)" % NO_CHECKS_WHY]
     entry.seed_all(SEEDS[0])
-    metrics = measure(run, args)
-    res = run.write(verdicts=verdicts(run, metrics), metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S)
-    print("%s: results in %s (%.1f s over %d invocation(s))" % (run.id, run.out_dir, res["wall_clock_s"], len(res["invocations"])))
+    d, r = measure(run, args)
+    import report
+
+    columns = ", ".join("`%s` %s" % (a, "bomb action" if o == "bomb" else "value") for a, o in MAPS)
+    res = run.write(
+        verdicts={}, metrics=report.metrics(r, len(d["base"]), RES.metric), seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, sections=report.sections(d, r), extra={"sees_bombs": r},
+        figures=[
+            ("figures/as-seen.png", "The game's picture and the network's of the same moment; below, the icons' corner in the network's picture at 0, 1, 2 and 3 bombs"),
+            ("figures/saliency.png", "Rows: %s. Columns: the picture, then the gradient of %s. The blue box is the bomb icons" % ("; ".join(m["what"] for m in r["moments"]), columns)),
+        ],
+        notes=["Agents: " + "; ".join("`%s` %s" % x for x in r["about"].items()) + "."],
+        reproduce_extra=["The folders to give are listed at the top of `src/main.py`; the recordings, the agents and the game aren't in the repo."],
+    )
+    print("%s: results in %s (%.1f s)" % (run.id, run.out_dir, res["wall_clock_s"]))
 
 
 if __name__ == "__main__":
