@@ -45,6 +45,10 @@ class Game:
             raise ValueError("the action list isn't the one in pictures.py")
         self.core = self.env._core
 
+    def close(self):
+        """A process can hold one core."""
+        self.env.close()
+
     def ram(self):
         return bytes(self.core.memory(RAM))
 
@@ -182,6 +186,7 @@ def draw(a, path, log):
         rows.append({"group": group, "who": who, "phase": phase, "step": k, **got})
         if total % 100 == 0:
             log("%d states drawn" % total)
+    game.close()
     data = {k: np.array([r[k] for r in rows]) for k in rows[0]}
     np.savez(path + ".part.npz", dropped=json.dumps(dropped), **data)
     os.replace(path + ".part.npz", path)

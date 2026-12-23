@@ -2,7 +2,7 @@
 
   ./run.sh --harness <a built game-transformer-harness> --data-dir <its cores and system files> --rom-dir <gunbird.zip's folder>
            --starts <2026-12-21-boss-survival's start points> --wins <the 13 recorded wins> --games <boss-practice's skill/runs>
-           --agents <the starting agents> --trained <boss-practice's trained runs>
+           --agents <the starting agents> --trained <boss-practice's trained runs> --early <gunbird-2x2's recorded games>
 
 The smoke needs none of them: it runs the four looks on made-up pictures (`fake`).
 """
@@ -22,7 +22,7 @@ from gthrun import results as RES  # noqa: E402
 SEEDS = [0]
 DEVICE = "cpu"
 EXPECTED_WALL_S = 1330
-FOLDERS = ("harness", "data_dir", "rom_dir", "starts", "wins", "games", "agents", "trained")
+FOLDERS = ("harness", "data_dir", "rom_dir", "starts", "wins", "games", "agents", "trained", "early")
 THREADS = 4
 MAPS = (("C-seed1", "bomb"), ("C-seed1", "value"), ("later+pull-pair1", "bomb"), ("later+pull-pair1", "value"), ("untrained-2", "bomb"))
 """The maps shown as pictures, by column."""
@@ -81,6 +81,10 @@ def measure(run, args):
         policies, about = nets.load({"agents": args.agents, "trained": args.trained})
     g, v = looks.Groups(d["group"]), M.versions(d)
     r = {"about": about, "dropped": json.loads(str(d["dropped"])), "truth": M.truth(d, g), "agents": {}, "read_outs": {}, "readings": {}, "saliency": {}}
+    import usage
+
+    r["usage"] = usage.made_up(os.path.join(run.work, "made-up-log")) if run.smoke else usage.from_game(args)
+    log("stored games and logs")
     maps, picture = {}, None
     for a, p in policies.items():
         r["agents"][a] = M.look1(d, g, {k: nets.outputs(p, x) for k, x in v.items()})
@@ -129,7 +133,7 @@ def main():
             ("figures/as-seen.png", "The game's picture and the network's of the same moment; below, the icons' corner in the network's picture at 0, 1, 2 and 3 bombs"),
             *(("figures/" + name, "Rows: %s. Columns: the picture, then the gradient of %s. The blue box is the bomb icons" % ("; ".join(m["what"] for m in r["moments"][part]), columns)) for name, part in SALIENCY),
         ],
-        deviations=["The section \"Added after the first run\" isn't in the plan. The first full run's numbers were seen before it was written; no rule, limit or state was changed."],
+        deviations=["The sections \"Added after the first run\" and \"Added: how the button is used\" aren't in the plan. The first full run's numbers were seen before they were written; no rule, limit or state was changed."],
         notes=["Agents: " + "; ".join("`%s` %s" % x for x in r["about"].items()) + "."],
         reproduce_extra=["The folders to give are listed at the top of `src/main.py`; the recordings, the agents and the game aren't in the repo."],
     )

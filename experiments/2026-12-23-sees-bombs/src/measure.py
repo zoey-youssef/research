@@ -62,7 +62,9 @@ def after_the_fact(d, g, now, full, out):
     acts = now["all"][:, P.MASK] if now["all"].shape[1] == P.N_ACTIONS else now["all"]
     boss, value = d["phase"] == "boss", lambda a, b: np.abs(out[a]["v"] - out[b]["v"]) / float(full["v"].std())
     where = {"in danger": d["danger"], "not in danger": ~d["danger"], **{"at the boss, %d bombs really left" % k: boss & (d["n_bombs"] == k) for k in P.COUNTS}}
+    p = np.clip(now["p"], 1e-12, 1 - 1e-12)
     return {
+        "bomb_entropy": float(-(p * np.log(p) + (1 - p) * np.log(1 - p)).mean() / np.log(2)),
         "quantiles": [float(q) for q in np.quantile(now["p"], (0.05, 0.25, 0.5, 0.75, 0.95))], "spread": float(now["z"].std()),
         "chance": {k: g.mean(now["p"], w) for k, w in where.items() if len(np.unique(g.of[w])) > 1},
         "evenness": float(-(acts * np.log(np.maximum(acts, 1e-30))).sum(1).mean() / np.log(acts.shape[1])),

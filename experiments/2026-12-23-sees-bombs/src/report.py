@@ -50,8 +50,21 @@ def sections(d, r):
     E += ["**The bomb action's chance per step**, as the states are: 0.5 is what an untrained network gives, since half of its actions hold the bomb.", ""]
     E += table(["Agent", "5% to 95% of the states"] + keys, [["`%s`" % a, "%.2f to %.2f" % (x["added"]["quantiles"][0], x["added"]["quantiles"][4])] + [ci(x["added"]["chance"][k]) if k in x["added"]["chance"] else "" for k in keys] for a, x in who.items()])
     E += ["", "**How large the effects are.** `spread`: the standard deviation of the bomb action's log-odds over the states. `evenness`: 1 is every action equally likely. `actions changed`: the share of the whole action distribution that moves. The last column is what the plan's limits say of the icons if the positive control had passed.", ""]
-    E += table(["Agent", "spread", "evenness", "actions changed: 0 bombs", "ship moved", "one step earlier", "value: icons over same size", "Without the control's gate"], [["`%s`" % a, f(x["added"]["spread"]), f(x["added"]["evenness"]), ci(x["bombs"]["0"]["all"]), ci(x["controls"]["ship moved"]["all"]), ci(x["controls"]["one step earlier"]["all"]), ci(x["added"]["value_over_same_size"]), L.without_gate(list(x["bombs"].values()))] for a, x in who.items()])
-    return [("States", A), ("Look 1: change it and see", B), ("Look 2: is it still in there", C), ("Look 3: saliency", D), ("Added after the first run", E)]
+    E += table(["Agent", "spread", "evenness", "evenness of the bomb alone", "actions changed: 0 bombs", "ship moved", "one step earlier", "value: icons over same size", "Without the control's gate"], [["`%s`" % a, f(x["added"]["spread"]), f(x["added"]["evenness"]), f(x["added"]["bomb_entropy"]), ci(x["bombs"]["0"]["all"]), ci(x["controls"]["ship moved"]["all"]), ci(x["controls"]["one step earlier"]["all"]), ci(x["added"]["value_over_same_size"]), L.without_gate(list(x["bombs"].values()))] for a, x in who.items()])
+    return [("States", A), ("Look 1: change it and see", B), ("Look 2: is it still in there", C), ("Look 3: saliency", D), ("Added after the first run", E), ("Added: how the button is used", used(r["usage"]))]
+
+
+def used(u):
+    s, both = lambda x: "none" if x is None else f(x, 1), lambda x: "none" if x is None else "%.0f, %.0f" % tuple(x)  # noqa: E731
+    L_ = ["Also not in the plan, and looked at afterwards: from stored games and training logs, with no new play. A step is 1/15 s. The agents' games start near the boss.", ""]
+    L_ += ["`usable`: of the steps with a ship under control, those with a bomb left and none going off. The game's own delay isn't known exactly: no two bombs of a ship came closer than %s steps, and that is taken as the time one goes off. It is often longer, so `usable` and `wait` are upper bounds. `wait`: steps from a bomb becoming usable to its drop. `by chance`: the same from the player's own presses at random other moments." % u["lockout"], ""]
+    L_ += table(["Player", "Games", "Button down", "usable", "Bombs dropped", "wait: median, 90%", "wait: mean", "by chance: median, 90%", "by chance: mean", "Kept a second or more", "Usable and not dropped"], [["`%s`" % w if w != "Zoey" else w, x["games"], "%.1f%%" % (100 * x["press"]), "%.0f%%" % (100 * x["usable"]), x["dropped"], both(x["wait"]), s(x["wait_mean"]), both(x["chance"]), s(x["chance_mean"]), "none" if x["over_1s"] is None else "%.0f%%" % (100 * x["over_1s"]), x["kept"]] for w, x in u["players"].items()])
+    L_ += ["", "\"Kept a second or more\" is of the bombs that were dropped; the last column counts the times a usable bomb was lost with the ship or left at the end.", "", "**In the boss practice**, the share of actions that hold the bomb, from the training log.", ""]
+    L_ += table(["Run", "First 10 updates"] + ["Fifth %d" % (i + 1) for i in range(5)], [["`%s`" % n, "%.0f%%" % (100 * x["first"])] + ["%.0f%%" % (100 * y) for y in x["parts"]] for n, x in u["training"].items()])
+    L_ += ["", "**Before that**, in a run of 2026-12-12-gunbird-2x2 with the same network that began by imitating Zoey (not one of these agents' own runs; one recorded game each, so rough).", ""]
+    L_ += table(list(u["early"]), [["%.0f%%" % (100 * x) for x in u["early"].values()]])
+    L_ += ["", "**What the entropy bonus does to the button.** The bomb isn't an output of its own: the network picks one of 36 actions (9 directions, shot or not, bomb or not), and 18 of them hold the bomb. The bonus (weight 0.01) is on all 36 together and is largest when all are equally likely, where the bomb is held on half of the steps. Nothing else in the reward names the button."]
+    return L_
 
 
 def metrics(r, n, metric):
