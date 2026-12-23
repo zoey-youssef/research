@@ -3,7 +3,7 @@ id: 2026-12-22-boss-practice
 title: boss-practice - does an agent keep killing Gunbird's first boss in practice games when practice waits for it, when only a kill pays, or when it is held to its old habits there
 claims: []
 assumptions: [salimans2018learning#A1, salimans2018learning#A2, salimans2018learning#A3, salimans2018learning#A5, schmitt2018kickstarting#A1, schmitt2018kickstarting#A2, schmitt2018kickstarting#A3, schmitt2018kickstarting#A4, schmitt2018kickstarting#A6, schmitt2018kickstarting#A7, uchendu2023jump#A6]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 515
 budget_downloads_mb: 0
