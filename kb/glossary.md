@@ -660,6 +660,8 @@ first, then terms of art.
 - PAD [notes: hansen2021stabilizing]: Policy Adaptation during Deployment: a baseline that keeps adapting
   its image encoder at test time with a self-supervised task
 - PASCAL: PASCAL Visual Object Classes (VOC): an image dataset for object detection and segmentation
+- PF [notes: hilton2023scaling]: petaFLOP: 10^15 floating-point operations; a PF-day is that many per
+  second kept up for a day, a unit of training compute
 - PBT: Population based training: trains many agents together and copies hyperparameters from the
   better ones
 - PCA: Principal Component Analysis: reduces data to its few most informative directions
