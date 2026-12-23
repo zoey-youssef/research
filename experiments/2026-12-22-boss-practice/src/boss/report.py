@@ -189,7 +189,7 @@ def where(trained, measure):
     """results.md's notes on the two stages that ran apart from this one."""
     t = sum(i.get("wall_s", 0) for i in trained["invocations"]) / 60
     return [
-        "Three stages: the measure's test (the Mac, %.0f min), the training with its full games and those in its last windows (%s, %s, %.0f min), and this one, the trained agents' fixed games (the Mac). Wall clock and `env` above are this one's; the training's are in results.json, `training.on`." % (measure["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
+        "Three stages: the measure's test (the Mac, %.0f min), the training with its full games and those in its last windows (%s, %s, %.0f min), and this one, the trained agents' fixed games (the Mac). results.json's wall clock and `env` are this one's, except `env.gpu`, which is the training's; the rest of the training's are in `training.on`." % (measure["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
         "**Seen before the measure's test:** while building, a trial on the real game played 8 of each unchanged agent's fixed games, and their kills were seen (0 to 2 per agent). The code of the games and the rule didn't change after that, and the test played those games again.",
         "The training ran at research `%s`, harness `%s`." % (trained["sha"][:12], trained["harness"]["sha"][:12]),
     ]

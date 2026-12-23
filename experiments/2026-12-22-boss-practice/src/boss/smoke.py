@@ -330,7 +330,9 @@ def run(run, out, a, checks, write_score, finish_training, write_training):
         shutil.move(os.path.join(work, stage.TRAINING), copied)
         of = context.Context({**sched.ctx.d, "state": os.path.join(copied, "state")})
         trained_, fixed = after(skill_ctx, of, copied)
-        return write_training(run, of, fixed, {**found, "wall_min": 0.0}, trained_, checks, folder)
+        got = write_training(run, of, fixed, {**found, "wall_min": 0.0}, {**trained_, "env": {**trained_["env"], "gpu": "a card"}}, checks, folder)
+        need(progress.read_json(os.path.join(run.out_dir, "results.json"))["env"]["gpu"].startswith("a card"), "results.json doesn't name the training's card")
+        return got
 
     runs, judged = graded(s, memory)
     need(len(runs) == 6 and set(judged["arms"]) == set(settings.ARMS) and rules.WAITS not in judged["arms"].values(), judged)

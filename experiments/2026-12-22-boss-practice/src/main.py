@@ -152,6 +152,9 @@ def write_training(run, ctx, fixed, measure, trained, checks, score_folder):
         sections=R.sections(ctx, runs, unchanged, judged, starts_ok, measure, sure), extra={"scoring": {**score["scoring"], "user_allows_kill": ctx.d["decision"]}, **R.extra(runs, unchanged, judged, measure, trained, sure)}, other_commits=[harness_commit()],
         reproduce_extra=["Only the scoring is reproduced: `./run.sh --stage score`. The rest, with the arguments that `src/main.py` lists: `./run.sh --stage measure` on the Mac, `--stage shake` and `--stage train --exploratory --gates-clear` on TheaterPC, and `--stage grade --exploratory` on the Mac with the copied results."],
     )
+    # The card belongs to the training, which ran elsewhere; `run.write` only knows this machine, which has none.
+    res["env"]["gpu"] = trained["env"]["gpu"] and "%s (the training's machine)" % trained["env"]["gpu"]
+    RES.save_json(os.path.join(run.out_dir, "results.json"), res)
     put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged) + ["The new reward's scoring: %s." % score["scoring"]["outcome"] + (" `later+kill` trained all the same, by the user's decision: %s" % ctx.d["decision"] if ctx.d["decision"] else "")])
     for name in ("results.json", "results.md"):
         shutil.copyfile(os.path.join(score_folder, name), os.path.join(run.out_dir, "scoring" + os.path.splitext(name)[1]))
