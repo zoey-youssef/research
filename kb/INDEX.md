@@ -581,7 +581,7 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 8 (0 skimmed, 8 read, 0 verified)
+Notes: 9 (0 skimmed, 9 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
@@ -593,6 +593,7 @@ Questions: [How many runs, and which statistics, does it take to say one RL agen
 - jaderberg2017population (2017): Population Based Training of Neural Networks
 - kingma2015adam (2015): Adam: A Method for Stochastic Optimization
 - li2018hyperband (2018): Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization
+- ramasesh2022scale (2022): Effect of model and pretraining scale on catastrophic forgetting in neural networks
 - reddi2018convergence (2018): On the Convergence of Adam and Beyond
 - yang2021transfer (2021): Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer
 
