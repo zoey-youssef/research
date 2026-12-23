@@ -12,10 +12,12 @@ first, then terms of art.
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
 - DIAYN: Diversity Is All You Need: a skill-discovery method that rewards each latent-conditioned skill for visiting states from which a learned discriminator can tell which skill is running
 - DMD [notes: huang2026accelerating]: dynamic mode decomposition: a least-squares fit of a linear operator that advances snapshots of a dynamical system, used as a finite-dimensional approximation of the Koopman operator
+- PC [notes: kaplanis2019policy]: policy consolidation: PPO with a chain of slower hidden copies of the policy, tied together by KL terms
 - RQ [notes: singh2026kernelized]: rational quadratic kernel: a positive-definite kernel, 1/(1 + r²/(2γ²)) in the distance r
 - DNC: Differentiable Neural Computer: a recurrent controller that reads and writes an external memory matrix by differentiable operations
 - DQfD: Deep Q-learning from Demonstrations: Q-learning that also trains on a demonstrator's states,
   actions and rewards
+- EWC: elastic weight consolidation: a penalty that pulls each weight towards its old value, harder the more the old task depended on it
 - ERM: empirical risk minimisation: training that minimises the average loss on the pooled training data
 - SFT: Supervised Fine-Tuning: training a model by imitating chosen examples before or instead of
   learning from preferences
@@ -658,6 +660,8 @@ first, then terms of art.
 - PAD [notes: hansen2021stabilizing]: Policy Adaptation during Deployment: a baseline that keeps adapting
   its image encoder at test time with a self-supervised task
 - PASCAL: PASCAL Visual Object Classes (VOC): an image dataset for object detection and segmentation
+- PF [notes: hilton2023scaling]: petaFLOP: 10^15 floating-point operations; a PF-day is that many per
+  second kept up for a day, a unit of training compute
 - PBT: Population based training: trains many agents together and copies hyperparameters from the
   better ones
 - PCA: Principal Component Analysis: reduces data to its few most informative directions

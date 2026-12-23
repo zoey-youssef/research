@@ -8,6 +8,7 @@ Primer: none yet.
 ## Questions
 
 - [How should a reward for a pixel shmup agent be built so that one procedure serves every game, and what can be learned without a hand-built reward?](../questions/game-general-reward.md)
+- [How do we keep an agent from losing what it could already do while it learns more, and does a larger network help?](../questions/keeping-skills-while-training.md)
 - [What helps a policy explore and remember over long horizons, and which methods could fit a pixel shmup on one credit?](../questions/long-horizon-exploration-shmup.md)
 - [What lets a learner that starts from a teacher, guide or demonstrations end above it?](../questions/student-past-teacher-own-reward.md)
 

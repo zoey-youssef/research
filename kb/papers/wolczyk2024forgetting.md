@@ -119,6 +119,13 @@ deteriorate before they are visited again (Sec. 1, pp. 1-2).
   from pre-training: forward transfer on push-wall falls from 0.18 with one to -0.00 with four, while
   cloning stays at 0.93 to 0.98 [A1, A2, A3] (App. F, Table 6, p. 36).
 - C10: Retention can stop a suboptimal pre-trained policy from improving [] (Sec. 7, p. 9).
+- C11: A larger network does not cure the forgetting. On RoboticSequence (SAC, MLPs of 2, 3 or 4
+  layers with 256, 512 or 1024 hidden units) there is no clear correlation between size and
+  forgetting. Vanilla fine-tuning's success on the pre-trained stages drops to about zero at the
+  start at every size; its overall success ends at, for widths 256 / 512 / 1024: 2 layers 0 / 0 /
+  0.1, 3 layers 0.17 / 0.72 / 0.8, 4 layers 0.27 / 0.43 / 0.15. Cloning ends about 0.8 at all nine
+  sizes, and EWC tends to fail with 2 layers (about 0.1 / 0.4 / 0) (read from the plots) [A1, A2,
+  A3] (Sec. 5, p. 7, App. F, Fig. 27, p. 32, p. 33, p. 38, p. 39, p. 40).
 
 ## Implementation notes
 
