@@ -21,12 +21,14 @@ def works(rng, gain, spread):
     return float((run - np.maximum(start, stored) >= 0.06 - 1e-9).all(1).mean())
 
 
-def coupled(rng, whole, bomb, extra, spread):
-    """(the changes help each other, they get in each other's way): both agents on one side, and at least 10 points on average."""
-    n, w, b, both = (draw(rng, g, spread) for g in (0, whole, bomb, whole + bomb + extra))
-    each = (both - w) - (b - n)
+def coupled(rng, whole, bomb, both, spread):
+    """Shares of the plan's answers (help each other, the losses don't add up, in each other's way):
+    both agents on one side, at least 10 points on average, and for help `both` the best of each agent's four."""
+    n, w, b, x = (draw(rng, g, spread) for g in (0, whole, bomb, both))
+    each = (x - w) - (b - n)
     mean = each.mean(1)
-    return float(((each > 0).all(1) & (mean >= 0.10 - 1e-9)).mean()), float(((each < 0).all(1) & (mean <= -0.10 + 1e-9)).mean())
+    up, best = (each > 1e-9).all(1) & (mean >= 0.10 - 1e-9), (x > np.maximum(np.maximum(n, w), b) + 1e-9).all(1)
+    return [float(v.mean()) for v in (up & best, up & ~best, (each < -1e-9).all(1) & (mean <= -0.10 + 1e-9))]
 
 
 if __name__ == "__main__":
@@ -34,7 +36,7 @@ if __name__ == "__main__":
     print("| True gain of an arm | works, no luck in training | spread 4 points |\n|---|---|---|")
     for g in (0, 0.05, 0.10, 0.15, 0.20):
         print("| %d points | %.1f%% | %.1f%% |" % (100 * g, *(100 * works(rng, g, s) for s in (0, 0.04))))
-    print("\n| Whole alone, bomb alone, extra when together | help each other / in the way, no luck | spread 4 points |\n|---|---|---|")
-    for w, b, x in ((0, 0, 0), (0.1, 0, 0), (0.1, 0.1, 0), (0, 0, 0.05), (0, 0, 0.10), (0, 0, 0.15), (0, 0, 0.20), (0.1, 0, 0.1), (0.1, 0, 0.15), (0.1, 0.1, -0.1), (0.15, 0.15, -0.15)):
-        cells = [coupled(rng, w, b, x, s) for s in (0, 0.04)]
-        print("| +%d, +%d, %+d | %.1f%% / %.1f%% | %.1f%% / %.1f%% |" % (*(round(100 * v) for v in (w, b, x)), *(100 * v for c in cells for v in c)))
+    print("\n| True gain of whole, bomb, both | coupling | help / losses don't add up / in the way, no luck | spread 4 points |\n|---|---|---|---|")
+    for w, b, x in ((0, 0, 0), (10, 0, 10), (10, 10, 20), (0, 0, 5), (0, 0, 10), (0, 0, 15), (0, 0, 20), (10, 0, 20), (10, 0, 25), (10, 10, 10), (15, 15, 15), (-10, -12, -12), (12, -12, 10), (0, -10, 0), (0, -10, 10), (10, -10, 20)):
+        cells = [coupled(rng, w / 100, b / 100, x / 100, s) for s in (0, 0.04)]
+        print("| %+d, %+d, %+d | %+d | %s |" % (w, b, x, x - w - b, " | ".join(" / ".join("%.1f%%" % (100 * v) for v in c) for c in cells)))

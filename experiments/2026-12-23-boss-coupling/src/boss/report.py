@@ -26,7 +26,7 @@ def bombs(played):
     pressed, steps = (sum(g[k] for g in played) for k in ("boss_presses", "boss_play"))
     spells = [s for g in played for s in g["bombs_kept"]]
     kept = measures.median_kept(spells)
-    return {"pressed": pressed, "steps": steps, "dropped": sum(g["bombs_dropped"] for g in played) / max(1, len(played)), "usable": len(spells), "kept": kept, "kept_long": bool(spells) and (kept is None or kept >= settings.LEAST_KEPT)}
+    return {"pressed": pressed, "steps": steps, "dropped": sum(g["bombs_dropped"] for g in played) / max(1, len(played)), "usable": len(spells), "kept": kept, "by_chance": measures.kept_by_chance(pressed, steps), "kept_long": bool(spells) and (kept is None or kept >= settings.LEAST_KEPT)}
 
 
 def by_part(played):
@@ -102,8 +102,9 @@ def judge(runs, unchanged):
     of = {arm: [r["bars"]["passes"] for r in runs.values() if r["arm"] == arm] for arm in (settings.WHOLE, settings.BOMB, settings.BOTH)}
     arms = {arm: rules.arm(p) for arm, p in of.items()}
     cells = [{settings.NEITHER: unchanged[settings.reference(settings.NEITHER, a)]["reached"], **{r["arm"]: r["reached"] for r in runs.values() if r["agent"] == a}} for a in settings.AGENTS]
-    result, each = rules.coupled(cells) if all(len(c) == 4 for c in cells) else (rules.UNSEEN, [])
-    return {"arms": arms, "meaning": rules.MEANING[tuple(v == rules.WORKS for v in arms.values())], "coupling": result, "differences": {a: float(x) for a, x in zip(settings.AGENTS, each)}}
+    result, each = rules.coupled(cells, any(r["done"]["stopped_early"] for r in runs.values())) if all(len(c) == 4 for c in cells) else (rules.UNSAID, [])
+    keep = rules.keep(arms, {arm: [r["reached"] for r in runs.values() if r["arm"] == arm] for arm in arms})
+    return {"arms": arms, "keep": keep, "meaning": rules.MEANING[tuple(v == rules.WORKS for v in arms.values())], "coupling": result, "differences": {a: float(x) for a, x in zip(settings.AGENTS, each)}}
 
 
 def interval(k, n):
@@ -132,7 +133,7 @@ def metrics(runs, unchanged, make):
 def stopped(runs):
     """What the results say when the look on the way ended runs: their numbers are from 1M steps."""
     names = ["`%s`" % n for n, r in runs.items() if r["done"]["stopped_early"]]
-    return ["%s stopped at the look on the way, so the comparison uses what they could do there." % ", ".join(names)] if names else []
+    return ["%s stopped at the look on the way, so the coupling can't be said: their reach is from 1M steps, the others' from 2M." % ", ".join(names)] if names else []
 
 
 def _of(k, n):
@@ -144,15 +145,15 @@ def _n(x, how="%.1f"):
 
 
 def opening(judged):
-    return ["; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ". " + judged["meaning"], "Are the two changes coupled? %s." % judged["coupling"].capitalize()]
+    return ["; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ". " + judged["meaning"] + (" By that, `%s` is the base of the next test." % judged["keep"] if judged["keep"] else ""), "Are the two changes coupled? %s." % judged["coupling"].capitalize()]
 
 
 def reach_table(rows):
     parts = ["P%d" % (far // 10 - 1) for far in settings.REACH_PARTS]
-    lines = ["| Agent | Reached the last form | From %s before the clear | Killed | Outlasted | Bomb pressed | A usable bomb is kept (steps) | Bombs dropped a game |" % ", ".join("%d to %d s" % (f, f + 10) for f in settings.REACH_PARTS), "|---" * 8 + "|"]
+    lines = ["| Agent | Reached the last form | From %s before the clear | Killed | Outlasted | Bomb pressed | A usable bomb is kept (steps) | With random presses as rare | Bombs dropped a game |" % ", ".join("%d to %d s" % (f, f + 10) for f in settings.REACH_PARTS), "|---" * 9 + "|"]
     for name, r in rows.items():
         b = r["bombs"]
-        lines.append("| `%s` | %s | %s | %d | %d | %.1f%% | %s | %.1f |" % (name, _of(*r["reached"]), ", ".join("%d" % r["parts"].get(p, (0, 0))[0] for p in parts), r["ended"][measures.KILLED], r["ended"][measures.LEFT], 100 * b["pressed"] / max(1, b["steps"]), "-" if not b["usable"] else "under half were dropped" if b["kept"] is None else "%d" % b["kept"], b["dropped"]))
+        lines.append("| `%s` | %s | %s | %d | %d | %.1f%% | %s | %s | %.1f |" % (name, _of(*r["reached"]), ", ".join("%d" % r["parts"].get(p, (0, 0))[0] for p in parts), r["ended"][measures.KILLED], r["ended"][measures.LEFT], 100 * b["pressed"] / max(1, b["steps"]), "-" if not b["usable"] else "under half were dropped" if b["kept"] is None else "%d" % b["kept"], "-" if b["by_chance"] is None else "%.0f" % b["by_chance"], b["dropped"]))
     return lines
 
 
@@ -164,8 +165,8 @@ def sections(ctx, runs, unchanged, judged):
         early = "-" if r["early"] is None else "stopped: %s" % r["early"]["why"] if r["early"]["stops"] else "went on"
         lines.append("| `%s` (%s) | %d against %d and %d | %s | %d | %d: %s | %s | %s | %s |" % (name, r["agent"], r["reached"][0], start, was, yes[r["bars"]["reach"]], r["kills"][0], settings.LEAST_KILLS[r["agent"]], yes[r["bars"]["kills"]], r["bars"]["presses"] or "-", early, yes[r["bars"]["passes"]]))
     out = [("The verdict", lines + ["", "An arm works when both agents meet every bar. " + "; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ". " + judged["meaning"]])]
-    out.append(("The games from the middle of the fight", reach_table({**unchanged, **runs}) + ["", "In the bomb arms a usable bomb should be kept for at least %d steps, median: %s." % (settings.LEAST_KEPT, "; ".join("`%s` %s" % (n, yes[r["bombs"]["kept_long"]]) for n, r in runs.items() if settings.ARMS[r["arm"]].bomb))]))
-    lines = ["(`both` - `whole`) - (`bomb` - `neither`), in points of reach: %s. **%s.** It takes %d points on average, with both agents on one side." % (", ".join("%s %+.1f" % (a, 100 * x) for a, x in judged["differences"].items()) or "-", judged["coupling"].capitalize(), 100 * settings.COUPLED_BY[0] / settings.COUPLED_BY[1])]
+    out.append(("The games from the middle of the fight", reach_table({**unchanged, **runs}) + ["", "In the bomb arms a usable bomb should be kept for at least %d steps, median: %s." % (settings.LEAST_KEPT, "; ".join("`%s` %s" % (n, yes[r["bombs"]["kept_long"]]) for n, r in runs.items() if settings.ARMS[r["arm"]].bomb)), "An agent that presses at random keeps a bomb the longer the rarer it presses. Only a wait well above that column says that it chooses its moment."]))
+    lines = ["(`both` - `whole`) - (`bomb` - `neither`), in points of reach: %s. **%s.** It takes %d points on average, with both agents on one side, and for help `both` must be the best of each agent's four." % (", ".join("%s %+.1f" % (a, 100 * x) for a, x in judged["differences"].items()) or "-", judged["coupling"].capitalize(), 100 * settings.COUPLED_BY[0] / settings.COUPLED_BY[1])]
     out.append(("Are the two changes coupled?", lines + ["One run per agent can't tell luck in training from an effect: analysis/power.py says how often this rule is fooled.", *stopped(runs)]))
     lines = ["| Run | Steps | Practice games | Begun, s before the clear | Killed | Outlasted | Lost | Kills of those begun 10 to 40 s before |", "|---" * 8 + "|"]
     lines += ["| `%s` | %d to %d | %d | %s | %d | %d | %d | %s |" % (n, p["from"], p["to"], p["games"], _n(p["start_s"]), p["killed"], p["outlasted"], p["lost"], _of(p["near_killed"], p["near"])) for n, r in runs.items() for p in r["practice"]]

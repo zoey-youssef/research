@@ -19,26 +19,36 @@ def bombs(table, pressed):
     """How the bomb is used at the first boss: {"boss_presses": steps there with the bomb pressed, "boss_play": steps there, "bombs_dropped", "bombs_kept": [[steps a usable
     bomb was kept, whether it was dropped then]]}. ``pressed``: per row whether the step to it pressed the bomb.
 
-    A bomb is usable from `settings.BOMB_DEAD` steps after the last one on, or from the fight's or the game's start. A fall of the count is a bomb dropped only
+    A bomb is usable from the start of the fight or the game on, and `settings.BOMB_DEAD` steps after the last one, `settings.SHIP_DEAD` after a lost ship. Both are
+    the usual delay, which varies by some steps: a bomb dropped sooner was kept for 0 steps. A fall of the count is a bomb dropped only
     if the bomb was pressed on that step or the two before: touching an enemy also takes one. The time of a bomb that isn't dropped ends with
     the ship, the fight or the game."""
     here = (table["stage"] == table["stage"][0]) & (table["boss"] > 0) & (table["playing"] > 0)
     count, lives = table["bombs"].astype(int), table["lives"].astype(int)
-    kept, held, since, dropped = [], 0, settings.BOMB_DEAD, 0
+    kept, held, wait, dropped = [], 0, 0, 0  # wait: the steps until a bomb is usable
     for t in range(1, len(table)):
-        since += 1
-        fell = count[t] < count[t - 1]
-        drop = fell and lives[t] == lives[t - 1] and any(pressed[max(1, t - 2) : t + 1])
-        if held and (fell or lives[t] != lives[t - 1] or not here[t]):
-            kept.append([held, int(drop)])
-            held = 0
-        if drop:
-            since, dropped = 0, dropped + int(here[t])
-        elif here[t] and count[t] > 0 and since >= settings.BOMB_DEAD:
+        wait -= 1
+        fell, lost = count[t] < count[t - 1], lives[t] != lives[t - 1]
+        drop = fell and not lost and any(pressed[max(1, t - 2) : t + 1])
+        if held or drop and here[t]:
+            if fell or lost or not here[t]:
+                kept.append([held, int(drop)])
+                held = 0
+        if lost:
+            wait = settings.SHIP_DEAD
+        elif drop:
+            wait, dropped = settings.BOMB_DEAD, dropped + int(here[t])
+        elif here[t] and count[t] > 0 and wait <= 0:
             held += 1
     if held:
         kept.append([held, 0])
     return {"boss_presses": int(sum(bool(p) for p, h in zip(pressed, here) if h)), "boss_play": int(here.sum()), "bombs_dropped": dropped, "bombs_kept": kept}
+
+
+def kept_by_chance(pressed, steps):
+    """The median steps that a usable bomb would be kept if every step pressed with the same chance; None if none was."""
+    share = pressed / max(1, steps)
+    return None if share <= 0 else 0.0 if share >= 1 else float(np.log(0.5) / np.log(1 - share))
 
 
 def median_kept(spells):

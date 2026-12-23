@@ -107,7 +107,7 @@ class Learner(OverlapTrainer):
             kl = bomb_parts(logits, b["tlogits"][k][mb], self.bomb)[2]
             kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
             loss, kls = loss - self.teacher_weight[k] * kl, kls + kl.detach()
-        self.seen.append(torch.stack([of_bomb.mean().detach(), rest.mean().detach(), kls]))
+        self.seen.append(torch.stack([of_bomb.mean().detach(), rest.mean().detach(), *([kls] if pulled else [])]))  # nothing pulled: nothing measured
         return loss, parts, ratio
 
     def _update(self, advantages, returns):

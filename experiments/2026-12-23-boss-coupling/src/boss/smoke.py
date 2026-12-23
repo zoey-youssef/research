@@ -340,7 +340,7 @@ def asserts(sched, early):
         # The bomb's part is taken out in the bomb arms alone, whenever the policy trains.
         need([("bomb_entropy" in r) for r in rows] == [of.bomb and not r["critic_only"] for r in rows] and all(0 <= r["bomb_share"] <= 1 for r in rows), "%s: the bomb's numbers" % name)
         pulled = [r for r in rows if "distill_kl_0" in r and "bomb_kl" in r]
-        need(all(np.isclose(r["entropy"], r["bomb_entropy"] + r["rest_entropy"], atol=1e-4) for r in rows if "bomb_entropy" in r) and all(-1e-5 <= r["bomb_kl"] <= r["distill_kl_0"] + 1e-5 for r in pulled) and bool(pulled) == of.bomb, "%s: the parts don't add up" % name)
+        need(all(np.isclose(r["entropy"], r["bomb_entropy"] + r["rest_entropy"], atol=1e-4) for r in rows if "bomb_entropy" in r) and all(-1e-5 <= r["bomb_kl"] <= r["distill_kl_0"] + 1e-5 for r in pulled) and bool(pulled) == of.bomb and all(("bomb_kl" in r) == ("distill_kl_0" in r and "bomb_entropy" in r) for r in rows), "%s: the parts don't add up" % name)
         # No window moves before the release, and no game that ended by then counts. The whole fight's never moves.
         begin = list(points.last.values()) if of.whole else [0] * len(points.wins)
         need(all(r["levels"] == begin for r in rows if r["global_step"] < released or of.whole) and not any(e["terms"]["late_open"] for e in episodes if e["global_step"] <= released), "%s: practice moved before the release" % name)

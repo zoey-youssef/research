@@ -1,7 +1,7 @@
 """plan.md's rules on numbers worked by hand, at their boundaries."""
 
 KIND = "hand-worked"
-WHAT = "what an agent, an arm and the coupling come to, one game on either side of every bar; every pattern of arms has its meaning; the look at 1M steps stops on too few kills near the clear or too few presses, only where the arm has that change, and says nothing on too few games"
+WHAT = "what an agent, an arm and the coupling come to, one game on either side of every bar; every pattern of arms has its meaning, and the arm to keep is the one with the higher reach; harms that overlap aren't called help, and a stopped run leaves the coupling unsaid; the look at 1M steps stops on too few kills near the clear or too few presses, only where the arm has that change, and says nothing on too few games"
 
 
 def run(smoke):
@@ -23,6 +23,14 @@ def run(smoke):
                                 (cell(60, 90, 90, 90), cell(60, 90, 90, 90), R.HINDER), (cell(60, 90, 90, 120), cell(60, 90, 90, 120), R.UNSEEN), (cell(60, 90, 90, 91), cell(60, 90, 90, 90), R.UNSEEN)):
         got, each = R.coupled([first, second])
         assert got == want, (first, second, got)
+    # Review 1's two cases, 5 points and more of harm that don't add up, and the bounds of "the best of the four".
+    for one, want in ((cell(57, 27, 24, 24), R.LOSSES), (cell(57, 102, 12, 90), R.LOSSES), (cell(60, 60, 30, 60), R.LOSSES), (cell(60, 60, 30, 61), R.HELP), (cell(60, 90, 30, 90), R.LOSSES), (cell(60, 90, 30, 91), R.HELP)):
+        assert R.coupled([one, one])[0] == want, (one, want)
+    assert R.coupled([cell(60, 60, 60, 120), cell(60, 90, 30, 90)])[0] == R.LOSSES  # for both agents
+    assert R.coupled([cell(60, 60, 60, 160)] * 2, stopped=True)[0] == R.UNSAID
+    arms = lambda *w: dict(zip((S.WHOLE, S.BOMB, S.BOTH), (R.WORKS if x else R.UNSETTLED for x in w)))  # noqa: E731
+    counts = lambda w, b, both: {S.WHOLE: [(w, 300)] * 2, S.BOMB: [(b, 300)] * 2, S.BOTH: [(both, 300)] * 2}  # noqa: E731
+    assert [R.keep(arms(*w), counts(*c)) for w, c in (((1, 0, 1), (90, 200, 91)), ((1, 0, 1), (90, 200, 90)), ((1, 0, 1), (91, 200, 90)), ((0, 0, 0), (90, 90, 90)), ((1, 1, 1), (80, 95, 90)))] == [S.BOTH, S.WHOLE, S.WHOLE, None, S.BOMB]
     assert [float(x) for x in R.coupled([cell(60, 90, 75, 120), cell(60, 60, 60, 60)])[1]] == [0.05, 0.0]
     # The look: 40 games near the clear since 750,000 steps, so 8 kills are enough.
     f, game = S.FULL, lambda kill, ds=200, step=800_000, late=1: {"global_step": step, "terms": {"late": late, "late_ds": ds, "first_kill": kill}}
@@ -31,4 +39,4 @@ def run(smoke):
     many, few = [row(0.0, 900_000), row(0.01), row(0.01)], [row(0.9, 900_000), row(0.01), row(0.0099)]
     assert R.early(S.WHOLE, near(8), few, f) is None and "7 kills in 40" in R.early(S.WHOLE, near(7), many, f) and R.early(S.WHOLE, near(0, 29), many, f) is None and R.early(S.WHOLE, near(0, 30), many, f)
     assert R.early(S.BOMB, near(0), many, f) is None and "bomb" in R.early(S.BOMB, near(40), few, f) and "bomb" in R.early(S.BOTH, near(40), few, f) and "kills" in R.early(S.BOTH, near(0), few, f) and R.early(S.BOTH, near(40), many, f) is None
-    return "33 cases"
+    return "46 cases"

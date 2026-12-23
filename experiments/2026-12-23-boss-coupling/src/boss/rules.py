@@ -8,15 +8,15 @@ from fractions import Fraction
 from . import settings
 
 WORKS, UNSETTLED, NOT_SHOWN = "works", "not settled", "not shown"
-HELP, HINDER, UNSEEN = "they help each other", "they get in each other's way", "no coupling was seen"
+HELP, LOSSES, HINDER, UNSEEN, UNSAID = "they help each other", "the losses don't add up", "they get in each other's way", "no coupling was seen", "can't be said"
 STOPPED_USING, STAYED_RARE, CLIMBED = "stopped using it", "stayed rare", "climbed back"
 
 MEANING = {
     (True, False, False): "Practice was in the wrong place, and the bomb change costs more than it gives. Keep `whole`.",
     (False, True, False): "The constant pressing was the obstacle, and the whole fight spreads practice too thin. Keep `bomb`.",
-    (False, False, True): "The clearest sign of coupling: each change needs the other. Keep `both`, a second seed first.",
-    (True, False, True): "Practice was the obstacle. Keep `whole`, unless the changes help each other.",
-    (False, True, True): "The constant pressing was the obstacle. Keep `bomb`, unless the changes help each other.",
+    (False, False, True): "Neither change is enough alone. Keep `both`, a second seed first.",
+    (True, False, True): "Practice was the obstacle. Keep the one of the two with the higher reach.",
+    (False, True, True): "The constant pressing was the obstacle. Keep the one of the two with the higher reach.",
     (True, True, False): "Each works and the two together don't: a second seed before believing it.",
     (True, True, True): "Either change is enough. Keep the arm with the higher reach.",
     (False, False, False): "Not shown at 2M steps. The runs may train on once, to 4M. If they still miss, the next step is a teacher from recorded wins.",
@@ -46,12 +46,24 @@ def arm(passes):
     return WORKS if len(passes) == 2 and all(passes) else UNSETTLED if any(passes) else NOT_SHOWN
 
 
-def coupled(shares):
-    """(the result, [each agent's difference]). ``shares``: per agent {arm: (reached, games)} of all four cells."""
+def keep(arms, reached):
+    """The arm that the next test builds on: of those that work the one with the higher reach over both agents, a tie to the first; None if none works.
+    ``arms``: {arm: its result}, the simpler first; ``reached``: {arm: [(reached, games) per agent]}."""
+    good = [a for a, r in arms.items() if r == WORKS]
+    return max(good, key=lambda a: sum(Fraction(*x) for x in reached[a])) if good else None
+
+
+def coupled(shares, stopped=False):
+    """(the result, [each agent's difference]). ``shares``: per agent {arm: (reached, games)} of all four cells. ``stopped``: a run in them ended at 1M steps.
+
+    A difference above 0 is help only where `both` is the best of an agent's four cells. Otherwise two harms that overlap would look like it."""
     x = settings
     each = [(Fraction(*s[x.BOTH]) - Fraction(*s[x.WHOLE])) - (Fraction(*s[x.BOMB]) - Fraction(*s[x.NEITHER])) for s in shares]
     mean, bar = sum(each) / len(each), Fraction(*x.COUPLED_BY)
-    return HELP if min(each) > 0 and mean >= bar else HINDER if max(each) < 0 and mean <= -bar else UNSEEN, each
+    best = all(Fraction(*s[x.BOTH]) > max(Fraction(*s[a]) for a in (x.NEITHER, x.WHOLE, x.BOMB)) for s in shares)
+    if stopped:
+        return UNSAID, each
+    return (HELP if best else LOSSES) if min(each) > 0 and mean >= bar else HINDER if max(each) < 0 and mean <= -bar else UNSEEN, each
 
 
 def early(arm, episodes, rows, scale):

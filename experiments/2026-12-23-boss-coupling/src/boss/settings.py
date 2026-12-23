@@ -69,14 +69,16 @@ LEAST_KILLS = {"C-seed1": 236, "LR-seed1": 253}
 """Of the 1,052 fixed games."""
 KNOWN_KILLS = {"start": {"C-seed1": 257, "LR-seed1": 282}, NEITHER: {"C-seed1": 271, "LR-seed1": 265}}
 """The fixed games that 2026-12-22-boss-practice's results.json gives; they aren't played again."""
-LEAST_PRESSES, CLIMBED, LEAST_KEPT = (1, 100), (25, 100), 10
-"""Share of steps with the bomb pressed: under the first the arm fails, from the second on the presses climbed back. Steps that a usable bomb is kept."""
+LEAST_PRESSES, CLIMBED, LEAST_KEPT = (1, 100), (25, 100), 25
+"""Share of steps with the bomb pressed: under the first the arm fails, from the second on the presses climbed back. Steps that a usable
+bomb is kept: the starting agents keep one for 2, and for 15 and 18 once lowered to 5% presses, at most 21 by luck."""
 COUPLED_BY = (10, 100)
 EARLY_KILLS, EARLY_LEAST = (20, 100), 30
 """The look at `Scale.early_at`: the least share of kills in practice games begun `NEAR_S` before the clear; with fewer such games than the second it says nothing."""
 NEAR_S = (10.0, 40.0)
-BOMB_DEAD = 38
-"""Steps after a bomb in which the button does nothing: 25 to 37 (measured)."""
+BOMB_DEAD, SHIP_DEAD = 32, 20
+"""Steps after a bomb, and after a lost ship, until the button works again. The first is the median of 466 bombs, 25 to 37 (2026-12-23-sees-bombs, analysis/bomb-delay.md),
+the second the shortest of 901 in 600 games of the starting agents, where the usual is a step or so more."""
 REACH_PARTS = (70, 80, 90)
 """The reach games start so many seconds before the clear, up to 10 s more."""
 OLD_REACH = {"C-seed1": 31, "LR-seed1": 27}

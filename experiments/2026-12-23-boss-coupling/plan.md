@@ -38,7 +38,7 @@ No paper's claim is under test.
 - P3: An entropy bonus is meant to keep a policy from settling too early [[mnih2016asynchronous#C8]] (prior: for a button that is rarely useful it may keep the presses near a coin flip, where the bonus is largest. No run has shown that it is the cause)
 - P4: Two groups of 5 seeds of one setting can differ significantly [[henderson2018matters#C6]] (prior: so one run per agent finds large effects only, and every "works" needs both agents)
 - P5: From 70 to 100 s before the clear the two starting agents reached the last form in 58 of 300 games (prior: measured, by picture match, which finds the form in 135 of 150 kills)
-- P6: The starting agents press the bomb on about half of their steps and drop a usable one after 2 to 3 steps; after a bomb the button does nothing for 25 to 37 steps (prior: measured)
+- P6: The starting agents press the bomb on about half of their steps and drop a usable one after a median of 2 steps; after a bomb the button does nothing for 25 to 37 steps, usually 32, and after a lost ship for about 20 (prior: measured)
 
 ## Success criteria
 
@@ -65,23 +65,33 @@ Read from the same 300 games, for `bomb` and `both`:
 |---|---|---|
 | Share of steps with the bomb pressed | At least 1% | The agent stopped using it. The arm fails, whatever else it reaches |
 | | Under 25% | The presses climbed back without a bonus, so the bonus wasn't their only cause |
-| How long a usable bomb is kept, median | At least 10 steps (0.7 s; today 2 to 3) | If the arm works all the same, it isn't by keeping bombs |
+| How long a usable bomb is kept, median | At least 25 steps (1.7 s) | If the arm works all the same, it isn't by keeping bombs |
 
-"Usable" begins 38 steps after the last bomb. A bomb that is still there when the ship or the fight ends counts as kept at least that long (Kaplan-Meier median).
+The last bar explains an arm and doesn't decide whether it works.
+
+- **"Usable" begins** 32 steps after the last bomb and 20 after a lost ship. A bomb dropped sooner than that counts as kept for 0 steps. One that is still there when the ship or the fight ends counts as kept at least that long (Kaplan-Meier median).
+- **Why 25:** by this measure the starting agents keep a bomb for 2 steps today. Merely lowered to 5% presses they keep it for 15 and 18, and resampling their 150 games each gives 21 at most (99.9%). So the start at 5% alone doesn't meet the bar.
+- **Rarer presses also keep a bomb longer,** without any choice of moment: at 2% about 34 steps. So the results show beside each median what random presses at the agent's own rate would give.
 
 ### Are the two changes coupled?
 
 For each agent: (reach of `both` - reach of `whole`) - (reach of `bomb` - reach of `neither`).
 
-- **They help each other** if this is above 0 for both agents and at least 10 points on average. **They get in each other's way** if it is below 0 for both and at most -10 on average. Otherwise **no coupling was seen**, which doesn't say that there is none.
+- **They help each other** if this is above 0 for both agents and at least 10 points on average, and for both agents `both` reaches more than each of the other three.
+- **The losses don't add up** if the numbers are the same but `both` isn't the best of the four. That happens when one change does harm and the other hides it.
+- **They get in each other's way** if it is below 0 for both and at most -10 on average. That includes two gains that overlap.
+- **It can't be said** if a run was stopped at 1M steps, since its reach is from another moment than the others'.
+- Otherwise **no coupling was seen**, which doesn't say that there is none.
+
+The number is reported in every case. It doesn't decide which arm to keep: the reach over both agents does.
 
 | What works | What it means | Next |
 |---|---|---|
 | `whole` only | Practice was in the wrong place. The bomb change costs more than it gives | Keep `whole` |
 | `bomb` only | The constant pressing was the obstacle, and the whole fight spreads practice too thin | Keep `bomb` |
-| `both` only | The clearest sign of coupling: each change needs the other | Keep `both`, second seed first |
-| `whole` and `both` | Practice was the obstacle. The bomb matters only if `both` is higher | Keep `whole`, unless the coupling rule says they help each other |
-| `bomb` and `both` | The same with the bomb | Keep `bomb`, unless the same |
+| `both` only | Neither change is enough alone | Keep `both`, second seed first |
+| `whole` and `both` | Practice was the obstacle. The bomb matters only if `both` is higher | Keep the one with the higher reach |
+| `bomb` and `both` | The same with the bomb | Keep the one with the higher reach |
 | `whole` and `bomb`, not `both` | They get in each other's way | Second seed before believing it |
 | All three | Either is enough | Keep the one with the higher reach |
 | None | Not shown at 2M steps | The runs may train on once to 4M. If they still miss, we work on a teacher from recorded wins |
@@ -99,21 +109,26 @@ Simulated (`analysis/power.py`, 200,000 tries). Luck between training runs isn't
 | 10 points | 66% | 43% |
 | 15 points | 98% | 80% |
 
-| True coupling | Called, luck in the games only | With 4 points of luck in training |
-|---|---|---|
-| None | under 1% | **12 to 13%** |
-| 10 points | 51% | 48% |
-| 15 points | 92% | 76% |
-| 20 points | 99.8% | 93% |
+| True gain of `whole`, `bomb`, `both` | Coupling | Called, luck in the games only | With 4 points of luck in training |
+|---|---|---|---|
+| None | 0 | under 1% | help 1%, losses 5%, in the way 6% |
+| 10, 10, 20 | 0 | under 1% | help 7%, in the way 7% |
+| 0, 0, 10 | 10 | help 51% | help 40%, losses 8% |
+| 0, 0, 15 | 15 | help 93% | help 73%, losses 3% |
+| 0, 0, 20 | 20 | help 99.8% | help 92% |
+| 15, 15, 15 | -15 | in the way 91% | in the way 75% |
+| -10, -12, -12 | 10 | losses 51% | losses 49% |
+| 12, -12, 10 | 10 | losses 43%, **help 8%** | losses 36%, **help 12%** |
 
 - **So only a coupling of about 15 points or more would be seen reliably,** and a call can be luck in about 1 of 8 tries. Any call needs a second seed before we rely on it.
+- In the last row `both` is truly 2 points below `whole`, and the rule still says "help" in about 1 of 10 tries.
 - The reach table leaves out the late kills. They make "works" harder: the stored `LR-seed1` run is only 12 kills above its bar.
 
 ### Early check
 
 `C-seed1` always goes the distance in every arm. Each `LR-seed1` run is looked at once, at 1M steps, and stops there if one of these holds:
 
-- `whole`, `both`: fewer than 20% of its practice games begun 10 to 40 s before the clear, and ended between 0.75M and 1M steps, were kills. The starting agents killed in 48% from there. About 80 such games are expected.
+- `whole`, `both`: fewer than 20% of its practice games begun 10 to 40 s before the clear, and ended between 0.75M and 1M steps, were kills. The starting agents killed in 48% from there. About 80 such games are expected. With fewer than 30 of them this look says nothing, and the run goes on.
 - `bomb`, `both`: the bomb was pressed on under 1% of steps between 0.9M and 1M.
 
 A stopped run counts as failed. It is still graded, and the results say so.
@@ -149,7 +164,7 @@ One arm can't say which of the three did it.
 
 **On TheaterPC first:** the device checks and a shake-down of two short runs, one of them killed and resumed, with the time log on.
 
-**What is logged:** the always-on time log, and per iteration the share of bomb presses, the entropy of "bomb or not", and its distance from the starting agent's.
+**What is logged:** the always-on time log, and per iteration the share of bomb presses. `bomb` and `both` also log the entropy of "bomb or not", and its distance from the starting agent's while the pull is on. `whole` trains with the stored runs' loss and logs neither.
 
 **Also reported:** 40 full games per run, kills and outlasted games in practice, and the reach by 10 s parts.
 
