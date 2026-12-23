@@ -443,7 +443,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 58 (0 skimmed, 58 read, 0 verified)
+Notes: 59 (0 skimmed, 59 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -465,6 +465,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - farahmand2011action (2011): Action-Gap Phenomenon in Reinforcement Learning
 - gao2023scaling (2023): Scaling Laws for Reward Model Overoptimization
 - ghosh2018divide (2018): Divide-and-Conquer Reinforcement Learning
+- greydanus2018visualizing (2018): Visualizing and Understanding Atari Agents
 - hafner2022spectrum (2022): Benchmarking the Spectrum of Agent Capabilities
 - hart2000adaptive (2000): A Simple Adaptive Procedure Leading to Correlated Equilibrium
 - hejna2024contrastive (2024): Contrastive Preference Learning: Learning from Human Feedback without RL
