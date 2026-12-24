@@ -3,7 +3,7 @@ id: 2026-12-23-boss-coupling
 title: boss-coupling - whether practice over the whole fight, a bomb that nothing pays for pressing, or both together get agents to the last form of Gunbird's first boss
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 320
 budget_downloads_mb: 0
