@@ -792,4 +792,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-21-reward-offline-scoring | done |  |  |
 | 2026-12-22-boss-practice | done |  |  |
 | 2026-12-23-boss-coupling | done |  |  |
-| 2026-12-24-boss-longer | approved |  |  |
+| 2026-12-24-boss-longer | done |  |  |

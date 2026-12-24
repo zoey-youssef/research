@@ -3,7 +3,7 @@ id: 2026-12-24-boss-longer
 title: boss-longer - whether the two whole-fight practice runs get further into Gunbird's first boss fight when they train on from 2M to 6M steps at a held learning rate
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 265
 budget_downloads_mb: 0
