@@ -18,7 +18,7 @@ approved: Zoey 2026-12-24
 
 - **Question:** does this training get anywhere if it runs far longer? Our longest runs so far had 25M steps. These two get 200M each.
 - **Two runs side by side on your PC,** with the same settings, from two different starting agents (`C-seed1` and `GLR-seed3` from `gunbird-gamma`). There is no comparison group, so the result says what happened, not why.
-- **The agents now look about a minute ahead,** where they looked 13 seconds ahead. Only that way does a kill reach back through the fight. Their sense of how well a game is going has to be relearned for it, so each run first spends 5 minutes on that alone, and the 200M steps count from there.
+- **The agents now look about a minute ahead,** where they looked 13 seconds ahead. Only that way does a kill reach back through the fight. Their sense of how well a game is going has to be relearned for it, so each run first spends about 10 minutes on that alone, and the 200M steps count from there.
 - **Two settings fall over the run, at different times:** the bonus for randomness between 40M and 90M, the learning rate between 90M and 150M. After that both stay where they are.
 - **Time:** about 2.4 to 2.7 days of training, plus your pauses. No downloads, nothing rented.
 - **You decide when to stop.** No result stops a run. Only faults do: broken numbers, memory, disk.
@@ -163,6 +163,8 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 | 1M steps | 70% and 63% | 72% and 65% |
 
 - **In games that start at the boss** much less can be known. The best any last layer reaches there is 48 to 50% at 0.995, 39 to 41% at 0.998 and 35 to 37% at 0.999; a small network on the same features gets 52 to 57% at 0.999. What is left is luck: the same saved moment, played again, ends differently. So advantages there are noisy at any of the three, and somewhat more so at 0.999.
+- **The warm-up reaches less than that best:** 23% for `C-seed1` and 21% for `LR-seed1` in 84 and 87 late-start games it wasn't trained on. The 35 to 37% come from a layer fitted on late-start games only, 870 and more of them. The warm-up's layer has to serve full games too, and is graded on other games. The table under "The starting agents" fits on few games, so it is as low.
+- **With so few games the score itself is uncertain:** 95% intervals of 0 to 33% and 6 to 29%. In about 700 games, which is our guess for the trial's window, it would still move between 17 and 27% by luck.
 - **The warm-up can't change how the agent plays.** Policy and critic share every layer up to the last 256 units. In the warm-up only the critic's own last layer trains. All weights that the policy uses are hashed after every iteration, and the run stops if one bit differs.
 - **One gradient limit for both.** The shared limit of 0.5 is already passed all the time (about 1.7 in `boss-longer`), and the critic's last layer alone reaches 1.7 to 3.8 at 0.999. So the critic can take a larger part of each update from the policy. We keep the limit, and log both norms and how far the policy moves (KL per update). In `boss-longer` that was 0.0026 and 0.0038.
 - **Clipping the critic's error** stays on in the main training (Zoey's choice). At its rate of 0.0001 it makes little difference: 67% against 69%, and 60% against 61%.
@@ -179,7 +181,7 @@ All five candidates come from `gunbird-gamma`, 20M steps each. The three GLR age
 | `GLR-seed2` | 49 | 13 | 24,600 |
 | `GLR-seed1` | 47 | 87 | 28,800 |
 
-- **The choice: `C-seed1` and `GLR-seed3`.** They are the best two at the boss and good on the way there. About 11 games of 300 can be luck, so `LR-seed1` and `GLR-seed3` can't be told apart by the first column alone.
+- **The choice: `C-seed1` and `GLR-seed3`.** They are the best two at the boss and good on the way there. `GLR-seed3` is the best of three GLR agents (60, 49 and 47), so part of its 60 may be luck. About 11 games of 300 can be luck, so `LR-seed1` and `GLR-seed3` can't be told apart by the first column alone.
 - **Zoey's hunch was that the agents trained at 0.999 are already warmed toward the right values.** On the same stored games it is right before the warm-up and hardly matters after it:
 
 | How much of the returns at 0.999 the critic explains | Full games | Late-start games |
