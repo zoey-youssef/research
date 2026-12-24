@@ -138,7 +138,7 @@ def sections(found):
         if r["stages"]:
             out.append(("%s: what each layer knows, at the start and at the last stage" % run, probe_table(r)))
         if r["critic"]:
-            out.append(("%s: how much of the returns the critic explains" % run, critic_table(r["critic"]) + "\n\nIn brackets: what luck alone can make of it. After a warm-up on stored games it was 23% for `C-seed1` and 21% for `GLR-seed3` in games from the boss on."))
+            out.append(("%s: how much of the returns the critic explains" % run, critic_table(r["critic"]) + "\n\nIn brackets: what luck alone can make of it. After a warm-up on stored games it was 23% for `C-seed1` and 27% for `GLR-seed3` in games from the boss on."))
         last = r["feed"][-1] if r["feed"] else None
         out.append(("%s: the training" % run, "Trained for %s steps. Starts from a checkpoint: %d, all bit for bit: %s. Deaths: %d. Stopped by itself: %s." % (last and "{:,}".format(last["step"]), len(r["resumes"]), all(x["exact"] is not False for x in r["resumes"]), r["deaths"], r["halted"]["text"] if r["halted"] else "no")))
     return out

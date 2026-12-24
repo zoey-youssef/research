@@ -104,7 +104,7 @@ function show(d){
  line("training","Score of full games in training","points",p=>p.full.score,M,{min:0});
  line("training","Kills in late-start games","share of the games that start at the boss",p=>p.late.games?p.late.kills/p.late.games:null,pct,{min:0});
  line("training","Critic in full games","share of the returns it explains; the trial needs 80%",p=>p.full.explained,pct,{max:1});
- line("training","Critic in late-start games","23% and 21% after a warm-up; much of the rest is luck",p=>p.late.explained,pct);
+ line("training","Critic in late-start games","23% and 27% after the warm-up; much of the rest is luck",p=>p.late.explained,pct);
  line("training","Change of the policy per update","KL divergence",p=>p.approx_kl,num(4),{min:0});
  line("training","Learning rate","by plan",p=>p.lr,sci,{min:0});line("training","Randomness bonus","by plan",p=>p.ent_coef,num(4),{min:0});line("training","Speed","steps a second of one run",p=>p.sps,M,{min:0});
  for(const [k,t] of [["distance","Distance"],["scoring","Scoring steps"],["stage bonus","Stage bonus, for a kill"],["lost ships","Lost ships"],["game over","Game over"]])line("pay",t,"reward per full game",p=>p.full.pay?p.full.pay[k]:null,num(1),k==="lost ships"||k==="game over"?{max:0}:{min:0});

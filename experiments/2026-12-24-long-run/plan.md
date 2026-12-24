@@ -146,7 +146,7 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 - **Why scoring too:** while the stage moves, every scoring step pays 0.1 without a limit. A hundred such steps in stage 2 would pay as much as the kill's bonus.
 - **What remains after outlasting** is only the cost of lost ships and of the game over.
 - **A kill in memory:** the word at 0x7908 of the work memory changes exactly one frame after a kill's 10,000 points. We found it by comparing the memory in 449 recorded games. What the word means in the game we don't know. Only the reward reads it, never the agent.
-- **Checked before any training,** on those games: the rule is right on all 219 kills, 87 outlasted bosses and 141 lost fights. It counts the kill that came with a medal (12,000 points), the one 12.8 s before the clear, and doesn't count the two boss parts destroyed at once. In two lost games the last ship died within 3 frames of the sign and it can be missed; no pay hangs on it there.
+- **Checked before any training,** on those games: the rule is right on 219 of 221 kills, on all 87 outlasted bosses and on all 141 lost fights. It counts the kill that came with a medal (12,000 points), the one 12.8 s before the clear, and doesn't count the two boss parts destroyed at once. In the two kills it can miss, the last ship died within 3 frames of the kill. The game was over without a clear, so there was nothing to pay. (`analysis/kill_sign.py`)
 - The rule we had before, points alone under 12,000, would have missed one of the 13 recorded wins.
 - **Gunbird's first boss only.** On stage 2 the sign was right on the four kills in Zoey's recordings, with no outlasted fight to test it on. Where a later boss has no recorded kill, its clear pays as it does today, and the results say so.
 
@@ -160,15 +160,23 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 | Last layer trained for | With clipping, rate 0.0001 (as before) | Without clipping, rate 0.001 |
 |---|---|---|
 | 0.25M steps | 64%, 56% and 6% | 71%, 65% and 68% |
-| 0.5M steps | 67%, 60% and 57% | 72%, 65% and 67% |
-| 1M steps | 70%, 63% and 64% | 72%, 65% and 69% |
+| 0.5M steps | 67%, 60% and 59% | 72%, 64% and 68% |
+| 1M steps | 71%, 63% and not measured | 72%, 66% and not measured |
 
-- `GLR-seed3`'s critic starts on the wrong scale, so it gains most from the new warm-up. 0.5M steps are enough for it too.
+- `GLR-seed3`'s critic starts on the wrong scale, so it gains most from the new warm-up. 0.5M steps are enough for it too: at 0.63M, where its stored games end, it is at 69%.
 
-- **In games that start at the boss** much less can be known. The best any last layer reaches there is 48 to 50% at 0.995, 39 to 41% at 0.998 and 35 to 37% at 0.999; a small network on the same features gets 52 to 57% at 0.999. What is left is luck: the same saved moment, played again, ends differently. So advantages there are noisy at any of the three, and somewhat more so at 0.999.
-- **The warm-up reaches less than that best:** 23% for `C-seed1`, 21% for `LR-seed1` and 21% for `GLR-seed3`, in 84, 87 and 162 late-start games it wasn't trained on. The 35 to 37% come from a layer fitted on late-start games only, 870 and more of them. The warm-up's layer has to serve full games too, and is graded on other games. The table under "The starting agents" fits on few games, so it is as low.
-- **With so few games the score itself is uncertain:** 95% intervals of 0 to 33%, 6 to 29% and 14 to 29%. In about 700 games, which is our guess for the trial's window, it would still move between 17 and 27% by luck.
-- **What the two critic marks can and can't show:** the agents' own critics explain 77 and 74% in full games before the warm-up, and 92 and 91% after it, so 80% tells the two apart. (These are `C-seed1` and `LR-seed1`; `GLR-seed3` reaches 96% after it.) In late-start games the same two score 23 and 21% before it and the same after it. **So the 10% doesn't show that the critic has learned the boss fight at 0.999.** We report that score with its chance range at the trial's end and at every stage, beside the warm-up's 23% and 21%, without a pass or fail.
+- **In games that start at the boss** much less can be known. The best a last layer fitted on such games reaches is 48 to 50% at 0.995, 39 to 41% at 0.998 and 35 to 37% at 0.999, on the 926 and 935 games of `C-seed1` and `LR-seed1` that it was cross-checked on. On a second set of 142 and 141 games it was lower: 41 and 44%, 32 and 35%, 28 and 31%. A small network on the same features gets 52 to 57% at 0.999, measured on the first set only. What is left is luck: the same saved moment, played again, ends differently. So advantages there are noisy at any of the three, and somewhat more so at 0.999.
+- **What the warm-up reaches in late-start games,** after its real 0.5M steps, on games it wasn't trained on. The intervals draw whole games:
+
+| Critic | Games | As it comes | After the warm-up |
+|---|---|---|---|
+| `C-seed1` | 815 new ones | 17% (12 to 20%) | **23% (18 to 27%)** |
+| `C-seed1` | 84, first set | 20% (1 to 29%) | 25% (5 to 34%) |
+| `C-seed1` | both together | 17% (12 to 20%) | 23% (19 to 27%) |
+| `GLR-seed3` | 750 new ones | -105% (-133 to -85%) | **27% (23 to 30%)** |
+
+- **Three smaller sets, scored over all steps in place of whole games,** gave less: `C-seed1` 9% on 142 games, `LR-seed1` 18% on 141, `GLR-seed3` 20% on 162. Sets that small move by ten points and more, so the big ones count. `LR-seed1` was also scored on a first set of 87 games, after 1M steps: 21% (6 to 28%). That is every set we scored.
+- **What the two critic marks can and can't show.** In full games `C-seed1`'s critic explains 76% before the warm-up and 92% after it, and `GLR-seed3`'s below 0% and 97%. So the 80% tells a warmed critic from one that isn't. In late-start games 10% is well under what both reach, so a miss means a fault. **But it doesn't show that the critic has learned the boss fight at 0.999:** `C-seed1` has 17% there without any warm-up. We report that score with its chance range at the trial's end and at every stage, beside the warm-up's 23% and 27%, without a pass or fail.
 - **The warm-up can't change how the agent plays.** Policy and critic share every layer up to the last 256 units. In the warm-up only the critic's own last layer trains. All weights that the policy uses are hashed after every iteration, and the run stops if one bit differs.
 - **One gradient limit for both.** The shared limit of 0.5 is already passed all the time (about 1.7 in `boss-longer`), and the critic's last layer alone reaches 1.7 to 3.8 at 0.999. So the critic can take a larger part of each update from the policy. We keep the limit, and log both norms and how far the policy moves (KL per update). In `boss-longer` that was 0.0026 and 0.0038.
 - **Clipping the critic's error** stays on in the main training (Zoey's choice). At its rate of 0.0001 it makes little difference: 67% against 69%, and 60% against 61%.
@@ -195,6 +203,7 @@ All five candidates come from `gunbird-gamma`, 20M steps each. The three GLR age
 | `C-seed1`, `LR-seed1`, last layer trained anew | 94%, 93% | 27%, 23% |
 | GLR agents, last layer trained anew | 95% | 28 to 30% |
 
+- The late-start column rests on few games of `C-seed1` and `LR-seed1` (171), so its differences can be luck. On the 899 games above `C-seed1` has 17% as it comes, not 23%.
 - As they come, the GLR critics expect far too much: 27 on average in full games, where 4 comes, with twice the real spread. They learned the older reward. So they need the warm-up too.
 - **What one of each kind can and can't show:** if `GLR-seed3` does better, it may be because it learned at 0.999, or just because it is another agent. Two runs can't tell.
 - `C-seed1` trains with seed 1, `GLR-seed3` with seed 2. Each is pulled toward itself while the pull lasts.
@@ -270,6 +279,7 @@ flowchart LR
 
 - **From the first day:** progress, speed, reward by part, both entropies, length of full games, kills in practice, and the stages as they come in.
 - **Alarms:** no new training data for 45 min unless paused, no page update for 2.5 h, or a snapshot or a stage's games more than 2 h late.
+- **How long a message takes:** up to 7 min once a limit is passed: 3 until the next look, 3 until the watch job sees the alarm, 1 to deliver it. A fault that the PC itself reports takes up to 17 min, because the logs are copied every 10. Both ran once for real on 2026-12-24, with a stand-in for the PC: 8 min from the PC's note to the message.
 - **If the watch job itself dies,** the page still shows how old its data is, worked out in the reader's browser, in red after 3 h.
 - **Why so strict:** the 4M check of `boss-longer` failed because one script never answered. So every script here is a file, not a typed command line, and is tested on a case where it must say yes.
 - **No open session is needed.** The watch job that already runs on the Mac starts the copying, the games and the building of the page. Every hour it also starts a very short Claude session that does one thing: it publishes the files that are ready and notes the time. The alarm for the page reads that note, so a session that fails shows up.
