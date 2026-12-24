@@ -22,7 +22,7 @@ def old(name):
     return importlib.import_module("old_boss." + name)
 
 
-CHANGED = ("__init__.py", "context.py", "device.py", "games.py", "learner.py", "report.py", "rules.py", "scheduler.py", "settings.py", "smoke.py", "stage.py", "trainer.py")
+CHANGED = ("__init__.py", "context.py", "device.py", "games.py", "learner.py", "report.py", "rules.py", "scheduler.py", "settings.py", "smoke.py", "stage.py", "trainer.py", "control.py", "tail.py", "truth.py")
 """What of `boss` isn't a plain copy. The rest is the old code byte for byte: the games, the reward, the starts, the measures, the network."""
 
 
