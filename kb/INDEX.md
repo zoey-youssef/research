@@ -585,12 +585,13 @@ Questions: [Which vision backbones fit a 60 Hz frame at a given accuracy, on whi
 
 Scope: Hyperparameter search and tuning practice, scaling recipes and transfer of settings, reproducibility of training.
 
-Notes: 9 (0 skimmed, 9 read, 0 verified)
+Notes: 10 (0 skimmed, 10 read, 0 verified)
 
 Area page: [areas/training-tuning.md](areas/training-tuning.md)
 
 Questions: [How many runs, and which statistics, does it take to say one RL agent beats another?](questions/enough-runs-compare-agents.md)
 
+- donancio2025dynamic (2025): Dynamic Learning Rate for Deep Reinforcement Learning: A Bandit Approach
 - godbole2024playbook (2024): Deep Learning Tuning Playbook
 - henderson2018matters (2018): Deep Reinforcement Learning that Matters
 - hilton2023scaling (2023): Scaling laws for single-agent reinforcement learning
