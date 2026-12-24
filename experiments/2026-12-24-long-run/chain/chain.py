@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+"""What runs on the Mac while TheaterPC trains (plan.md, "The page, and what tells us when it is silent"): `chain.py <config.json> <command>`. Standard library only, Python 3.9.
+
+- `start` / `stop`: adds or removes the two watches on the Mac's watch job (watch.py), and starts or ends the `caffeinate` that keeps the Mac from sleeping by itself (a closed lid or an
+  empty battery still stops it). No other background job, and no open session is needed.
+- `tick`: what the first watch runs every 3 minutes. It looks at every link, sends an alarm for each that has gone quiet, and starts what is due as processes of their own:
+  `copy` every 10 min, `along` when a stage is here and not measured, `publish` every hour. It always exits 1, so its watch never ends.
+- `stale`: the second watch. Exits 0, which sends its message, when `tick` itself hasn't come to its end for 20 min.
+- `copy`: brings the logs and the new snapshots, a snapshot's note last, and builds the page's data.
+- `along`: runs the config's command for `run.sh --stage along`.
+- `publish`: starts a short Claude session that publishes the files that are ready and ends. It calls `published <version>` or `failed <why>`, which note the time.
+
+The config, outside the repo: {"dir": this chain's own folder, "host", "remote": the run's state folder on it, "job": the launcher's job id, "launch": [argv of launch.py's status], "watch": watch.py's path,
+"version": the page's when the chain starts, "notify", "along": [argv], "games": the Mac's games folder, "slug": the page's, "scale": "full", "awake": [argv], only for the test}. An alarm is a watch of its own that is done at once: its text is the message."""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src"))
+sys.dont_write_bytecode = True
+
+from boss import settings  # noqa: E402
+
+MIN = 60.0
+COPY_EVERY, PUBLISH_EVERY, TRY_AGAIN = 10 * MIN, 60 * MIN, 30 * MIN
+NO_DATA, NO_PAGE, NO_TICK = 45 * MIN, 150 * MIN, 20 * MIN
+LATE, MEASURING = 120 * MIN, 100 * MIN
+"""A snapshot may be 2 h behind its step, and a stage's games 2 h behind the time they need."""
+REMIND = 12 * 60 * MIN
+"""An alarm that lasts is sent again."""
+STANDS, FORGOTTEN = 60 * MIN, 24 * 60 * MIN
+"""The PC says at once when a fault pauses the runs or stops one; still so after an hour, it is an alarm that lasts. A pause that someone asked for is one after a day."""
+TOLD_MOST = 10
+LEAST_GB = 4.0
+SESSION, SESSION_MOST = "long-run-page", 15 * MIN
+SHARED = ("status.json", "alarms.jsonl", "pauses.jsonl", "trial.json", "probe.npy")
+OF_RUN = ("feed.jsonl", "resumes.jsonl", "deaths.jsonl", "halted.json", "done.json", "start.json")
+TASK = "research-exp-long-run"
+
+
+def read(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return default
+
+
+def rows(path):
+    out = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    out.append(json.loads(line))
+                except ValueError:  # the last line, copied while it was written
+                    break
+    return out
+
+
+def write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, separators=(",", ":"))
+    os.replace(tmp, path)
+
+
+class Chain:
+    def __init__(self, path):
+        self.config, self.c = os.path.abspath(path), read(path)
+        if self.c is None:
+            raise SystemExit("no config at %s" % path)
+        self.scale = settings.SCALES[self.c.get("scale", "full")]
+        self.runs = [settings.run_name(k) for k in self.scale.pairs]
+        self.now = time.time
+
+    def at(self, *p):
+        return os.path.join(self.c["dir"], *p)
+
+    def log(self, text):
+        os.makedirs(self.at(), exist_ok=True)
+        with open(self.at("chain.log"), "a", encoding="utf-8") as f:
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
+
+    # Processes of their own: the watch job gives a watch 60 s and waits for its output.
+
+    def spawn(self, name):
+        self.begun(name, os.getpid())  # until the job says so itself: if it never does, it counts as failed
+        with open(self.at(name + ".log"), "ab") as out:
+            p = subprocess.Popen([sys.executable, os.path.abspath(__file__), self.config, "run", name], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True, cwd=self.c["dir"])
+        self.log("%s started (process %d)" % (name, p.pid))
+
+    def begun(self, name, pid):
+        """A job that goes on after a failure still carries its last end's code, so its alarm isn't over yet."""
+        was, rec = read(self.at("jobs", name + ".json"), {}), {"pid": pid, "born": born(pid), "started": self.now(), "ended": None}
+        write(self.at("jobs", name + ".json"), {**rec, "code": was.get("code")})
+        return rec
+
+    def run(self, name):
+        """What `spawn` starts: the job, and how it ended."""
+        rec, code = self.begun(name, os.getpid()), 1
+        try:
+            code = {"copy": self.copy, "along": self.along, "publish": self.publish}[name]() or 0
+        except Exception as e:  # noqa: BLE001  noted, and seen by the alarms
+            self.log("%s failed: %s: %s" % (name, type(e).__name__, str(e)[:300]))
+            raise
+        finally:
+            write(self.at("jobs", name + ".json"), {**rec, "ended": self.now(), "code": code})
+        return code
+
+    def job(self, name):
+        """{"started", "ended", "code", "alive", "failed": whether its last end was one, or it was cut off} of the job's last start, or None."""
+        got = read(self.at("jobs", name + ".json"))
+        if got:
+            got["alive"] = got["ended"] is None and got["born"] is not None and born(got["pid"]) == got["born"]
+            got["failed"] = got["code"] not in (0, None) or got["ended"] is None and not got["alive"]
+        return got
+
+    # Copying.
+
+    def fetch(self, names, into="trained"):
+        """Copies files of the run's state folder to ``into``: the names that came. A file that isn't there yet is no error; no answer is."""
+        for n in names:
+            if n.startswith("/") or ".." in n or not all(ch.isalnum() or ch in "-_./" for ch in n):
+                raise ValueError("an odd name: %r" % n)
+        p = subprocess.run([*self.c.get("ssh", ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]), self.c["host"], "tar", "-C", self.c["remote"], "-cf", "-", *names], capture_output=True, timeout=600)
+        came = []
+        try:
+            with tarfile.open(fileobj=io.BytesIO(p.stdout)) as t:
+                for m in t:
+                    if m.isfile() and m.name in names:
+                        path = self.at(into, *m.name.split("/"))
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(path + ".part", "wb") as f:
+                            shutil.copyfileobj(t.extractfile(m), f)
+                        os.replace(path + ".part", path)
+                        came.append(m.name)
+        except tarfile.ReadError:
+            if not came:
+                raise RuntimeError("no answer from %s (exit %s): %s" % (self.c["host"], p.returncode, p.stderr.decode("utf-8", "replace").strip()[-200:])) from None
+        return came
+
+    def copy(self):
+        came = self.fetch([*SHARED, *("runs/%s/%s" % (r, f) for r in self.runs for f in OF_RUN)])
+        if "status.json" not in came:
+            raise RuntimeError("no status.json came")
+        got = 0
+        for r in self.runs:
+            step = self.step(r)
+            want = ["runs/%s/snapshots/%s.json" % (r, m) for m, at in self.scale.marks if step is not None and at <= step and self.sidecar(r, m) is None]
+            if not want:
+                continue
+            try:
+                there = self.fetch(want, "notes")  # not beside the snapshots: a note there says that its snapshot is whole
+            except RuntimeError:  # none of them is there yet: the alarm for late snapshots watches that
+                there = []
+            for name in there:
+                note = self.at("notes", *name.split("/"))
+                pt = "runs/%s/snapshots/%s" % (r, read(note)["file"])
+                if self.fetch([pt]) == [pt]:
+                    os.replace(note, self.at("trained", *name.split("/")))
+                    got += 1
+        try:
+            jobs = json.loads(subprocess.run(self.c["launch"], capture_output=True, text=True, timeout=100, check=True).stdout)
+            jobs = jobs if isinstance(jobs, list) else jobs["jobs"]
+            write(self.at("job.json"), {"t": self.now(), "status": next((j["status"] for j in jobs if j["id"] == self.c["job"]), "not listed")})
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+            self.log("the launcher didn't answer: %s" % type(e).__name__)
+        write(self.at("copied.json"), {"t": self.now(), "snapshots": got})
+        self.data()
+
+    def status(self):
+        return read(self.at("trained", "status.json"), {})
+
+    def step(self, run):
+        return next((r["step"] for r in self.status().get("runs", []) if r["run"] == run), None)
+
+    def sidecar(self, run, mark):
+        side = read(self.at("trained", "runs", run, "snapshots", mark + ".json"))
+        return side if side and os.path.exists(self.at("trained", "runs", run, "snapshots", side["file"])) else None
+
+    # Measuring.
+
+    def here(self):
+        """{"<run>-<stage>": when its last snapshot came} of the stages that are whole here."""
+        out = {}
+        for r in self.runs:
+            for stage, _ in self.scale.stages:
+                marks = self.scale.snapshots(stage)
+                if all(self.sidecar(r, m) for m in marks):
+                    out["%s-%s" % (r, stage)] = max(os.path.getmtime(self.at("trained", "runs", r, "snapshots", m + ".json")) for m in marks)
+        return out
+
+    def measured(self):
+        folder = os.path.join(self.c["games"], "stages")
+        return {f[:-5] for f in os.listdir(folder) if f.endswith(".json")} if os.path.isdir(folder) else set()
+
+    def along(self):
+        return subprocess.run(self.c["along"], stdin=subprocess.DEVNULL).returncode
+
+    # The page's data.
+
+    def data(self):
+        """``page/data.json`` and ``page/<video>``: all that the page reads. No machine's names, folders or messages in it."""
+        from page_data import build
+
+        os.makedirs(self.at("page"), exist_ok=True)
+        videos = os.path.join(self.c["games"], "videos")
+        for name in sorted(os.listdir(videos)) if os.path.isdir(videos) else []:
+            if name.endswith(".mp4") and not name.endswith(".part.mp4") and not os.path.exists(self.at("page", name)):
+                shutil.copy(os.path.join(videos, name), self.at("page", name + ".tmp"))
+                os.replace(self.at("page", name + ".tmp"), self.at("page", name))
+        write(self.at("page", "data.json"), build(self))
+
+    def ready(self):
+        """The files that the next publishing takes: the data, and the videos that aren't on the page yet."""
+        done = set(read(self.at("published-files.json"), []))
+        videos = [f for f in sorted(os.listdir(self.at("page"))) if f.endswith(".mp4") and f not in done]
+        return ["data.json", *videos[:12]]
+
+    def publishes(self):
+        """[(when, True or False, the version or what went wrong)] of the short sessions' notes."""
+        return [(r["t"], r["ok"], r["what"]) for r in rows(self.at("published.jsonl"))]
+
+    def note(self, ok, what):
+        with open(self.at("published.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": self.now(), "ok": ok, "what": what[:300]}) + "\n")
+        if ok:
+            write(self.at("published-files.json"), sorted({*read(self.at("published-files.json"), []), *read(self.at("publishing.json"), [])}))
+
+    def published(self, version):
+        """The session's own word, checked only for its form and for being new: the live page can be read by a Claude session alone (plan.md, "The page")."""
+        last = [w for _, ok, w in self.publishes() if ok][-1:] or [self.c["version"]]
+        good = re.fullmatch(r"\d+-[0-9a-f]+", version) is not None and version != last[0]
+        self.note(good, version if good else "the session gave no new version: " + version)
+        return 0 if good else 1
+
+    def sessions(self):
+        out = subprocess.run([self.c.get("claude", "claude"), "agents", "--json"], capture_output=True, text=True, timeout=60, check=True).stdout
+        return [s for s in json.loads(out or "[]") if s.get("name") == SESSION]
+
+    def publish(self):
+        """Never two at once: a session that still works and is young is left alone; one that ended, or hangs, is removed. They are this chain's own, by name."""
+        claude = self.c.get("claude", "claude")
+        for s in self.sessions():
+            if s.get("status") == "busy" and self.now() - s.get("startedAt", 0) / 1000 < SESSION_MOST:
+                self.log("the last publishing still works")
+                return 0
+            for verb in ("stop", "rm"):
+                subprocess.run([claude, verb, s["id"]], capture_output=True, timeout=60)
+        good = [w for _, ok, w in self.publishes() if ok]
+        version, files = good[-1] if good else self.c["version"], self.ready()
+        write(self.at("publishing.json"), files)
+        me = "python3 %s %s" % (os.path.abspath(__file__), self.config)
+        text = (
+            "Publish files that are already built, and nothing else. Read no numbers from them and change no file. "
+            "1. Load the tool with ToolSearch: select:mcp__claude-artifacts__publish_files,mcp__claude-artifacts__get_artifact. "
+            "2. Call publish_files with slug %s, base_version %s, mode patch, and these files: %s. Don't send index.html, a title or an icon. "
+            "3. If it worked, run: %s published <the new version>. "
+            "4. On a conflict, take the live version from get_artifact and try once more. If it still fails, run: %s failed '<the error in one line, without quotes>'. Then end; message nobody."
+            % (self.c["slug"], version, json.dumps([{"as": f, "path": self.at("page", f)} for f in files]), me, me))
+        p = subprocess.run([claude, "--agent", "helper", "--model", "haiku", "--permission-mode", "auto", "-n", SESSION, "--bg", text], capture_output=True, text=True, timeout=120, cwd=self.c["dir"])
+        if p.returncode:
+            self.note(False, "the session didn't start: " + (p.stderr or p.stdout).strip()[-200:])
+        return p.returncode
+
+    # Alarms.
+
+    def wrong(self):
+        """{key: text} of what is wrong now."""
+        now, out, status = self.now(), {}, self.status()
+        began, copied = read(self.at("started.json"), {"t": now})["t"], read(self.at("copied.json"))
+        over, paused = status.get("stage") == "done", status.get("paused")
+        ago = lambda t: "%.0f min" % ((now - t) / MIN) if now - t < 180 * MIN else "%.1f h" % ((now - t) / 60 / MIN)  # noqa: E731
+        since = max([began] + [p["t"] for p in rows(self.at("trained", "pauses.jsonl"))[-1:]])
+        quiet = {r["run"]: max(r.get("t") or 0, since) for r in status.get("runs", []) if not r["done"] and not r["halted"]} or {"both runs": since}
+        quiet = {r: t for r, t in quiet.items() if now - t > NO_DATA}
+        if not over and not paused and quiet:
+            answer = "the PC last answered %s ago" % ago(copied["t"]) if copied else "nothing was ever copied"
+            out["no-data"] = "No new training data of %s for %s; %s; the job there is %s." % (" and ".join(sorted(quiet)), ago(min(quiet.values())), answer, (read(self.at("job.json")) or {}).get("status", "unknown"))
+        elif not over and now - (copied["t"] if copied else began) > NO_DATA:
+            out["no-copy"] = "The Mac hasn't been able to copy from the PC for %s%s." % (ago(copied["t"] if copied else began), ", while the runs are paused" if paused else "")
+        if not over and paused:
+            stood, asked = now - paused["t"], paused["why"] == "user"
+            if stood > (FORGOTTEN if asked else STANDS):
+                out["paused"] = "Both runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
+        for r in status.get("runs", []):
+            if not over and r["halted"] and now - r["halted"]["t"] > STANDS:
+                out["halted-" + r["run"]] = "%s has stood still for %s: %s. It doesn't go on by itself." % (r["run"], ago(r["halted"]["t"]), r["halted"]["text"])
+        job = read(self.at("job.json"))
+        if job and not over and job["status"] not in ("queued", "running", "incoming"):
+            out["job"] = "The job on the PC is %s, and the runs aren't at their end. It won't start again by itself." % job["status"]
+        good = [t for t, ok, _ in self.publishes() if ok]
+        if now - max(good + [began]) > NO_PAGE:
+            tries = self.publishes()
+            out["no-page"] = "The page hasn't been updated for %s. The last try: %s." % (ago(max(good + [began])), tries[-1][2] if tries and not tries[-1][1] else "no note from its session")
+        here, done = self.here(), self.measured()
+        for r in status.get("runs", []):
+            for stage, at in self.scale.stages:
+                name = "%s-%s" % (r["run"], stage)
+                if r["step"] is None or r["step"] < at or name in done:
+                    continue
+                if name not in here:
+                    behind = self.first_seen("expected-" + name)
+                    if now - behind > LATE:
+                        out["snapshot-" + name] = "The snapshots of %s should have been here %s ago." % (name, ago(behind))
+        waiting = sorted((t, n) for n, t in here.items() if n not in done)
+        allowed = LATE
+        for t, n in waiting:  # they are measured one after another
+            allowed += MEASURING
+            if now - t > allowed:
+                out["games-" + n] = "The games of %s aren't finished, %s after its snapshots came." % (n, ago(t))
+        a = self.job("along")
+        if a and a["failed"]:
+            out["along"] = "Measuring on the Mac stopped (exit code %s); it is tried again every half hour. Its log: along.log in the chain's folder." % a["code"]
+        free = self.free()
+        if free < LEAST_GB:
+            out["mac-disk"] = "The Mac has only %.1f GB free: nothing new is copied or played." % free
+        return out
+
+    def free(self):
+        return shutil.disk_usage(self.c["dir"]).free / 1e9
+
+    def first_seen(self, key):
+        seen = read(self.at("seen.json"), {})
+        if key not in seen:
+            seen[key] = self.now()
+            write(self.at("seen.json"), seen)
+        return seen[key]
+
+    def alarms(self):
+        """Sends what is newly wrong, or wrong for another `REMIND`, and every alarm that the PC has written since the last look."""
+        raised, wrong = read(self.at("raised.json"), {}), self.wrong()
+        for key, text in wrong.items():
+            if self.now() - raised.get(key, 0) > REMIND and self.send(key, text):
+                raised[key] = self.now()
+        for key in [k for k in raised if k not in wrong]:
+            self.log("over: %s" % key)
+            del raised[key]
+        write(self.at("raised.json"), raised)
+        theirs, told = rows(self.at("trained", "alarms.jsonl")), read(self.at("told.json"), 0)
+        new = theirs[told:]
+        more = ["%d earlier ones are left out here: trained/alarms.jsonl in the chain's folder has them all" % (len(new) - TOLD_MOST)] if len(new) > TOLD_MOST else []
+        if new and self.send("pc", "\n".join(more + ["%s: %s" % (time.strftime("%H:%M", time.localtime(a["t"])), a["text"]) for a in new[-TOLD_MOST:]])):
+            write(self.at("told.json"), len(theirs))
+
+    def send(self, key, text):
+        """An alarm as a watch that is done at the next pass. False when it couldn't be added: the next tick tries again."""
+        name = "%s-alarm-%s-%d" % (TASK, key.lower(), self.now())
+        path = self.at("alarms", name + ".txt")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+        p = subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "An alarm of the long run (%s). Its text is the result." % TASK, "cmd", "cat '%s'" % path], capture_output=True, text=True, timeout=30)
+        self.log("alarm %s: %s%s" % (key, text.replace("\n", " | "), "" if p.returncode == 0 else " (NOT SENT: %s)" % (p.stderr or p.stdout).strip()[-200:]))
+        return p.returncode == 0
+
+    # What the watches run.
+
+    def due(self, name, every, retry=None):
+        """Whether a job should start: none is alive, and its last start is so long ago; after a failure ``retry`` counts instead."""
+        j = self.job(name)
+        return j is None or not j["alive"] and self.now() - j["started"] >= (retry if retry is not None and j["failed"] else every)
+
+    def awake(self):
+        """Keeps the Mac from sleeping by itself, by a process of the chain's own; one that is gone, as after a restart, is started again."""
+        if self.keeper() is None:
+            p = subprocess.Popen(self.c.get("awake", ["caffeinate", "-i"]), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            write(self.at("awake.json"), {"pid": p.pid, "born": born(p.pid)})
+            self.log("keeping the Mac awake (process %d)" % p.pid)
+
+    def keeper(self):
+        was = read(self.at("awake.json"))
+        return was["pid"] if was and was["born"] is not None and born(was["pid"]) == was["born"] else None
+
+    def tick(self):
+        self.awake()
+        self.alarms()
+        if self.free() >= LEAST_GB:
+            if self.due("copy", COPY_EVERY):
+                self.spawn("copy")
+            if set(self.here()) - self.measured() and self.due("along", 0, TRY_AGAIN):
+                self.spawn("along")
+        if os.path.exists(self.at("page", "data.json")) and self.due("publish", PUBLISH_EVERY):
+            self.spawn("publish")
+        write(self.at("tick.json"), {"t": self.now()})
+        return 1
+
+    def stale(self):
+        t = max(read(self.at(f), {"t": 0})["t"] for f in ("tick.json", "started.json"))
+        if self.now() - t <= NO_TICK:
+            return 1
+        print("The long run's chain on the Mac hasn't come to its end for %.0f min: nothing is copied, played or watched. See chain.log in its folder, then add the watch again (chain.py start)." % ((self.now() - t) / MIN))
+        return 0
+
+    def watcher(self):
+        return [sys.executable, self.c["watch"], *(["-f", self.c["watch_file"]] if "watch_file" in self.c else [])]
+
+    def watches(self):
+        me = "%s '%s' '%s'" % (sys.executable, os.path.abspath(__file__), self.config)
+        return {TASK + "-chain": me + " tick 2>>'%s'; exit 1" % self.at("tick.log"), TASK + "-chain-stale": me + " stale"}
+
+    def start(self):
+        for name in ("published.jsonl",):
+            open(self.at(name), "a").close()
+        write(self.at("started.json"), {"t": self.now()})
+        self.awake()
+        for name, command in self.watches().items():
+            subprocess.run([*self.watcher(), "remove", name], capture_output=True)
+            subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "The long run's chain on the Mac (%s)" % TASK, "cmd", command], check=True)
+        return 0
+
+    def stop(self):
+        for name in self.watches():
+            subprocess.run([*self.watcher(), "remove", name], check=True)
+        pid = self.keeper()
+        if pid is not None:
+            os.kill(pid, signal.SIGTERM)
+        return 0
+
+
+def born(pid):
+    """When a process began, as `ps` says: a pid that is used again has another."""
+    return subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True).stdout.strip() or None
+
+
+def main(argv):
+    if len(argv) < 2:
+        raise SystemExit(__doc__)
+    chain, what, rest = Chain(argv[0]), argv[1], argv[2:]
+    if what == "run":
+        return chain.run(rest[0])
+    if what in ("published", "failed"):
+        if not rest:
+            raise SystemExit("%s needs the %s" % (what, "version" if what == "published" else "error"))
+        if what == "published":
+            return chain.published(" ".join(rest))
+        chain.note(False, " ".join(rest))
+        return 0
+    if what not in ("start", "stop", "tick", "stale", "copy", "along", "publish", "data"):
+        raise SystemExit("not a command: %s" % what)
+    return getattr(chain, what)() or 0
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, HERE)
+    sys.exit(main(sys.argv[1:]))
