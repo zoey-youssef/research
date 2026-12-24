@@ -8,13 +8,31 @@ Experiment `2026-12-23-boss-coupling`, run on 2026-12-23 at research `bf46bc73fd
 
 ## Reading the result
 
-Looked at after the games. The rules' answers are above and below.
+Looked at after the games. The verdicts come from the plan's rules, not from here. Differences are in points on the same places, both agents together, with 95% ranges for luck in the games over these ten wins. **Each arm has one run per agent, so luck in training is in none of the ranges.**
 
-- **No arm gets further into the fight.** Against the stored runs the reach changed by -2.0 points, 95% -5.3 to +1.7 for `whole`; -0.8 points, 95% -4.3 to +2.5 for `bomb`; -2.2 points, 95% -5.5 to +1.2 for `both`. The bar was 6 points above both the stored run and the starting agent.
-- **Nobody wins from the middle.** None of the 3000 games from 70 to 100 s before the clear, of all ten agents, ended with a kill.
-- **`whole` finishes better, which wasn't a bar.** It killed in 307 and 311 of the 1,052 late games, the stored runs in 271 and 265, the starting agents in 257 and 282. On the same places that is +3.9 points, 95% +2.1 to +5.6 against the stored runs, and +3.8 points, 95% +2.0 to +5.5 against the starting agents. The ranges cover luck in the games, not luck between training runs, and this was picked out afterwards.
-- **With the bomb change on top, late kills were fewer.** `both` killed in 210 and 259: -7.1 points, 95% -9.0 to -5.2 against `whole`. Again without the luck between training runs.
-- **Without the bonus and the pull the presses stay low, but nothing shows that the agents save bombs.** They end at 16%, 4%, 14% and 11% of steps (`bomb`, then `both`), after a start at about 5%. `whole`, which keeps both, stays at 51% and 52%. A usable bomb is kept about as long as random presses at the same rate would keep it. Which of the change's three parts holds the presses down can't be told.
+- **No arm gets further into the fight: no gain, and if anything a small loss.** Change in reach against the stored runs: `whole` -2.0 (-5.2 to +1.0), `bomb` -0.8 (-3.3 to +1.5), `both` -2.2 (-5.2 to +1.3). Against the starting agents: `whole` -3.7 (-8.7 to +0.7), `bomb` -2.5 (-6.7 to +1.2), `both` -3.8 (-8.3 to +0.5). The bar was +6 against both. In these games the fight is also a little shorter than the stored runs', in seconds: `whole` -1.8 (-3.0 to -0.6), `bomb` -1.8 (-2.7 to -0.8), `both` -1.1 (-2.0 to -0.2).
+- **Nobody survives from the middle.** All 3000 games from 70 to 100 s before the clear, of all ten agents, were lost. None even outlasted the boss.
+- **`whole` kills more in the late games, but mostly where the stored runs outlast the boss.** That wasn't a bar, and it was picked out afterwards. Against the starting agents it does clear more often.
+
+| Late games, of 1,052 | Killed (C, LR) | Outlasted (C, LR) |
+|---|---|---|
+| Starting agents | 257 and 282 | 18 and 8 |
+| Stored runs | 271 and 265 | 47 and 31 |
+| `whole` | 307 and 311 | 5 and 12 |
+| `bomb` | 178 and 256 | 117 and 51 |
+| `both` | 210 and 259 | 20 and 30 |
+
+| Difference | Killed | Outlasted | Killed or outlasted |
+|---|---|---|---|
+| `whole` against the stored runs | +3.9 (+1.8 to +6.3) | -2.9 (-4.5 to -1.5) | +1.0 (-1.5 to +3.5) |
+| `whole` against the starting agents | +3.8 (+1.6 to +6.1) | -0.4 (-0.9 to +0.0) | +3.3 (+1.2 to +5.7) |
+| `bomb` against the stored runs | -4.8 (-8.2 to -1.8) | +4.3 (+2.4 to +6.3) | -0.6 (-3.0 to +1.6) |
+| `both` against the stored runs | -3.2 (-6.0 to -1.0) | -1.3 (-2.5 to -0.2) | -4.5 (-8.0 to -1.7) |
+
+- **`bomb` outlasts the boss more often instead of killing it.** Its missing kills are about matched by games in which it outlasts the boss, and outlasting still earns the bonus in this test. `both` simply loses more often.
+- **In three of the four runs the bomb presses rise again.** `bomb-pair1` and `both-pair1` tripled, and `bomb-pair1` was still climbing at the end. Only `bomb-pair2` stays near 5%. By eighth of the run, in %: `bomb-pair1` 5.0, 5.0, 6.5, 5.8, 6.8, 7.9, 11.3, 14.7; `bomb-pair2` 4.1, 4.1, 4.6, 5.9, 6.7, 5.9, 6.3, 5.6; `both-pair1` 5.1, 5.1, 7.2, 10.4, 11.5, 13.6, 14.5, 15.4; `both-pair2` 4.4, 4.4, 4.7, 5.9, 7.1, 7.3, 8.4, 9.3. The change kept them under 25% up to 2M steps; for longer nothing is known. `whole`, with the bonus and the pull on the bomb, presses on 51% and 52% of steps in the games from the middle. Which of the change's three parts matters can't be told.
+- **Nothing shows that the agents save bombs.** Median steps that a usable bomb is kept, and what random presses at the same rate would give: `bomb-pair1` 5 for 4.0; `bomb-pair2` 17 for 16.5; `both-pair1` 5 for 4.5; `both-pair2` 9 for 6.1. `both-pair2` keeps one longer than chance, but so do the starting agents when they are merely lowered to 5% presses, without any training: 15 and 18 steps for 13. All four are below the bar of 25.
+- **An opinion on the plan's option to train on to 4M steps: not worth it.** Reach rose in no arm.
 
 ## Verdicts
 
@@ -132,6 +150,8 @@ One run per agent can't tell luck in training from an effect: analysis/power.py 
 | `both-pair2` | 500000 to 1000000 | 501 | 65.8 | 66 | 9 | 426 | 63 of 136 (46%) |
 | `both-pair2` | 1000000 to 1500000 | 481 | 64.1 | 62 | 4 | 415 | 58 of 145 (40%) |
 | `both-pair2` | 1500000 to 2000896 | 488 | 62.6 | 78 | 7 | 403 | 75 of 156 (48%) |
+
+**The last column can't be compared over time or between arms where windows move, as in `bomb`.** A window moves back once its win is mastered, so late in the run the games begun 10 to 25 s before the clear come almost only from wins that no agent finishes. Matched to each run's own late test games (the same win, the same 5 s), the last quarter's games should have given `bomb` 24 and 21 kills. They gave 15 of 420 and 15 of 362: a little fewer, not a collapse. For `whole` and `both` together it is 141 kills where 151 were expected.
 
 ## The bomb while training
 
