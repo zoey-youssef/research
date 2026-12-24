@@ -3,7 +3,7 @@ id: pretraining-new-game
 title: Does training on other games make a new game cheaper to learn, and when does it hurt?
 areas: [game-agents, offline-in-context-rl, generalization]
 queries: [pretraining on other games new game fine-tune, held-out game negative transfer from pretraining, online fine-tuning pretrained agent new game from scratch]
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Does training on other games make a new game cheaper to learn, and when does it hurt?
@@ -17,14 +17,14 @@ labelled "outside games".
 
 ## Short answer
 
-- **Offline on Atari, gains in three studies.** With little recorded data on a held-out game, pretrained models beat training from scratch
-  ([[lee2022multigame#C6]], [[kumar2023diverse#C12]], [[cheng2025jointly#C4]]). The combined statement is still a conjecture: one study's from-scratch learner
-  is a different method (CQL) on one seed.
+- **Offline on Atari, gains in three studies.** With little recorded data on a held-out game, pretrained models beat training from scratch ([[lee2022multigame#C6]],
+  [[kumar2023diverse#C12]], [[cheng2025jointly#C4]]). The combined statement is still a conjecture: one study's from-scratch learner is a different method (CQL) on one seed.
 - **Imitation across gamepad games, uneven gains.** About 10% relative on a held-out roguelike ([[magne2026nitrogen#C13]]); on an action-RPG 52% relative on
   combat and 5% on game-specific tasks ([[magne2026nitrogen#C14]]), 25% on average, which the authors put down (untested) to how well each game is represented
   in pretraining ([[magne2026nitrogen#C15]]).
-- **Online RL on the new game, mixed.** Weights from 13 games sped up DQN on some games and did worse on one ([[parisotto2016actor#C7]],
-  [[parisotto2016actor#C9]]); on the one entirely new game tried, SpaceInvaders, no pretrained representation worked well ([[kumar2023diverse#C16]]).
+- **Online RL on the new game, mixed.** Weights from 13 games sped up DQN on some games and did worse on one ([[parisotto2016actor#C7]], [[parisotto2016actor#C9]]); on
+  the one entirely new game tried, SpaceInvaders, no pretrained representation worked well ([[kumar2023diverse#C16]]). One actor-critic study gained a little after one to
+  four earlier games and not after five, and weight protection (EWC) roughly halved the score there ([[schwarz2018progress#C4]]).
 - **Model-based online learning gained on 5 fixed-screen Atari shooters.** Pretrained on other shooters and still trained on their data, the mean score at 100k
   steps was 1.36 times that of the smaller EfficientZero from scratch ([[xu2023crosstask#C1]]); either part alone gave less ([[xu2023crosstask#C4]],
   [[xu2023crosstask#C5]]), though above the same-size network from scratch on the mean ([[xu2023crosstask#C3]]; not on the median for source data alone,
@@ -112,6 +112,7 @@ Score at 100k steps relative to the small EfficientZero from scratch; the source
   ([[parisotto2016actor#C11]]).
 - On new modes of games already in training, pretrained scaled QL beat scaled QL from scratch within 3M frames, over 2 runs ([[kumar2023diverse#C15]]); on the
   new game SpaceInvaders no pretrained representation worked well ([[kumar2023diverse#C16]]).
+- Actor-critic from pixels, Atari games in turn, then a new one: plain fine-tuning reached 117, 125, 117, 105 and 98% of single-task training after 1 to 5 earlier games; weight protection (EWC) 49-57% ([[schwarz2018progress#C4]], [[schwarz2018progress#A3]]).
 - On Sonic, joint PPO pretraining on training levels scored about twice PPO from scratch on test levels ([[nichol2018gotta#C3]]), but not much more than the
   best from-scratch method ([[nichol2018gotta#C4]]).
 - A frozen encoder trained on seven Atari games lost most of its performance on the eighth in most games, while still beating a frozen random encoder
@@ -196,14 +197,14 @@ at most about 0.02 DQN-normalised). It measures no learning cost.
 - experiment: which part to carry over (encoder, memory or heads) and whether a lower learning rate or a KL term protects it when the source is other games.
 - paper: how the held-out gain depends on the similarity of source games, measured rather than assigned by genre; more source games helped in one study
   ([[xu2023crosstask#C12]]).
-- paper: on-policy RL pretrained on several whole games and continued on an unseen one.
+- paper: PPO pretrained on several whole games and continued on an unseen one; the on-policy result found is another actor-critic ([[schwarz2018progress#C4]]).
 
 ## What it means for us
 
-Pretraining on other games is not yet a reason to expect a cheaper new game for a PPO agent: the gains in games are offline or imitation fine-tuning, or
-model-based learning that keeps the source data, online results with other learners are mixed or negative, and none of this is tested in our setting. A
-second-game test needs a from-scratch arm with the same network and budget, and should not assume that a same-genre source is the only one that can help. If it
-starts PPO from pretrained weights, the same-game evidence suggests protecting them, also untested for us.
+Pretraining on other games is not yet a reason to expect a cheaper new game for a PPO agent: the gains in games are offline or imitation fine-tuning, or model-based
+learning that keeps the source data, online results with other learners are mixed or negative, and none of this is tested in our setting. A second-game test needs a
+from-scratch arm with the same network and budget, and should not assume that a same-genre source is the only one that can help. If it starts PPO from pretrained weights,
+protecting them has only same-game support: across games, weight protection hurt ([[schwarz2018progress#C4]]), and a KL pull or a lower learning rate is untested there.
 
 <!-- kb:written-against
 baker2022video status=read tldr=2cbf9f76 related=46c42b98 limitations=87e5abff experiments=d789759b C1=1989db9c C2=c5d92d94 C3=bc64ab92 C4=f0a146a9 C5=05f75a04 C6=2188f63f C7=854c7981 C8=6e14a6ba C9=032c756a C10=c599a2e0 C11=0107d45e C12=3b567943 C13=af9f79b7 C14=79b166d5 C15=aa818590 C16=8d6cc0e2 C17=84e9c3b9 C18=ef0663c4 C19=940a20f2 C20=7b709d2d C21=2992ec34 A1=4c317773 A2=5e38cec8 A3=57abd26f A4=fa48e9b1 A5=331d834f A6=176a1d5c A7=31f53d13 A8=2d57de0f A9=c428774e A10=ff35d401 A11=bd37a382 A12=3f80c2e5 A13=de95212e A14=5330ace1 A15=96a5f1d2 A16=af71865e A17=64fc9915 A18=af4cbec0 A19=cf8588b8 A20=61025a48 A21=c8158222 A22=7a29fe0e A23=80cb2e30 A24=3c23781d A25=8a12cf31
@@ -222,14 +223,15 @@ nichol2018gotta status=read tldr=57cb17e5 related=cdd90811 limitations=41e9e260 
 onoda2026exposures status=read tldr=05abf5a0 related=bb82e781 limitations=22127814 experiments=d789759b C1=e00e230d C2=ad69c409 C3=0e2f38ac C4=77c4bc6e C5=b29727c2 C6=725b041c C7=a21a51b7 C8=3ed91682 C9=81117d5d C10=b89a8380 A1=7b17026b A2=a332e906 A3=1ae543ae A4=f45182e1 A5=e0b9c3c3
 parisotto2016actor status=read tldr=8407b24a related=cf618c9b limitations=c0906a12 experiments=d789759b C1=96aa600b C2=194441fc C3=f3eb3753 C4=3cf3af61 C5=2fb5ac2e C6=160b57b5 C7=975aeac2 C8=284de76e C9=53415fb7 C10=c1eb889c C11=02fe0db8 C12=5fdf90f5 C13=311fc861 C14=f492d573 A1=8a0f542c A2=e91b7d6d A3=14cacf26 A4=0c1e2ea0 A5=f8411f55 A6=10e3337d A7=aff1945d A8=b646a0b3
 reed2022generalist status=read tldr=c0d18e05 related=6d5789c2 limitations=424a23b4 experiments=d789759b C1=97049e3f C2=859f65a6 C3=b95f9699 C4=cece7143 C5=34cd7e5e C6=2927a2b8 C7=3e9f1a4e C8=c1205baf C9=87d86315 C10=5f1e99e5 C11=4390b9ce C12=c083c23b C13=79e8feec C14=27edbd0d C15=e33cf047 C16=9d57a6eb C17=8df2537d C18=121bfba9 C19=77cd2e16 C20=c596c60c C21=11ac8992 C22=2f2795e5 C23=3e5b81f5 C24=3ff32693 A1=ea2021d9 A2=dd938d4b A3=43c6c3da A4=92ec8940 A5=466ae520 A6=6f5d60c2 A7=907e1eaa A8=8198e4d4 A9=b7a58e7c A10=55ec1684 A11=85f16239 A12=cf0ff99a A13=6295c9e9 A14=956c65f1 A15=4f5d1e33 A16=e806c8b6 A17=ff22b534 A18=84a3113c A19=45c4343b A20=e7514b9a A21=bf3d6abc A22=17cdde39 A23=a25295cb A24=74f87b80 A25=f316a824 A26=21ab9e08 A27=f843591c A28=d3c8e545 A29=2d508eb4 A30=c2d701e6
+schwarz2018progress status=read tldr=b1f12dee related=846aea4f limitations=2038017b experiments=d789759b C1=330cdd9c C2=cc94b9ff C3=20a93f13 C4=6954ce21 C5=791562e3 C6=97715032 C7=feb20e77 C8=055340fa C9=458645d8 A1=04fcf89e A2=7285aac9 A3=825728e0 A4=1a4eb90b
 schwarzer2021pretraining status=read tldr=0350398b related=37fc2900 limitations=1ba88fbf experiments=d789759b C1=61cce867 C2=210d8232 C3=c582fe3f C4=0223c8da C5=9d9cb59c C6=feb5c950 C7=2f9c4d7e C8=40f626f6 C9=e68f3edf C10=e82d49cc C11=436ee5b7 A1=499d9712 A2=71b96e07 A3=7e58781e A4=85b0e019 A5=a027412f A6=dc7f3549 A7=72c68d91
 stooke2021decoupling status=read tldr=4ef40f0e related=276d2f2e limitations=a4df8615 experiments=d789759b C1=cff1c8a5 C2=2a4b2b41 C3=57fa05c8 C4=5666d998 C5=a146d5d0 C6=1968080e C7=a8727a67 C8=33c421f3 C9=4454ebf4 C10=72341cd4 C11=1b295101 C12=8fdebc90 C13=3b30da4b A1=23dc8ce1 A2=35b89834 A3=0f4d2109 A4=c4a0bb25 A5=1e684c88 A6=5f311144 A7=87c9b0ae
 taiga2023pretraining status=read tldr=c36c62f6 related=60bb1307 limitations=9a923d8d experiments=d789759b C1=6eec69a9 C2=7693546a C3=7e1d0cd4 C4=0f3d07d2 C5=12f702f9 C6=f9f68386 C7=22e99ba8 C8=e9411f25 A1=de08ca78 A2=efa09ac7 A3=4df8ea28 A4=60b91867 A5=891ee6bb A6=134a8f6f A7=b973cb31 A8=4ade5ddb
 tsividis2021theory status=read tldr=ac8baef4 related=4751146e limitations=0206fccd experiments=d789759b C1=593faacf C2=d13b4527 C3=b82a818b C4=8e175668 C5=f3ad3b58 A1=61563327 A2=76060ed3 A3=4999e3ff A4=8b556746 A5=c3c6fb9a
-wolczyk2024forgetting status=read tldr=baf58249 related=2d91a34c limitations=34887047 experiments=d789759b C1=6836fbd5 C2=043d984a C3=e5a2cd60 C4=991e4737 C5=81def827 C6=253f2503 C7=c71fb4a5 C8=7fd0e73c C9=b31f9c92 C10=0ccf92fe A1=3bdcde65 A2=56bfba7c A3=728411e0 A4=cbe373a8
+wolczyk2024forgetting status=read tldr=baf58249 related=2d91a34c limitations=34887047 experiments=d789759b C1=6836fbd5 C2=043d984a C3=e5a2cd60 C4=991e4737 C5=81def827 C6=253f2503 C7=c71fb4a5 C8=7fd0e73c C9=b31f9c92 C10=0ccf92fe C11=67115fb8 A1=3bdcde65 A2=56bfba7c A3=728411e0 A4=cbe373a8
 xu2023crosstask status=read tldr=ee1f4656 related=481f4519 limitations=7aa2a16c experiments=d789759b C1=d9ba93b6 C2=4ccdcca5 C3=73d57164 C4=4a909443 C5=32cf4b33 C6=1aebdcd8 C7=51c081d9 C8=a033bb93 C9=5b61acbf C10=a532b33a C11=8e926469 C12=05e6cb2a C13=1103022a C14=f823ae1f C15=490df94c C16=a609bcfc C17=6f8f96d9 A1=9f1393b0 A2=c35a1b86 A3=3ce53de8 A4=516aa781 A5=b638a61a A6=9333c567
 2026-11-29-jowa-mspacman-borrow status=done plan=2c28e61c results=fc31f4ad
 query "pretraining on other games new game fine-tune": baker2022video gong2023contrastive guu2020realm he2021masked kumar2023diverse lee2022multigame lifshitz2023steve1 liu2022convnet ma2024eureka magne2026nitrogen pathak2017curiosity schwarzer2021pretraining taiga2023pretraining wolczyk2024forgetting xu2023crosstask yue2026scaling
 query "held-out game negative transfer from pretraining": cheng2025jointly colombo2026decodable devin2016modular kumar2023diverse lee2022multigame machado2018revisiting magne2026nitrogen onoda2026exposures parisotto2016actor reed2022generalist stooke2021decoupling
-query "online fine-tuning pretrained agent new game from scratch": baker2022video campese2026multimodal campos2021behavior farebrother2020generalization gupta2022metamorph hansen2024tdmpc2 kumar2022finetuning kumar2023diverse lee2022multigame lifshitz2023steve1 liu2019rethinking pathak2017curiosity taiga2023pretraining tuyls2024scaling wortsman2022robust
+query "online fine-tuning pretrained agent new game from scratch": baker2022video campese2026multimodal farebrother2020generalization gupta2022metamorph hansen2024tdmpc2 kumar2022finetuning kumar2023diverse lee2022multigame lifshitz2023steve1 liu2019rethinking pathak2017curiosity schwarz2018progress taiga2023pretraining tuyls2024scaling wortsman2022robust
 -->
