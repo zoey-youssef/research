@@ -445,7 +445,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 60 (0 skimmed, 60 read, 0 verified)
+Notes: 61 (0 skimmed, 61 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -475,6 +475,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - hessel2019popart (2019): Multi-task Deep Reinforcement Learning with PopArt
 - hester2018demonstrations (2018): Deep Q-learning from Demonstrations
 - ho2016generative (2016): Generative Adversarial Imitation Learning
+- juliani2024plasticity (2024): A Study of Plasticity Loss in On-Policy Deep Reinforcement Learning
 - kakade2001natural (2001): A Natural Policy Gradient
 - kaplanis2019policy (2019): Policy Consolidation for Continual Reinforcement Learning
 - kirkpatrick2017overcoming (2017): Overcoming catastrophic forgetting in neural networks
