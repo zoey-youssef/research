@@ -1,5 +1,5 @@
-"""The commands: `before` (the stored agents' games) and `grade` (the trained agents' games) on the Mac, `shake` (the shake-down) and
-`train` (the runs) on TheaterPC between them, and what each needs from the one before. Torch-free, like everything the scheduler's process
+"""The commands: `before` (the games of the stored runs at 2M steps), `along` (those of the snapshots so far, while it trains) and `grade` (all the rest)
+on the Mac, `shake` (the shake-down) and `train` (the runs) on TheaterPC between them, and what each needs from the one before. Torch-free, like everything the scheduler's process
 runs; the two on the Mac load torch through `boss.games`."""
 
 from __future__ import annotations
@@ -97,8 +97,8 @@ def shaken(found, inputs, now):
 
 
 def phases(scale):
-    """[(from, to)] in steps: the critic alone, with the pull, without it. Each trains at a speed of its own."""
-    return [(0, scale.critic_steps), (scale.critic_steps, scale.pull_end), (scale.pull_end, scale.stop_steps)]
+    """[(from, to)] in steps, each with a speed of its own: here all of it, from the stored runs' end on."""
+    return [(scale.hold_from, scale.stop_steps)]
 
 
 def speeds(rows, scale):
@@ -122,24 +122,22 @@ def verdict(sched, outcome, why, full=settings.FULL):
     if outcome != scheduler.DONE:
         return {"passed": False, "why": ["it ended %s: %s" % (outcome, why)]}
     sps, moves, first = {}, {}, settings.run_name(*ctx.runs[0])
-    if not progress.read_jsonl(os.path.join(ctx.run_dir(first), "resumes.jsonl")):
+    if not any(r["iteration"] * ctx.scale.batch > ctx.scale.hold_from for r in progress.read_jsonl(os.path.join(ctx.run_dir(first), "resumes.jsonl"))):
         bad.append("%s wasn't killed and resumed" % first)
     for r in ctx.runs:
         name = settings.run_name(*r)
         rd = ctx.run_dir(name)
         rows, episodes = (progress.read_jsonl(os.path.join(rd, f)) for f in ("curve.jsonl", "episodes.jsonl"))
         sps[name], moves[name] = speeds(rows, ctx.scale), progress.read_json(os.path.join(rd, "done.json"))["windows"]["moves"]
-        first_levels = rows[0]["levels"]
-        if any(x["levels"] != first_levels for x in rows if x["global_step"] <= ctx.scale.critic_steps) or any(e["terms"]["late_open"] for e in episodes if e["global_step"] <= ctx.scale.critic_steps):
-            bad.append("%s: practice moved back before the policy trained" % name)
-        if not any(e["terms"]["late_open"] for e in episodes):
-            bad.append("%s: no practice game counted after the release" % name)
-        if not any(x["pull_share"] > 0 for x in rows):
-            bad.append("%s: no step was pulled" % name)
-        if settings.ARMS[r[0]].bomb and not any("bomb_kl" in x for x in rows):
-            bad.append("%s: the bomb's part of the loss wasn't logged" % name)
-        if r[1] != 1 and not os.path.exists(os.path.join(rd, "early.json")):
-            bad.append("%s: it wasn't looked at on the way" % name)
+        new = [x for x in rows if x["global_step"] > ctx.scale.hold_from]
+        if [x["iteration"] for x in rows] != list(range(1, ctx.scale.stop_steps // ctx.scale.batch + 1)):
+            bad.append("%s: its curve has a gap or a repeat" % name)
+        if not new or {x["lr"] for x in new} != {rows[len(rows) - len(new) - 1]["lr"]}:
+            bad.append("%s: the learning rate wasn't held" % name)
+        if any(x["distill_weight_0"] for x in new) or any(x["critic_only"] for x in new):
+            bad.append("%s: it was pulled, or only the critic trained" % name)
+        if {m for m, _ in ctx.scale.marks} - {m for m, _ in ctx.scale.marks if context.sidecar(rd, m)}:
+            bad.append("%s: a snapshot on the way is missing" % name)
         times = [x for x in progress.read_jsonl(os.path.join(rd, "times.jsonl")) if x.get("kind") == "iteration"]
         if not times or ctx.d["device"] == "cuda" and not any(x.get("gpu") for x in times):
             bad.append("%s: its time log is missing, or has no GPU times" % name)
@@ -165,8 +163,8 @@ def context_dict(args, state, scale, budget_min):
     """`context.Context`'s dict."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
     return {
-        "scale": scale, "device": args.device, "state": state, "agents": full(args.agents), "agent_sha256": settings.AGENTS, "bomb_shift": settings.BOMB_SHIFT, "stored": full(args.stored), "stored_sha256": {a: sha for a, (_, sha) in settings.STORED.items()},
-        "form": full(args.form), "old_reach": settings.OLD_REACH, "starts": full(args.starts), "starts_sha256": settings.STARTS_SHA256, "spec": dict(game="gunbird", protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)),
+        "scale": scale, "device": args.device, "state": state, "agents": full(args.agents), "agent_sha256": settings.AGENTS, "bomb_shift": settings.BOMB_SHIFT, "stored": full(args.stored), "stored_sha256": settings.STORED,
+        "form": full(args.form), "known_reach": settings.KNOWN_REACH, "starts": full(args.starts), "starts_sha256": settings.STARTS_SHA256, "spec": dict(game="gunbird", protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)),
         "ram_cap_gb": args.ram_cap_gb, "budget_min": budget_min, "silence_s": settings.SILENCE_S, "hooks": {},
     }
 
@@ -187,7 +185,7 @@ def read_before(folder, exp_dir):
     """The stored agents' games; raises SystemExit unless they were played in full by the code here."""
     path = os.path.join(folder, BEFORE)
     if not os.path.exists(path):
-        raise SystemExit("this may not begin: the stored agents haven't played (%s)" % path)
+        raise SystemExit("this may not begin: the stored runs haven't played (%s)" % path)
     found = progress.read_json(path)
     why = "they were few" if found["each"] != settings.FULL.reach_each else other_code(found, exp_dir, PLAYED)
     if why:
@@ -214,7 +212,7 @@ def before(args, exp_dir, runs, harness, scale="full"):
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=not args.resume, exploratory=False).start()
     d = context_dict(args, work, scale, settings.BEFORE_MIN)
     if scale != "full":
-        d["old_reach"] = None
+        d["known_reach"] = None
     now, seen = machine(d, harness), os.path.join(work, "machine.json")
     why = other_machine(progress.read_json(seen), now) if os.path.exists(seen) else None
     if why:
@@ -292,6 +290,33 @@ def grade(args, runs, trained, *, spent, beat, scale="full"):
     watchdog = stages.Watchdog(work, spent=spent, limit_s=settings.WALL_LIMIT * 60 * settings.GRADE_MIN)
     watchdog.before_start()
     return of, games.after(ctx, of, watchdog=watchdog, beat=beat, log=context.logger(ctx.path("log.txt")))
+
+
+def along(args, exp_dir, runs, harness):
+    """`--stage along`, on the Mac while TheaterPC trains: the reach games of the snapshots copied so far. Returns the exit code; the answer to the
+    check at 4M is look.json in runs/<id>/games/, to be copied into the run's folder on TheaterPC."""
+    from . import games
+
+    clean(exp_dir)
+    work = os.path.join(runs, "games")
+    found, d = read_before(work, exp_dir), context_dict(args, work, "full", settings.GRADE_MIN)
+    why = other_machine(found["machine"], machine(d, harness))
+    if why:
+        raise SystemExit("these games may not begin: %s" % why)
+    path = os.path.join(work, "along.jsonl")
+    ledger = RES.Invocations(path, exp_dir, fresh=not os.path.exists(path), exploratory=False).start()
+    ctx, of = context.Context(d), context.Context({**d, "state": os.path.join(os.path.abspath(args.trained), "state")})
+    watchdog, log = stages.Watchdog(work, spent=ledger.total_s, limit_s=settings.WALL_LIMIT * 60 * settings.GRADE_MIN), context.logger(ctx.path("log.txt"))
+    watchdog.before_start()
+    try:
+        got, answer = games.along(ctx, of, watchdog=watchdog, beat=ledger.beat, log=log)
+    except games.Stop as e:
+        log("stopped: %s" % e)
+        return e.code
+    finally:
+        ledger.end()
+    print("along: %s; the check: %s" % ({n: games.reached(g)[0] for n, g in got.items()}, answer), flush=True)
+    return 0
 
 
 def shake(args, exp_dir, runs, harness):

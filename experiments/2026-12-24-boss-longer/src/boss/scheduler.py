@@ -5,6 +5,7 @@ disk, so `Scheduler.run` started again goes on at the first unfinished item. Tor
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import time
 
@@ -41,7 +42,7 @@ def gpu_used_gb():
 
 
 def early(rd):
-    """What the look at 1M steps found in a run, or None before it."""
+    """What the check at 4M found in a run, or None before it."""
     path = os.path.join(rd, "early.json")
     return progress.read_json(path) if os.path.exists(path) else None
 
@@ -134,6 +135,25 @@ class Scheduler:
             raise Stop("bad-starts", settings.STARTS_EXIT, "the start points' manifest has SHA-256 %s, not %s" % (manifest, ctx.d["starts_sha256"]))
         if not os.path.exists(done):
             self.do("starts", tasks.try_starts, {"spec": ctx.spec, "starts": ctx.d["starts"]}, "bad-starts", "a start point doesn't work on this machine", lambda value: progress.write_json(done, value))
+        if ctx.d["stored"] is not None:
+            for r in ctx.runs:
+                self.bring(settings.run_name(*r))
+
+    def bring(self, name):
+        """Copies the stored run's checkpoint and logs into this run's folder, once. The stored folder is only read."""
+        there, here, files = os.path.join(self.ctx.d["stored"], "runs", name), self.ctx.run_dir(name), self.ctx.d["stored_sha256"][name]
+        if os.path.exists(os.path.join(here, "brought.json")):
+            return
+        os.makedirs(here, exist_ok=True)
+        for f in settings.BROUGHT:
+            path = os.path.join(there, f)
+            if os.path.exists(path):
+                shutil.copyfile(path, os.path.join(here, f))
+            got = progress.sha256(os.path.join(here, f)) if os.path.exists(path) else "no file"
+            if got != files[f]:
+                raise Stop("wrong-stored", settings.STARTS_EXIT, "%s: SHA-256 %s, not the recorded %s" % (path, got, files[f]))
+        progress.write_json(os.path.join(here, "brought.json"), {f: files[f] for f in settings.BROUGHT})
+        self.log("%s goes on from the stored run" % name)
 
     def agents(self):
         """[(starting agent, its file, the hash it must have)]."""
@@ -252,7 +272,7 @@ class Scheduler:
         return {
             "spec": ctx.spec, "obs_hwc": ctx.obs_hwc, "mask": ctx.mask, "shot": ctx.shot, "bomb": ctx.bomb, "snapshot": os.path.join(rd, "snapshots", side["file"]), "snapshot_id": "not this one" if "load-check-" + hook in ctx.hooks else side["snapshot_id"],
             "probe": ctx.path("probe.npy"), "seed": seed, "start": None, "starts": ctx.d["starts"], "record_dir": os.path.join(rd, "recordings", kind),
-            "player": "boss-coupling %s step %d" % (name, side["step"]), "form": False, "die": die,
+            "player": "boss-longer %s step %d" % (name, side["step"]), "form": False, "die": die,
         }
 
     def collect(self, key, how, value):

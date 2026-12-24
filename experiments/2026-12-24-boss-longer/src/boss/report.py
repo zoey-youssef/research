@@ -11,8 +11,9 @@ from gthrl.speed import times
 from . import context, games, measures, progress, reward, rules, settings
 
 GAMES_CSV = "training-games.csv"
-COLUMNS = ("run", "arm", "agent", "kind", "place", "seed", "game", "start", "how", "last_form", "boss_seconds", "boss_points", "boss_presses", "boss_play", "bombs_dropped", "ships_at_boss", "lost_at_boss", "ships_left", "bombs_left", "stage", "score", "distance", "cleared", "frames", "truncated")
+COLUMNS = ("run", "mark", "agent", "kind", "place", "seed", "game", "start", "how", "last_form", "boss_seconds", "boss_points", "boss_presses", "boss_play", "bombs_dropped", "ships_at_boss", "lost_at_boss", "ships_left", "bombs_left", "stage", "score", "distance", "cleared", "frames", "truncated")
 SPAN = 500_000
+"""The curves are told by so many steps, from the start of the stored runs on."""
 
 
 def ended(played):
@@ -38,26 +39,31 @@ def by_part(played):
     return out
 
 
+def spans(scale):
+    """[(from, to)] in steps: a `SPAN` of the full run each, the last one to its end."""
+    n, size = round(settings.FULL.stop_steps / SPAN), SPAN * scale.stop_steps / settings.FULL.stop_steps
+    return [(round(k * size), scale.stop_steps if k == n - 1 else round((k + 1) * size)) for k in range(n)]
+
+
 def practice(episodes, scale):
-    """The practice games per part of the run: how they ended, and the kills of those begun `settings.NEAR_S` before the clear."""
-    size, out = SPAN * scale.stop_steps / settings.FULL.stop_steps, []
-    late = [(e["global_step"], e["terms"]) for e in episodes if e["terms"].get("late")]
-    low, high = (round(10 * s) for s in settings.NEAR_S)
-    for k in range(4):
-        a, b = round(k * size), scale.stop_steps if k == 3 else round((k + 1) * size)
-        t = [x for s, x in late if a < s <= b]
+    """The training games by `spans`: how the practice games ended, the kills of those begun `settings.NEAR_S` before the clear, and the length of the full games, in steps."""
+    out, (low, high) = [], (round(10 * s) for s in settings.NEAR_S)
+    for a, b in spans(scale):
+        here = [e for e in episodes if a < e["global_step"] <= b]
+        t = [e["terms"] for e in here if e["terms"].get("late")]
+        full = [e["length"] for e in here if not e["terms"].get("late")]
         near = [x["first_kill"] for x in t if low <= x["late_ds"] <= high]
         kills, waits = sum(x["first_kill"] for x in t), sum(x["first_wait"] for x in t)
-        out.append({"from": a, "to": b, "games": len(t), "killed": kills, "outlasted": waits, "lost": len(t) - kills - waits, "near": len(near), "near_killed": sum(near), "start_s": measures.mean([x["late_ds"] / 10 for x in t])})
+        out.append({"from": a, "to": b, "games": len(t), "killed": kills, "outlasted": waits, "lost": len(t) - kills - waits, "near": len(near), "near_killed": sum(near), "start_s": measures.mean([x["late_ds"] / 10 for x in t]), "full_games": len(full), "full_steps": measures.mean(full), "full_spread": float(np.std(full, ddof=1) / len(full) ** 0.5) if len(full) > 1 else None})
     return out
 
 
 def curve(rows, scale):
-    """Per quarter of the run: the share of bomb presses, and the entropies of "bomb or not" and of the rest where the arm logs them."""
+    """By `spans`: the learning rate at the end, the share of bomb presses and the entropy."""
     out = []
-    for k in range(4):
-        part = [r for r in rows if k * scale.stop_steps / 4 < r["global_step"] <= (k + 1) * scale.stop_steps / 4]
-        out.append({name: measures.mean([r.get(name) for r in part]) for name in ("bomb_share", "entropy", "bomb_entropy", "rest_entropy", "bomb_kl")})
+    for a, b in spans(scale):
+        part = [r for r in rows if a < r["global_step"] <= b]
+        out.append({"from": a, "to": b, "lr": part[-1]["lr"] if part else None, **{name: measures.mean([r.get(name) for r in part]) for name in ("bomb_share", "entropy")}})
     return out
 
 
@@ -70,41 +76,44 @@ def check_paid(name, episodes):
             raise ValueError("a training game of %s returned %g, its counts give %g" % (name, e["return"], want))
 
 
-def stored(reach):
-    """{name: the numbers} of the agents that don't train here. ``reach``: {name: its reach games}."""
-    return {name: {"kind": kind, "agent": a, "reached": list(games.reached(reach[name])), "parts": by_part(reach[name]), "ended": ended(reach[name].values()), "bombs": bombs(reach[name].values())} for kind in ("start", settings.NEITHER) for a in settings.AGENTS for name in [settings.reference(kind, a)]}
+def of_reach(played, step):
+    return {"step": step, "reached": list(games.reached(played)), "parts": by_part(played), "ended": ended(played.values()), "bombs": bombs(played.values())}
+
+
+def stored(reach, runs):
+    """{player: its numbers} of the runs' snapshots at 2M steps. ``reach``: {player: its reach games}."""
+    return {name: of_reach(reach[name], settings.FULL.hold_from) for run in runs for name in [settings.player_name(run, settings.BEGAN)]}
 
 
 def gather(ctx, found):
-    """({run: its numbers} of the finished runs, `stored`'s). ``ctx``: over the training's state; ``found``: `games.after`'s."""
-    unchanged, out = stored(found[games.REACH]), {}
+    """{run: its numbers} of the finished runs. ``ctx``: over the training's state; ``found``: `games.after`'s."""
+    out = {}
     for arm, pair in ctx.runs:
         name, agent = settings.run_name(arm, pair), settings.agent_of(pair)
         rd = ctx.run_dir(name)
-        if not os.path.exists(os.path.join(rd, "done.json")):
-            continue
         done, episodes, rows = progress.read_json(os.path.join(rd, "done.json")), progress.read_jsonl(os.path.join(rd, "episodes.jsonl")), progress.read_jsonl(os.path.join(rd, "curve.jsonl"))
         check_paid(name, episodes)
-        reach, fixed, final = found[games.REACH][name], found[games.FIXED][name], context.played(ctx, name, "final")
+        began = settings.player_name(name, settings.BEGAN)
+        marks = {settings.BEGAN: of_reach(found[games.REACH][began], ctx.scale.hold_from)}
+        for mark, side in games.snapshots(ctx, name).items():
+            marks[mark] = of_reach(found[games.REACH][settings.player_name(name, mark)], side["step"])
+        last = list(marks)[-1]
+        fixed, final = found[games.FIXED][settings.player_name(name, last)], context.played(ctx, name, "final")
         early = os.path.join(rd, "early.json")
         r = out[name] = {
-            "arm": arm, "agent": agent, "reached": list(games.reached(reach)), "parts": by_part(reach), "ended": ended(reach.values()), "bombs": bombs(reach.values()), "kills": list(games.killed(fixed)), "fixed": ended(fixed.values()),
+            "agent": agent, "marks": marks, "last": last, "reached": marks[last]["reached"], "kills": list(games.killed(fixed)), "fixed": ended(fixed.values()),
             "final": measures.of_run(final.values()), "final_ended": ended(final.values()), "practice": practice(episodes, ctx.scale), "curve": curve(rows, ctx.scale), "done": done, "early": progress.read_json(early) if os.path.exists(early) else None,
-            "deaths": len(progress.read_jsonl(os.path.join(rd, "deaths.jsonl"))), "time": times.summary(times.read(rd)[1]), "games": {games.REACH: reach, games.FIXED: fixed, "final": {(None, s): g for s, g in final.items()}},
+            "deaths": len(progress.read_jsonl(os.path.join(rd, "deaths.jsonl"))), "time": times.summary(times.read(rd)[1]),
+            "games": {(mark, games.REACH): found[games.REACH][settings.player_name(name, mark)] for mark in marks} | {(last, games.FIXED): fixed, (last, "final"): {(None, s): g for s, g in final.items()}},
         }
-        start, was = (unchanged[settings.reference(k, agent)]["reached"] for k in ("start", settings.NEITHER))
-        r["bars"] = rules.agent(arm, agent, reach=r["reached"], start=start, stored=was, kills=r["kills"][0], pressed=r["bombs"]["pressed"], steps=r["bombs"]["steps"], stopped=done["stopped_early"])
-    return out, unchanged
+        r["bars"] = rules.agent(agent, reach=r["reached"][0], kills=r["kills"][0], stopped=done["stopped_early"])
+    return out
 
 
-def judge(runs, unchanged):
-    """The arms' results, what they mean together, and the coupling."""
-    of = {arm: [r["bars"]["passes"] for r in runs.values() if r["arm"] == arm] for arm in (settings.WHOLE, settings.BOMB, settings.BOTH)}
-    arms = {arm: rules.arm(p) for arm, p in of.items()}
-    cells = [{settings.NEITHER: unchanged[settings.reference(settings.NEITHER, a)]["reached"], **{r["arm"]: r["reached"] for r in runs.values() if r["agent"] == a}} for a in settings.AGENTS]
-    result, each = rules.coupled(cells, any(r["done"]["stopped_early"] for r in runs.values())) if all(len(c) == 4 for c in cells) else (rules.UNSAID, [])
-    keep = rules.keep(arms, {arm: [r["reached"] for r in runs.values() if r["arm"] == arm] for arm in arms})
-    return {"arms": arms, "keep": keep, "meaning": rules.MEANING[tuple(v == rules.WORKS for v in arms.values())], "coupling": result, "differences": {a: float(x) for a, x in zip(settings.AGENTS, each)}}
+def judge(runs):
+    """What the two runs come to."""
+    result = rules.both([r["bars"]["passes"] for r in runs.values()])
+    return {"result": result, "meaning": rules.MEANING[result], "stopped": [n for n, r in runs.items() if r["done"]["stopped_early"]]}
 
 
 def interval(k, n):
@@ -114,26 +123,21 @@ def interval(k, n):
     return max(0.0, float(mid - half)), min(1.0, float(mid + half)), 0.95
 
 
-def metrics(runs, unchanged, make):
+def metrics(runs, make, before=None):
+    """``before``: `stored`'s, where only the 2M snapshots have played."""
     out = {}
-    for name, r in {**unchanged, **runs}.items():
-        k, n = r["reached"]
+    for name, m in (before or {settings.player_name(n, mark): m for n, r in runs.items() for mark, m in r["marks"].items()}).items():
+        k, n = m["reached"]
         out["reach[%s]" % name] = make(k / n, "share of games from 70 to 100 s before the clear that reach the last form", n, interval(k, n))
-        out["bomb_share[%s]" % name] = make(r["bombs"]["pressed"] / max(1, r["bombs"]["steps"]), "share of steps in the fight", r["bombs"]["steps"])
-        if r["bombs"]["kept"] is not None:
-            out["bomb_kept[%s]" % name] = make(r["bombs"]["kept"], "steps, median", n)
+        out["bomb_share[%s]" % name] = make(m["bombs"]["pressed"] / max(1, m["bombs"]["steps"]), "share of steps in the fight", m["bombs"]["steps"])
     for name, r in runs.items():
         k, n = r["kills"]
-        out["late_kills[%s]" % name] = make(k / n, "share of the fixed games", n, interval(k, n))
+        out["late_kills[%s]" % settings.player_name(name, r["last"])] = make(k / n, "share of the fixed games", n, interval(k, n))
+        k = r["fixed"][measures.LEFT]
+        out["late_outlasted[%s]" % settings.player_name(name, r["last"])] = make(k / n, "share of the fixed games", n, interval(k, n))
         if r["time"]:
             out["iteration_s[%s]" % name] = make(r["time"]["wall_s"], "s", r["time"]["iterations"][1] - r["time"]["iterations"][0] + 1)
     return out
-
-
-def stopped(runs):
-    """What the results say when the look on the way ended runs: their numbers are from 1M steps."""
-    names = ["`%s`" % n for n, r in runs.items() if r["done"]["stopped_early"]]
-    return ["%s stopped at the look on the way, so the coupling can't be said: their reach is from 1M steps, the others' from 2M." % ", ".join(names)] if names else []
 
 
 def _of(k, n):
@@ -145,36 +149,37 @@ def _n(x, how="%.1f"):
 
 
 def opening(judged):
-    return ["; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ". " + judged["meaning"] + (" By that, `%s` is the base of the next test." % judged["keep"] if judged["keep"] else ""), "Are the two changes coupled? %s." % judged["coupling"].capitalize()]
+    more = " %s was stopped by the check at 4M: its numbers are from where it stopped." % ", ".join("`%s`" % n for n in judged["stopped"]) if judged["stopped"] else ""
+    return ["Training on to 6M steps at a held learning rate: %s. %s%s" % (judged["result"], judged["meaning"], more)]
 
 
 def reach_table(rows):
     parts = ["P%d" % (far // 10 - 1) for far in settings.REACH_PARTS]
-    lines = ["| Agent | Reached the last form | From %s before the clear | Killed | Outlasted | Bomb pressed | A usable bomb is kept (steps) | With random presses as rare | Bombs dropped a game |" % ", ".join("%d to %d s" % (f, f + 10) for f in settings.REACH_PARTS), "|---" * 9 + "|"]
+    lines = ["| Snapshot | Step | Reached the last form | From %s before the clear | Killed | Outlasted | Bomb pressed |" % ", ".join("%d to %d s" % (f, f + 10) for f in settings.REACH_PARTS), "|---" * 7 + "|"]
     for name, r in rows.items():
         b = r["bombs"]
-        lines.append("| `%s` | %s | %s | %d | %d | %.1f%% | %s | %s | %.1f |" % (name, _of(*r["reached"]), ", ".join("%d" % r["parts"].get(p, (0, 0))[0] for p in parts), r["ended"][measures.KILLED], r["ended"][measures.LEFT], 100 * b["pressed"] / max(1, b["steps"]), "-" if not b["usable"] else "under half were dropped" if b["kept"] is None else "%d" % b["kept"], "-" if b["by_chance"] is None else "%.0f" % b["by_chance"], b["dropped"]))
+        lines.append("| `%s` | %d | %s | %s | %d | %d | %.1f%% |" % (name, r["step"], _of(*r["reached"]), ", ".join("%d" % r["parts"].get(p, (0, 0))[0] for p in parts), r["ended"][measures.KILLED], r["ended"][measures.LEFT], 100 * b["pressed"] / max(1, b["steps"])))
     return lines
 
 
-def sections(ctx, runs, unchanged, judged):
+def sections(ctx, runs, judged):
     yes = {True: "yes", False: "no"}
-    lines = ["| Run | Reach, against its starting agent and its stored run | At least 6 points more | Late kills | Bar | Presses at the end | Looked at on the way | Meets the bars |", "|---" * 8 + "|"]
+    lines = ["| Run | Reached the last form | Its starting agent | Bar | Late kills | At 2M | Bar | The check at 4M | Meets the bars |", "|---" * 9 + "|"]
     for name, r in runs.items():
-        start, was = (unchanged[settings.reference(k, r["agent"])]["reached"][0] for k in ("start", settings.NEITHER))
-        early = "-" if r["early"] is None else "stopped: %s" % r["early"]["why"] if r["early"]["stops"] else "went on"
-        lines.append("| `%s` (%s) | %d against %d and %d | %s | %d | %d: %s | %s | %s | %s |" % (name, r["agent"], r["reached"][0], start, was, yes[r["bars"]["reach"]], r["kills"][0], settings.LEAST_KILLS[r["agent"]], yes[r["bars"]["kills"]], r["bars"]["presses"] or "-", early, yes[r["bars"]["passes"]]))
-    out = [("The verdict", lines + ["", "An arm works when both agents meet every bar. " + "; ".join("`%s`: %s" % kv for kv in judged["arms"].items()) + ". " + judged["meaning"]])]
-    out.append(("The games from the middle of the fight", reach_table({**unchanged, **runs}) + ["", "In the bomb arms a usable bomb should be kept for at least %d steps, median: %s." % (settings.LEAST_KEPT, "; ".join("`%s` %s" % (n, yes[r["bombs"]["kept_long"]]) for n, r in runs.items() if settings.ARMS[r["arm"]].bomb)), "An agent that presses at random keeps a bomb the longer the rarer it presses. Only a wait well above that column says that it chooses its moment."]))
-    lines = ["(`both` - `whole`) - (`bomb` - `neither`), in points of reach: %s. **%s.** It takes %d points on average, with both agents on one side, and for help `both` must be the best of each agent's four." % (", ".join("%s %+.1f" % (a, 100 * x) for a, x in judged["differences"].items()) or "-", judged["coupling"].capitalize(), 100 * settings.COUPLED_BY[0] / settings.COUPLED_BY[1])]
-    out.append(("Are the two changes coupled?", lines + ["One run per agent can't tell luck in training from an effect: analysis/power.py says how often this rule is fooled.", *stopped(runs)]))
-    lines = ["| Run | Steps | Practice games | Begun, s before the clear | Killed | Outlasted | Lost | Kills of those begun 10 to 40 s before |", "|---" * 8 + "|"]
-    lines += ["| `%s` | %d to %d | %d | %s | %d | %d | %d | %s |" % (n, p["from"], p["to"], p["games"], _n(p["start_s"]), p["killed"], p["outlasted"], p["lost"], _of(p["near_killed"], p["near"])) for n, r in runs.items() for p in r["practice"]]
+        early = "-" if r["agent"] == settings.agent_of(1) else "no answer before the end" if r["early"] is None else "%s, at step %d" % ("stopped" if r["early"]["stops"] else "went on", r["early"]["step"])
+        lines.append("| `%s` (%s) | %s | %d | %d: %s | %s | %d | %d: %s | %s | %s |" % (name, r["agent"], _of(*r["reached"]), settings.START_REACH[r["agent"]], settings.LEAST_REACH[r["agent"]], yes[r["bars"]["reach"]], _of(*r["kills"]), settings.KNOWN_KILLS[name], settings.LEAST_KILLS[r["agent"]], yes[r["bars"]["kills"]], early, yes[r["bars"]["passes"]]))
+    out = [("The verdict", lines + ["", "It works when both agents meet both bars. **%s.** %s" % (judged["result"].capitalize(), judged["meaning"]), "The starting agents' numbers and the late kills at 2M are 2026-12-23-boss-coupling's."])]
+    out.append(("The games from the middle of the fight", reach_table({settings.player_name(n, mark): m for n, r in runs.items() for mark, m in r["marks"].items()})))
+    lines = ["| Run | Killed | Outlasted | Lost |", "|---" * 4 + "|"]
+    lines += ["| `%s` | %d | %d | %d |" % (settings.player_name(n, r["last"]), *(r["fixed"][how] for how in (measures.KILLED, measures.LEFT, measures.LOST))) for n, r in runs.items()]
+    out.append(("The late games", ["The %d games from the end of the fight, by the last snapshot." % (len(ctx.scale.fixed_levels) * ctx.scale.fixed_each), "", *lines]))
+    lines = ["Full games of the training, from the stage's start, by the steps in which they ended; +- is one standard error. Up to 2M steps they are the stored runs'. There the games began anew, so the short ones come first after it.", "", "| Run | Steps | Full games | Mean length in steps | Learning rate at the end |", "|---" * 5 + "|"]
+    lines += ["| `%s` | %d to %d | %d | %s%s | %s |" % (n, p["from"], p["to"], p["full_games"], _n(p["full_steps"], "%.0f"), " +- %.0f" % p["full_spread"] if p["full_spread"] is not None else "", _n(q["lr"], "%.3g")) for n, r in runs.items() for p, q in zip(r["practice"], r["curve"])]
+    out.append(("How long the full games last", lines))
+    lines = ["| Run | Steps | Practice games | Begun, s before the clear | Killed | Outlasted | Lost | Kills of those begun 10 to 40 s before | Bomb pressed | Entropy |", "|---" * 10 + "|"]
+    lines += ["| `%s` | %d to %d | %d | %s | %d | %d | %d | %s | %s | %s |" % (n, p["from"], p["to"], p["games"], _n(p["start_s"]), p["killed"], p["outlasted"], p["lost"], _of(p["near_killed"], p["near"]), _n(q["bomb_share"] and 100 * q["bomb_share"], "%.1f%%"), _n(q["entropy"], "%.2f")) for n, r in runs.items() for p, q in zip(r["practice"], r["curve"])]
     out.append(("Practice", lines))
-    lines = ["| Run | Bomb pressed, by quarter of the run | Entropy | Of \"bomb or not\" | Of the rest |", "|---" * 5 + "|"]
-    lines += ["| `%s` | %s |" % (n, " | ".join(", ".join(_n(q[k] and q[k] * f, how) for q in r["curve"]) for k, f, how in (("bomb_share", 100, "%.1f%%"), ("entropy", 1, "%.2f"), ("bomb_entropy", 1, "%.2f"), ("rest_entropy", 1, "%.2f")))) for n, r in runs.items()]
-    out.append(("The bomb while training", lines))
-    lines = ["%d full games per run. Too few for a verdict." % len(ctx.scale.final_seeds), "", "| Run | At the boss | Ships there | Killed | Outlasted | Seconds there | Distance |", "|---" * 7 + "|"]
+    lines = ["%d full games per run, by the last snapshot. Too few for a verdict." % len(ctx.scale.final_seeds), "", "| Run | At the boss | Ships there | Killed | Outlasted | Seconds there | Distance |", "|---" * 7 + "|"]
     lines += ["| `%s` | %d | %s | %d | %d | %s | %s |" % (n, f["at_boss"], _n(f["ships_at_boss"]), r["final_ended"][measures.KILLED], r["final_ended"][measures.LEFT], _n(f["boss_seconds"]), _n(f["distance"], "%.0f")) for n, r in runs.items() for f in [r["final"]]]
     out.append(("Full games", lines + ["", "Every game is in [%s](%s)." % (GAMES_CSV, GAMES_CSV)]))
     lines = ["Per iteration, from the trainers' always-on log.", "", "| Run | Seconds | Waiting for the games | Acting | Update | Rest | Card idle |", "|---" * 7 + "|"]
@@ -187,23 +192,22 @@ def sections(ctx, runs, unchanged, judged):
 def where(trained, before):
     """results.md's note on the stages that ran apart from this one."""
     t = sum(i.get("wall_s", 0) for i in trained["invocations"]) / 60
-    return ["Three stages: the stored agents' games (the Mac, %.0f min), the training with its full games (%s, %s, %.0f min), and this one, the trained agents' games (the Mac). results.json's wall clock and `env` are this one's, except `env.gpu`, which is the training's." % (before["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
+    return ["Three stages: the games of the stored runs at 2M steps (the Mac, %.0f min), the training with its full games (%s, %s, %.0f min), and this one, the later snapshots' games (the Mac; those that were played while the training went on aren't in its wall clock). results.json's wall clock and `env` are this one's, except `env.gpu`, which is the training's." % (before["wall_min"], trained["env"]["os"], trained["env"]["gpu"] or trained["device"], t),
             "The training ran at research `%s`, harness `%s`." % (trained["sha"][:12], trained["harness"]["sha"][:12])]
 
 
-def extra(runs, unchanged, judged, before, trained):
-    return {"training": {"on": {k: v for k, v in trained.items() if k != "files"}, "judged": judged, "before": before, "unchanged": unchanged, "runs": {n: {k: v for k, v in r.items() if k != "games"} for n, r in runs.items()}}}
+def extra(runs, judged, before, trained):
+    return {"training": {"on": {k: v for k, v in trained.items() if k != "files"}, "judged": judged, "before": before, "runs": {n: {k: v for k, v in r.items() if k != "games"} for n, r in runs.items()}}}
 
 
-def write_games(path, runs, reach, places):
+def write_games(path, runs, places):
     """``places``: {kind: `games.places_of`'s}, for the label of the game."""
     label = {(k, g["place"], g["seed"]): g["game"] for k, v in places.items() for g in v}
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(COLUMNS)
-        rows = [({"run": settings.reference(k, a), "arm": k, "agent": a, "kind": games.REACH}, reach[settings.reference(k, a)]) for k in ("start", settings.NEITHER) for a in settings.AGENTS]
-        rows += [({"run": n, "arm": r["arm"], "agent": r["agent"], "kind": k}, played) for n, r in runs.items() for k, played in r["games"].items()]
-        for about, played in rows:
-            for (place, seed), g in played.items():
-                row = {**g, **about, "place": place or "", "seed": seed, "game": label.get((about["kind"], place, seed), "")}
-                w.writerow(["" if v is None else int(v) if isinstance(v, bool) else round(v, 3) if isinstance(v, float) else v for v in (row.get(c, "") for c in COLUMNS)])
+        for run, r in runs.items():
+            for (mark, kind), played in r["games"].items():
+                for (place, seed), g in played.items():
+                    row = {**g, "run": run, "mark": mark, "agent": r["agent"], "kind": kind, "place": place or "", "seed": seed, "game": label.get((kind, place, seed), "")}
+                    w.writerow(["" if v is None else int(v) if isinstance(v, bool) else round(v, 3) if isinstance(v, float) else v for v in (row.get(c, "") for c in COLUMNS)])

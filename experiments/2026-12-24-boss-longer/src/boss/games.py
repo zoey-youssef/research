@@ -1,9 +1,8 @@
 """The games of the verdict, from fixed places in the fight, on the Mac (plan.md, "Success criteria"): the reach games (`REACH`) of the
-stored agents before the training (`before`), and those and the late kills' (`FIXED`) of the trained ones after it (`after`). Every
-finished game is on disk, so the same call goes on where it stopped. From 2026-12-22-boss-practice's skill.py.
+stored runs at 2M steps before the training (`before`), those of every later snapshot as it comes (`along`), and the late kills' (`FIXED`) of the
+last ones (`after`). Every finished game is on disk, so the same call goes on where it stopped.
 
-Under ``state``: ``probe.npy``, ``places.json`` ({kind: its places}), ``evaluator/`` and ``runs/<name>/`` with ``games/<kind>/`` and, for the
-starting agents, ``snapshots/``."""
+Under ``state``: ``places.json`` ({kind: its places}), ``evaluator/`` and ``runs/<run>-<mark>/`` with ``games/<kind>/``."""
 
 from __future__ import annotations
 
@@ -16,8 +15,7 @@ from . import context, measures, progress, settings, starts, tasks
 
 REACH, FIXED = "reach", "fixed"
 SEED = {FIXED: 2_000_000, REACH: 3_000_000}
-"""Of the places and the games: boss-practice's own, and those of its later baseline, whose first 50 games of each part these are."""
-OLD_EACH = 50
+"""Of the places and the games: boss-coupling's."""
 POLL_S = 1.0
 
 
@@ -155,25 +153,24 @@ def killed(games):
 # Before the training.
 
 
+def names(ctx):
+    return [settings.run_name(*r) for r in ctx.runs]
+
+
 def references(ctx):
-    """The agents that don't train here: the starting ones as snapshots of this state folder, and the stored runs' own. [`Player`]."""
+    """The stored runs' snapshots at 2M steps. [`Player`]."""
     out = []
-    for a in settings.AGENTS:
-        name = settings.reference("start", a)
-        side = context.sidecar(ctx.run_dir(name))
-        out.append(Player(name, os.path.join(ctx.run_dir(name), "snapshots", side["file"]), side["snapshot_id"], ctx.path("probe.npy"), side["step"]))
-    for a, (run, _) in settings.STORED.items():
+    for run in names(ctx):
         rd = os.path.join(ctx.d["stored"], "runs", run)
         side = context.sidecar(rd)
-        out.append(Player(settings.reference(settings.NEITHER, a), os.path.join(rd, "snapshots", side["file"]), side["snapshot_id"], os.path.join(ctx.d["stored"], "probe.npy"), side["step"]))
+        if side is None:
+            raise Stop(settings.STARTS_EXIT, "the stored run %s has no snapshot in %s" % (run, rd))
+        out.append(Player(settings.player_name(run, settings.BEGAN), os.path.join(rd, "snapshots", side["file"]), side["snapshot_id"], os.path.join(ctx.d["stored"], "probe.npy"), side["step"]))
     return out
 
 
 def prepare(ctx):
-    """The agents and the start points are the recorded ones; the places are drawn."""
-    from . import jobs, model
-    from gthrun import resume
-
+    """The stored runs and the start points are the recorded ones; the places are drawn."""
     def same(path, want, what):
         got = progress.sha256(path) if os.path.exists(path) else "no file"
         if got != want:
@@ -182,56 +179,66 @@ def prepare(ctx):
     same(os.path.join(ctx.d["starts"], starts.MANIFEST), ctx.d["starts_sha256"], "the start points' manifest")
     if ctx.d["form"] is not None:
         same(ctx.d["form"], settings.FORM_SHA256, "the last form's picture")
-    for a, (run, _) in settings.STORED.items():
-        rd = os.path.join(ctx.d["stored"], "runs", run)
-        side = context.sidecar(rd)
-        same(os.path.join(rd, "snapshots", side["file"]) if side else rd, ctx.d["stored_sha256"][a], "the stored run of " + a)
-    ctx.make_probe()
-    for a in settings.AGENTS:
-        path, rd = os.path.join(ctx.d["agents"], a, "checkpoint.pt"), ctx.run_dir(settings.reference("start", a))
-        same(path, ctx.d["agent_sha256"][a], a)
-        side = context.sidecar(rd)
-        if side is None or side["snapshot_id"] != ctx.d["agent_sha256"][a]:
-            policy = model.make_policy(ctx.obs_hwc, ctx.mask, ctx.spec.game)
-            policy.load_state_dict(resume.load_ckpt(path)["policy"])
-            gap = jobs.save_snapshot(os.path.join(rd, "snapshots", settings.END + ".pt"), policy, ctx, snapshot_id=ctx.d["agent_sha256"][a], step=0, nominal=settings.END, device="cpu")
-            progress.write_json(os.path.join(rd, "snapshots", settings.END + ".json"), {"file": settings.END + ".pt", "snapshot_id": ctx.d["agent_sha256"][a], "step": 0, "nominal": settings.END, "train_device_gap": gap, "agent": a})
+    for run, p in zip(names(ctx), references(ctx)):
+        same(p.snapshot, ctx.d["stored_sha256"][run]["snapshot"], "the stored run " + run)
     points = starts.Set(ctx.d["starts"])
     progress.write_json(ctx.path("places.json"), {k: places(points, ctx.scale, k) for k in (REACH, FIXED)})
 
 
 def before(ctx, *, watchdog, beat, log, **how):
-    """{name: its reach games} of the four agents that don't train. Raises `Stop` if the starting agents' old games didn't come out as when they were first played."""
+    """{name: its reach games} of the stored runs at 2M steps. Raises `Stop` if they didn't come out as in boss-coupling."""
     prepare(ctx)
     got = play(ctx, references(ctx), (REACH,), watchdog=watchdog, beat=beat, log=log, **how)[REACH]
-    if ctx.d["old_reach"] is not None:
-        for a, want in ctx.d["old_reach"].items():
-            games = {k: g for k, g in got[settings.reference("start", a)].items() if int(k[0].split("-")[1]) < OLD_EACH}
-            if reached(games)[0] != want:
-                raise Stop(settings.BLIND_EXIT, "%s reached the last form in %d of %d old games, not in %d as when they were first played" % (a, *reached(games), want))
+    for run, want in (ctx.d["known_reach"] or {}).items():
+        have = reached(got[settings.player_name(run, settings.BEGAN)])
+        if have[0] != want:
+            raise Stop(settings.BLIND_EXIT, "%s at 2M reached the last form in %d of %d games, not in %d as in boss-coupling" % (run, *have, want))
     return got
 
 
-# After it.
+# While it trains, and after it.
 
 
-def trained(ctx, of):
-    """The trained agents as `Player`s. ``of``: the context over the state folder that TheaterPC left."""
-    out = []
-    for arm, pair in of.runs:
-        name = settings.run_name(arm, pair)
-        side, done = context.sidecar(of.run_dir(name)), os.path.join(of.run_dir(name), "done.json")
-        if side is None or not os.path.exists(done) or side["step"] != of.scale.stop_steps and not progress.read_json(done)["stopped_early"]:
-            raise Stop(settings.STARTS_EXIT, "%s has no snapshot at the end of its training" % name)
-        out.append(Player(name, os.path.join(of.run_dir(name), "snapshots", side["file"]), side["snapshot_id"], of.path("probe.npy"), side["step"]))
-    return out
+def snapshots(of, run):
+    """{mark: its sidecar} of what the run has left so far, in the order of their steps. ``of``: the context over the state folder from TheaterPC, or over a part of it."""
+    found = {mark: context.sidecar(of.run_dir(run), mark) for mark in (*(m for m, _ in of.scale.marks), settings.END)}
+    return {settings.LAST if m == settings.END and side["step"] == of.scale.stop_steps else m: side for m, side in found.items() if side is not None}
+
+
+def players(of, run):
+    return [Player(settings.player_name(run, mark), os.path.join(of.run_dir(run), "snapshots", side["file"]), side["snapshot_id"], of.path("probe.npy"), side["step"]) for mark, side in snapshots(of, run).items()]
+
+
+def along(ctx, of, *, watchdog, beat, log, **how):
+    """The reach games of every snapshot that is there: ({name: its games}, the answer to the check at 4M, or None while its snapshot isn't there)."""
+    got, answer = {}, None
+    checked = [r for r in ctx.runs if r[1] != 1]
+    first = {settings.player_name(settings.run_name(*r), settings.LOOK_AT) for r in checked}
+    # The check's games first: the run on TheaterPC waits for nothing, but each minute it trains past a stop is lost.
+    for p in sorted((p for run in names(ctx) for p in players(of, run)), key=lambda p: (p.name not in first, p.step)):
+        got[p.name] = play(ctx, [p], (REACH,), watchdog=watchdog, beat=beat, log=log, **how)[REACH][p.name]
+        k, n = reached(got[p.name])
+        log("%s, step %d: %d of %d reached the last form" % (p.name, p.step, k, n))
+        if p.name in first:
+            answer = {"snapshot_id": p.snapshot_id, "reached": k, "games": n}
+            progress.write_json(ctx.path("look.json"), answer)
+    return got, answer
 
 
 def after(ctx, of, *, watchdog, beat, log, **how):
-    """{kind: {name: its games}}: the reach games of all ten agents, `before`'s from the disk, and the fixed games of the six trained ones."""
+    """{kind: {name: its games}}: the reach games of every snapshot, `before`'s from the disk, and the fixed games of the last ones."""
     old = {p.name: played(ctx, p, REACH) for p in references(ctx)}
     short = [n for n, g in old.items() if len(g) != len(places_of(ctx, REACH))]
     if short:
         raise Stop(settings.EVAL_EXIT, "games from before the training are missing: %s" % ", ".join(short))
-    got = play(ctx, trained(ctx, of), (REACH, FIXED), watchdog=watchdog, beat=beat, log=log, **how)
-    return {REACH: {**old, **got[REACH]}, FIXED: got[FIXED]}
+    last = []
+    for run in names(ctx):
+        path, there = os.path.join(of.run_dir(run), "done.json"), players(of, run)
+        done = progress.read_json(path) if os.path.exists(path) else None
+        end = context.sidecar(of.run_dir(run))
+        want = [m for m, at in of.scale.marks if done and (not done["stopped_early"] or at <= done["step"])]
+        if done is None or end is None or end["step"] != (done["step"] if done["stopped_early"] else of.scale.stop_steps) or any(context.sidecar(of.run_dir(run), m) is None for m in want):
+            raise Stop(settings.STARTS_EXIT, "%s has no snapshot at the end of its training, or at a mark before it" % run)
+        last.append(there[-1])
+    reach, _ = along(ctx, of, watchdog=watchdog, beat=beat, log=log, **how)
+    return {REACH: {**old, **reach}, FIXED: play(ctx, last, (FIXED,), watchdog=watchdog, beat=beat, log=log, **how)[FIXED]}

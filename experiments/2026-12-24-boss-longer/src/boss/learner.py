@@ -50,15 +50,25 @@ def bomb_parts(logits, teacher, bomb):
     return -(side.exp() * side).sum(-1), (side.exp().detach() * rest).sum(-1), kl
 
 
+def held_rate(hold_from, batch, iterations, rate):
+    """The learning rate of the iteration that ends at step ``hold_from``, by `Trainer._train`'s own formula, so that it is that one to the bit."""
+    return (1.0 - (hold_from // batch - 1.0) / iterations) * rate
+
+
 class Learner(OverlapTrainer):
     """``critic_steps``: an iteration that ends at or before this step moves nothing but the critic's heads. ``bomb``: None, or bool per
-    action: the entropy bonus and the pull don't act on whether one of these is chosen."""
+    action: the entropy bonus and the pull don't act on whether one of these is chosen. ``hold_from``: a step at an iteration's end, from which on the
+    learning rate stays at that iteration's; 0: it falls to the end."""
 
-    def __init__(self, *args, critic_steps, bomb=None, **kw):
+    def __init__(self, *args, critic_steps, bomb=None, hold_from=0, **kw):
         self.critic_steps, self.bomb, self.seen = int(critic_steps), None, []
         if bomb is not None:
             self.bomb = torch.as_tensor(bomb, dtype=torch.bool, device=kw["device"])
         super().__init__(*args, **kw)
+        self.hold_from = int(hold_from)
+        if self.hold_from % self.batch_size:
+            raise ValueError("the learning rate can't be held from inside an iteration: step %d" % self.hold_from)
+        self.held = held_rate(self.hold_from, self.batch_size, self.num_iterations, self.cfg.learning_rate)
 
     @property
     def critic_only(self):
@@ -111,6 +121,8 @@ class Learner(OverlapTrainer):
         return loss, parts, ratio
 
     def _update(self, advantages, returns):
+        if self.hold_from and self.global_step > self.hold_from:  # `_train` has just set the falling one
+            self.optimizer.param_groups[0]["lr"] = self.held
         # Before the update: the critic as it was while these steps were played.
         with self.times.span("details"):
             seen = critic_error(*(x.cpu().numpy() for x in (self.rewards, returns, self.values, self.dones)))

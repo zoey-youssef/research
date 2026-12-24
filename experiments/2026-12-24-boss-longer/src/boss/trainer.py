@@ -1,4 +1,4 @@
-"""One run, in a process of its own (`main.py --trainer`). It talks to the scheduler through files: checkpoints, logs
+"""One run, in a process of its own (`main.py --trainer`), that goes on from the checkpoint and the logs which the scheduler brought. It talks to the scheduler through files: checkpoints, logs
 and snapshots out, a ``stop`` file in. Started again, it goes on from its last checkpoint. From 2026-12-22-boss-practice's trainer.py.
 
 Exit codes: 0 done; `settings.STOPPED_EXIT` asked to stop, and saved; `GPU_MEMORY_EXIT`; 5 a loss or weight isn't
@@ -34,7 +34,7 @@ class NonFinite(Exception):
 
 
 class Early(Exception):
-    """The look at `Scale.early_at` ended the run (plan.md, "Early check"). It is saved, and its snapshot is graded all the same."""
+    """The check at 4M ended the run (plan.md, "The check at 4M"). It is saved, and its snapshot is graded all the same."""
 
 
 class Run:
@@ -87,9 +87,9 @@ class Run:
             turns = Turns(gpu_path(self.device) if self.device.type != "cpu" else ctx.path("turns"), max_turn_s=settings.MAX_TURN_S, log=self.log)
             pull = LinearDecay(settings.PULL, sc.critic_steps, sc.pull_end)
             tr = self.tr = learner.Learner(
-                envs, policy, settings.ppo_config(sc), critic_steps=sc.critic_steps, bomb=ctx.bomb if self.arm.bomb else None, device=self.device, game_of_env=[0] * sc.num_envs, teachers=[Teacher(teacher, pull, 1.0, {0: 0})],
+                envs, policy, settings.ppo_config(sc), critic_steps=sc.critic_steps, hold_from=sc.hold_from, bomb=ctx.bomb if self.arm.bomb else None, device=self.device, game_of_env=[0] * sc.num_envs, teachers=[Teacher(teacher, pull, 1.0, {0: 0})],
                 total_steps=sc.schedule_steps, seed=seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-23-boss-coupling", "run": self.name, "arm": self.job["arm"], "agent": settings.agent_of(self.job["pair"]), "stops_at": sc.stop_steps},
+                about={"experiment": "2026-12-24-boss-longer", "run": self.name, "arm": self.job["arm"], "agent": settings.agent_of(self.job["pair"]), "stops_at": sc.stop_steps},
             )
             if os.path.exists(ckpt):
                 tr.load(ckpt)
@@ -104,8 +104,8 @@ class Run:
                 try:
                     tr.train(until_step=sc.stop_steps, checkpoint_path=ckpt, checkpoint_every=sc.checkpoint_every)
                 except Early as e:
-                    self.log("%s: stopped at the look at %d steps: %s" % (self.name, tr.global_step, e))
-            self.snapshot(tr.policy, tr.global_step)
+                    self.log("%s: stopped by the check, at %d steps: %s" % (self.name, tr.global_step, e))
+            self.snapshot(tr.policy, tr.global_step, settings.END)
         finally:
             envs.close()
 
@@ -114,17 +114,47 @@ class Run:
         found = progress.read_json(path) if os.path.exists(path) else {}
         return found.get("why") if found.get("stops") else None
 
+    def mark(self, step):
+        """A snapshot at the first iteration past each of the scale's marks. The run is saved right after it, so a resume never takes one twice; the
+        random numbers of its spare network, made on the CPU, aren't taken from the training."""
+        for name, at in self.scale.marks:
+            if step - self.scale.batch < at <= step:
+                state = torch.get_rng_state()
+                self.snapshot(self.tr.policy, step, name)
+                torch.set_rng_state(state)
+                self.tr.save(self.file("checkpoint.pt"))
+
+    def answer(self):
+        """The Mac's answer to the check: how many of its games the snapshot `settings.LOOK_AT` brought to the last form, or None while there is none."""
+        path, side = self.file("look.json"), context.sidecar(self.rd, settings.LOOK_AT)
+        if side is None or not os.path.exists(path):
+            return None
+        try:
+            found = progress.read_json(path)
+        except (OSError, ValueError):  # still being copied
+            return None
+        if found["snapshot_id"] != side["snapshot_id"] or found["games"] != len(settings.REACH_PARTS) * self.scale.reach_each:
+            if self.tr.iteration % 50 == 0 or self.scale.num_envs < 16:
+                self.log("%s: ALARM: look.json isn't about the snapshot %s, or not all its games" % (self.name, settings.LOOK_AT))
+            return None
+        return found["reached"]
+
     def look(self, step):
-        """plan.md, "Early check": once, for the second pair's runs. What it finds is kept in ``early.json``, also where it doesn't stop a run."""
-        path, forced = self.file("early.json"), self.ctx.hooks.get(self.name + "-early")
-        if self.job["pair"] == 1 or step < self.scale.early_at or os.path.exists(path):
+        """plan.md, "The check at 4M": once, for the second pair's run, whenever the Mac's answer comes. What it says is kept in ``early.json``, also where it doesn't stop the run."""
+        path = self.file("early.json")
+        if self.job["pair"] == 1 or os.path.exists(path):
             return
-        why = "smoke hook" if forced else rules.early(self.job["arm"], *(progress.read_jsonl(self.file(f)) for f in ("episodes.jsonl", "curve.jsonl")), self.scale)
-        stops = bool(why and (self.scale.early_stops or forced))
-        if stops:  # saved first: a run that is killed in between looks again
+        if self.ctx.hooks.get(self.name + "-look") and context.sidecar(self.rd, settings.LOOK_AT) is not None:  # the smoke's Mac
+            progress.write_json(self.file("look.json"), {"snapshot_id": context.sidecar(self.rd, settings.LOOK_AT)["snapshot_id"], "reached": 0, "games": len(settings.REACH_PARTS) * self.scale.reach_each})
+        reached = self.answer()
+        if reached is None:
+            return
+        why = rules.look(reached)
+        if why:  # saved first: a run that is killed in between looks again
             self.tr.save(self.file("checkpoint.pt"))
-        progress.write_json(path, {"step": step, "why": why, "stops": stops})
-        if stops:
+        progress.write_json(path, {"step": step, "reached": reached, "why": why, "stops": bool(why)})
+        self.log("%s: the check: %d games reached the last form: %s" % (self.name, reached, why or "goes on"))
+        if why:
             raise Early(why)
 
     def move(self, episodes, step):
@@ -167,16 +197,17 @@ class Run:
             self.log("%s: ALARM: a kill's points with no boss up in %d games at iteration %d: stage %s, late %s" % (self.name, len(stray), it, [e["stage"] for e in stray], [e["terms"]["late"] for e in stray]))
         if it % 50 == 0 or self.scale.num_envs < 16:
             self.log("%s iter %d step %d sps %.0f ent %.3f ev %.3f bomb %.3f windows %s" % (self.name, it, row["global_step"], row["sps_recent"], row["entropy"], row["explained_variance"], row["bomb_share"], list(self.levels.values())))
+        self.mark(row["global_step"])
         self.look(row["global_step"])
         self.hooks(it)
         self.check_stop()
 
-    def snapshot(self, policy, step):
-        nominal, sid = settings.END, uuid.uuid4().hex
+    def snapshot(self, policy, step, nominal):
+        sid = uuid.uuid4().hex
         rel = "%s-%s.pt" % (nominal, sid[:8])
         gap = jobs.save_snapshot(self.file("snapshots", rel), policy, self.ctx, snapshot_id=sid, step=step, nominal=nominal, device=self.device)
         progress.write_json(self.file("snapshots", "%s.json" % nominal), {"file": rel, "snapshot_id": sid, "step": step, "nominal": nominal, "train_device_gap": gap, "windows": self.windows.state()})
-        self.log("%s: snapshot at step %d, the training device's logits within %.3g of the CPU's" % (self.name, step, gap))
+        self.log("%s: snapshot %s at step %d, the training device's logits within %.3g of the CPU's" % (self.name, nominal, step, gap))
 
     def check_stop(self):
         """Saves and leaves when asked to, or when the scheduler is gone."""

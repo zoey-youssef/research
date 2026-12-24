@@ -2,8 +2,8 @@
 smoke forces failures with. Torch-free.
 
 Under ``state``: ``log.txt``, ``starts-ok.json``, ``parallel.json``, ``probe.npy``, ``evaluator/``, and ``runs/<arm>-pair<k>/`` with ``start.json``, ``level.json`` (the windows' levels, and whether they are
-released), ``checkpoint.pt``, ``curve.jsonl``, ``episodes.jsonl``, ``early.json`` (the look at 1M steps), ``times.jsonl`` and ``details.jsonl`` (lib/gthrl/README.md),
-``snapshots/end.json`` naming a ``.pt``, ``games/<kind>/<place>-<seed>.json``, ``recordings/``, ``deaths.jsonl`` and ``done.json``. The games on the Mac
+released), ``checkpoint.pt``, ``curve.jsonl``, ``episodes.jsonl``, ``look.json`` (the Mac's answer to the check at 4M), ``early.json`` (what the run made of it), ``brought.json`` (it goes on from a stored run), ``times.jsonl`` and ``details.jsonl`` (lib/gthrl/README.md),
+``snapshots/<mark or end>.json`` naming a ``.pt``, ``games/<kind>/<place>-<seed>.json``, ``recordings/``, ``deaths.jsonl`` and ``done.json``. The games on the Mac
 have a state folder of their own (`boss.games`). A game counts only while its ``snapshot_id`` is that of the
 snapshot it is played from: one taken again after a resume has a new id."""
 
@@ -31,7 +31,7 @@ def logger(path):
 
 class Context:
     """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "agents" (the folder of the starting agents), "agent_sha256", "bomb_shift" ({starting agent: what its
-    bomb actions' scores get}), "stored" (the folder of boss-practice's training, or None), "stored_sha256", "form" (the last form's picture, or None), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min", "silence_s", "hooks"}."""
+    bomb actions' scores get}), "stored" (the state folder of boss-coupling's training, or None: the runs begin at step 0), "stored_sha256" (`settings.STORED`), "form" (the last form's picture, or None), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min", "silence_s", "hooks"}."""
 
     def __init__(self, d):
         self.d, self.state = d, d["state"]
@@ -82,8 +82,8 @@ class Context:
         return True
 
 
-def sidecar(rd):
-    p = os.path.join(rd, "snapshots", settings.END + ".json")
+def sidecar(rd, mark=settings.END):
+    p = os.path.join(rd, "snapshots", mark + ".json")
     return progress.read_json(p) if os.path.exists(p) else None
 
 

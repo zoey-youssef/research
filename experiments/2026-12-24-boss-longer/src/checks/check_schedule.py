@@ -32,7 +32,7 @@ def run(smoke):
     assert same(KEYS[:3], STOP, 8) and not same(KEYS, STOP, 8)  # it goes on with new games, as after any resume
     f = settings.FULL
     rate = lambda step: settings.LEARNING_RATE * (1 - step / f.schedule_steps)  # noqa: E731
-    assert np.isclose(rate(f.stop_steps - f.batch), 1.0002e-4, rtol=1e-3), rate(f.stop_steps)
+    assert np.isclose(rate(f.hold_from - f.batch), 1.0002e-4, rtol=1e-3), rate(f.hold_from)
     pull = LinearDecay(settings.PULL, f.critic_steps, f.pull_end)
-    assert [pull.at(s) for s in (0, f.critic_steps, 1_000_000, f.pull_end, f.stop_steps)] == [0.5, 0.5, 0.25, 0.0, 0.0]
-    return "8 iterations; the last learning rate of a full run is %.4g" % rate(f.stop_steps - f.batch)
+    assert [pull.at(s) for s in (0, f.critic_steps, 1_000_000, f.pull_end, f.hold_from)] == [0.5, 0.5, 0.25, 0.0, 0.0]
+    return "8 iterations; the last falling learning rate of a full run is %.4g" % rate(f.hold_from - f.batch)

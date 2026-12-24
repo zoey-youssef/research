@@ -6,9 +6,9 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py. --stage before (the default): the stored agents' games, on the Mac; this is what is
-# reproduced. Then --stage shake and --stage train (the shake-down and the six training runs, on TheaterPC), --stage grade (the
-# trained agents' games and the results, on the Mac). src/main.py lists the folders they need, none of which is in the repo.
+# Other arguments go to src/main.py. --stage before (the default): the games of the stored runs at 2M steps, on the Mac; this is
+# what is reproduced. Then --stage shake and --stage train (the shake-down and the two training runs, on TheaterPC), --stage along (the
+# games of the snapshots so far, on the Mac) and --stage grade (the rest and the results, on the Mac). src/main.py lists the folders they need, none of which is in the repo.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
@@ -86,9 +86,9 @@ PY="$(venv_python "$VENV")"
 # 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
 #     runs/gthrl/, and a .pth puts it on this venv's path.
 SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-rm -f "$SITE/boss-coupling-harness.pth"
+rm -f "$SITE/boss-longer-harness.pth"
 bash "$REPO/lib/gthrl/check.sh" --setup
-native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/boss-coupling-harness.pth"
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/boss-longer-harness.pth"
 
 # One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
 # guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
