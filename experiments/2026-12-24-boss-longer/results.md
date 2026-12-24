@@ -22,7 +22,14 @@ Looked at after the games. The verdict comes from the plan's rules, not from her
 | 6M against 2M, both | -8.3 (-12.5 to -4.4) | +4.2 (+2.5 to +6.2) | -4.1 (-8.1 to -0.5) |
 
 - **Full training games did get shorter and then longer again,** as in the earlier runs that this test was built on. `whole-pair1` went from 1433 steps in the first 0.5M to 1318 at its shortest and 1428 in the last, `whole-pair2` from 1382 to 1190 and 1311. So the length of full games came back, fully for one and partly for the other, without both agents getting further into the boss fight.
-- **Without bombs the 6M agents never reach the last form.** This was asked for after the training and isn't in the plan. The bomb was taken away and the same 300 places were played once: `whole-pair1-6M-nobomb` 0 of 300, median fight 16.7 s; `whole-pair2-6M-nobomb` 0 of 300, median fight 19.6 s; `start-C-seed1-nobomb` 0 of 300, median fight 16.9 s. (`start-C-seed1-nobomb` is `whole-pair1`'s starting agent, played for the boss-imitation test.) With bombs the 6M agents' median fights last 39.0 and 40.5 s. So nothing here shows that the longer training taught dodging. The agents were trained with bombs, and an agent that had learned without them could do better.
+- **Without bombs no agent reaches the last form, before or after the training.** This was asked for after the training and isn't in the plan. The scores of all actions with the bomb were lowered by 1000, so that it was never pressed, and the same 300 places were played once (`C-seed1` for the boss-imitation test, before this one ended). Games that reach the last form, and the median fight:
+
+| Without bombs | Starting agent | At 6M |
+|---|---|---|
+| `whole-pair1` (C-seed1) | 0 of 300, 16.9 s | 0 of 300, 16.7 s |
+| `whole-pair2` (LR-seed1) | 0 of 300, 17.2 s | 0 of 300, 19.6 s |
+
+  With bombs the 6M agents' median fights last 39.0 and 40.5 s. Against its starting agent, both without bombs, the fight changes by +0.3 (-0.9 to +1.5) s on average for `whole-pair1` and +2.7 (+1.6 to +3.9) s for `whole-pair2`. So `whole-pair2` stays alive a little longer without bombs too, which the longer training may have taught it, and `whole-pair1` doesn't. With one run per agent that isn't settled. The agents were trained with bombs, and one that had learned without them could do better. The games are in [no-bomb-games.csv](no-bomb-games.csv); the script that played them isn't in the repo.
 
 ## Verdicts
 
@@ -163,7 +170,7 @@ Full games of the training, from the stage's start, by the steps in which they e
 | `whole-pair1` | 40 | 2.1 | 0 | 0 | 52.6 | 2049 |
 | `whole-pair2` | 40 | 2.0 | 0 | 0 | 44.0 | 2065 |
 
-Every game is in [training-games.csv](training-games.csv).
+Every game that the plan asks for is in [training-games.csv](training-games.csv), the ones without bombs in [no-bomb-games.csv](no-bomb-games.csv).
 
 ## Where the time went
 
@@ -201,7 +208,8 @@ Per iteration, from the trainers' always-on log.
 ## Deviations from the plan
 
 - The runs end at 6,000,640 steps, the first whole iteration past 6M; the snapshots are from 3,000,320, 4,001,792 and 5,001,216 steps.
-- If two runs don't fit in memory together, they go on one after the other.
+- The check at 4M wasn't answered while the runs trained, so `whole-pair2` went on to the end instead of stopping. Why, and what the check would have said: "Reading the result".
+- Not in the plan: games without bombs, 300 for each 6M agent and each starting agent, looked at after the training. They decide nothing ("Reading the result").
 
 ## Figures
 
@@ -221,5 +229,5 @@ A rerun reproduces when every criterion's verdict is unchanged and each toleranc
 
 ## Notes
 
-- Three stages: the games of the stored runs at 2M steps (the Mac, 11 min), the training with its full games (Windows 10.0.26200 AMD64, NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128, 77 min), and this one, the later snapshots' games (the Mac; those that were played while the training went on aren't in its wall clock). results.json's wall clock and `env` are this one's, except `env.gpu`, which is the training's.
+- Three stages: the games of the stored runs at 2M steps (the Mac, 11 min), the training with its full games (Windows 10.0.26200 AMD64, NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128, 77 min), and this one, the later snapshots' games (the Mac; all of them were played after the training had ended). results.json's wall clock and `env` are this one's, except `env.gpu`, which is the training's.
 - The training ran at research `77c54eaf7db5`, harness `50c952898609`.

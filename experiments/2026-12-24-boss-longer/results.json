@@ -1771,6 +1771,11 @@
      "games": 300,
      "reached": 0,
      "median_s": 16.8662506324844
+    },
+    "start-LR-seed1-nobomb": {
+     "games": 300,
+     "reached": 0,
+     "median_s": 17.237308146399055
     }
    }
   }
