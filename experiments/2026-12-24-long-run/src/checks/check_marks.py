@@ -123,7 +123,7 @@ def run(smoke):
         ("no collapse", lambda x: policy(x)[3].update(entropy_move_shot=0.99)),
         ("no collapse", lambda x: policy(x)[3].update(commonest_action=0.51)),
         ("critic", lambda x: noise(x, "full")),
-        ("critic", lambda x: noise(x, "late")),
+        ("critic at the boss", lambda x: noise(x, "late")),
         ("pause and kill", lambda x: a(x, "curve").pop(7)),
         ("pause and kill", lambda x: a(x, "curve").insert(7, dict(a(x, "curve")[7]))),
         ("pause and kill", lambda x: a(x, "resumes")[0].update(exact=False)),

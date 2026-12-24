@@ -94,8 +94,9 @@ FALLS_BY = 0.05
 ENTROPY_LEAST, ACTION_MOST = 1.0, 0.5
 KILLS_LEAST, OUTLASTED_LEAST = 20, 5
 """In finished games of a run, or the reward counts as untested."""
-CRITIC_LEAST = {"full": 0.80, "late": 0.20}
-"""So much of the returns' variance the critic must explain over the trial's last quarter, in full and in late games."""
+CRITIC_LEAST = {"full": 0.80, "late": 0.10}
+"""So much of the returns' variance the critic must explain over the trial's last quarter. In full games it decides on the discount. In late games it only finds a critic that is broken:
+the starting agents' warmed-up critics reach 0.23 and 0.21 there, and 0.17 to 0.27 by luck (plan.md, "The longer look ahead")."""
 SPS_LEAST, TIMED_LEAST = 1600, 0.99
 LOST_BY_PAUSE, LOST_BY_KILL = 1, 100
 RAM_CAP_GB = 24.0

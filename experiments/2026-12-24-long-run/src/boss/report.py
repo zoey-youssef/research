@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from . import control, progress, settings
+from . import control, progress, settings, truth
 from . import games as G
 
 LEVEL = 1.96
@@ -68,6 +68,7 @@ def gather(ctx, of):
             "resumes": progress.read_jsonl(os.path.join(rd, "resumes.jsonl")), "deaths": len(progress.read_jsonl(os.path.join(rd, "deaths.jsonl"))), "halted": progress.read_json(halted) if os.path.exists(halted) else None,
             "pauses": progress.read_jsonl(of.path(control.LOG)),
         }
+        out[run]["critic"] = critics(out[run], of.scale)
     return out
 
 
@@ -116,12 +117,28 @@ def probe_table(r):
     return "\n".join(lines)
 
 
+def critics(r, scale):
+    """{stage: {"full" and "late": `truth.score`'s with its "chance"}}: the critic over the steps that the stage's snapshots span, to be read beside each other. Nothing passes or fails here."""
+    out = {}
+    for stage, at in scale.stages:
+        sums = [f["truth"] for f in r["feed"] if not f["critic_only"] and at - settings.SNAPSHOTS * scale.apart < f["step"] <= at]
+        out[stage] = {k: {**got, "chance": truth.chance(sums, (k,))} for k in ("full", "late") for got in [truth.score(sums, (k,))] if got}
+    return {s: x for s, x in out.items() if x}
+
+
+def critic_table(scores):
+    show = lambda x: "-" if x is None else "%.0f%%%s" % (100 * x["explained"], "" if x["chance"] is None else " (%.0f to %.0f%%)" % tuple(100 * c for c in x["chance"]))  # noqa: E731
+    return "\n".join(["| Stage | explained in full games | in games from the boss on |", "|---|---|---|"] + ["| %s | %s | %s |" % (s, show(x.get("full")), show(x.get("late"))) for s, x in scores.items()])
+
+
 def sections(found):
     out = []
     for run, r in found.items():
         out.append(("%s: the stages" % run, stage_table(r)))
         if r["stages"]:
             out.append(("%s: what each layer knows, at the start and at the last stage" % run, probe_table(r)))
+        if r["critic"]:
+            out.append(("%s: how much of the returns the critic explains" % run, critic_table(r["critic"]) + "\n\nIn brackets: what luck alone can make of it. Before the training, 0.23 of `C-seed1`'s and 0.21 of `LR-seed1`'s in games from the boss on."))
         last = r["feed"][-1] if r["feed"] else None
         out.append(("%s: the training" % run, "Trained for %s steps. Starts from a checkpoint: %d, all bit for bit: %s. Deaths: %d. Stopped by itself: %s." % (last and "{:,}".format(last["step"]), len(r["resumes"]), all(x["exact"] is not False for x in r["resumes"]), r["deaths"], r["halted"]["text"] if r["halted"] else "no")))
     return out

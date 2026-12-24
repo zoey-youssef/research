@@ -35,6 +35,10 @@ def run(smoke):
         y, x = (np.concatenate(z) for z in zip(*mine))
         got = truth.score(rows, kinds)
         assert got["n"] == len(y) and np.isclose(got["explained"], 1 - np.var(y - x) / np.var(y)) and np.isclose(got["bias"], np.mean(y - x)) and np.isclose(got["spread"], y.std())
+    low, high = truth.chance(rows)
+    assert low < truth.score(rows)["explained"] < high and truth.chance(rows[:3]) is None, (low, high)
+    same = [{"full": rows[0]["full"], "late": rows[0]["late"]} for rows in [[r for r in rows if r["full"][0] > 9]] for _ in range(9)]
+    assert np.allclose(truth.chance(same, ("full",)), truth.score(same, ("full",))["explained"]), "nine equal rows have a range"
     y = np.zeros((240, 3))
     after = np.zeros(3)
     for i in range(239, -1, -1):

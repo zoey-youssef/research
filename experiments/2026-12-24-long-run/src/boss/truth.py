@@ -43,6 +43,20 @@ class Truth:
         return {k: v.tolist() for k, v in out.items()}
 
 
+def chance(rows, kinds=("full", "late"), draws=1000):
+    """[low, high]: between these the explained share of `score` lies in 95% of the draws, with replacement, of as many of the ``rows`` in which games ended. None with fewer than 8 of them."""
+    parts = np.array([np.sum([r[k] for k in kinds], 0) for r in rows]).reshape(-1, 5)
+    parts = parts[parts[:, 0] > 0]
+    if len(parts) < 8:
+        return None
+    rng = np.random.default_rng(0)
+    n, y, yy, e, ee = np.array([parts[rng.integers(len(parts), size=len(parts))].sum(0) for _ in range(draws)]).T
+    var = yy / n - (y / n) ** 2
+    if (var <= 1e-12).any():
+        return None
+    return [float(x) for x in np.percentile(1 - (ee / n - (e / n) ** 2) / var, [2.5, 97.5])]
+
+
 def score(rows, kinds=("full", "late")):
     """{"n", "explained" (1 less the errors' variance over the returns'), "bias" (the mean error), "spread" (the returns')} of the sums in ``rows``: [`Truth.add`'s]. None without two steps or any spread."""
     n, y, yy, e, ee = np.sum([r[k] for r in rows for k in kinds], 0) if len(rows) else np.zeros(5)

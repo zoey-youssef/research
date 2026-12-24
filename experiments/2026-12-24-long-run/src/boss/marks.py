@@ -78,9 +78,13 @@ def randomness(rows, scale):
 
 
 def critic(rows, scale):
+    """[the mark in full games, which decides on the discount; the one in late games, which only finds a broken critic]."""
     T = scale.trial_steps
-    got = {k: truth.score([r["truth"] for r in between(rows, T * 3 / 4, T)], (k,)) for k in settings.CRITIC_LEAST}
-    return judged(all(got[k] is not None and got[k]["explained"] >= least for k, least in settings.CRITIC_LEAST.items()), **got)
+    sums, out = [r["truth"] for r in between(rows, T * 3 / 4, T)], []
+    for kind, least in settings.CRITIC_LEAST.items():
+        got = truth.score(sums, (kind,))
+        out.append(judged(got is not None and got["explained"] >= least, least=least, chance=truth.chance(sums, (kind,)), **(got or {})))
+    return out
 
 
 def whole(rows, resumes, pauses):
@@ -140,9 +144,10 @@ def judge(ctx):
         upto = rows[-1]["global_step"]
         resumes = [r for r in read("resumes.jsonl") if r["iteration"] <= rows[-1]["iteration"]]
         falls, holds = randomness(rows, sc)
+        full, late = critic(rows, sc)
         share, sps = timed(rows, read("times.jsonl"), on_card)
         speeds.append(sps)
-        out[name] = {"reward": paid([e for e in read("episodes.jsonl") if e["global_step"] <= upto]), "randomness falls": falls, "no collapse": holds, "critic": critic(rows, sc), "pause and kill": whole(rows, resumes, pauses), "time log": judged(share >= settings.TIMED_LEAST, share=share)}
+        out[name] = {"reward": paid([e for e in read("episodes.jsonl") if e["global_step"] <= upto]), "randomness falls": falls, "no collapse": holds, "critic": full, "critic at the boss": late, "pause and kill": whole(rows, resumes, pauses), "time log": judged(share >= settings.TIMED_LEAST, share=share)}
         clock.append(([r["t"] for r in rows], [r["step"] for r in rows]))
     steps_at = lambda t: min(float(np.interp(t, *c)) for c in clock)  # noqa: E731
     looks = progress.read_jsonl(ctx.path("memory.jsonl"))
