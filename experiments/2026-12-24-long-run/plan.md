@@ -41,7 +41,7 @@ approved:
 
 - **For a gain:** in all 18 gamma runs the score still rose at 20M steps. The kill now pays clearly more than outlasting. The agents may become less random.
 - **Against it:** from 2M to 6M steps the last form was reached no more often. Without bombs the agents reach it in 0 of 300 games, before and after that training.
-- **The strongest doubt:** the agents barely feel a kill that is far away. At today's discount a kill 10 s ahead counts 47%, 30 s ahead 10%, and 70 s ahead 0.5%. More steps don't change that.
+- **The strongest doubt:** the agents barely feel a kill that is far away. At today's discount a kill 10 s ahead counts 47%, 30 s ahead 10%, and 70 s ahead 0.5%. More steps don't change that. We tried a discount of 0.999 once, in `gunbird-gamma`: three runs of 20M steps against three, with the old reward and no practice at the boss. No clear difference showed, but that test was too small to rule one out. So it stays at 0.995 here, to change fewer things at once.
 
 No paper's claim is under test.
 
@@ -125,7 +125,7 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 | Learning rate | Held at 0.0001 | Held until 180M, then down to 0 at 200M | Decided, the numbers **proposed** |
 | Entropy bonus | 0.01 | 0.003 | **Proposed** |
 
-**Unchanged:** the network, 16 games at once, half of them practice drawn evenly over the whole fight, discount 0.995, and the rest of the reward. For the first 0.5M steps only the critic trains, since it must learn the new reward. A pull toward the starting agent fades out by 1.5M. Bombs get no penalty, no formula and no counter.
+**Unchanged:** the network, 16 games at once, half of them practice drawn evenly over the whole fight, discount 0.995 (why: "Hypothesis"), and the rest of the reward. For the first 0.5M steps only the critic trains, since it must learn the new reward. A pull toward the starting agent fades out by 1.5M. Bombs get no penalty, no formula and no counter.
 
 ### The reward
 
