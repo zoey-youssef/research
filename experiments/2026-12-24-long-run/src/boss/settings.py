@@ -13,7 +13,7 @@ REWARD = "out+scored"
 
 AGENTS = {  # results.md of 2026-12-15-gunbird-gamma, the checkpoints at step 20,004,864
     "C-seed1": "5879cd72c3d6624d7475f6e5600ce6829ed80baa749d02a172582e7a68c8bdbd",
-    "LR-seed1": "9fa11465de80b0159b429fc597a7f905487f258fb5f9f4b3e8537f91e6e41b32",
+    "GLR-seed3": "aef096008b742d020b7d83ed70a579acbf47503af2c4051ea4e38705d1f00b8c",
 }
 """{starting agent: its checkpoint's SHA-256}. The first trains with seed 1, the second with seed 2."""
 STARTS_SHA256 = "fd80762b9ca894ee2c05f719a7230dcb77cbc472f8d5b569dce59cb53fc87366"
@@ -103,8 +103,8 @@ GROWTH_PARTS, GROWTH_T = 8, 3.707
 """Whether memory grows is read from the means of so many parts of the trial; the other is Student's t for a one-sided 99.5% at 6 degrees of freedom."""
 
 # The games on the Mac.
-KNOWN_REACH = {"C-seed1": 62, "LR-seed1": 52}
-"""Of the 300 places: how many the starting agents bring to the last form (results.json of 2026-12-23-boss-coupling): the first stage must find it again."""
+KNOWN_REACH = {"C-seed1": 62, "GLR-seed3": 60}
+"""Of the 300 places: how many the starting agents bring to the last form (C-seed1: results.json of 2026-12-23-boss-coupling; GLR-seed3: measured on 2026-12-24): the first stage must find it again."""
 BOMB_DEAD, SHIP_DEAD = 32, 20
 """Steps after a bomb, and after a lost ship, until the button works again. The first is the median of 466 bombs, 25 to 37 (2026-12-23-sees-bombs, analysis/bomb-delay.md),
 the second the shortest of 901 in 600 games of the starting agents, where the usual is a step or so more."""

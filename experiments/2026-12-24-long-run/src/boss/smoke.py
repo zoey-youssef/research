@@ -124,7 +124,7 @@ def before(d, work):
     """The starting agents' games and probes: every way they stop, a dying worker, and a second call that plays nothing twice. Returns (the context, the reach games)."""
     d = {**d, "state": os.path.join(work, "games")}
     go = lambda limits=None, **change: along.first(context.Context({**d, **change}), **how(work, **(limits or {})))  # noqa: E731
-    stopped("another starting agent", settings.STARTS_EXIT, "LR-seed1", lambda: go(agent_sha256={**d["agent_sha256"], "LR-seed1": "0" * 64}))
+    stopped("another starting agent", settings.STARTS_EXIT, list(settings.AGENTS)[1], lambda: go(agent_sha256={**d["agent_sha256"], list(settings.AGENTS)[1]: "0" * 64}))
     stopped("other start points", settings.STARTS_EXIT, "manifest", lambda: go(starts_sha256="0" * 64))
     stopped("other held-out wins", settings.STARTS_EXIT, "held-out", lambda: go(held_sha256="0" * 64))
     stopped("a held-out win among the practice's", settings.STARTS_EXIT, "among", lambda: go(held=d["starts"], held_sha256=d["starts_sha256"]))
@@ -221,7 +221,7 @@ def run(run, checks, write_before, write_training):
 
     scenario("too little memory for anything", "guard", ram_cap_gb=0.02)
     control.go_on(state)
-    scenario("another starting agent", "wrong-agent", agent_sha256={**agents, "LR-seed1": "0" * 64})
+    scenario("another starting agent", "wrong-agent", agent_sha256={**agents, list(settings.AGENTS)[1]: "0" * 64})
     for spoil in ("isn't what was cut", "loads as another"):
         bad = os.path.join(stand_ins, spoil.replace(" ", "-").replace("'", ""))
         scenario("a savestate that " + spoil, "bad-starts", starts=bad, starts_sha256=spoiled(points.folder, bad, spoil))

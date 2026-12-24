@@ -94,9 +94,11 @@ def same_settings():
     from boss import settings as new
 
     was = old("settings")
-    names = ("GAE_LAMBDA", "REWARD", "REWARD_SCALE", "PULL", "PROTOCOL", "AGENTS", "STARTS_SHA256", "FORM_SHA256", "WINDOW_NEAR_S", "WINDOW_FAR_S", "WINDOW_STEP_S", "START_EVERY_S", "BEFORE_BOSS_S", "HELD_OUT", "KILLS_TO_MOVE", "REACH_PARTS", "BOMB_DEAD", "SHIP_DEAD")
+    names = ("GAE_LAMBDA", "REWARD", "REWARD_SCALE", "PULL", "PROTOCOL", "STARTS_SHA256", "FORM_SHA256", "WINDOW_NEAR_S", "WINDOW_FAR_S", "WINDOW_STEP_S", "START_EVERY_S", "BEFORE_BOSS_S", "HELD_OUT", "KILLS_TO_MOVE", "REACH_PARTS", "BOMB_DEAD", "SHIP_DEAD")
     for name in names:
         assert getattr(new, name) == getattr(was, name), name
+    (one, two), (first, second) = was.AGENTS.items(), new.AGENTS.items()
+    assert one == first and two[0] != second[0] == "GLR-seed3", "only the second starting agent is another one (plan.md, \"The starting agents\")"
     fields = ("num_envs", "env_groups", "num_steps", "num_minibatches", "window_games", "fixed_levels", "fixed_each", "reach_each")
     assert all(getattr(new.FULL, f) == getattr(was.FULL, f) for f in fields)
     a, b = vars(new.ppo_config(new.FULL)), vars(was.ppo_config(was.FULL))
