@@ -419,7 +419,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 14 (0 skimmed, 14 read, 0 verified)
+Notes: 15 (0 skimmed, 15 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -431,6 +431,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 - lifshitz2023steve1 (2023): STEVE-1: A Generative Model for Text-to-Behavior in Minecraft
 - magne2026nitrogen (2026): NitroGen: An Open Foundation Model for Generalist Gaming Agents
 - murphy2013lexicographic (2013): The First Level of Super Mario Bros. is Easy with Lexicographic Orderings and Time Travel . . . after that it gets a little tricky.
+- openai2019dota (2019): Dota 2 with Large Scale Deep Reinforcement Learning
 - reed2022generalist (2022): A Generalist Agent
 - simateam2024instructable (2024): Scaling Instructable Agents Across Many Simulated Worlds
 - simateam2025sima (2025): SIMA 2: A Generalist Embodied Agent for Virtual Worlds
