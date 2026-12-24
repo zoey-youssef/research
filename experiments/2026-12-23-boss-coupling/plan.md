@@ -3,13 +3,13 @@ id: 2026-12-23-boss-coupling
 title: boss-coupling - whether practice over the whole fight, a bomb that nothing pays for pressing, or both together get agents to the last form of Gunbird's first boss
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 320
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-23
 ---
 
 # boss-coupling - whether practice over the whole fight, a bomb that nothing pays for pressing, or both together get agents to the last form of Gunbird's first boss
@@ -21,7 +21,7 @@ From the boss's entrance our agents die about 15 s before its last form appears.
 | **Practice moves back from the end** | `neither`: the stored `later+pull` runs of `2026-12-22-boss-practice` | **`bomb`** |
 | **Practice over the whole fight** | **`whole`** | **`both`** |
 
-Three new arms, one run from each of two starting agents: six runs of 2M steps, about 2 h on TheaterPC. The user approved the three arms in chat on 2026-12-23. The pay for outlasting the boss stays in these tests only, so that nothing else changes.
+Three new arms, one run from each of two starting agents: six runs of 2M steps, about 2 h on TheaterPC. The user approved the three arms in chat on 2026-12-23, and that outlasting keeps its bonus here. The rules in this file were read by the supervising session, not by the user. The pay for outlasting the boss stays in these tests only, so that nothing else changes.
 
 ## Hypothesis
 
