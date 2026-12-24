@@ -96,6 +96,16 @@ The runs keep training while the marks are checked. If all are met, they simply 
 - A leak of 0.1 GB per 1M steps is found in at least 9 of 10 trials with a noise of 0.05 GB, one of 0.2 GB with a noise of 0.1 GB. The real noise on the PC's card isn't known yet.
 - A smaller leak can pass the trial. Then the limits catch it during the run: at 9 GB on the card or 24 GB of RAM both runs pause, with a message.
 
+- **A restart hides a leak,** because a new process begins with little memory again. In the review's made-up trials a single restart at 2M hid every leak, even one of 1 GB per 1M steps; with all restarts before 1M every leak was found. A lasting step of 0.1 to 0.3 GB, as when a program is opened on the PC, looks like a leak in 64 to 197 of 200 trials.
+
+**The trial's order follows from that:**
+
+1. The pause, the killed trainer and the kill of everything all happen before 0.7M steps of the main training. That leaves about 20 minutes, the warm-up included.
+2. From then until 4M nothing is restarted, and nothing is opened or closed on the PC. If a restart happens anyway, the memory mark counts as untested, whatever it says.
+3. The links of the page's chain are cut only on the Mac or in the copying, so that nothing on the PC restarts.
+4. If the memory mark is missed, we first look for one lasting step in the log before looking for a leak.
+5. Nobody resumes the job by hand while the PC's launcher has it.
+
 **If the trial can't be judged,** by an error in the judging or because a run stopped before 4M, that counts as not passed and a message says so. What still trains goes on meanwhile.
 
 After loading, the card may round differently than in a run that never stopped. On made-up data the weights may differ by at most 0.0001, as in `boss-longer`. Games in progress are always lost.
