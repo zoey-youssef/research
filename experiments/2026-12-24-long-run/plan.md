@@ -80,15 +80,23 @@ The runs keep training while the marks are checked. If all are met, they simply 
 
 | | Must hold | If it doesn't |
 |---|---|---|
-| **Reward** | The pay of every finished game, worked out again from the log, matches: a kill pays the bonus, outlasting pays 0, and nothing is paid for distance or scoring after it. At least 20 kills and 5 outlasted games per run, or it counts as untested. Every step of 10,000 points or more without the memory's mark, and every mark without the points, is counted and listed | Fix and start again |
+| **Reward** | The pay of every finished game, worked out again from the log, matches: a kill pays the bonus, outlasting pays 0, and nothing is paid for distance or scoring after it. At least 20 kills and 5 outlasted games per run, or it counts as untested. Every step of 10,000 points or more without the memory's mark, and every mark without the points that no outlasted boss explains, is counted, each kind by itself, and its games are listed | Fix and start again |
 | **Critic, full games** | Over the steps from 3M to 4M it explains at least 80% of the variance of the returns in full games | One more trial at discount 0.998 |
 | **Critic, late-start games** | Over the same steps it explains at least 10% in games that start at the boss. This only finds a broken critic | Look for a fault first: a lower discount wouldn't mend a broken critic |
 | **Randomness falls** | In both runs the entropy of move and shot over 3.5M to 4M is at least 0.05 below that of the warm-up, when the policy doesn't train yet | One more trial at 0.001. If that fails too, ask Zoey |
 | **No collapse** | In both runs it stays at 1.0 or more, as if choosing among about 3 of 18 moves, and no single action takes over half of the steps | Back to 0.01, and ask Zoey |
-| **Pause and kill** | One pause and going on, both over ssh; one killed trainer; and the launcher killed with everything below it, after which its own start path brings the run back. Weights, optimizer and random state are loaded bit for bit. A pause loses at most 1 iteration (2 s), a kill at most 100 (3.5 min). No iteration is missing from the log or in it twice | Fix and repeat |
+| **Pause and kill** | One pause and going on, both over ssh; one killed trainer; and the launcher killed with everything below it, after which its own start path brings the run back. Weights, optimizer and random state are loaded bit for bit. Each start notes what ended the one before it: a pause may lose at most 1 iteration (2 s), a kill at most 100 (3.5 min). No iteration is missing from the log or in it twice | Fix and repeat |
 | **Time log** | At least 99% of iterations have their processor and card times, and both runs together make at least 1,600 steps a second | Find the cause first |
-| **Memory** | At most 9 GB on the card and 24 GB of RAM, also when the growth from 1M to 4M is carried on to 200M | Fix the leak |
+| **Memory** | Measured: at most 9 GB on the card and 24 GB of RAM at every look. Growth from 1M to 4M, carried on to 200M, must stay under the same limits, but only growth clearly above the noise counts (below) | Fix the leak |
 | **Alarms** | Each link of the page's chain is cut once on purpose, and each time a message arrives within the time given below | Fix and repeat |
+
+**How memory growth is read.** The scheduler looks once a minute. For the growth, a look counts only with both runs there and none started in the last 5 minutes, since a new process hasn't filled its memory yet. At least 24 such looks are needed, or the mark is missed as untested. They are split into 8 parts in order, and a line is fitted through the parts' means. Only the lower end of the slope's one-sided 99.5% range is carried on to 200M.
+
+- On made-up looks of steady memory with a noise of up to 0.2 GB, at most 2 of 100 trials fail, where a plain line failed about 4 of 10.
+- A leak of 0.1 GB per 1M steps is found in at least 9 of 10 trials with a noise of 0.05 GB, one of 0.2 GB with a noise of 0.1 GB. The real noise on the PC's card isn't known yet.
+- A smaller leak can pass the trial. Then the limits catch it during the run: at 9 GB on the card or 24 GB of RAM both runs pause, with a message.
+
+**If the trial can't be judged,** by an error in the judging or because a run stopped before 4M, that counts as not passed and a message says so. What still trains goes on meanwhile.
 
 After loading, the card may round differently than in a run that never stopped. On made-up data the weights may differ by at most 0.0001, as in `boss-longer`. Games in progress are always lost.
 
@@ -258,6 +266,7 @@ Stages at **5M, 10M, 20M, and then every 20M up to 200M** of the policy's traini
 - **Pause:** `pause.cmd` writes a file. Both runs save and leave the card within about 10 s, and a small program waits. `go-on.cmd` removes the file. A restart during a pause stays paused.
 - Asking the supervisor in chat does the same. We test both files over ssh; from Zoey's own account they are untested.
 - **Restarts and Windows updates:** the launcher that already runs our jobs starts the run again by itself, from the last checkpoint. Zoey can also put updates off in Windows' settings, but doesn't have to. **A real restart of the PC isn't tested with this program,** only killed processes and the launcher's own start path; the results say so.
+- **Never two programs over the same runs:** the training's program writes down who it is. If another is started while it still lives, cut off from its launcher or by hand, the new one ends it first; its runs save and leave.
 - **Faults:** a number that isn't finite stops that run only, with the last good checkpoint kept. Too much memory, or under 20 GB free on D:, pauses both. Every fault sends a message.
 - Pauses are marked on the curves. After each one the short games end first, so the full games look shorter for a while.
 
@@ -279,17 +288,20 @@ flowchart LR
 
 - **From the first day:** progress, speed, reward by part, both entropies, length of full games, kills in practice, and the stages as they come in.
 - **Alarms:** no new training data for 45 min unless paused, no page update for 2.5 h, or a snapshot or a stage's games more than 2 h late.
+- **Alarms for standing still:** a pause made by a fault, or a run that stopped, is reported at once by the PC, again after an hour, and then every 12 h. A pause that Zoey asked for is mentioned after a day, then every 12 h.
 - **How long a message takes:** up to 7 min once a limit is passed: 3 until the next look, 3 until the watch job sees the alarm, 1 to deliver it. A fault that the PC itself reports takes up to 17 min, because the logs are copied every 10. Both ran once for real on 2026-12-24, with a stand-in for the PC: 8 min from the PC's note to the message.
 - **If the watch job itself dies,** the page still shows how old its data is, worked out in the reader's browser, in red after 3 h.
 - **Why so strict:** the 4M check of `boss-longer` failed because one script never answered. So every script here is a file, not a typed command line, and is tested on a case where it must say yes.
-- **No open session is needed.** The watch job that already runs on the Mac starts the copying, the games and the building of the page. Every hour it also starts a very short Claude session that does one thing: it publishes the files that are ready and notes the time. The alarm for the page reads that note, so a session that fails shows up.
+- **No open session is needed.** The watch job that already runs on the Mac starts the copying, the games and the building of the page. Every hour it also starts a very short Claude session that does one thing: it publishes the files that are ready and notes the time. The alarm for the page reads that note, so a session that fails shows up. **The note is the session's own word:** a script can't read the private page. It only checks that the version noted is a new one. If a session noted an update that didn't happen, only the age shown on the page would tell.
+- **The Mac stays awake** by a small process (`caffeinate`) that starts and stops with the chain. A closed lid or an empty battery still stops the Mac's side: no copies, no games, no page, and no alarms either. The training itself doesn't need the Mac. What was missed is caught up when the Mac is back.
+- The Mac's games run from a checkout of their own at the final commit, so work on the branch can't stop them.
 - The page is private.
 
 ### Time, memory and disk
 
 - **Time log:** `lib/gthrl` already writes processor and card times for every iteration, always on. Measured cost: about 0.5% with two runs. Nothing has to be built for this gate, only checked in the trial. The Mac's games and probes get their own time per batch.
 - **Card:** each run is capped at 3.5 GB, and both with the desktop must stay under 9 GB. **RAM:** the guard stops at 24 GB.
-- **D: had 616 GB free on 2026-12-24.** The two runs need about 3.5 GB: 1.5 GB of logs, 1 GB of snapshots, and a full checkpoint per stage, so that a run can go back to any of them.
+- **D: had 616 GB free on 2026-12-24.** The two runs need about 3 GB: about 1.2 GB of logs, 1 GB of snapshots, and a full checkpoint per stage, so that a run can go back to any of them.
 
 ### Code
 
@@ -300,11 +312,11 @@ flowchart LR
 1. The reward's rules after outlasting, and the kill rule.
 2. The two schedules, the critic's warm-up before the count begins, and the critic's score in full and late games.
 3. Pause and go on. A cancelled job can't be resumed today.
-4. Status without reading whole logs. Today every log is read again each minute, and they will reach about 150 MB per run.
+4. Status without reading whole logs. Today every log is read again each minute, and the largest that is read will reach about 150 MB per run (all logs together about 600 MB).
 5. The stop at twice the planned time becomes a pause with a message, and pauses don't count as time. The early check at 4M goes away. A number that isn't finite stops one run, where today it stops both.
 6. New starting places from the three wins no practice starts from. Greedy and no-bomb games, which so far were scripts outside the repo. The probes, the page and the alarms.
 
-**Checks that can fail,** in `src/checks/`: the reward on made-up fights and on the stored games above; both schedules at the start, at each bend, at the end, past it and after a resume; the policy's weights through the warm-up; the critic's score by hand; with every change switched off, `boss-longer`'s weights bit for bit; the entropy parts add up to the whole; pause, kill and restart at any iteration; a planted signal is found by the probes, and shuffled labels aren't. The device checks also run on the PC's card before the trial.
+**Checks that can fail,** in `src/checks/`: the reward on made-up fights and on the stored games above; both schedules at the start, at each bend, at the end, past it and after a resume; the policy's weights through the warm-up; the critic's score by hand; with every change switched off, `boss-longer`'s weights bit for bit; the entropy parts add up to the whole; pause, kill and restart at any iteration; two of the training's programs at once; the trial's marks, each missed by a made-up run with one thing wrong; an error while judging; a planted signal is found by the probes, and shuffled labels aren't. The device checks also run on the PC's card before the trial.
 
 **Order:** build and review, starting agents' games and probes, trial, then the long run.
 
