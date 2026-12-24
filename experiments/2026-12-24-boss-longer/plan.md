@@ -14,7 +14,7 @@ approved: Zoey 2026-12-24
 
 # boss-longer - whether the two whole-fight practice runs get further into Gunbird's first boss fight when they train on from 2M to 6M steps at a held learning rate
 
-**In plain words.** Yesterday's agents practised over the whole boss fight for 2M steps and got no further into it. Perhaps we stopped too early: in earlier runs the games first got shorter and then longer again, and our learning rate was already falling toward 0. So the same two agents train on to 6M steps, three times as long, and the learning rate stays where it was at 2M. Then they play the same test games as before. If both reach the boss's last form clearly more often than the agents they started from, longer training is worth its time. If not, we stop looking for the answer in more steps of this kind.
+**In plain words.** Yesterday's agents practised over the whole boss fight for 2M steps and got no further into it. Perhaps we stopped too early: in earlier runs the games first got shorter and then longer again, and our learning rate was already falling toward 0. So the same two agents train on to 6M steps, three times as long, and the learning rate stays where it was at 2M. Then they play the same test games as before. If both reach the boss's last form clearly more often than the agents they started from, longer training is worth its time. If not, this test gives no reason of its own to train this recipe for longer. It says nothing beyond 6M steps, and the long run that is planned is decided apart from it.
 
 **What Zoey approved (2026-12-24).** Asked: "Should I continue the two whole-fight practice runs to 6M steps on the PC, with the learning rate held at 0.0001?" Zoey: "Yeah, I think that's worth a shot." Zoey was told: about 80 minutes on the PC plus the test games, and a check at 4M that stops if the last form is still reached no more often than by the starting agents. The rules below were written by the supervising session and the experimenter, not read by Zoey.
 
@@ -52,7 +52,7 @@ No claim is tested, so there are no verdict lines. These rules are fixed now, an
 |---|---|---|
 | Both agents meet both bars: **works** | Training on gets the agents further | A second run with the falling rate, to tell time from rate |
 | One agent only: **not settled** | Counts as not shown | A second seed only if the curves of both rise |
-| None: **not shown** | More steps of this kind don't help by 6M | No longer runs of this recipe |
+| None: **not shown** | No gain shown by 6M; nothing is said about longer runs | Nothing from this test alone: it gives no reason to train this recipe for longer, and the planned long run is decided apart from it |
 
 A game reached the last form if the picture match finds it on at least 2 of the steps looked at, or if the boss was killed.
 
