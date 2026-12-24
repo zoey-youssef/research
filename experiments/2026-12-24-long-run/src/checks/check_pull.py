@@ -22,7 +22,7 @@ def whole_games(where):
     seen = {(s, p): 0 for s in (0, 1) for p in (0, 1)}
     try:
         e.reset(seed=0)
-        first = dict(zip(names, e.row()))
+        first = dict(zip(names, e.look()[0]))
         for fields, moved, way, stage in CASES:
             e.counter.row = {**first, **fields}
             assert e.pulled(moved) == (stage if where == settings.STAGE else way), (where, fields, moved)

@@ -30,8 +30,36 @@ def policy_of(job):
     return _loaded["policy"], _loaded["gap"]
 
 
+SAMPLED, GREEDY, NO_BOMB = "sampled", "greedy", "no bomb"
+"""How a game's actions are chosen: as in training; the likeliest move and shot, with bombs as often as in training; and as in training but never a bomb."""
+
+
+class Manner:
+    """A policy that chooses otherwise. Sampling from what it returns gives the manner's choice, so `play_game` stays as it is. With `GREEDY` the bomb is still
+    drawn with its own probability in every state."""
+
+    def __init__(self, policy, bomb, how):
+        if how not in (GREEDY, NO_BOMB):
+            raise ValueError("how: %r" % (how,))
+        self.policy, self.bomb, self.how = policy, torch.as_tensor(np.asarray(bomb), dtype=torch.bool), how
+
+    def initial_state(self, *a):
+        return self.policy.initial_state(*a)
+
+    def __call__(self, *a):
+        logits, value, state = self.policy(*a)
+        logp = torch.log_softmax(logits, -1)
+        if self.how == NO_BOMB:
+            return logp.masked_fill(self.bomb, -torch.inf), value, state
+        out = torch.full_like(logp, -torch.inf)
+        for side in (self.bomb, ~self.bomb):
+            part = logp.masked_fill(~side, -torch.inf)
+            out.scatter_(-1, part.argmax(-1, keepdim=True), part.logsumexp(-1, keepdim=True))
+        return out, value, state
+
+
 def play(job):
-    """Plays one game: {"spec", "obs_hwc", "mask", "shot", "bomb", "snapshot", "snapshot_id", "probe", "seed", "start" (None, or the file of a
+    """Plays one game: {"spec", "obs_hwc", "mask", "shot", "bomb", "snapshot", "snapshot_id", "probe", "seed", "how" (`SAMPLED`, `GREEDY` or `NO_BOMB`), "start" (None, or the file of a
     start point), "starts" (the points' folder), "record_dir" (None: not recorded), "form" (False: the last form isn't looked for; else its picture, None for the made-up game), "die" (the smoke's)}."""
     t0 = time.time()
     policy, gap = policy_of(job)
@@ -50,15 +78,15 @@ def play(job):
             open(job["die"], "w").close()
         os._exit(9)
     try:
-        out = play_game(policy, e, game=0, frame_stack=model.FRAME_STACK, life_loss_ends_episode=False, greedy=False, seed=int(job["seed"]))
-        out = {"seed": out["seed"], "length": out["length"], "frames": out["frames"], "truncated": out["truncated"], **measures.of_game(e.table(), job["spec"].about, ended=not out["truncated"], weight=reward.weights(), pressed=e.pressed)}
+        out = play_game(policy if job["how"] == SAMPLED else Manner(policy, job["bomb"], job["how"]), e, game=0, frame_stack=model.FRAME_STACK, life_loss_ends_episode=False, greedy=False, seed=int(job["seed"]))
+        out = {"seed": out["seed"], "length": out["length"], "frames": out["frames"], "truncated": out["truncated"], **measures.of_game(e.table(), e.words, job["spec"].about, ended=not out["truncated"], weight=reward.weights(), pressed=e.pressed)}
         if e.form is not None:
             out["last_form"] = out["how"] == measures.KILLED or e.form.reached(out["length"], out["cleared"])
     finally:
         e.close()
     if record is not None:
         out["recording"] = str(e.unwrapped.recordings[-1])  # it finishes at close
-    return {**out, "start": job["start"], "snapshot_id": job["snapshot_id"], "load_gap": gap, "seconds": time.time() - t0}
+    return {**out, "played": job["how"], "start": job["start"], "snapshot_id": job["snapshot_id"], "load_gap": gap, "seconds": time.time() - t0}
 
 
 def save_snapshot(path, policy, ctx, *, snapshot_id, step, nominal, device):

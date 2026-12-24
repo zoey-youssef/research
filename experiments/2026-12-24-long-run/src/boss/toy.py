@@ -16,7 +16,7 @@ from scoring import toy as T
 
 LEAVES_AFTER = 330
 """Frames a boss stays."""
-_UP = slice(32, 34)
+_UP, _ENDED = slice(32, 34), slice(34, 36)
 START_SEED = 5
 
 
@@ -38,6 +38,8 @@ class Core(T.ToyCore):
             if up >= LEAVES_AFTER:
                 self["playing"], self["scene"], up = 0, T.SCENE, 0
         self.ram[_UP] = up.to_bytes(2, "little")
+        if scene == T.SCENE:  # as Gunbird's word (`boss.pay.ENDED`): one frame after a boss is finished, whatever finished it
+            self.ram[_ENDED] = (int.from_bytes(self.ram[_ENDED], "little") + 1).to_bytes(2, "little")
 
 
 class Harness(cores.Harness):

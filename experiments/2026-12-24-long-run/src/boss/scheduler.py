@@ -1,13 +1,12 @@
-"""The training's one long-lived process: it tries the start points, trains the runs in
-the plan's order, two at a time, plays their full games beside and after them, and stops where plan.md says. Everything finished is on
-disk, so `Scheduler.run` started again goes on at the first unfinished item. Torch-free. After the gamma run's scheduler."""
+"""The training's one long-lived process: it tries the start points, trains both runs side by side, pauses and goes on (`boss.control`), and stops a run, or pauses both, where
+plan.md says ("Pausing, restarts and faults"). All it knows is on disk, so `Scheduler.run` started again goes on where it was, and stays paused if it was. It plays no games: the Mac does. Torch-free."""
 
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import time
+import traceback
 
 from gthrl.evalpool import EvalPool
 from gthrl.speed import times
@@ -15,12 +14,13 @@ from gthrun import memguard
 
 from scoring import stages
 
-from . import context, measures, progress, settings, tasks
+from . import control, marks, progress, settings, tail, tasks
 from .trainers import Trainers, record_death
 
 GB = 1e9
-POLL_S = 0.5
+POLL_S = 0.25
 DONE = "done"
+LEAVE_S = settings.GUARD_GRACE_S - 20
 
 
 class Stop(Exception):
@@ -41,29 +41,32 @@ def gpu_used_gb():
         return None
 
 
-def early(rd):
-    """What the check at 4M found in a run, or None before it."""
-    path = os.path.join(rd, "early.json")
-    return progress.read_json(path) if os.path.exists(path) else None
+def in_a_row(deaths):
+    """How many of a run's last deaths came without a new checkpoint between them. ``deaths``: the rows of its ``deaths.jsonl``."""
+    n = 0
+    while n < len(deaths) and deaths[-1 - n]["checkpoint"] == deaths[-1]["checkpoint"]:
+        n += 1
+    return n
 
 
 class Scheduler:
-    """``wall_fn()``: the run's seconds over every invocation; ``beat_fn()`` records this one's; ``free_fn``: the disk
-    free, in GB. ``most``: the smoke's; only so many of the plan's runs may start."""
+    """``guard``: a started `memguard.MemoryGuard`. ``beat_fn()`` records this invocation's time; ``free_fn(path)``: the disk free, in GB; ``used_fn()``: `gpu_used_gb`."""
 
-    def __init__(self, ctx, guard, *, wall_fn, beat_fn, free_fn=stages.free_gb, most=None):
+    def __init__(self, ctx, guard, *, beat_fn, free_fn=stages.free_gb, used_fn=gpu_used_gb):
         self.ctx, self.guard, self.log = ctx, guard, ctx.log
-        self.wall_fn, self.beat_fn, self.free_fn, self.most = wall_fn, beat_fn, free_fn, most
-        self.trainers = Trainers(ctx, silence_s=ctx.d["silence_s"])
-        self.pool, self.queued, self.game_s, self.seen = None, set(), {}, {}
-        self.last_status = self.last_gpu = self.last_scan = 0.0
-        self.gpu_peak, self.stage = None, "setup"
+        self.beat_fn, self.free_fn, self.used_fn = beat_fn, free_fn, used_fn
         os.makedirs(ctx.path("runs"), exist_ok=True)
+        self.trainers = Trainers(ctx, silence_s=ctx.d["silence_s"])
+        self.clock = control.Clock(ctx.path("clock.json"))
+        self.pool, self.stage = None, "setup"
+        self.last_status = self.last_gpu = 0.0
+        self.gpu_now = self.gpu_peak = None
+        self.gpu_over, self.judged, self.last_trial = 0, False, 0.0
+        self.was_paused = control.paused(ctx.state)
 
     def run(self):
         """(outcome, exit code, why)."""
         try:
-            self.tick()
             self.prepare()
             self.stage = "training"
             self.train()
@@ -72,253 +75,219 @@ class Scheduler:
             return DONE, 0, ""
         except Stop as e:
             outcome, code, why = e.outcome, e.code, str(e)
-        except memguard.MemoryCapExceeded as e:
+        except memguard.MemoryCapExceeded as e:  # still too much with both runs gone
             outcome, code, why = "guard", memguard.GUARD_EXIT, str(e)
         finally:
             if self.trainers.running:  # an interrupt or an error of our own: save what trains
-                self.trainers.stop(settings.GUARD_GRACE_S - 20)
+                self.trainers.stop(LEAVE_S)
             if self.pool is not None:
                 self.pool.close()
-        self.log("stopped (%s): %s" % (outcome, why))
+            self.clock.save()
+        self.alarm(outcome, why)
         self.stage = "stopped (%s)" % outcome
         self.status()
         return outcome, code, why
 
+    def alarm(self, kind, text, run=None):
+        """A line in ``alarms.jsonl``: the Mac's watch sends each one as a message."""
+        self.log("ALARM (%s): %s" % (kind, text))
+        progress.append(self.ctx.path("alarms.jsonl"), {"t": time.time(), "kind": kind, "run": run, "text": text})
+
+    # What every loop looks at.
+
     def tick(self):
-        """What every loop does: the limits and the status."""
-        if self.guard.tripped is not None and len(self.trainers.running) < 2:
-            raise Stop("guard", memguard.GUARD_EXIT, self.guard.tripped)
-        limit = settings.WALL_LIMIT * self.ctx.d["budget_min"]
-        if self.wall_fn() >= limit * 60:
-            raise Stop("wall-clock", settings.WALL_EXIT, "the run has taken %.0f min, twice its budget (%g min)" % (self.wall_fn() / 60, limit))
+        """The limits, each of which pauses both runs, and the status."""
+        paused = control.paused(self.ctx.state)
+        if self.was_paused and not paused and self.was_paused["why"] == "time":
+            self.clock.lift()  # going on after the limit is the answer to it
+        self.was_paused = paused
+        self.clock.tick(not paused)
+        if self.guard.tripped is not None:
+            self.fault("memory", self.guard.tripped)
+            self.leave_card()
+            self.guard.recover("both runs")
+        limit = settings.WALL_LIMIT * 60 * self.ctx.d["budget_min"] * (1 + self.clock.lifted)
+        if self.clock.worked >= limit:
+            self.fault("time", "the training has taken %.0f min, %d times its budget, pauses not counted" % (self.clock.worked / 60, settings.WALL_LIMIT * (1 + self.clock.lifted)))
+        if self.ctx.d["device"] == "cuda" and time.time() - self.last_gpu >= 5.0:
+            self.last_gpu, self.gpu_now = time.time(), self.used_fn()
+            if self.gpu_now is not None:
+                self.gpu_peak = max(self.gpu_peak or 0.0, self.gpu_now)
+                self.gpu_over = self.gpu_over + 1 if self.gpu_now > settings.GPU_STOP_GB and self.trainers.running else 0
+                if self.gpu_over >= settings.GPU_LOOKS:
+                    self.gpu_over = 0
+                    self.fault("card", "%.1f GB in use on the card, over %g for %d looks" % (self.gpu_now, settings.GPU_STOP_GB, settings.GPU_LOOKS))
         if time.time() - self.last_status >= self.ctx.scale.status_every_s:
             free = self.free_fn(self.ctx.state)
             if free < settings.STOP_FREE_GB:
-                raise Stop("disk", settings.DISK_EXIT, "%.1f GB of disk free, under %g" % (free, settings.STOP_FREE_GB))
+                self.fault("disk", "%.1f GB of disk free, under %g" % (free, settings.STOP_FREE_GB))
             self.beat_fn()
+            private, resident = memguard.tree_memory(self.guard.proc)
+            progress.append(self.ctx.path("memory.jsonl"), {"t": time.time(), "private_gb": round(private / GB, 3), "resident_gb": round(resident / GB, 3), "gpu_gb": self.gpu_now, "free_gb": round(free, 1), "running": sorted(self.trainers.running), "youngest_s": self.trainers.youngest()})
             self.status()
-        if self.ctx.d["device"] == "cuda" and time.time() - self.last_gpu >= 5.0:
-            self.last_gpu, used = time.time(), gpu_used_gb()
-            if used is not None:
-                self.gpu_peak = max(self.gpu_peak or 0.0, used)
+
+    def fault(self, why, text):
+        """Pauses both runs, and says so once."""
+        if control.pause(self.ctx.state, why, text):
+            self.alarm(why, "both runs are paused: " + text)
+
+    def leave_card(self):
+        for name, code in self.trainers.stop(LEAVE_S):
+            self.ended(name, code)
 
     # Before training.
-
-    def make_pool(self, workers):
-        self.pool = EvalPool(
-            workers=workers, initializer=tasks.init_worker, initargs=(self.ctx.scale.eval_threads,), tries=settings.GAME_TRIES, timeout_s=settings.GAME_TIMEOUT_S,
-            log_dir=self.ctx.path("evaluator"), memory=self.memory, out_of_memory=tasks.out_of_memory,
-        )
-
-    def small_pool(self):
-        """Back to the workers that may play beside training: a pool only grows. Games in play are begun again."""
-        if self.pool.size > self.ctx.scale.workers:
-            self.pool.close()
-            self.make_pool(self.ctx.scale.workers)
-            self.queued, self.last_scan = set(), 0.0
-
-    def memory(self):
-        private, resident = memguard.tree_memory(self.guard.proc)
-        return {"private_gb": round(private / GB, 2), "resident_gb": round(resident / GB, 2)}
 
     def prepare(self):
         """The agents are the recorded ones, and every start point loads and plays on this machine."""
         ctx, done = self.ctx, self.ctx.path("starts-ok.json")
-        for agent, path, want in self.agents():
+        for agent in settings.AGENTS:
+            path, want = os.path.join(ctx.d["agents"], agent, "checkpoint.pt"), ctx.d["agent_sha256"][agent]
             got = progress.sha256(path) if os.path.exists(path) else "no file"
             if got != want:
                 raise Stop("wrong-agent", settings.STARTS_EXIT, "%s, %s: SHA-256 %s, not the recorded %s" % (agent, path, got, want))
         ctx.make_probe()
-        self.make_pool(ctx.scale.workers)
         manifest = progress.sha256(os.path.join(ctx.d["starts"], "starts.json"))
         if manifest != ctx.d["starts_sha256"]:
             raise Stop("bad-starts", settings.STARTS_EXIT, "the start points' manifest has SHA-256 %s, not %s" % (manifest, ctx.d["starts_sha256"]))
-        if not os.path.exists(done):
-            self.do("starts", tasks.try_starts, {"spec": ctx.spec, "starts": ctx.d["starts"]}, "bad-starts", "a start point doesn't work on this machine", lambda value: progress.write_json(done, value))
-        if ctx.d["stored"] is not None:
-            for r in ctx.runs:
-                self.bring(settings.run_name(*r))
-
-    def bring(self, name):
-        """Copies the stored run's checkpoint and logs into this run's folder, once. The stored folder is only read."""
-        there, here, files = os.path.join(self.ctx.d["stored"], "runs", name), self.ctx.run_dir(name), self.ctx.d["stored_sha256"][name]
-        if os.path.exists(os.path.join(here, "brought.json")):
+        if os.path.exists(done):
             return
-        os.makedirs(here, exist_ok=True)
-        for f in settings.BROUGHT:
-            path = os.path.join(there, f)
-            if os.path.exists(path):
-                shutil.copyfile(path, os.path.join(here, f))
-            got = progress.sha256(os.path.join(here, f)) if os.path.exists(path) else "no file"
-            if got != files[f]:
-                raise Stop("wrong-stored", settings.STARTS_EXIT, "%s: SHA-256 %s, not the recorded %s" % (path, got, files[f]))
-        progress.write_json(os.path.join(here, "brought.json"), {f: files[f] for f in settings.BROUGHT})
-        self.log("%s goes on from the stored run" % name)
-
-    def agents(self):
-        """[(starting agent, its file, the hash it must have)]."""
-        d = self.ctx.d
-        return [(a, os.path.join(d["agents"], a, "checkpoint.pt"), d["agent_sha256"][a]) for a in settings.AGENTS]
-
-    def do(self, key, fn, job, outcome, what, then=lambda value: None):
-        """One task in the pool, waited for."""
-        self.pool.submit(key, fn, job, priority=-1)
+        self.pool = EvalPool(workers=1, initializer=tasks.init_worker, initargs=(1,), tries=settings.GAME_TRIES, timeout_s=settings.GAME_TIMEOUT_S, log_dir=ctx.path("evaluator"), memory=lambda: {}, out_of_memory=tasks.out_of_memory)
+        self.pool.submit("starts", tasks.try_starts, {"spec": ctx.spec, "starts": ctx.d["starts"]}, priority=0)
         while self.pool.pending():
             self.tick()
             for _, how, value in self.pool.pump(wait_s=POLL_S):
                 if how != "done":
-                    raise Stop(outcome, settings.STARTS_EXIT, "%s: %s" % (what, value))
-                self.log("%s: %s" % (key, value))
-                then(value)
+                    raise Stop("bad-starts", settings.STARTS_EXIT, "a start point doesn't work on this machine: %s" % value)
+                self.log("the start points: %s" % value)
+                progress.write_json(done, value)
+        self.pool.close()
+        self.pool = None
 
     # Training.
 
-    @property
-    def parallel(self):
-        p = self.ctx.path("parallel.json")
-        return progress.read_json(p)["parallel"] if os.path.exists(p) else settings.TOGETHER
+    def file(self, name, *p):
+        return os.path.join(self.ctx.run_dir(name), *p)
 
     def finished(self, name):
-        return os.path.exists(os.path.join(self.ctx.run_dir(name), "done.json"))
+        """Whether the run is at its end. One that is told to go further isn't."""
+        path = self.file(name, "done.json")
+        return os.path.exists(path) and progress.read_json(path)["step"] >= self.ctx.stop_steps
 
-    def next_runs(self):
-        """The runs that may start now, in the plan's order."""
-        left = [r for r in self.ctx.runs[: self.most] if not self.finished(settings.run_name(*r)) and settings.run_name(*r) not in self.trainers.running]
-        return left[: max(0, self.parallel - len(self.trainers.running))]
+    def halted(self, name):
+        path = self.file(name, "halted.json")
+        return progress.read_json(path) if os.path.exists(path) else None
+
+    def left(self):
+        return [n for n in self.ctx.runs if not self.finished(n) and not self.halted(n)]
 
     def train(self):
         while True:
             self.tick()
-            if "trip" in self.ctx.hooks and len(self.trainers.running) > 1 and self.ctx.fire("trip"):
+            if len(self.trainers.running) > 1 and self.ctx.fire("trip"):
                 with self.guard.test_cap(1):
                     self.guard.sample()
-            if self.guard.tripped is not None:
-                self.one_at_a_time("the memory guard tripped")
+                continue
+            if control.paused(self.ctx.state):
+                if self.trainers.running:
+                    self.log("pausing")
+                    self.leave_card()
+                if not control.is_free(self.ctx.state):
+                    control.card_free(self.ctx.state, True)
+                    self.log("paused (%s): nothing of ours is on the card" % (control.paused(self.ctx.state) or {}).get("why"))
+                    self.status()
+                time.sleep(POLL_S)
+                continue
+            control.card_free(self.ctx.state, False)
             for name, code in self.trainers.poll():
                 self.ended(name, code)
-            starting = self.next_runs()
-            if starting and not self.trainers.running:
-                self.small_pool()
-            for arm, pair in starting:
-                name = settings.run_name(arm, pair)
-                self.trainers.start({"name": name, "arm": arm, "pair": pair, "gpu_cap_gb": settings.GPU_CAP_GB * settings.TOGETHER / self.parallel})
-                self.log("%s started" % name)
-            going = bool(self.trainers.running)
-            if not going:
-                self.pool.size = self.ctx.scale.burst
-            if time.time() - self.last_scan >= 1.0 or not going:
-                self.scan()
-            for key, how, value in self.pool.pump(wait_s=POLL_S):
-                self.collect(key, how, value)
-            if not going and not self.pool.pending() and not self.next_runs():
-                break
-        self.all_played()
+            if control.paused(self.ctx.state):
+                continue
+            self.trial()
+            left = self.left()
+            for name in left:
+                if name not in self.trainers.running:
+                    self.trainers.start({"name": name, "pair": self.ctx.runs[name], "gpu_cap_gb": settings.GPU_CAP_GB})
+                    self.log("%s started" % name)
+            if not left and not self.trainers.running:
+                return
+            time.sleep(POLL_S)
 
-    def all_played(self):
-        missing = self.missing()
-        if missing:
-            raise Stop("evaluations-failed", settings.EVAL_EXIT, "%d evaluation games are missing (%s); --resume tries them again" % (len(missing), missing[:5]))
+    def trial(self):
+        """Judges the trial once, when every run has passed its last step. The runs go on meanwhile, whatever comes out, an error in the judging included: a message says so. A run that
+        stopped before that step means that nothing can be judged, which is said once; should it go on later, the trial is judged after all."""
+        path = self.ctx.path("trial.json")
+        waits = not self.judged and os.path.exists(path) and bool(progress.read_json(path).get("stopped_early"))
+        if self.judged or os.path.exists(path) and not waits:
+            self.judged = True
+            return
+        early = [n for n in self.ctx.runs if self.halted(n) and not self.past_trial(n)]
+        if early:
+            if not waits:
+                self.unjudged(path, "%s stopped before the trial's last step" % " and ".join(early), stopped_early=early)
+            return
+        if time.time() - self.last_trial < min(10.0, self.ctx.scale.status_every_s):
+            return
+        self.last_trial = time.time()
+        if all(self.past_trial(n) for n in self.ctx.runs):
+            try:
+                found = marks.judge(self.ctx)
+            except Exception as e:  # noqa: BLE001  whatever it is, two healthy runs don't end for it
+                self.log(traceback.format_exc())
+                self.unjudged(path, "%s: %s" % (type(e).__name__, str(e)[:300]))
+                return
+            progress.write_json(path, found)
+            self.alarm("trial", "every mark is met; the runs go on" if found["passed"] else "missed: %s (trial.json has the numbers); the runs go on until someone pauses them" % "; ".join(marks.missed(found)))
+
+    def past_trial(self, name):
+        last = tail.last_rows(self.file(name, "curve.jsonl"), 1)
+        return bool(last) and last[0]["step"] is not None and last[0]["step"] >= self.ctx.scale.trial_steps
+
+    def unjudged(self, path, why, **more):
+        progress.write_json(path, {"passed": False, "error": why, "at": self.ctx.scale.trial_steps, "runs": {}, **more})
+        self.alarm("trial", "the trial couldn't be judged (%s): count it as not passed; what still runs goes on until someone pauses it" % why)
 
     def ended(self, name, code):
-        rd = self.ctx.run_dir(name)
-        if code == 0 and self.finished(name):
+        if code == 0:
             self.log("%s finished training" % name)
-            self.last_scan = 0.0
         elif code == settings.STOPPED_EXIT:
-            return
+            self.log("%s saved and left" % name)
         elif code == memguard.NONFINITE_EXIT:
-            raise Stop("not-finite", memguard.NONFINITE_EXIT, "%s: a loss or weight is no longer finite" % name)
-        elif code == settings.GPU_MEMORY_EXIT and self.parallel > 1:
-            self.one_at_a_time("%s ran out of GPU memory" % name)
+            self.halt(name, "not finite", "a loss or a weight is no longer finite; the last good checkpoint is kept")
+        elif code == settings.GPU_MEMORY_EXIT:
+            self.fault("card", "%s ran out of GPU memory" % name)
         else:
-            n = record_death(rd, {"exit_code": code, "memory": self.memory(), "running": sorted(self.trainers.running)})
-            self.log("%s died (exit code %s, death %d)" % (name, code, n))
-            if n >= settings.TRAINER_DEATHS:
-                raise Stop("trainer-dead", settings.TRAINER_EXIT, "%s died %d times, the last with exit code %s" % (name, n, code))
+            path = self.file(name, "checkpoint.json")
+            at = progress.read_json(path)["iteration"] if os.path.exists(path) else 0
+            record_death(self.ctx.run_dir(name), {"exit_code": code, "checkpoint": at})
+            n = in_a_row(progress.read_jsonl(self.file(name, "deaths.jsonl")))
+            self.alarm("death", "%s died (exit code %s), %d in a row at iteration %d; %s" % (name, code, n, at, "it starts again" if n < settings.DEATHS else "it stops"), name)
+            if n >= settings.DEATHS:
+                self.halt(name, "died again and again", "%d deaths in a row without a new checkpoint, the last with exit code %s" % (n, code))
 
-    def one_at_a_time(self, why):
-        for name, code in self.trainers.stop(settings.GUARD_GRACE_S - 20):
-            self.log("%s left with exit code %s" % (name, code))
-        progress.write_json(self.ctx.path("parallel.json"), {"parallel": 1, "why": why})
-        self.log("one run at a time from here (%s)" % why)
-        if self.guard.tripped is not None:
-            self.guard.recover("the second run")
-
-    # Evaluation games.
-
-    def wanted(self):
-        """(name, kind, its snapshot) of everything that may be played now, of the finished runs."""
-        for name in (settings.run_name(*r) for r in self.ctx.runs if self.finished(settings.run_name(*r))):
-            for kind in context.kinds():
-                yield name, kind, context.sidecar(self.ctx.run_dir(name))
-
-    def scan(self):
-        self.last_scan = time.time()
-        for name, kind, side in self.wanted():
-            if (name, kind, side["snapshot_id"]) in self.queued:
-                continue
-            self.queued.add((name, kind, side["snapshot_id"]))
-            have = context.played(self.ctx, name, kind)
-            for seed in context.games_of(self.ctx, kind):
-                if seed not in have:
-                    self.pool.submit((name, kind, seed, side["snapshot_id"]), tasks.game, self.game_job(name, kind, side, seed), priority=settings.KINDS[kind])
-
-    def game_job(self, name, kind, side, seed):
-        ctx, rd = self.ctx, self.ctx.run_dir(name)
-        hook = "%s-%s-%d" % (name, kind, seed)
-        die = ctx.path("hooks", "worker-dies-" + hook) if "worker-dies-" + hook in ctx.hooks else "always" if "worker-always-dies-" + hook in ctx.hooks else None
-        if die:
-            os.makedirs(ctx.path("hooks"), exist_ok=True)
-        return {
-            "spec": ctx.spec, "obs_hwc": ctx.obs_hwc, "mask": ctx.mask, "shot": ctx.shot, "bomb": ctx.bomb, "snapshot": os.path.join(rd, "snapshots", side["file"]), "snapshot_id": "not this one" if "load-check-" + hook in ctx.hooks else side["snapshot_id"],
-            "probe": ctx.path("probe.npy"), "seed": seed, "start": None, "starts": ctx.d["starts"], "record_dir": os.path.join(rd, "recordings", kind),
-            "player": "boss-longer %s step %d" % (name, side["step"]), "form": False, "die": die,
-        }
-
-    def collect(self, key, how, value):
-        name, kind, seed, sid = key
-        if how == "raised" and value.kind == "LoadCheckFailed":
-            raise Stop("load-check-failed", settings.LOAD_CHECK_EXIT, "a snapshot failed its load check: %s" % value)
-        if how != "done":
-            self.log("%s: the %s game of seed %d failed (--resume tries it again): %s" % (name, kind, seed, value))
-            value = {"failed": str(value), "snapshot_id": sid}
-        else:
-            self.game_s.setdefault(kind, []).append(value["seconds"])
-        progress.write_json(context.game_path(self.ctx.run_dir(name), kind, None, seed), value)
-
-    def missing(self):
-        out = []
-        for name, kind, *_ in self.wanted():
-            have = context.played(self.ctx, name, kind)
-            out += [(name, kind, seed) for seed in context.games_of(self.ctx, kind) if seed not in have]
-        return out
-
-    def evaluated(self, name):
-        """{kind: how its games ended}, of the kinds that are finished, for whoever watches the run."""
-        out = {}
-        if not self.finished(name):
-            return out
-        for kind in context.kinds():
-            if (name, kind) not in self.seen:
-                games = context.played(self.ctx, name, kind)
-                if not games or len(games) < len(context.games_of(self.ctx, kind)):
-                    continue
-                self.seen[name, kind] = {"games": len(games), **{how: sum(g["how"] == how for g in games.values()) for how in (measures.KILLED, measures.LEFT, measures.LOST, measures.NO_BOSS)}}
-            out[kind] = self.seen[name, kind]
-        return out
+    def halt(self, name, why, text):
+        """This run doesn't go on by itself; the other does."""
+        progress.write_json(self.file(name, "halted.json"), {"t": time.time(), "why": why, "text": text})
+        self.alarm("halted", "%s has stopped: %s" % (name, text), name)
 
     def status(self):
         rows = []
-        for arm, pair in self.ctx.runs:
-            name = settings.run_name(arm, pair)
-            last = (progress.read_jsonl(os.path.join(self.ctx.run_dir(name), "curve.jsonl")) or [{}])[-1]
+        for name in self.ctx.runs:
+            rows_ = tail.last_rows(self.file(name, "curve.jsonl"), 1)
+            last = rows_[0] if rows_ else {}
             rows.append({
-                "run": name, "steps": last.get("global_step", 0), "of": self.ctx.scale.stop_steps, "sps": last.get("sps_recent"), "windows": last.get("levels"), "bomb_share": last.get("bomb_share"), "early": early(self.ctx.run_dir(name)), "kill_points_without_a_boss": last.get("alarms"),
-                "time": times.status(self.ctx.run_dir(name)), "evaluated": self.evaluated(name), "done": self.finished(name),
+                "run": name, "iteration": last.get("iteration", 0), "step": last.get("step"), "of": self.ctx.scale.length, "t": last.get("t"), "sps": last.get("sps_recent"), "critic_only": last.get("critic_only"), "entropy": last.get("entropy"), "stray_kills": last.get("alarms"),
+                "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "halted": self.halted(name),
             })
         progress.publish_json(self.ctx.path("status.json"), {
-            "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "stage": self.stage, "wall_min": round(self.wall_fn() / 60, 1), "budget_min": self.ctx.d["budget_min"],
-            "waiting_games": len(self.pool.pending()) if self.pool and not self.stage.startswith("stopped") else 0, "game_s": {k: round(sum(v) / len(v), 1) for k, v in self.game_s.items()},
-            "runs": rows,
+            "t": time.time(), "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "worked_min": round(self.clock.worked / 60, 1), "budget_min": self.ctx.d["budget_min"], "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
         }, self.log)
         self.last_status = time.time()
+
+
+def times_of(path, last=50):
+    """`times.status` of the last iterations, without reading the whole log."""
+    s = times.summary([r for r in tail.last_rows(path, last) if r.get("kind") == "iteration"])
+    if s is None:
+        return {}
+    r = lambda x: None if x is None else round(x, 4)  # noqa: E731
+    return {"iteration_s": r(s["wall_s"]), "limit": s["limit"], "limit_ahead_by": r(s["by"]), "shares": {k: r(v) for k, v in s["shares"].items()}, "gpu_idle": s["gpu_shares"] and r(s["gpu_shares"]["idle"]), "workers_busy": s["workers"] and r(s["workers"]["busy_share"])}

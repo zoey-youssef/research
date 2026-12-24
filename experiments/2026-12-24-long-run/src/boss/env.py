@@ -12,7 +12,7 @@ import numpy as np
 from scoring import game as G
 from scoring import steps
 
-from . import progress, reward, settings, starts
+from . import pay, progress, reward, settings, starts
 
 
 @dataclasses.dataclass(frozen=True)
@@ -89,8 +89,10 @@ class _Reads(gym.Wrapper):
         super().__init__(env)
         self.about = about
 
-    def row(self):
-        return self.about.read(self.unwrapped.memory(G.SYSTEM_RAM))
+    def look(self):
+        """(the scorer's row, `pay.ended_word`) now."""
+        memory = self.unwrapped.memory(G.SYSTEM_RAM)
+        return self.about.read(memory), pay.ended_word(self.about, memory)
 
 
 class Training(_Reads):
@@ -99,12 +101,12 @@ class Training(_Reads):
     no boss is up) or `settings.STAGE` (on every step in play there). ``late``: None, or (the folder of the start points, the file
     that holds the windows' levels now and whether they are released)."""
 
-    def __init__(self, env, about, weight, late=None, *, pull):
+    def __init__(self, env, about, weight, late=None, *, pull, rules=pay.NOW):
         super().__init__(env, about)
         if pull not in (settings.WAY, settings.STAGE):
             raise ValueError("pull: %r" % (pull,))
         self.everywhere = pull == settings.STAGE
-        self.weight, self.counter = weight, reward.Counter(about)
+        self.weight, self.counter = weight, reward.Counter(about, rules)
         self.set, self.level_file = (starts.Set(late[0]), late[1]) if late else (None, None)
         self.rng = np.random.default_rng(0)
 
@@ -122,7 +124,7 @@ class Training(_Reads):
             self.first = {"late": 1, "late_win": self.set.wins.index(win) + 1, "late_level": levels[win] + 1, "late_open": int(now["released"]), "late_ds": round(10 * point["before_clear"])}
         obs, info = self.env.reset(seed=seed, options=options)
         self.frame = int(info["episode_frame"])
-        self.counter.begin(self.row(), start=point, frames=self.frame)
+        self.counter.begin(*self.look(), start=point, frames=self.frame)
         info["reward_terms"], info["pull"] = {}, self.pulled(True)
         return obs, info
 
@@ -133,14 +135,17 @@ class Training(_Reads):
     def step(self, action):
         obs, _, terminated, truncated, info = self.env.step(action)
         frame = int(info["episode_frame"])
-        count = {**self.counter.step(self.row(), frame - self.frame), **self.first}
+        count = {**self.counter.step(*self.look(), frame - self.frame), **self.first}
         self.first, self.frame = dict(NOT_LATE), frame
         info["reward_terms"], info["pull"] = count, self.pulled(count["scroll"] > 0)
-        return obs, reward.pay(self.weight, count), terminated, truncated, info
+        paid = reward.pay(self.weight, count)
+        # Of what was really paid, for the trial's mark: steps that still earned something after a boss was outlasted.
+        count["shut_paid"] = int(self.counter.shut and paid > 0)
+        return obs, paid, terminated, truncated, info
 
 
-def make_training(spec, late):
-    return Training(base(spec), spec.about, reward.weights(), late, pull=settings.STAGE)
+def make_training(spec, late, rules=pay.NOW):
+    return Training(base(spec), spec.about, reward.weights(), late, pull=settings.STAGE, rules=rules)
 
 
 def training_groups(spec, scale, late):
@@ -178,26 +183,28 @@ class Watched(_Reads):
             options = {"state": self.start[0].state(self.start[1]), "credit": 1}
         obs, info = self.env.reset(seed=seed, options=options)
         self.frame = int(info["episode_frame"])
-        self.rows, self.frames, self.shots = [self.row()], [self.frame - (0 if self.start else script_frames(self))], [0]
+        row, word = self.look()
+        self.rows, self.words, self.frames, self.shots = [row], [word], [self.frame - (0 if self.start else script_frames(self))], [0]
         self.pressed = [False]
-        self.look()
+        self.find_form()
         return obs, info
 
     def step(self, action):
         obs, r, terminated, truncated, info = self.env.step(action)
         frame = int(info["episode_frame"])
-        self.rows.append(self.row())
+        for kept, now in zip((self.rows, self.words), self.look()):
+            kept.append(now)
         self.frames.append(frame - self.frame)
         self.shots.append(int(self.shot[int(action)]))
         self.pressed.append(bool(self.bomb[int(action)]))
         self.frame = frame
-        self.look()
+        self.find_form()
         stage = self.about.columns.index("stage")
         if self.start is not None and self.rows[-1][stage] > self.rows[0][stage]:
             terminated = True
         return obs, r, terminated, truncated, info
 
-    def look(self):
+    def find_form(self):
         if self.form is not None:
             self.form.look(len(self.rows) - 1, dict(zip(self.about.columns, self.rows[-1])), self.unwrapped._core)
 

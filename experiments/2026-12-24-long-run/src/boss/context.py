@@ -1,10 +1,10 @@
 """What every process of the training shares: its settings (a JSON-able dict), where its files are, and the hooks the
 smoke forces failures with. Torch-free.
 
-Under ``state``: ``log.txt``, ``starts-ok.json``, ``parallel.json``, ``probe.npy``, ``evaluator/``, and ``runs/<arm>-pair<k>/`` with ``start.json``, ``level.json`` (the windows' levels, and whether they are
-released), ``checkpoint.pt``, ``curve.jsonl``, ``episodes.jsonl``, ``look.json`` (the Mac's answer to the check at 4M), ``early.json`` (what the run made of it), ``brought.json`` (it goes on from a stored run), ``times.jsonl`` and ``details.jsonl`` (lib/gthrl/README.md),
-``snapshots/<mark or end>.json`` naming a ``.pt``, ``games/<kind>/<place>-<seed>.json``, ``recordings/``, ``deaths.jsonl`` and ``done.json``. The games on the Mac
-have a state folder of their own (`boss.games`). A game counts only while its ``snapshot_id`` is that of the
+Under ``state``: ``log.txt``, ``status.json``, ``alarms.jsonl``, ``pauses.jsonl``, ``memory.jsonl``, ``clock.json``, ``trial.json``, ``PAUSE`` (while it is there nothing trains), ``CARD-FREE`` (nothing of ours is on the card),
+``starts-ok.json``, ``probe.npy`` and ``runs/<agent>-long/`` with ``start.json``, ``level.json`` (the practice windows), ``checkpoint.pt``, ``kept/<stage>.pt``, ``curve.jsonl``, ``episodes.jsonl``,
+``feed.jsonl`` (the same summed up, for the Mac), ``times.jsonl`` and ``details.jsonl`` (lib/gthrl/README.md), ``snapshots/<mark>.json`` naming a ``.pt``, ``resumes.jsonl``, ``deaths.jsonl``, ``halted.json`` (it doesn't go on) and ``done.json``.
+The games on the Mac have a state folder of their own (`boss.games`). A game counts only while its ``snapshot_id`` is that of the
 snapshot it is played from: one taken again after a resume has a new id."""
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ def logger(path):
 
 
 class Context:
-    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "agents" (the folder of the starting agents), "agent_sha256", "bomb_shift" ({starting agent: what its
-    bomb actions' scores get}), "stored" (the state folder of boss-coupling's training, or None: the runs begin at step 0), "stored_sha256" (`settings.STORED`), "form" (the last form's picture, or None), "starts" (the start points' folder), "starts_sha256", "ram_cap_gb", "budget_min", "silence_s", "hooks"}."""
+    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "agents" (the folder of the starting agents), "agent_sha256", "form" (the last form's picture, or None), "starts" (the start
+    points' folder), "starts_sha256", "ram_cap_gb", "budget_min", "silence_s", "until" (steps of the policy's training to go on to past `Scale.length`, or None), "hooks"}."""
 
     def __init__(self, d):
         self.d, self.state = d, d["state"]
@@ -42,7 +42,9 @@ class Context:
         h, w = self.spec.settings["obs_size"]
         self.obs_hwc = (h, w, 1)
         self.hooks = d.get("hooks") or {}
-        self.runs = settings.runs(self.scale)
+        self.runs = {settings.run_name(k): k for k in self.scale.pairs}
+        """{run: its training seed}."""
+        self.stop_steps = self.scale.critic_steps + max(self.scale.length, d.get("until") or 0)
 
     def path(self, *p):
         return os.path.join(self.state, *p)
@@ -61,12 +63,6 @@ class Context:
         np.save(self.path("probe.tmp.npy"), frames)
         os.replace(self.path("probe.tmp.npy"), path)
 
-    def arm_of(self, name):
-        return next(arm for arm, pair in self.runs if settings.run_name(arm, pair) == name)
-
-    def pair_of(self, name):
-        return next(pair for arm, pair in self.runs if settings.run_name(arm, pair) == name)
-
     def run_dir(self, name):
         return self.path("runs", name)
 
@@ -82,34 +78,10 @@ class Context:
         return True
 
 
-def sidecar(rd, mark=settings.END):
+def sidecar(rd, mark):
     p = os.path.join(rd, "snapshots", mark + ".json")
     return progress.read_json(p) if os.path.exists(p) else None
 
 
-def kinds():
-    """The kinds of games played beside the training."""
-    return tuple(settings.KINDS)
-
-
-def games_of(ctx, kind):
-    """[seed] of a kind."""
-    return list({"final": ctx.scale.final_seeds}[kind])
-
-
-def game_path(rd, kind, start, seed):
-    return os.path.join(rd, "games", kind, "%s-%d.json" % (start or "new", seed))
-
-
-def played(ctx, name, kind):
-    """{seed: the game} of the finished games of ``name``, by its present snapshot."""
-    side, out = sidecar(ctx.run_dir(name)), {}
-    if side is None:
-        return out
-    for seed in games_of(ctx, kind):
-        p = game_path(ctx.run_dir(name), kind, None, seed)
-        if os.path.exists(p):
-            g = progress.read_json(p)
-            if g.get("snapshot_id") == side["snapshot_id"] and "failed" not in g:
-                out[seed] = g
-    return out
+def game_path(rd, kind, place, seed):
+    return os.path.join(rd, "games", kind, "%s-%d.json" % (place, seed))

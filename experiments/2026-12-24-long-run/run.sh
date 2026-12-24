@@ -6,9 +6,10 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py. --stage before (the default): the games of the stored runs at 2M steps, on the Mac; this is
-# what is reproduced. Then --stage shake and --stage train (the shake-down and the two training runs, on TheaterPC), --stage along (the
-# games of the snapshots so far, on the Mac) and --stage grade (the rest and the results, on the Mac). src/main.py lists the folders they need, none of which is in the repo.
+# Other arguments go to src/main.py. --stage before (the default) plays the starting agents' 600 games on the Mac: this is what is
+# reproduced. Then --stage first (all their games and probes, on the Mac), --stage shake and --stage train (the shake-down and the two runs, on
+# TheaterPC), --stage along (every stage copied so far, on the Mac, while it trains) and --stage grade (the results, on the Mac).
+# src/main.py lists the folders they need, none of which is in the repo.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.

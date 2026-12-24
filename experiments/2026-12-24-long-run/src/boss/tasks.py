@@ -72,3 +72,9 @@ def try_starts(job):
     if not n:
         raise ValueError("no start points")
     return {"points": n, "died": int(died), "last": points.last, "step_s": settings.WINDOW_STEP_S}
+
+
+def frames(job):
+    from . import probes
+
+    return probes.record(job)

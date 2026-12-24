@@ -44,15 +44,16 @@ class Trainers:
         self.me = [me.pid, me.create_time()]
 
     def start(self, job):
-        """Starts ``job`` (`trainer.Run`'s, without "scheduler"). A process an earlier scheduler
+        """Starts ``job`` (`trainer.Run`'s, without "scheduler" and "asked"). A process an earlier scheduler
         left on the same run is killed first: two would write the same files."""
         name, rd = job["name"], self.ctx.run_dir(job["name"])
         os.makedirs(rd, exist_ok=True)
         self.evict(rd)
-        if os.path.exists(os.path.join(rd, "stop")):
+        asked = os.path.exists(os.path.join(rd, "stop"))  # the last one was, and it is still there if that one didn't get to leave
+        if asked:
             os.remove(os.path.join(rd, "stop"))
         path = os.path.join(rd, "job.json")
-        progress.write_json(path, {"ctx": self.ctx.d, "job": dict(job, scheduler=self.me)})
+        progress.write_json(path, {"ctx": self.ctx.d, "job": dict(job, scheduler=self.me, asked=asked)})
         with open(os.path.join(rd, "trainer.log"), "ab") as out:
             p = subprocess.Popen(self.command(path), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
         ps = psutil.Process(p.pid)
@@ -71,6 +72,10 @@ class Trainers:
                 kill_tree(p)
         except psutil.Error:
             pass
+
+    def youngest(self):
+        """The seconds since the last start of one that runs, or None: until it has filled its memory, a look at the memory says little."""
+        return min((time.time() - t["since"] for t in self.running.values()), default=None)
 
     def poll(self):
         """[(name, exit code)] of the trainers that ended since the last call; None for one killed

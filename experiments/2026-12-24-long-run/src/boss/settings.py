@@ -1,89 +1,110 @@
-"""Every setting of the training, in this one place (plan.md, "Method"). Standard library only, apart from
+"""Every setting of the training, in this one place (plan.md, "Method" and "Amendment 1"). Standard library only, apart from
 `ppo_config`. Steps are agent steps of all environments together; times are seconds."""
 
 from __future__ import annotations
 
 import dataclasses
+import math
 
 WAY, STAGE = "on the way", "the whole stage"
-"""Where the pull toward the starting agent applies in stage 1: while the stage moves and no boss is up, or on every step in play. All arms here: `STAGE`."""
-
-
-@dataclasses.dataclass(frozen=True)
-class Arm:
-    whole: bool
-    """Practice games start anywhere in the fight from the first step on (`boss.starts.Windows`)."""
-    bomb: bool
-    """The bomb starts at 5% of steps, and neither the entropy bonus nor the pull acts on it (`boss.learner`, `BOMB_SHIFT`)."""
-
-
-NEITHER, WHOLE, BOMB, BOTH = "neither", "whole", "bomb", "both"
-ARMS = {NEITHER: Arm(False, False), WHOLE: Arm(True, False), BOMB: Arm(False, True), BOTH: Arm(True, True)}
-"""2026-12-23-boss-coupling's. Only `WHOLE` trains here."""
+"""Where the pull toward the starting agent applies in stage 1: while the stage moves and no boss is up, or on every step in play. Here: `STAGE`."""
 REWARD = "out+scored"
-"""Every arm's, in `hold.versions.weights`."""
+"""What a count pays, in `hold.versions.weights`. Which steps count is `boss.pay`'s."""
 
 AGENTS = {  # results.md of 2026-12-15-gunbird-gamma, the checkpoints at step 20,004,864
     "C-seed1": "5879cd72c3d6624d7475f6e5600ce6829ed80baa749d02a172582e7a68c8bdbd",
     "LR-seed1": "9fa11465de80b0159b429fc597a7f905487f258fb5f9f4b3e8537f91e6e41b32",
 }
 """{starting agent: its checkpoint's SHA-256}. The first trains with seed 1, the second with seed 2."""
-BOMB_SHIFT = {"C-seed1": -3.1426268510025794, "LR-seed1": -3.576317351340615}
-"""What is added to the bomb actions' scores at the start, so that 5% of steps press it: measured on 10 games per agent from the boss's entrance."""
-STORED = {
-    "whole-pair1": {
-        "checkpoint.pt": "1049cb8b4e5e609e59189673def085c930a722df5e085824e606d320dd2c3c9d", "curve.jsonl": "4e85bb4571392e3836d36d7e981c87d5e99b95619611516907d3c848b24fc7ec",
-        "episodes.jsonl": "31e3a2853356fc61bdb7c9c0429a8b33ede1b4fdb728bb6f260b296307296fc9", "snapshot": "f078f60aaebbdc06fab5306d8e31b96b987e22c1d862d3d97274efd2a16fd2f1",
-    },
-    "whole-pair2": {
-        "checkpoint.pt": "5fcb8a4b32daacfea8afd860201c65838f217c68a654ec5c81b0fcad262a2369", "curve.jsonl": "ec3d3ee4a8b3328d46f2de203c00858e9b00482b8c1f672a3323cc0498a146b2",
-        "episodes.jsonl": "ca042d866aef0912ce4d8cde25a3d161980db01a8be721af477caa59c96748c6", "snapshot": "ed90376470283a168418b327abf1567fe4a69ff72f344f5eb4dfb671d5ee108b",
-    },
-}
-"""{run of 2026-12-23-boss-coupling that goes on here: the SHA-256 of its files at 2M steps}, as its done.json and training.json give them. "snapshot": `END`'s."""
-BROUGHT = ("curve.jsonl", "episodes.jsonl", "checkpoint.pt")
-"""What a run goes on from: its logs give the practice windows and the curves from the first step on."""
 STARTS_SHA256 = "fd80762b9ca894ee2c05f719a7230dcb77cbc472f8d5b569dce59cb53fc87366"
 """The start points' manifest, as 2026-12-21-boss-survival cut it (its `run.sh --stage starts`); it names every point's own hash."""
+HELD_SHA256 = "7fdf74f9548400b266f0de67f1ef53e1d9e4039b0d9f5229dd52359b9baee69c"
+"""The same of the points in the three held-out wins, every `START_EVERY_S` through the fight (`boss.cut.cut` with those three recordings alone): only `boss.games.HELD` starts there."""
 FORM_SHA256 = "f6a6f5a41088a26d39530958490018eb15bf5476eaead3e4868fd78f8daf71ca"
 """The picture that the last form is found by (`boss.form`). A piece of a game picture, so it stays outside the repo."""
 
-# The learner.
-GAMMA, GAE_LAMBDA = 0.995, 0.95
-LEARNING_RATE = 1.25e-4
+
+# The learner. The schedules' numbers may still change before the trial: nothing else has to change with them.
+
+
+@dataclasses.dataclass(frozen=True)
+class Schedule:
+    """``start`` until ``falls`` of the run's length is over, ``end`` from ``there`` of it on, and between them ``shape``: "linear", "cosine", or
+    "exponential" (the same factor every step)."""
+
+    start: float
+    end: float
+    falls: float
+    there: float
+    shape: str
+
+    def __post_init__(self):
+        if not 0 <= self.falls < self.there <= 1 or self.shape not in ("linear", "cosine", "exponential") or self.shape == "exponential" and not (self.start > 0 and self.end > 0):
+            raise ValueError("not a schedule: %r" % (self,))
+
+    def at(self, step, length):
+        """The value of the iteration that begins at ``step`` of a run of ``length`` steps."""
+        done = (step / length - self.falls) / (self.there - self.falls)
+        if done <= 0:
+            return self.start
+        if done >= 1:
+            return self.end
+        if self.shape == "exponential":
+            return self.start * (self.end / self.start) ** done
+        if self.shape == "cosine":
+            done = (1 - math.cos(math.pi * done)) / 2
+        return self.start + (self.end - self.start) * done
+
+
+GAMMA, GAE_LAMBDA = 0.999, 0.95
+RATE = Schedule(1e-4, 1e-5, falls=0.45, there=0.75, shape="exponential")
+"""The learning rate: held to 90M, a tenth from 150M on."""
+ENTROPY = Schedule(0.003, 0.001, falls=0.2, there=0.45, shape="exponential")
+"""The entropy bonus: held to 40M, a third from 90M on."""
+WARM = (1e-3, False)
+"""While only the critic trains: its learning rate, and whether its loss is clipped."""
+CLIP_VALUE = True
+"""Whether the critic's loss is clipped (`clip_vloss`): within an iteration no value is pushed further than 0.1. On, as in boss-longer; off while only the critic trains (`WARM`), where it slows the critic (plan.md, "The critic at the new discount")."""
 REWARD_SCALE = 10.0
 PULL = 0.5
-"""The weight of the pull toward the starting agent, until `Scale.critic_steps`; 0 from `Scale.pull_end` on."""
+"""The weight of the pull toward the starting agent, while only the critic trains; 0 from `Scale.pull_end` on."""
+
+# The reward (`boss.pay`).
+KILL_STAGES = (0,)
+"""The stages, from 0, whose boss must be killed for the clear to pay."""
 
 # The late starts.
 WINDOW_NEAR_S, WINDOW_FAR_S = 10.0, 20.0
 """Every win's first window: so long before its stage clear."""
 WINDOW_STEP_S = 4.0
 KILLS_TO_MOVE = 0.20
-"""A win's window moves back as soon as so large a share of `Scale.window_games` are kills among its last so many games."""
+"""A win's window moves back as soon as so large a share of `Scale.window_games` are kills among its last so many games. No window moves here: practice is over the whole fight."""
 BEFORE_BOSS_S = 10.0
 """The earliest start: so long before the boss enters."""
 START_EVERY_S = 2.0
 HELD_OUT = ("-93936-", "-97374-", "-1745-")
-"""Wins that no game starts from; the stopped run's tests did."""
+"""Wins that no practice starts from. The games in `boss.games.HELD` do."""
 WINS = 13
 """Zoey's recorded wins over the first boss, the held-out ones included."""
 LONG_FIGHT_S = 120.0
 
-# The rules (plan.md, "Success criteria"). `boss.rules` applies them.
-START_REACH = {"C-seed1": 62, "LR-seed1": 52}
-"""Of the 300 reach games: how many the starting agents bring to the last form (results.json of 2026-12-23-boss-coupling). They aren't played again."""
-LEAST_REACH = {"C-seed1": 80, "LR-seed1": 70}
-LEAST_KILLS = {"C-seed1": 236, "LR-seed1": 253}
-"""Of the 1,052 fixed games."""
-KNOWN_REACH = {"whole-pair1": 54, "whole-pair2": 38}
-"""What the runs' snapshots at 2M steps reach: `--stage before` must find it again."""
-KNOWN_KILLS = {"whole-pair1": 307, "whole-pair2": 311}
-LOOK_AT, LOOK_MOST = "4M", 52
-"""The check on the way: a run of the second pair stops if its snapshot of this name reaches the last form in at most so many of the 300 games."""
-LEAST_KEPT = 25
-NEAR_S = (10.0, 40.0)
-"""The practice games begun so long before the clear are counted apart in the reports."""
+# The trial's marks (plan.md, "The trial"). The parts of a run they are read over are shares of `Scale.trial_steps`.
+FALLS_BY = 0.05
+"""So much must the entropy of move and shot fall, from the critic's own steps to the trial's last eighth."""
+ENTROPY_LEAST, ACTION_MOST = 1.0, 0.5
+KILLS_LEAST, OUTLASTED_LEAST = 20, 5
+"""In finished games of a run, or the reward counts as untested."""
+CRITIC_LEAST = {"full": 0.80, "late": 0.20}
+"""So much of the returns' variance the critic must explain over the trial's last quarter, in full and in late games."""
+SPS_LEAST, TIMED_LEAST = 1600, 0.99
+LOST_BY_PAUSE, LOST_BY_KILL = 1, 100
+RAM_CAP_GB = 24.0
+GROWTH_PARTS, GROWTH_T = 8, 3.707
+"""Whether memory grows is read from the means of so many parts of the trial; the other is Student's t for a one-sided 99.5% at 6 degrees of freedom."""
+
+# The games on the Mac.
+KNOWN_REACH = {"C-seed1": 62, "LR-seed1": 52}
+"""Of the 300 places: how many the starting agents bring to the last form (results.json of 2026-12-23-boss-coupling): the first stage must find it again."""
 BOMB_DEAD, SHIP_DEAD = 32, 20
 """Steps after a bomb, and after a lost ship, until the button works again. The first is the median of 466 bombs, 25 to 37 (2026-12-23-sees-bombs, analysis/bomb-delay.md),
 the second the shortest of 901 in 600 games of the starting agents, where the usual is a step or so more."""
@@ -91,28 +112,31 @@ REACH_PARTS = (70, 80, 90)
 """The reach games start so many seconds before the clear, up to 10 s more."""
 GAME_WORKERS = 6
 """How many games the Mac plays at once."""
+VIDEO_FPS, VIDEO_CRF = 30, 30
 
-# When it stops (plan.md, "When it stops").
-TRAINER_DEATHS = 4
-BUDGET_MIN = 110
-"""plan.md, "Budget": the training on TheaterPC with its margin."""
-BEFORE_MIN, GRADE_MIN = 13, 77
-"""The 2M snapshots' games on the Mac, and the later ones'."""
-SHAKEDOWN_MIN = 11
+# When it pauses or stops (plan.md, "Pausing, restarts and faults").
+DEATHS = 4
+"""So many deaths of a trainer in a row, none of them past the next checkpoint, and that run stops."""
+BUDGET_MIN = 3890
+"""plan.md, "Budget": the training on TheaterPC."""
+SHAKEDOWN_MIN = 15
+BEFORE_MIN = 20
+"""The starting agents' 600 games: what is reproduced."""
+MAC_MIN = 1400
+"""The Mac's games over the whole run: 13 times about 90 minutes, and the late places."""
 WALL_LIMIT = 2.0
-PROJECTION_MOST_MIN = 110
-GPU_STOP_GB = 8.5
-"""The most GPU memory two runs may take, the desktop's included (the gamma run's)."""
+GPU_STOP_GB = 9.0
+"""The most GPU memory two runs may take, the desktop's included."""
 GPU_CAP_GB = 3.5
-STOP_FREE_GB = 4.0
-TOGETHER = 2
-"""Runs that train at once."""
+STOP_FREE_GB = 20.0
+GPU_LOOKS = 6
+"""So many looks in a row, 5 s apart, over `GPU_STOP_GB` are a fault: another program's short peak isn't."""
 
 # The machinery, as in the gamma run.
 GAME_TRIES, GAME_TIMEOUT_S = 3, 3600.0
 GUARD_GRACE_S, MAX_TURN_S, SILENCE_S = 90.0, 60.0, 1800.0
 
-LOAD_CHECK_EXIT, EVAL_EXIT, WALL_EXIT, STOPPED_EXIT, GPU_MEMORY_EXIT, TRAINER_EXIT, SHAKEDOWN_EXIT, DISK_EXIT, STARTS_EXIT, BLIND_EXIT = 7, 8, 9, 12, 13, 14, 16, 17, 18, 19
+LOAD_CHECK_EXIT, EVAL_EXIT, STOPPED_EXIT, GPU_MEMORY_EXIT, TRAINER_EXIT, SHAKEDOWN_EXIT, STARTS_EXIT, BLIND_EXIT = 7, 8, 12, 13, 14, 16, 18, 19
 """Exit codes beside gthrun.memguard's 3 (guard) and 5 (not finite)."""
 
 PROTOCOL = dict(
@@ -123,92 +147,114 @@ PROTOCOL = dict(
 TOY_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=2400)
 SHOT_SLOT, BOMB_SLOT = "shot", "bomb"
 
+M = 1_000_000
+
 
 @dataclasses.dataclass(frozen=True)
 class Scale:
-    order: tuple
-    """((arm, pair), ...): the runs in the order they start, `TOGETHER` at a time. A pair's number is its training seed."""
+    pairs: tuple
+    """The runs, by their training seed. All train at once."""
     num_envs: int
     env_groups: int
     num_steps: int
     num_minibatches: int
-    stop_steps: int
-    """A run's length: whole rollouts."""
-    schedule_steps: int
-    """Where the learning rate would reach 0 without `hold_from`."""
-    hold_from: int
-    """The learning rate stays at the one in use at this step, the stored runs' last; 0: it falls all the way."""
-    marks: tuple
-    """((name, step), ...): the first iteration that reaches the step leaves a snapshot of that name."""
+    length: int
+    """The policy's training: whole rollouts, counted from where the critic's own ends (`critic_steps`). The schedules end here, and every other step below counts from there too."""
+    stages: tuple
+    """((name, step of the policy's training), ...): when the agents are measured."""
+    apart: int
+    """A stage's `SNAPSHOTS` snapshots are so many steps apart, the last one at the stage's step."""
     critic_steps: int
-    """Only the critic's last layer trains until here, and no window moves."""
+    """Whole rollouts before the policy's training, in which only the critic's last layer trains."""
     pull_end: int
-    late_from: int
-    """The practice games after this step are the ones the reports call the last ones."""
     window_games: int
-    final_seeds: tuple
+    full_each: int
+    """Of a stage's games, how many each snapshot plays: full games, held-out places, greedy ones, ones without bombs."""
+    held_each: int
+    part_each: int
+    reach_each: int
+    """The reach games: so many from each of `REACH_PARTS`, all of them for every snapshot."""
     fixed_levels: tuple
     fixed_each: int
-    """The late kills' games: so many from each of these levels."""
-    reach_each: int
-    """The reach games: so many from each of `REACH_PARTS`."""
+    """The late places: so many from each of these levels."""
+    fixed_at: tuple
+    """The stages whose last snapshot plays the late places too."""
     probe_n: int
+    probe_games: int
+    """The probes' stored frames: so many games, of so many steps at most, and every which step is kept."""
+    probe_steps: int
+    probe_every: int
     checkpoint_every: int
     """In iterations."""
-    workers: int
-    burst: int
-    """Evaluation workers while training, and while nothing trains."""
-    eval_threads: int
+    feed_every: int
+    """In iterations: a line of ``feed.jsonl`` sums up so many."""
+    norms_every: int
+    """In iterations: how often the policy's and the critic's gradients are measured apart."""
+    trial_steps: int
+    """The trial's marks are read once every run is here."""
+    settle_s: float
+    """How long after a trainer's start a look at the memory doesn't count for its growth."""
+    looks_least: int
+    """So many looks the trial needs to say anything about growth; 0: it may say nothing."""
     trainer_threads: int
     status_every_s: float
-    kill_at: int = 0
-    """An iteration at which the first run kills itself, once, to be resumed (the shake-down's); 0: never."""
 
     @property
     def batch(self):
         return self.num_envs * self.num_steps
 
+    @property
+    def stop_steps(self):
+        """All the steps of a run, the critic's own included, as a trainer counts them."""
+        return self.critic_steps + self.length
 
-RUNS = ((WHOLE, 1), (WHOLE, 2))
+    @property
+    def marks(self):
+        """((snapshot's name, step of the policy's training), ...) in order: a run leaves each at the first iteration that reaches its step."""
+        out = {}
+        for name, at in self.stages:
+            for k in reversed(range(SNAPSHOTS)):
+                out[at - k * self.apart] = snapshot_name(name, at, k, self.apart)
+        return tuple((out[at], at) for at in sorted(out))
+
+    def snapshots(self, stage):
+        """The names of a stage's snapshots in order."""
+        at = dict(self.stages)[stage]
+        return tuple(name for name, step in self.marks if at - (SNAPSHOTS - 1) * self.apart <= step <= at)
+
+
+SNAPSHOTS = 4
+
+
+def snapshot_name(stage, at, back, apart):
+    return "%dM" % ((at - back * apart) // M) if apart >= M else stage if not back else "%s-%d" % (stage, back)
+
+
+PAIRS = (1, 2)
 FULL = Scale(
-    order=RUNS, num_envs=16, env_groups=2, num_steps=128, num_minibatches=4, stop_steps=6_000_640, schedule_steps=10_000_384, hold_from=2_000_896, marks=(("3M", 3_000_000), ("4M", 4_000_000), ("5M", 5_000_000)),
-    critic_steps=500_000, pull_end=1_500_000, late_from=1_500_000, window_games=20, final_seeds=tuple(range(1000, 1040)), fixed_levels=(3, 4, 5, 7), fixed_each=263, reach_each=100,
-    probe_n=32, checkpoint_every=100, workers=1, burst=8, eval_threads=2, trainer_threads=0, status_every_s=60.0,
+    pairs=PAIRS, num_envs=16, env_groups=2, num_steps=128, num_minibatches=4, length=200_001_536, stages=tuple(("%dM" % k, k * M) for k in (5, 10, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200)), apart=M,
+    critic_steps=512_000, pull_end=1_000_000, window_games=20, full_each=25, held_each=25, part_each=75, reach_each=100, fixed_levels=(3, 4, 5, 7), fixed_each=263, fixed_at=("100M", "200M"),
+    probe_n=32, probe_games=60, probe_steps=1600, probe_every=20, checkpoint_every=100, feed_every=50, norms_every=16, trial_steps=4 * M, settle_s=300.0, looks_least=24, trainer_threads=0, status_every_s=60.0,
 )
-SHAKE = dataclasses.replace(FULL, stop_steps=2_246_656, marks=(("3M", 2_062_336), ("4M", 2_123_776), ("5M", 2_185_216)), final_seeds=(1000, 1001), checkpoint_every=20, kill_at=1047)
-"""120 iterations from the real checkpoints on; the kill comes after the second mark, between two checkpoints."""
+SHAKE = dataclasses.replace(FULL, length=245_760, stages=(("s", 204_800),), apart=20_480, critic_steps=40_960, pull_end=81_920, checkpoint_every=20, trial_steps=204_800, looks_least=0)
+"""120 iterations from the real starting agents, through every phase of the training."""
 SMOKE = Scale(
-    order=RUNS, num_envs=2, env_groups=2, num_steps=16, num_minibatches=2, stop_steps=1152, schedule_steps=3840, hold_from=384, marks=(("3M", 560), ("4M", 768), ("5M", 960)),
-    critic_steps=130, pull_end=300, late_from=300, window_games=3, final_seeds=(1000, 1001), fixed_levels=(1, 2), fixed_each=6, reach_each=2, probe_n=4, checkpoint_every=2, workers=1, burst=2, eval_threads=1, trainer_threads=1, status_every_s=1.0,
+    pairs=PAIRS, num_envs=2, env_groups=2, num_steps=16, num_minibatches=2, length=1152, stages=(("a", 480), ("b", 1152)), apart=96,
+    critic_steps=128, pull_end=192, window_games=3, full_each=1, held_each=1, part_each=1, reach_each=2, fixed_levels=(1, 2), fixed_each=3, fixed_at=("b",),
+    probe_n=4, probe_games=18, probe_steps=120, probe_every=6, checkpoint_every=2, feed_every=5, norms_every=4, trial_steps=960, settle_s=0.0, looks_least=0, trainer_threads=1, status_every_s=1.0,
 )
-SMOKE_STORED = dataclasses.replace(SMOKE, stop_steps=384, hold_from=0, marks=())
-"""The made-up stored runs, which the smoke trains first: boss-coupling's program."""
-SCALES = {"full": FULL, "shake": SHAKE, "smoke": SMOKE, "smoke-stored": SMOKE_STORED}
+SCALES = {"full": FULL, "shake": SHAKE, "smoke": SMOKE}
 
-END = "end"
-"""The snapshot at the end of a run. The others have the names of `Scale.marks`."""
-BEGAN, LAST = "2M", "6M"
-"""What the reports call `END` of a stored run, and of one that went all the way here."""
-KINDS = {"final": 0}
-"""{kind of game beside the training: its priority}: full games. The others are `boss.games`'."""
+CEILING = 2
+"""The trainer is told of so many times the run's length, so that a finished run can go on past its end: a checkpoint names the length it was made for. Every schedule is `Schedule`'s, which ends at the run's own."""
 
 
-def runs(scale):
-    """[(arm, pair)] in the order they start."""
-    return list(scale.order)
-
-
-def run_name(arm, pair):
-    return "%s-pair%d" % (arm, pair)
+def run_name(pair):
+    return "%s-long" % agent_of(pair)
 
 
 def agent_of(pair):
     return list(AGENTS)[pair - 1]
-
-
-def player_name(run, mark):
-    """The name under which a run's snapshot plays on the Mac."""
-    return "%s-%s" % (run, mark)
 
 
 def late(env):
@@ -222,16 +268,10 @@ def ppo_config(scale):
     from . import model
 
     return PPOConfig(**{
-        **CLEANRL_ATARI_PPO, "num_steps": scale.num_steps, "num_minibatches": scale.num_minibatches, "learning_rate": LEARNING_RATE, "gamma": GAMMA, "gae_lambda": GAE_LAMBDA,
+        **CLEANRL_ATARI_PPO, "num_steps": scale.num_steps, "num_minibatches": scale.num_minibatches, "learning_rate": RATE.start, "ent_coef": ENTROPY.start, "gamma": GAMMA, "gae_lambda": GAE_LAMBDA, "clip_vloss": CLIP_VALUE,
         "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": model.FRAME_STACK,
     })
 
 
 def kernels(device):
     return "fused" if device == "cuda" else "torch"
-
-
-DEVIATIONS = [
-    "The runs end at 6,000,640 steps, the first whole iteration past 6M; the snapshots are from 3,000,320, 4,001,792 and 5,001,216 steps.",
-    "If two runs don't fit in memory together, they go on one after the other.",
-]

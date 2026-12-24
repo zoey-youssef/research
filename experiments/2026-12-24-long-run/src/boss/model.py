@@ -83,6 +83,29 @@ class LoadCheckFailed(RuntimeError):
     pass
 
 
+def digest_all(x):
+    """SHA-256 over nested dicts, lists, tensors, arrays and plain values: a learner's whole state."""
+    h = hashlib.sha256()
+
+    def walk(x):
+        if isinstance(x, dict):
+            for k in sorted(x, key=repr):
+                h.update(b"k" + repr(k).encode())
+                walk(x[k])
+        elif isinstance(x, (list, tuple)):
+            h.update(b"l%d" % len(x))
+            for y in x:
+                walk(y)
+        elif hasattr(x, "detach") or hasattr(x, "tobytes") and hasattr(x, "shape"):
+            a = x.detach().cpu().contiguous().numpy() if hasattr(x, "detach") else x
+            h.update(("a%s%s" % (a.dtype, a.shape)).encode() + a.tobytes())
+        else:
+            h.update(b"v" + repr(x).encode())
+
+    walk(x)
+    return h.hexdigest()
+
+
 def digest(state):
     """SHA-256 over a state dict's names and bits, to say that two networks are the same bit for bit."""
     h = hashlib.sha256()

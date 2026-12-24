@@ -1,5 +1,5 @@
-"""One run, in a process of its own (`main.py --trainer`), that goes on from the checkpoint and the logs which the scheduler brought. It talks to the scheduler through files: checkpoints, logs
-and snapshots out, a ``stop`` file in. Started again, it goes on from its last checkpoint. From 2026-12-22-boss-practice's trainer.py.
+"""One run, in a process of its own (`main.py --trainer`), from a starting agent. It talks to the scheduler through files: checkpoints, logs
+and snapshots out, a ``stop`` file in. Started again, it goes on from its last checkpoint. From 2026-12-24-boss-longer's trainer.py.
 
 Exit codes: 0 done; `settings.STOPPED_EXIT` asked to stop, and saved; `GPU_MEMORY_EXIT`; 5 a loss or weight isn't
 finite. Anything else is a death."""
@@ -18,11 +18,15 @@ import psutil
 import torch
 from gthrl import device as devices
 from gthrl.ppo import LinearDecay, Teacher
-from gthrl.train_atari import truncate_jsonl
 from gthrl.turns import Turns, gpu_path
 from gthrun import entry, memguard, resume
 
-from . import context, env, jobs, learner, model, progress, rules, settings, starts
+from . import context, control, env, jobs, learner, model, progress, settings, starts, tail
+from .alone import alive
+from .tail import cut
+
+LEFT = "left.json"
+"""The iteration at which a trainer last saved and left."""
 
 
 class Stopped(Exception):
@@ -33,18 +37,13 @@ class NonFinite(Exception):
     pass
 
 
-class Early(Exception):
-    """The check at 4M ended the run (plan.md, "The check at 4M"). It is saved, and its snapshot is graded all the same."""
-
-
 class Run:
-    """``job``: {"name", "arm", "pair", "gpu_cap_gb", "scheduler": [pid, create time]}."""
+    """``job``: {"name", "pair", "gpu_cap_gb", "scheduler": [pid, create time]}. A step here is one of the policy's training, unless it is called global."""
 
     def __init__(self, ctx, job, log):
         self.ctx, self.job, self.log = ctx, job, log
         self.name, self.scale, self.rd = job["name"], ctx.scale, ctx.run_dir(job["name"])
-        self.device = devices.resolve(ctx.d["device"])
-        self.points, self.arm = starts.Set(ctx.d["starts"]), settings.ARMS[job["arm"]]
+        self.device, self.points = devices.resolve(ctx.d["device"]), starts.Set(ctx.d["starts"])
 
     def file(self, *p):
         return os.path.join(self.rd, *p)
@@ -68,98 +67,83 @@ class Run:
         agent, sha, state = self.started_from()
         teacher.load_state_dict(state)
         policy.load_state_dict(state)
-        bomb = torch.as_tensor(ctx.bomb, device=self.device)
-        if self.arm.bomb:
-            press_less(policy, bomb, ctx.d["bomb_shift"][agent])
         self.policy_was = model.digest(learner.policy_state(policy.state_dict()))
-        progress.write_json(self.file("start.json"), {"agent": agent, "sha256": sha, "policy": self.policy_was, "bomb_shift": ctx.d["bomb_shift"][agent] if self.arm.bomb else 0.0})
+        progress.write_json(self.file("start.json"), {"agent": agent, "sha256": sha, "policy": self.policy_was})
         entry.seed_all(seed)
-        # What was logged past the checkpoint is trained again, so the windows are taken from before it.
+        # What was logged past the checkpoint is trained again.
         ckpt = self.file("checkpoint.pt")
         at = resume.load_ckpt(ckpt) if os.path.exists(ckpt) else {"iteration": 0, "global_step": 0}
-        dropped = truncate_jsonl(self.file("curve.jsonl"), "iteration", at["iteration"]) + truncate_jsonl(self.file("episodes.jsonl"), "global_step", at["global_step"])
-        self.windows, self.levels = starts.Windows(self.points, sc.window_games, whole=self.arm.whole), None
-        before = progress.read_jsonl(self.file("episodes.jsonl"))
-        self.alarms = sum(bool(e["terms"].get("stray_kill")) for e in before)
-        self.move(before, at["global_step"])
+        reached = (tail.last_rows(self.file("curve.jsonl"), 1) or [{"iteration": 0}])[0]["iteration"]
+        for name, key in (("curve", "iteration"), ("feed", "iteration"), ("episodes", "global_step"), ("times", "iteration"), ("details", "iteration")):
+            cut(self.file(name + ".jsonl"), key, at[key])
+        rows = tail.last_rows(self.file("curve.jsonl"), sc.feed_every)
+        if at["iteration"] and (not rows or rows[-1]["iteration"] != at["iteration"]):
+            raise RuntimeError("the curve ends at iteration %s and the checkpoint is from %d" % (rows and rows[-1]["iteration"], at["iteration"]))
+        self.windows, self.levels = starts.Windows(self.points, sc.window_games, whole=True), None
+        self.move([], at["global_step"])
+        self.alarms, self.wall0 = (rows[-1]["alarms"], rows[-1]["wall_s"]) if rows else (0, 0.0)
+        self.summing = [x for x in rows if x["iteration"] > at["iteration"] - at["iteration"] % sc.feed_every]
+        self.games = [e for e in tail.last_rows(self.file("episodes.jsonl"), 4096) if self.summing and e["global_step"] >= self.summing[0]["global_step"]] if rows else []
         envs = env.training_groups(ctx.spec, sc, (ctx.d["starts"], self.file("level.json")))
         try:
             turns = Turns(gpu_path(self.device) if self.device.type != "cpu" else ctx.path("turns"), max_turn_s=settings.MAX_TURN_S, log=self.log)
-            pull = LinearDecay(settings.PULL, sc.critic_steps, sc.pull_end)
+            pull = LinearDecay(settings.PULL, sc.critic_steps, sc.critic_steps + sc.pull_end)
             tr = self.tr = learner.Learner(
-                envs, policy, settings.ppo_config(sc), critic_steps=sc.critic_steps, hold_from=sc.hold_from, bomb=ctx.bomb if self.arm.bomb else None, device=self.device, game_of_env=[0] * sc.num_envs, teachers=[Teacher(teacher, pull, 1.0, {0: 0})],
-                total_steps=sc.schedule_steps, seed=seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-24-boss-longer", "run": self.name, "arm": self.job["arm"], "agent": settings.agent_of(self.job["pair"]), "stops_at": sc.stop_steps},
+                envs, policy, settings.ppo_config(sc), critic_steps=sc.critic_steps, rate=settings.RATE, entropy=settings.ENTROPY, length=sc.length, warm=settings.WARM, norms_every=sc.norms_every, bomb=ctx.bomb,
+                late=[settings.late(i) for i in range(sc.num_envs)], device=self.device, game_of_env=[0] * sc.num_envs, teachers=[Teacher(teacher, pull, 1.0, {0: 0})],
+                total_steps=settings.CEILING * sc.stop_steps, seed=seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
+                about={"experiment": "2026-12-24-long-run", "run": self.name, "agent": agent, "critic_steps": sc.critic_steps, "length": sc.length},
             )
+            tr.save = self.noting(tr.save)
+            cause = self.ended_by(at["iteration"], reached)
             if os.path.exists(ckpt):
                 tr.load(ckpt)
-                progress.append(self.file("resumes.jsonl"), {"iteration": tr.iteration, "levels": self.levels})
-            rows = progress.read_jsonl(self.file("curve.jsonl"))
-            self.wall0 = rows[-1]["wall_s"] if rows else 0.0
-            self.log("%s: %s at iteration %d, step %d, windows at %s (dropped %d log lines past it)" % (self.name, "resumes" if tr.iteration else "starts", tr.iteration, tr.global_step, list(self.levels.values()), dropped))
-            self.shot, self.bomb = torch.as_tensor(ctx.shot, device=self.device), bomb
+                side = progress.read_json(self.file("checkpoint.json")) if os.path.exists(self.file("checkpoint.json")) else {}
+                exact = side["state"] == self.state() if side.get("iteration") == tr.iteration else None  # None: killed between the two files
+                progress.append(self.file("resumes.jsonl"), {"t": time.time(), "iteration": tr.iteration, "lost": reached - tr.iteration, "exact": exact, "cause": cause})
+                if exact is False:
+                    raise RuntimeError("the checkpoint of iteration %d doesn't load as what was saved" % tr.iteration)
+            self.log("%s: %s at iteration %d, step %d (%d logged iterations past it are trained again)" % (self.name, "resumes" if tr.iteration else "starts", tr.iteration, tr.global_step - sc.critic_steps, reached - tr.iteration))
+            self.shot, self.bomb = torch.as_tensor(ctx.shot, device=self.device), torch.as_tensor(ctx.bomb, device=self.device)
             self.t0 = time.time()
             self.recent = [(self.t0, tr.global_step)]
-            if self.stopped_early() is None:
-                try:
-                    tr.train(until_step=sc.stop_steps, checkpoint_path=ckpt, checkpoint_every=sc.checkpoint_every)
-                except Early as e:
-                    self.log("%s: stopped by the check, at %d steps: %s" % (self.name, tr.global_step, e))
-            self.snapshot(tr.policy, tr.global_step, settings.END)
+            tr.train(until_step=ctx.stop_steps, checkpoint_path=ckpt, checkpoint_every=sc.checkpoint_every)
         finally:
             envs.close()
 
-    def stopped_early(self):
-        path = self.file("early.json")
-        found = progress.read_json(path) if os.path.exists(path) else {}
-        return found.get("why") if found.get("stops") else None
+    def state(self):
+        """One hash of the weights, the optimizer and the random state."""
+        tr = self.tr
+        return model.digest_all([tr.policy.state_dict(), tr.optimizer.state_dict(), resume.rng_state(), devices.rng_state(self.device)])
+
+    def noting(self, save):
+        """``save``, which then says beside the checkpoint what is in it: the scheduler reads how far it is, and the next start compares what it loaded."""
+        ckpt, side = self.file("checkpoint.pt"), self.file("checkpoint.json")
+
+        def noted(path):
+            save(path)
+            if path == ckpt:
+                progress.write_json(side, {"iteration": self.tr.iteration, "step": self.tr.global_step - self.scale.critic_steps, "state": self.state(), "t": time.time()})
+
+        return noted
 
     def mark(self, step):
-        """A snapshot at the first iteration past each of the scale's marks. The run is saved right after it, so a resume never takes one twice; the
-        random numbers of its spare network, made on the CPU, aren't taken from the training."""
+        """A snapshot at the first iteration past each of the scale's marks, and at a stage's last one the whole checkpoint is kept. The run is saved right after, so a resume never takes one twice; the
+        random numbers of the snapshot's spare network, made on the CPU, aren't taken from the training."""
         for name, at in self.scale.marks:
             if step - self.scale.batch < at <= step:
                 state = torch.get_rng_state()
                 self.snapshot(self.tr.policy, step, name)
                 torch.set_rng_state(state)
                 self.tr.save(self.file("checkpoint.pt"))
-
-    def answer(self):
-        """The Mac's answer to the check: how many of its games the snapshot `settings.LOOK_AT` brought to the last form, or None while there is none."""
-        path, side = self.file("look.json"), context.sidecar(self.rd, settings.LOOK_AT)
-        if side is None or not os.path.exists(path):
-            return None
-        try:
-            found = progress.read_json(path)
-        except (OSError, ValueError):  # still being copied
-            return None
-        if found["snapshot_id"] != side["snapshot_id"] or found["games"] != len(settings.REACH_PARTS) * self.scale.reach_each:
-            if self.tr.iteration % 50 == 0 or self.scale.num_envs < 16:
-                self.log("%s: ALARM: look.json isn't about the snapshot %s, or not all its games" % (self.name, settings.LOOK_AT))
-            return None
-        return found["reached"]
-
-    def look(self, step):
-        """plan.md, "The check at 4M": once, for the second pair's run, whenever the Mac's answer comes. What it says is kept in ``early.json``, also where it doesn't stop the run."""
-        path = self.file("early.json")
-        if self.job["pair"] == 1 or os.path.exists(path):
-            return
-        if self.ctx.hooks.get(self.name + "-look") and context.sidecar(self.rd, settings.LOOK_AT) is not None:  # the smoke's Mac
-            progress.write_json(self.file("look.json"), {"snapshot_id": context.sidecar(self.rd, settings.LOOK_AT)["snapshot_id"], "reached": 0, "games": len(settings.REACH_PARTS) * self.scale.reach_each})
-        reached = self.answer()
-        if reached is None:
-            return
-        why = rules.look(reached)
-        if why:  # saved first: a run that is killed in between looks again
-            self.tr.save(self.file("checkpoint.pt"))
-        progress.write_json(path, {"step": step, "reached": reached, "why": why, "stops": bool(why)})
-        self.log("%s: the check: %d games reached the last form: %s" % (self.name, reached, why or "goes on"))
-        if why:
-            raise Early(why)
+                for stage, last in self.scale.stages:
+                    if last == at:
+                        os.makedirs(self.file("kept"), exist_ok=True)
+                        self.tr.save(self.file("kept", stage + ".pt"))
 
     def move(self, episodes, step):
-        """Moves the windows by the games that ended, and releases them once ``step`` is past the critic's first steps; the
-        environments read both when a game starts."""
+        """Counts the games that ended (no window moves: practice is over the whole fight), and says in the file that the environments read when a
+        game starts whether the policy trains yet. ``step``: global."""
         for e in episodes:
             self.windows.add(e["terms"])
         released = step >= self.scale.critic_steps
@@ -179,28 +163,35 @@ class Run:
             raise NonFinite("%s at iteration %d, step %d" % (", ".join(bad), it, row["global_step"]))
         if tr.critic_only and model.digest(learner.policy_state(tr.policy.state_dict())) != self.policy_was:
             raise RuntimeError("the policy moved while only the critic trains, at iteration %d" % it)
-        now, episodes = time.time(), row.pop("episodes")
-        progress.append(self.file("episodes.jsonl"), *({"global_step": row["global_step"], **e, "game_name": self.ctx.spec.game} for e in episodes))
+        now, episodes, step = time.time(), row.pop("episodes"), row["global_step"] - self.scale.critic_steps
+        episodes = [{"global_step": row["global_step"], **e, "game_name": self.ctx.spec.game} for e in episodes]
+        progress.append(self.file("episodes.jsonl"), *episodes)
         self.recent = (self.recent + [(now, row["global_step"])])[-20:]
         (t_a, s_a), (t_b, s_b) = self.recent[0], self.recent[-1]
-        held, pressed = self.shot[tr.actions], self.bomb[tr.actions]
-        row.update(
-            t=now, wall_s=self.wall0 + now - self.t0, sps_recent=(s_b - s_a) / max(t_b - t_a, 1e-9), critic_only=tr.critic_only, levels=list(self.levels.values()), shot_share=float(held.float().mean()), bomb_share=float(pressed.float().mean()),
-            gpu_peak_bytes=int(torch.cuda.max_memory_reserved()) if self.device.type == "cuda" else None,
-        )
+        held, pressed, counts = self.shot[tr.actions], self.bomb[tr.actions], torch.bincount(tr.actions.reshape(-1).long(), minlength=len(self.shot))
         stray = [e for e in episodes if e["terms"].get("stray_kill")]
         self.alarms += len(stray)
-        row["alarms"] = self.alarms
+        row.update(
+            step=step, t=now, wall_s=self.wall0 + now - self.t0, sps_recent=(s_b - s_a) / max(t_b - t_a, 1e-9), critic_only=tr.critic_only, shot_share=float(held.float().mean()), bomb_share=float(pressed.float().mean()), commonest_action=float(counts.max() / counts.sum()),
+            gpu_peak_bytes=int(torch.cuda.max_memory_reserved()) if self.device.type == "cuda" else None, alarms=self.alarms,
+        )
         progress.append(self.file("curve.jsonl"), row)
+        self.feed(row, episodes)
         self.move(episodes, row["global_step"])
         if stray:
             self.log("%s: ALARM: a kill's points with no boss up in %d games at iteration %d: stage %s, late %s" % (self.name, len(stray), it, [e["stage"] for e in stray], [e["terms"]["late"] for e in stray]))
         if it % 50 == 0 or self.scale.num_envs < 16:
-            self.log("%s iter %d step %d sps %.0f ent %.3f ev %.3f bomb %.3f windows %s" % (self.name, it, row["global_step"], row["sps_recent"], row["entropy"], row["explained_variance"], row["bomb_share"], list(self.levels.values())))
-        self.mark(row["global_step"])
-        self.look(row["global_step"])
+            self.log("%s iter %d step %d sps %.0f lr %.3g ent %.3f ev %.3f bomb %.3f" % (self.name, it, step, row["sps_recent"], row["lr"], row["entropy"], row["explained_variance"], row["bomb_share"]))
+        self.mark(step)
         self.hooks(it)
         self.check_stop()
+
+    def feed(self, row, episodes):
+        """A line of ``feed.jsonl`` every `Scale.feed_every` iterations: small enough to be copied whole every ten minutes."""
+        self.summing, self.games = self.summing + [row], self.games + episodes
+        if row["iteration"] % self.scale.feed_every == 0:
+            progress.append(self.file("feed.jsonl"), summed(self.summing, self.games))
+            self.summing, self.games = [], []
 
     def snapshot(self, policy, step, nominal):
         sid = uuid.uuid4().hex
@@ -214,17 +205,27 @@ class Run:
         why = "asked to stop" if os.path.exists(self.file("stop")) else None if alive(*self.job["scheduler"]) else "the scheduler is gone"
         if why:
             self.tr.save(self.file("checkpoint.pt"))
+            progress.write_json(self.file(LEFT), {"iteration": self.tr.iteration, "why": why})
             raise Stopped(why)
 
+    def ended_by(self, saved, reached):
+        """What ended the start before this one, for the trial's mark: "pause" when it was asked to leave, whether or not it managed to save; "left" when it saved and left by itself, as when
+        its scheduler was gone; "kill" for every other end. The note of a clean leave is taken away here, so it never speaks for a later start."""
+        path, left = self.file(LEFT), None
+        if os.path.exists(path):
+            left = progress.read_json(path)["iteration"]
+            os.remove(path)
+        return "pause" if self.job["asked"] else "left" if left == saved == reached else "kill"
+
     def hooks(self, at):
-        """The shake-down's kill, and the smoke's forced failures."""
+        """The failures that the smoke and the shake-down force."""
         kill = getattr(signal, "SIGKILL", signal.SIGTERM)
-        if at == self.scale.kill_at and [self.job["arm"], self.job["pair"]] == list(self.ctx.runs[0]) and not os.path.exists(self.file("killed")):
-            open(self.file("killed"), "w").close()
-            self.log("%s: killed at iteration %d, to be resumed" % (self.name, at))
-            os.kill(os.getpid(), kill)
         if self.ctx.fire("%s-die-%d" % (self.name, at)):
             os.kill(os.getpid(), kill)
+        if "%s-always-die-%d" % (self.name, at) in self.ctx.hooks:
+            os.kill(os.getpid(), kill)
+        if self.ctx.fire("%s-pause-%d" % (self.name, at)):
+            control.pause(self.ctx.state, control.USER, "the smoke's user")
         if self.ctx.fire("%s-kill-all-%d" % (self.name, at)):
             boss = psutil.Process(self.job["scheduler"][0])
             for p in [boss] + [p for p in boss.children(recursive=True) if p.pid != os.getpid()] + [psutil.Process()]:
@@ -236,23 +237,34 @@ class Run:
             raise torch.OutOfMemoryError("smoke hook")
 
 
-def press_less(policy, bomb, by):
-    """Adds ``by`` to the score of every action with the bomb, in every state. What is chosen beside the bomb stays as it was."""
-    with torch.no_grad():
-        policy.actors[0].bias += by * bomb.to(policy.actors[0].bias.dtype)
+MEANS = (
+    "lr", "ent_coef", "entropy", "entropy_bomb", "entropy_move_shot", "explained_variance", "v_loss", "pg_loss", "approx_kl", "clipfrac", "grad_norm", "grad_norm_max", "grad_clipped", "grad_both", "grad_policy", "grad_critic",
+    "value_off", "value_off_clear", "adv_mean", "adv_std", "distill_weight_0", "pull_share", "shot_share", "bomb_share", "commonest_action", "rollout_s", "update_s", "turn_wait_s",
+)
+
+
+def summed(rows, episodes):
+    """Some iterations as one line: the means of `MEANS` over those that have them, and the sums of the critic's score, of the games' ends and of what their steps counted, the late games' apart."""
+    last, out = rows[-1], {}
+    for k in MEANS:
+        xs = [x[k] for x in rows if x.get(k) is not None]
+        out[k] = sum(xs) / len(xs) if xs else None
+    games = {}
+    for kind in ("full", "late"):
+        mine, terms = [e for e in episodes if bool(e["terms"].get("late")) == (kind == "late")], {}
+        for e in mine:
+            for k, v in e["terms"].items():
+                terms[k] = terms.get(k, 0) + v
+        games[kind] = {"games": len(mine), "return": sum(e["return"] for e in mine), "length": sum(e["length"] for e in mine), "score": sum(e["score"] or 0 for e in mine), "terms": {k: v for k, v in terms.items() if not k.startswith("late")}}
+    return {
+        "iteration": last["iteration"], "of": len(rows), "step": last["step"], "t": last["t"], "wall_s": last["wall_s"], "sps": last["sps_recent"], "critic_only": last["critic_only"], "gpu_peak_bytes": last["gpu_peak_bytes"], "alarms": last["alarms"], **out, "games": games,
+        "truth": {k: [sum(x) for x in zip(*(r["truth"][k] for r in rows))] for k in ("full", "late")},
+    }
 
 
 def finite(policy):
     with torch.no_grad():
         return bool(torch.stack([p.isfinite().all() for p in policy.parameters()]).all())
-
-
-def alive(pid, created):
-    try:
-        p = psutil.Process(pid)
-        return abs(p.create_time() - created) < 1.0 and p.status() != psutil.STATUS_ZOMBIE
-    except psutil.Error:
-        return False
 
 
 def main(path):
@@ -279,6 +291,6 @@ def main(path):
     except torch.OutOfMemoryError as e:
         log("%s: out of GPU memory: %s" % (job["name"], str(e).splitlines()[0]))
         return settings.GPU_MEMORY_EXIT
-    progress.write_json(os.path.join(rd, "done.json"), {"iteration": run.tr.iteration, "step": run.tr.global_step, "windows": run.windows.state(), "stopped_early": run.stopped_early(), "checkpoint_sha256": progress.sha256(os.path.join(rd, "checkpoint.pt"))})
+    progress.write_json(os.path.join(rd, "done.json"), {"iteration": run.tr.iteration, "step": run.tr.global_step, "windows": run.windows.state(), "checkpoint_sha256": progress.sha256(os.path.join(rd, "checkpoint.pt"))})
     log("%s: done at step %d" % (job["name"], run.tr.global_step))
     return 0

@@ -1,5 +1,5 @@
-"""The entry point behind run.sh for the experiment in plan.md: `--stage before`, `shake`, `train`, `along` (while it trains) and `grade`, in this order (`boss.stage`).
-`before` is what is reproduced. The smoke does all of it on a made-up game. The code is copied from 2026-12-23-boss-coupling."""
+"""The entry point behind run.sh for the experiment in plan.md: `--stage before` (what is reproduced), `first`, `shake`, `train`, `along` (while it trains) and `grade`, in this
+order (`boss.stage`). The smoke does all of it on a made-up game. From 2026-12-24-boss-longer."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import argparse
@@ -76,40 +76,32 @@ def put_first(path, paragraphs):
         f.write("%s\n\n%s\n%s" % (title, "\n\n".join("**%s**" % p for p in paragraphs), rest))
 
 
-REPRODUCE = ["Only the games of the stored runs at 2M steps are reproduced: `./run.sh --stage before`. The rest, with the arguments that `src/main.py` lists: `--stage shake` and `--stage train --exploratory --gates-clear` on TheaterPC, `--stage along` on the Mac while it trains, and `--stage grade --exploratory` there with the copied results."]
+REPRODUCE = ["Only the starting agents' 600 games are reproduced: `./run.sh --stage before`. The rest, with the arguments that `src/main.py` lists: `--stage first` on the Mac, `--stage shake` and `--stage train --exploratory --gates-clear` on TheaterPC, `--stage along` on the Mac while it trains, and `--stage grade --exploratory` there at the end."]
 
 
 def write_before(run, reach, checks):
-    """The results of `before`: how often the stored runs reach the last form at 2M steps."""
+    """The results of `before`: how often the starting agents reach the last form."""
     from boss import report as R
 
-    unchanged = R.stored(reach, [n[: -len("-2M")] for n in reach])
-    res = run.write(verdicts={}, metrics=R.metrics({}, RES.metric, unchanged), seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, sections=[("The games from the middle of the fight", R.reach_table(unchanged))], extra={"before": unchanged}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
-    put_first(os.path.join(run.out_dir, "results.md"), ["The two stored runs have played from their 2M snapshots, and nothing has trained yet."])
+    res = run.write(verdicts={}, metrics=R.metrics({"start": reach}, RES.metric), seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, sections=[("The starting agents", R.start_table(reach))], extra={"before": {n: R.G.reached(g) for n, g in reach.items()}}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
+    put_first(os.path.join(run.out_dir, "results.md"), ["The starting agents have played, and nothing has trained yet."])
     tell_paths(run, ("results.json", "results.md"))
-    print("%s: %s; results in %s (%.1f s)" % (run.id, {n: r["reached"] for n, r in unchanged.items()}, run.out_dir, res["wall_clock_s"]))
+    print("%s: %s; results in %s (%.1f s)" % (run.id, {n: R.G.reached(g)[0] for n, g in reach.items()}, run.out_dir, res["wall_clock_s"]))
 
 
-def write_training(run, ctx, found, before, trained, checks, places):
-    """The whole experiment's results. ``ctx``: over the state folder the training left; ``found``: `games.after`'s; ``before`` and ``trained``: the files of the
-    two stages before; ``places``: {kind: `games.places_of`'s}."""
-    from boss import games, settings
+def write_training(run, ctx, of, reach, checks):
+    """The whole experiment's results. ``ctx``: over the Mac's games; ``of``: over the training's copied state folder; ``reach``: the starting agents' games."""
     from boss import report as R
 
-    runs = R.gather(ctx, found)
-    judged = R.judge(runs)
+    found = R.gather(ctx, of)
     res = run.write(
-        verdicts={}, metrics=R.metrics(runs, RES.metric), seeds=sorted({pair for _, pair in ctx.runs}), device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=settings.DEVIATIONS, notes=R.where(trained, before),
-        sections=R.sections(ctx, runs, judged), extra=R.extra(runs, judged, before, trained), other_commits=[harness_commit()], reproduce_extra=REPRODUCE,
+        verdicts={}, metrics=R.metrics({"start": reach, **found}, RES.metric), seeds=sorted(of.runs.values()), device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S,
+        sections=R.sections(found), extra=R.extra(found), other_commits=[harness_commit()], reproduce_extra=REPRODUCE,
     )
-    # The card belongs to the training, which ran elsewhere; `run.write` only knows this machine, which has none.
-    res["env"]["gpu"] = trained["env"]["gpu"] and "%s (the training's machine)" % trained["env"]["gpu"]
-    RES.save_json(os.path.join(run.out_dir, "results.json"), res)
-    put_first(os.path.join(run.out_dir, "results.md"), R.opening(judged))
-    R.write_games(os.path.join(run.out_dir, R.GAMES_CSV), runs, places)
-    tell_paths(run, ("results.json", "results.md", R.GAMES_CSV))
-    print("%s: %s; results in %s (%.1f s)" % (run.id, judged["result"], run.out_dir, res["wall_clock_s"]))
-    return runs, judged
+    put_first(os.path.join(run.out_dir, "results.md"), R.opening(found))
+    tell_paths(run, ("results.json", "results.md"))
+    print("%s: results in %s (%.1f s)" % (run.id, run.out_dir, res["wall_clock_s"]))
+    return found
 
 
 def harness_dir():
@@ -134,22 +126,14 @@ def training(args):
         sys.exit(stage.shake(args, exp_dir, RUNS, harness_commit()))
     stage.refuse(args, exp_dir, RUNS, harness_commit())
     run = entry.Run(__file__, args)
-    checks = run_checks(run)
-    d = stage.context_dict(args, os.path.join(run.work, "state"), "full", settings.BUDGET_MIN)
-    sched, _, code, _, memory = stage.schedule(d, run.invocations.total_s, run.invocations.beat)
+    d = stage.context_dict(args, stage.state_of(run.work), "full", settings.BUDGET_MIN)
+    if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
+        checks = run_checks(run)
+        os.makedirs(d["state"], exist_ok=True)
+        RES.save_json(os.path.join(d["state"], "checks.json"), checks)
+    code = stage.schedule(d, run.invocations.beat)[2]
     run.invocations.end()
-    if code:
-        sys.exit(code)
-    finish_training(run, sched.ctx, memory, checks)
-
-
-def finish_training(run, ctx, memory, checks):
-    """What the Mac needs to grade the runs, beside the state folder."""
-    from boss import stage
-
-    env = RES.env_block(ctx.d["device"], memory, RES.pip_freeze(sys.executable))
-    stage.pack(ctx, prov=run.invocations.records()[0]["prov"], env=env, invocations=run.invocations.summary(), checks=checks, harness=harness_commit(), out=os.path.dirname(ctx.state))
-    print("trained: copy %s and the state folder beside it to the Mac, for --stage grade" % stage.TRAINING, flush=True)
+    sys.exit(code)
 
 
 def before(args, run, checks):
@@ -160,39 +144,38 @@ def before(args, run, checks):
     if code:
         run.invocations.end()
         sys.exit(code)
-    checks.append("- in the run: the stored runs' 2M snapshots reached the last form in as many of the 300 games as in 2026-12-23-boss-coupling (54 and 38)")
+    checks.append("- in the run: the starting agents reached the last form in as many of the 300 games as when it was first measured")
     write_before(run, reach, checks)
 
 
 def grade(args):
-    """`--stage grade`, on the Mac: the trained agents' games, and the results of the whole experiment."""
-    from boss import context, games, stage
+    """`--stage grade`, on the Mac: what is still missing is measured, and the whole experiment's results are written."""
+    from boss import context, games, settings, stage
 
-    found, trained = stage.before_grading(args, os.path.dirname(_SRC), RUNS, harness_commit())
+    exp_dir = os.path.dirname(_SRC)
+    code = stage.along(args, exp_dir, RUNS, harness_commit())
+    if code:
+        sys.exit(code)
     run = entry.Run(__file__, args)
     checks = run_checks(run)
-    try:
-        of, played = stage.grade(args, RUNS, trained, spent=run.invocations.total_s, beat=run.invocations.beat)
-    except games.Stop as e:
-        run.invocations.end()
-        print("stopped: %s" % e, flush=True)
-        sys.exit(e.code)
-    ctx = context.Context(stage.context_dict(args, os.path.join(RUNS, "games"), "full", 0))
-    write_training(run, of, played, found, trained, checks, {k: games.places_of(ctx, k) for k in (games.REACH, games.FIXED)})
+    ctx = context.Context(stage.context_dict(args, os.path.join(RUNS, stage.GAMES), "full", 0))
+    of = context.Context({**ctx.d, "state": os.path.abspath(args.trained)})
+    reach = {p.name: games.played(ctx, p, games.REACH) for p in (games.starting(ctx, a) for a in settings.AGENTS)}
+    write_training(run, ctx, of, reach, checks)
 
 
 def main():
-    p = entry.parser("The two whole-fight practice runs, trained on to 6M steps at a held learning rate (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["before", "shake", "train", "along", "grade"], default="before", help="before: the games of the stored runs at 2M steps (the Mac); shake: the shake-down, and train: the runs (TheaterPC); along: the games of the snapshots so far, while it trains, and grade: all the rest and the results (the Mac)")
+    p = entry.parser("Two agents trained for 200M steps side by side (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["before", "first", "shake", "train", "along", "grade"], default="before", help="before: the starting agents' 600 games, and first: all their games and probes (the Mac); shake: the shake-down, and train: the runs (TheaterPC); along: every stage that was copied so far, while it trains, and grade: the results (the Mac)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (shake, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
     p.add_argument("--rom-dir", help="the ROMs' folder")
     p.add_argument("--agents", help="the gamma run's runs, with <agent>/checkpoint.pt")
-    p.add_argument("--stored", help="the state folder of 2026-12-23-boss-coupling's training, which is only read: the runs' checkpoints and logs (shake, train), or their snapshots and probe.npy (the Mac's stages)")
     p.add_argument("--form", help="the picture of the boss's last form, a .npy outside the repo (the Mac's stages)")
     p.add_argument("--starts", help="the start points' folder, outside the repo: they hold the game's memory")
-    p.add_argument("--before", help="the folder with before.json, from the Mac's runs/<id>/games/ (shake, train)")
-    p.add_argument("--trained", help="the folder with the training's training.json and state/, copied from TheaterPC's runs/<id>/ (grade); for along the state/ alone, with probe.npy and the snapshots so far")
+    p.add_argument("--held", help="the same of the three wins that no practice starts from (the Mac's stages)")
+    p.add_argument("--trained", help="the copy of the training's state folder: its snapshots, feeds and probe.npy (along, grade)")
+    p.add_argument("--until", type=int, help="train on to so many steps of the policy's training, past the planned end (train)")
     p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (shake, train; 24 on TheaterPC)")
     p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the runs is clear (train)")
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
@@ -217,17 +200,16 @@ def main():
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
     always = ("data_dir", "rom_dir", "starts", "agents")
-    always = (*always, "stored")
-    pc, mac = ("device", *always, "before", "ram_cap_gb"), (*always, "form")
-    needs = {"before": mac, "shake": pc, "train": pc, "along": (*mac, "trained"), "grade": (*mac, "trained")}
+    pc, mac = ("device", *always, "ram_cap_gb"), (*always, "form", "held")
+    needs = {"before": mac, "first": mac, "shake": pc, "train": pc, "along": (*mac, "trained"), "grade": (*mac, "trained")}
     missing = [n for n in needs[args.stage] if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
     if not args.smoke and args.stage != "before":
-        if args.stage == "along":
+        if args.stage in ("first", "along"):
             from boss import stage
 
-            sys.exit(stage.along(args, os.path.dirname(_SRC), RUNS, harness_commit()))
+            sys.exit(getattr(stage, args.stage)(args, os.path.dirname(_SRC), RUNS, harness_commit()))
         if args.stage in ("train", "grade") and not args.exploratory:
             p.error("--stage %s needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")" % args.stage)
         {"grade": grade}.get(args.stage, training)(args)
@@ -238,7 +220,7 @@ def main():
     if run.smoke:
         from boss import smoke as boss_smoke
 
-        boss_smoke.run(run, checks, write_before, finish_training, write_training)
+        boss_smoke.run(run, checks, write_before, write_training)
         return
     before(args, run, checks)
 

@@ -8,7 +8,7 @@ import numpy as np
 from hold import reward, stops, versions
 from scoring import candidates, steps
 
-from . import settings
+from . import pay, settings
 
 KILLED, LEFT, LOST, NO_BOSS = "killed", "outlasted", "lost", "no boss"
 PARTS = (6000, 1000)
@@ -64,15 +64,15 @@ def median_kept(spells):
     return None
 
 
-def of_game(table, game, *, ended=True, weight=None, pressed=None):
-    """One game's numbers, with `bombs` of what the agent ``pressed`` per step. ``ended``: it ended at game over or a stage clear, not at the frame cap.
+def of_game(table, words, game, *, ended=True, weight=None, pressed=None):
+    """One game's numbers, by its table and `boss.pay.ended_word` per row, with `bombs` of what the agent ``pressed`` per step. ``ended``: it ended at game over or a stage clear, not at the frame cap.
 
     - ``how``: the first boss was killed, it was outlasted, the game was lost to it, or it never came.
     - ``boss_points``; ``parts``: the steps there that gained at least a part's points, by the largest it could be.
     - ``presses``: how often the shot was pressed there, a step without it before; ``shot_steps``: steps it was held.
     - ``rests``: every payment of `hold`'s rest: [stage, whether a boss was up, what ended the stop, frames]; ``limit``: whether a stop
       reached the limit of paid scoring steps; ``lost_at_boss``, ``ships_left``, ``bombs_left``: at the first boss, the last two at a clear.
-    - ``return``: the training reward ``weight`` summed over the game, as `versions.counts` counts it."""
+    - ``return``: the training reward ``weight`` summed over the game, as `boss.pay.counts` counts it."""
     credit = steps.Credit(0, len(table) - 1, ended, True)
     clock = steps.clock(table)
     out = {**steps.progress(table, credit, clock), "stage": int(table["stage"].max()), "score": int(table["score"][credit.last]), "cleared": bool(table["stage"].max() > table["stage"][0]), "how": NO_BOSS}
@@ -80,7 +80,7 @@ def of_game(table, game, *, ended=True, weight=None, pressed=None):
     out["rests"] = [[s.stage, s.boss, s.how, s.rest] for s in found if s.rest > 0]
     out["limit"] = any(scored[max(0, s.begin - credit.first - 1) : s.end - credit.first].sum() >= reward.SCORED_MOST for s in found)
     if weight is not None:
-        out["return"] = float(sum(candidates.terms(weight, versions.counts(table, credit, clock, game.fps)).values()).sum())
+        out["return"] = float(sum(candidates.terms(weight, pay.counts(table, words, credit, clock, game.fps)).values()).sum())
     if pressed is not None:
         out.update(bombs(table, pressed))
     f = stops.first_fight(table, credit)
@@ -91,7 +91,7 @@ def of_game(table, game, *, ended=True, weight=None, pressed=None):
     biggest = lambda p: next((k for k in (stops.KILL_POINTS, *PARTS) if p >= k), None)  # noqa: E731
     steps_of = [biggest(p) for p in points]
     return {
-        **out, "how": (KILLED if stops.marked(table, f, game.fps) else LEFT) if f.won else LOST, "boss_seconds": stops.seconds(table, f, game.fps), "boss_points": int(points.sum()),
+        **out, "how": (KILLED if pay.kill_steps(table, words, f, game.fps) else LEFT) if f.won else LOST, "boss_seconds": stops.seconds(table, f, game.fps), "boss_points": int(points.sum()),
         "parts": {str(p): steps_of.count(p) for p in (*PARTS, stops.KILL_POINTS)}, "ships_at_boss": f.ships, "presses": int((shot[1:] & ~shot[:-1]).sum()), "shot_steps": int(shot[1:].sum()), "boss_steps": f.end - f.begin,
         "lost_at_boss": int(np.maximum(0, -np.diff(table["lives"][f.begin : f.end + 1])).sum()), "ships_left": int(table["lives"][f.end]) if f.won else None, "bombs_left": int(table["bombs"][f.end - 1]) if f.won else None,
     }

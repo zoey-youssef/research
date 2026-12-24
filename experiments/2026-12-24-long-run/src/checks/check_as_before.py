@@ -1,4 +1,4 @@
-"""Without a hold, the program is 2026-12-23-boss-coupling's, whose two `whole` runs go on here."""
+"""With every change switched off, the program is 2026-12-24-boss-longer's."""
 
 import importlib.util
 import os
@@ -8,13 +8,13 @@ import tempfile
 import numpy as np
 
 KIND = "identity"
-WHAT = "without a hold the learner has the weights of boss-coupling's learner after 8 iterations, bit for bit; its practice games, their pay and the pull's steps are the same step by step, and the windows move alike; the settings that both have are the same; the test games start from the same places with the same seeds"
+WHAT = "without the schedules the learner has the weights of boss-longer's learner after 8 iterations, bit for bit; under its rules for the bosses the practice games, their pay and the pull's steps are its own, step by step; the settings that aren't meant to change haven't; the test games start from the same places with the same seeds"
 
-OLD = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "2026-12-23-boss-coupling", "src"))
+OLD = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "2026-12-24-boss-longer", "src"))
 
 
 def old(name):
-    """A module of boss-coupling's `boss`, under another name. What it takes from `hold` and `scoring` is a copy here."""
+    """A module of boss-longer's `boss`, under another name. What it takes from `hold` and `scoring` is a copy here."""
     if "old_boss" not in sys.modules:
         spec = importlib.util.spec_from_file_location("old_boss", os.path.join(OLD, "boss", "__init__.py"), submodule_search_locations=[os.path.join(OLD, "boss")])
         sys.modules["old_boss"] = importlib.util.module_from_spec(spec)
@@ -22,17 +22,24 @@ def old(name):
     return importlib.import_module("old_boss." + name)
 
 
-CHANGED = ("__init__.py", "context.py", "device.py", "games.py", "learner.py", "report.py", "rules.py", "scheduler.py", "settings.py", "smoke.py", "stage.py", "trainer.py", "control.py", "tail.py", "truth.py")
-"""What of `boss` isn't a plain copy. The rest is the old code byte for byte: the games, the reward, the starts, the measures, the network."""
+COPIES = ("cut.py", "form.py", "progress.py")
+"""What of `boss` is a plain copy, beside all of `hold` and `scoring`."""
+ADDED = ("model.py", "tasks.py")
+"""What has functions beside boss-longer's, all of which are as they were."""
 
 
 def copies():
     here, n = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."), 0
     for folder in ("hold", "scoring", "boss"):
-        for f in sorted(os.listdir(os.path.join(here, folder))):
-            if f.endswith(".py") and not (folder == "boss" and f in CHANGED):
+        for f in sorted(os.listdir(os.path.join(OLD, folder))):
+            if f.endswith(".py") and (folder != "boss" or f in COPIES):
                 a, b = (open(os.path.join(x, folder, f), encoding="utf-8").read() for x in (here, OLD))
-                assert a == b, "%s/%s isn't boss-coupling's" % (folder, f)
+                assert a == b, "%s/%s isn't boss-longer's" % (folder, f)
+                n += 1
+            elif folder == "boss" and f in ADDED:
+                a, b = (open(os.path.join(x, folder, f), encoding="utf-8").read() for x in (here, OLD))
+                gone = [part for part in b.strip().split("\n\n\n") if part.strip() not in a]
+                assert not gone, "%s/%s changed: %s" % (folder, f, gone)
                 n += 1
     return n
 
@@ -41,67 +48,61 @@ def learners():
     import torch
     from boss import device, model
 
-    out = []
+    out, was = [], old("settings")
     for module in (None, old("learner")):
-        tr = device.make(torch.device("cpu"), 6, lambda row: None, **({} if module is None else {"learner": module}))
+        tr = device.make(torch.device("cpu"), 6, lambda row: None, plain=True, cfg=was.ppo_config(was.FULL), **({} if module is None else {"learner": module}))
         tr.train(until_step=8 * device.ENVS * device.STEPS)
         out.append(model.digest(tr.policy.state_dict()))
     assert out[0] == out[1], out
-    changed = device.make(torch.device("cpu"), 6, lambda row: None, bomb=device.BOMB)
-    changed.train(until_step=8 * device.ENVS * device.STEPS)
-    assert model.digest(changed.policy.state_dict()) != out[0]
+    now = device.make(torch.device("cpu"), 6, lambda row: None)
+    now.train(until_step=8 * device.ENVS * device.STEPS)
+    assert model.digest(now.policy.state_dict()) != out[0]
 
 
 def games():
-    from boss import env, progress, settings, smoke, starts
+    from boss import env, pay, progress, settings, smoke, starts
 
-    was, steps = old("env"), 0
+    was, steps, differ = old("env"), 0, 0
     with tempfile.TemporaryDirectory() as d:
         points, path = smoke.make_starts(d), os.path.join(d, "level.json")
-        windows = [starts.Windows(points, 3), old("starts").Windows(points, 3)]
-        for w in windows:
-            w.release()
+        window = starts.Windows(points, 3)
+        window.release()
         late, spec = (points.folder, path), env.Spec.of("toy", settings.TOY_PROTOCOL)
-        progress.write_json(path, windows[0].state())
-        two = [env.make_training(spec, late), was.make_training(was.Spec.of("toy", settings.TOY_PROTOCOL), late)]
+        progress.write_json(path, window.state())
+        three = [env.make_training(spec, late, pay.BEFORE), was.make_training(was.Spec.of("toy", settings.TOY_PROTOCOL), late), env.make_training(spec, late)]
         try:
-            for seed in range(25):
-                rng, over, terms = np.random.default_rng(seed), False, ({}, {})
-                a, b = (e.reset(seed=seed) for e in two)
+            for seed in range(40):
+                rng, over = np.random.default_rng(seed), False
+                a, b, c = (e.reset(seed=seed) for e in three)
                 assert np.array_equal(a[0], b[0]) and a[1]["pull"] == b[1]["pull"]
                 while not over:
                     action = int(rng.integers(8)) | 1
-                    a, b = (e.step(action) for e in two)
+                    a, b, c = (e.step(action) for e in three)
                     x, y = a[4]["reward_terms"], b[4]["reward_terms"]
-                    assert np.array_equal(a[0], b[0]) and a[1:4] == b[1:4] and a[4]["pull"] == b[4]["pull"] and x == y, (x, y)
-                    for t, now in zip(terms, (x, y)):
-                        t.update({k: t.get(k, 0) + v for k, v in now.items()})
-                    over, steps = a[2] or a[3], steps + 1
-                for w, t in zip(windows, terms):
-                    w.add(t)
-                assert windows[0].state() == windows[1].state()
-                progress.write_json(path, windows[0].state())
+                    assert np.array_equal(a[0], b[0]) and a[1:4] == b[1:4] and a[4]["pull"] == b[4]["pull"] and {k: x[k] for k in y} == y, (x, y)
+                    assert np.array_equal(a[0], c[0]) and a[2:4] == c[2:4]  # the new rules change the pay alone
+                    over, steps, differ = a[2] or a[3], steps + 1, differ + (a[1] != c[1])
         finally:
-            for e in two:
+            for e in three:
                 e.close()
-    assert windows[0].state()["moves"] > 0
-    return steps
+    assert differ > 0
+    return steps, differ
 
 
 def same_settings():
+    from boss import reward
     from boss import settings as new
 
     was = old("settings")
-    for name in ("GAMMA", "GAE_LAMBDA", "LEARNING_RATE", "REWARD_SCALE", "PULL", "PROTOCOL", "AGENTS", "STARTS_SHA256", "WINDOW_NEAR_S", "WINDOW_FAR_S", "WINDOW_STEP_S", "KILLS_TO_MOVE", "TOGETHER"):
+    names = ("GAE_LAMBDA", "REWARD", "REWARD_SCALE", "PULL", "PROTOCOL", "AGENTS", "STARTS_SHA256", "FORM_SHA256", "WINDOW_NEAR_S", "WINDOW_FAR_S", "WINDOW_STEP_S", "START_EVERY_S", "BEFORE_BOSS_S", "HELD_OUT", "KILLS_TO_MOVE", "REACH_PARTS", "BOMB_DEAD", "SHIP_DEAD")
+    for name in names:
         assert getattr(new, name) == getattr(was, name), name
-    fields = ("num_envs", "env_groups", "num_steps", "num_minibatches", "schedule_steps", "critic_steps", "pull_end", "window_games", "final_seeds", "fixed_levels", "fixed_each", "reach_each")
-    assert all(getattr(new.FULL, f) == getattr(was.FULL, f) for f in fields) and new.ppo_config(new.FULL) == was.ppo_config(was.FULL)
-    assert vars(was.ARMS["whole"]) == vars(new.ARMS["whole"]) and was.REWARD == new.REWARD and was.LEAST_KILLS == new.LEAST_KILLS and was.REACH_PARTS == new.REACH_PARTS
-    assert was.FULL.stop_steps == new.FULL.hold_from == new.SHAKE.hold_from
-    from boss import reward
-
-    assert reward.weights() == old("reward").weights()
-    return len(fields) + 15
+    fields = ("num_envs", "env_groups", "num_steps", "num_minibatches", "window_games", "fixed_levels", "fixed_each", "reach_each")
+    assert all(getattr(new.FULL, f) == getattr(was.FULL, f) for f in fields)
+    a, b = vars(new.ppo_config(new.FULL)), vars(was.ppo_config(was.FULL))
+    changed = {k for k in a if a[k] != b[k]}
+    assert changed <= {"learning_rate", "ent_coef", "gamma", "clip_vloss"} and reward.weights() == old("reward").weights(), changed
+    return len(names) + len(fields) + len(a) - len(changed), sorted(changed)
 
 
 def places():
@@ -111,7 +112,7 @@ def places():
 
     with tempfile.TemporaryDirectory() as d:
         s = manifest(d, (60, 100, 80, 110))
-        new, was = ([m.places(s, settings.FULL, kind) for kind in (G.FIXED, G.REACH)] for m in (G, old("games")))
+        new, was = ([m.places(s, f, kind) for kind in (G.FIXED, G.REACH)] for m, f in ((G, settings.FULL), (old("games"), old("settings").FULL)))
     assert new == was and [len(x) for x in new] == [1052, 300]
     return sum(map(len, new))
 
@@ -119,4 +120,4 @@ def places():
 def run(smoke):
     n = copies()
     learners()
-    return "%d copied files; 8 iterations; 25 practice games, %d steps; %d settings; %d places" % (n, games(), same_settings(), places())
+    return "%d copied files; 8 iterations; 40 practice games, %d steps, of which the new rules pay %d otherwise; %d settings, and %s changed; %d places" % (n, *games(), *same_settings(), places())

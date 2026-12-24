@@ -1,7 +1,9 @@
-"""PPO whose first steps train the critic's last layer alone, whose pull toward the starting agent applies only to the steps that the
-environments name, and, with ``bomb``, whose entropy bonus and pull leave the choice "bomb or not" alone (plan.md, "Method")."""
+"""PPO whose first steps train the critic's last layer alone, whose learning rate and entropy bonus follow `settings.Schedule`s from there on, and whose
+pull toward the starting agent applies only to the steps that the environments name (plan.md, "Method")."""
 
 from __future__ import annotations
+
+import dataclasses
 
 import numpy as np
 import torch
@@ -10,7 +12,7 @@ from gthrl.overlap import OverlapTrainer
 from gthrl.readouts import VecReadouts
 from torch import nn
 
-from . import settings
+from . import settings, truth
 
 AROUND = 75
 """The steps up to a clear, about 5 s, over which the critic's error is logged apart."""
@@ -36,39 +38,29 @@ def sides(logits, bomb):
     return side, logp - side[:, bomb.long()]
 
 
-def bomb_parts(logits, teacher, bomb):
-    """What the learner takes the bomb out with, each [B]: the entropy of "bomb or not"; the entropy of the rest, each side's weighted by its
-    probability, through which no gradient flows; and the pull's KL on "bomb or not" (None without a ``teacher``'s logits). The whole
-    entropy is the sum of the first two, and the whole KL is the third plus the KL of the rest."""
+def entropy_parts(logits, bomb):
+    """(the entropy of "bomb or not", the entropy of move and shot given that choice), each [B]. They add up to the policy's entropy."""
     side, given = sides(logits, bomb)
     each = -(given.exp() * given)
     rest = torch.stack([each.masked_fill(bomb, 0).sum(-1), each.masked_fill(~bomb, 0).sum(-1)], -1)
-    kl = None
-    if teacher is not None:
-        want, _ = sides(teacher, bomb)
-        kl = (want.exp() * (want - side)).sum(-1)
-    return -(side.exp() * side).sum(-1), (side.exp().detach() * rest).sum(-1), kl
-
-
-def held_rate(hold_from, batch, iterations, rate):
-    """The learning rate of the iteration that ends at step ``hold_from``, by `Trainer._train`'s own formula, so that it is that one to the bit."""
-    return (1.0 - (hold_from // batch - 1.0) / iterations) * rate
+    return -(side.exp() * side).sum(-1), (side.exp() * rest).sum(-1)
 
 
 class Learner(OverlapTrainer):
     """``critic_steps``: an iteration that ends at or before this step moves nothing but the critic's heads. ``bomb``: None, or bool per
-    action: the entropy bonus and the pull don't act on whether one of these is chosen. ``hold_from``: a step at an iteration's end, from which on the
-    learning rate stays at that iteration's; 0: it falls to the end."""
+    action whether it holds the bomb: the two parts of the entropy (`entropy_parts`) are logged. ``rate``, ``entropy``: None (the configuration's, as `Trainer` has them), or a
+    `settings.Schedule` over the ``length`` steps that follow the critic's own. ``warm``: None, or (the learning rate, whether the critic's loss is clipped) while only the critic
+    trains. ``norms_every``: 0, or every how many iterations the policy's and the critic's share of the gradient is measured on one minibatch, which changes nothing."""
 
-    def __init__(self, *args, critic_steps, bomb=None, hold_from=0, **kw):
+    def __init__(self, *args, critic_steps, bomb=None, rate=None, entropy=None, length=0, warm=None, norms_every=0, late=None, **kw):
         self.critic_steps, self.bomb, self.seen = int(critic_steps), None, []
         if bomb is not None:
             self.bomb = torch.as_tensor(bomb, dtype=torch.bool, device=kw["device"])
         super().__init__(*args, **kw)
-        self.hold_from = int(hold_from)
-        if self.hold_from % self.batch_size:
-            raise ValueError("the learning rate can't be held from inside an iteration: step %d" % self.hold_from)
-        self.held = held_rate(self.hold_from, self.batch_size, self.num_iterations, self.cfg.learning_rate)
+        self.rate, self.entropy, self.length, self.warm, self.norms_every = rate, entropy, int(length), warm, int(norms_every)
+        if (rate or entropy) and (self.critic_steps % self.batch_size or self.length <= 0):
+            raise ValueError("the schedules need whole iterations of the critic alone (%d steps) and a length (%d)" % (self.critic_steps, self.length))
+        self.late = [False] * self.n if late is None else late
 
     @property
     def critic_only(self):
@@ -78,7 +70,13 @@ class Learner(OverlapTrainer):
         seed = super()._reset_envs()
         self.readouts.parts = [Readouts(self.game_np[sl]) for sl in self.envs.slices]
         self.pulled = np.zeros((self.cfg.num_steps, self.n), dtype=bool)
+        self.truth = truth.Truth(self.n, self.cfg.gamma, self.late)
         return seed
+
+    @property
+    def begun(self):
+        """The steps of the policy's training before the iteration that is on: 0 at its first."""
+        return max(0, self.global_step - self.batch_size - self.critic_steps)
 
     def _act(self, g, step):
         self.pulled[step, self.envs.slices[g]] = self.readouts.parts[g].pull
@@ -95,42 +93,63 @@ class Learner(OverlapTrainer):
         weights = self.teacher_weight
         self.teacher_weight = [w and w * b["tvalid"][k][mb].float().mean().clamp(min=1e-12) for k, w in enumerate(weights)]
         try:
-            return super()._loss(b, mb, envs) if self.bomb is None else self._loss_without_bomb(b, mb, envs)
+            if self.bomb is None:
+                return super()._loss(b, mb, envs)
+            policy, out = self.policy, []
+            act = policy.act
+            policy.act = lambda *a: (out.append(act(*a)), out[-1])[1]  # to see its logits
+            try:
+                return super()._loss(b, mb, envs)
+            finally:
+                del policy.act
+                with torch.no_grad():
+                    self.seen += [torch.stack([x.mean() for x in entropy_parts(logits, self.bomb)]) for _, _, _, _, logits, _ in out]
         finally:
             self.teacher_weight = weights
 
-    def _loss_without_bomb(self, b, mb, envs):
-        """The base class's loss, which has the whole entropy and the whole pull in it, less their parts on "bomb or not"."""
-        policy, act, out = self.policy, self.policy.act, []
-        policy.act = lambda *a: (out.append(act(*a)), out[-1])[1]
-        try:
-            loss, parts, ratio = super()._loss(b, mb, envs)
-        finally:
-            del policy.act
-        (_, _, entropy, _, logits, _), = out
-        pulled = [k for k, w in enumerate(self.teacher_weight) if not isinstance(w, (int, float)) or w]
-        of_bomb, rest, _ = bomb_parts(logits, None, self.bomb)
-        loss = loss + self.cfg.ent_coef * (entropy - rest).mean()
-        kls = torch.zeros((), device=self.device)
-        for k in pulled:
-            valid = b["tvalid"][k][mb].float()
-            kl = bomb_parts(logits, b["tlogits"][k][mb], self.bomb)[2]
-            kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
-            loss, kls = loss - self.teacher_weight[k] * kl, kls + kl.detach()
-        self.seen.append(torch.stack([of_bomb.mean().detach(), rest.mean().detach(), *([kls] if pulled else [])]))  # nothing pulled: nothing measured
-        return loss, parts, ratio
-
     def _update(self, advantages, returns):
-        if self.hold_from and self.global_step > self.hold_from:  # `_train` has just set the falling one
-            self.optimizer.param_groups[0]["lr"] = self.held
+        cfg = self.cfg
+        if self.rate:  # `_train` has just set its own
+            self.optimizer.param_groups[0]["lr"] = self.warm[0] if self.critic_only and self.warm else self.rate.at(self.begun, self.length)
+        if self.critic_only and self.warm:
+            self.cfg = dataclasses.replace(cfg, clip_vloss=self.warm[1])
+        elif self.entropy:
+            self.cfg = dataclasses.replace(cfg, ent_coef=self.entropy.at(self.begun, self.length))
+        try:
+            return self._measured_update(advantages, returns)
+        finally:
+            self.cfg = cfg  # what a checkpoint is checked by
+
+    def _measured_update(self, advantages, returns):
         # Before the update: the critic as it was while these steps were played.
         with self.times.span("details"):
-            seen = critic_error(*(x.cpu().numpy() for x in (self.rewards, returns, self.values, self.dones)))
+            rewards, ret, values, dones = (x.cpu().numpy() for x in (self.rewards, returns, self.values, self.dones))
+            seen = {**critic_error(rewards, ret, values, dones), "truth": self.truth.add(rewards, values, dones)}
+            if self.norms_every and self.iteration % self.norms_every == 0 and not self.critic_only:
+                seen.update(self._shares(advantages, returns))
         self.seen = []
-        out = {**super()._update(advantages, returns), **seen, "pull_share": float(self.pulled.mean())}
+        out = {**super()._update(advantages, returns), **seen, "pull_share": float(self.pulled.mean()), "ent_coef": self.cfg.ent_coef}
         if self.seen:  # after the update's own wait for the device
-            out.update(zip(("bomb_entropy", "rest_entropy", "bomb_kl"), torch.stack(self.seen).mean(0).tolist()))
+            out.update(zip(("entropy_bomb", "entropy_move_shot"), torch.stack(self.seen).mean(0).tolist()))
         return out
+
+    def _shares(self, advantages, returns):
+        """The length of the gradient of the policy's part of the loss, of the critic's and of both, before the shared limit (`max_grad_norm`), on a
+        minibatch spread over the rollout, with the weights as they are before the update."""
+        b, cfg, params, grads = self._batch(advantages, returns), self.cfg, [p for p in self.policy.parameters() if p.requires_grad], []
+        mb = torch.arange(self.minibatch_size, device=self.device) * (self.batch_size // self.minibatch_size)
+        try:
+            for vf_coef in (cfg.vf_coef, 0.0):
+                self.cfg = dataclasses.replace(cfg, vf_coef=vf_coef)
+                self.optimizer.zero_grad()
+                self._loss(b, mb, None)[0].backward()
+                grads.append([torch.zeros_like(p) if p.grad is None else p.grad.clone() for p in params])
+        finally:
+            self.cfg = cfg
+            self.optimizer.zero_grad()
+        both, policy = grads
+        length = lambda g: torch.stack(torch._foreach_norm(g)).norm()  # noqa: E731
+        return dict(zip(("grad_both", "grad_policy", "grad_critic"), torch.stack([length(both), length(policy), length(torch._foreach_sub(both, policy))]).tolist()))
 
     def _epochs(self, advantages, returns):
         return self._critic_epochs(advantages, returns) if self.critic_only else super()._epochs(advantages, returns)
@@ -143,8 +162,11 @@ class Learner(OverlapTrainer):
         head, zero = p.critics[0], torch.zeros((), device=self.device)
         with torch.no_grad():
             hidden = torch.cat([p.encoder(x) for x in b["obs"].split(self.minibatch_size)])
-            logp = torch.log_softmax(p.actors[0](hidden).masked_fill(~p.masks[b["game"]], -1e9), -1)
+            logits = p.actors[0](hidden).masked_fill(~p.masks[b["game"]], -1e9)
+            logp = torch.log_softmax(logits, -1)
             entropy = -(logp.exp() * logp).sum(-1).mean()
+            if self.bomb is not None:
+                self.seen.append(torch.stack([x.mean() for x in entropy_parts(logits, self.bomb)]))
         total, count = zero.clone(), 0
         for _ in range(cfg.update_epochs):
             for mb, _ in self._minibatches():
