@@ -64,7 +64,7 @@ ENTROPY = Schedule(0.003, 0.001, falls=0.2, there=0.45, shape="exponential")
 WARM = (1e-3, False)
 """While only the critic trains: its learning rate, and whether its loss is clipped."""
 CLIP_VALUE = True
-"""Whether the critic's loss is clipped (`clip_vloss`): within an iteration no value is pushed further than 0.1. On, as in boss-longer; off while only the critic trains (`WARM`), where it slows the critic (plan.md, "The critic at the new discount")."""
+"""Whether the critic's loss is clipped (`clip_vloss`): within an iteration no value is pushed further than 0.1. On, as in boss-longer; off while only the critic trains (`WARM`), where it slows the critic (plan.md, "The longer look ahead")."""
 REWARD_SCALE = 10.0
 PULL = 0.5
 """The weight of the pull toward the starting agent, while only the critic trains; 0 from `Scale.pull_end` on."""

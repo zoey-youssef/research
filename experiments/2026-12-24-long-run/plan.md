@@ -155,18 +155,20 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 - **What the parts are worth now,** on stored fights: at the start of the boss fight a kill is worth 9.7 to the agent and outlasting 2.1. At 0.995 both were worth 0.8, so the agent couldn't tell them apart until about 30 s before the end. With 60 s to go it is 15.0 against 0.1.
 - **A kill's 10 outweighs one lost ship (1) from about 155 s before the clear.** At 0.995 that was 31 s. Fights last 88 to 122 s, so now it does so for the whole fight.
 - **Only the critic carries this.** Rollouts are 128 steps long, 8.5 s, and at lambda 0.95 what happens after more than a second or two reaches the policy only through what the critic says. If the critic is wrong about the fight's end, the longer look ahead is worth nothing. So it has a mark of its own in the trial.
-- **How long the warm-up must be** was measured on stored games of `C-seed1` and `LR-seed1`, by the variance explained in full and late games together, none of which the fit had seen:
+- **How long the warm-up must be** was measured on stored games of `C-seed1`, `LR-seed1` and `GLR-seed3`, each on its own, by the variance explained in full and late games together, none of which the fit had seen:
 
 | Last layer trained for | With clipping, rate 0.0001 (as before) | Without clipping, rate 0.001 |
 |---|---|---|
-| 0.25M steps | 64% and 56% | 71% and 65% |
-| 0.5M steps | 67% and 60% | 72% and 65% |
-| 1M steps | 70% and 63% | 72% and 65% |
+| 0.25M steps | 64%, 56% and 6% | 71%, 65% and 68% |
+| 0.5M steps | 67%, 60% and 57% | 72%, 65% and 67% |
+| 1M steps | 70%, 63% and 64% | 72%, 65% and 69% |
+
+- `GLR-seed3`'s critic starts on the wrong scale, so it gains most from the new warm-up. 0.5M steps are enough for it too.
 
 - **In games that start at the boss** much less can be known. The best any last layer reaches there is 48 to 50% at 0.995, 39 to 41% at 0.998 and 35 to 37% at 0.999; a small network on the same features gets 52 to 57% at 0.999. What is left is luck: the same saved moment, played again, ends differently. So advantages there are noisy at any of the three, and somewhat more so at 0.999.
-- **The warm-up reaches less than that best:** 23% for `C-seed1` and 21% for `LR-seed1` in 84 and 87 late-start games it wasn't trained on. The 35 to 37% come from a layer fitted on late-start games only, 870 and more of them. The warm-up's layer has to serve full games too, and is graded on other games. The table under "The starting agents" fits on few games, so it is as low.
-- **With so few games the score itself is uncertain:** 95% intervals of 0 to 33% and 6 to 29%. In about 700 games, which is our guess for the trial's window, it would still move between 17 and 27% by luck.
-- **What the two critic marks can and can't show:** the agents' own critics explain 77 and 74% in full games before the warm-up, and 92 and 91% after it, so 80% tells the two apart. In late-start games they score 23 and 21% before it and the same after it. **So the 10% doesn't show that the critic has learned the boss fight at 0.999.** We report that score with its chance range at the trial's end and at every stage, beside the warm-up's 23% and 21%, without a pass or fail.
+- **The warm-up reaches less than that best:** 23% for `C-seed1`, 21% for `LR-seed1` and 21% for `GLR-seed3`, in 84, 87 and 162 late-start games it wasn't trained on. The 35 to 37% come from a layer fitted on late-start games only, 870 and more of them. The warm-up's layer has to serve full games too, and is graded on other games. The table under "The starting agents" fits on few games, so it is as low.
+- **With so few games the score itself is uncertain:** 95% intervals of 0 to 33%, 6 to 29% and 14 to 29%. In about 700 games, which is our guess for the trial's window, it would still move between 17 and 27% by luck.
+- **What the two critic marks can and can't show:** the agents' own critics explain 77 and 74% in full games before the warm-up, and 92 and 91% after it, so 80% tells the two apart. (These are `C-seed1` and `LR-seed1`; `GLR-seed3` reaches 96% after it.) In late-start games the same two score 23 and 21% before it and the same after it. **So the 10% doesn't show that the critic has learned the boss fight at 0.999.** We report that score with its chance range at the trial's end and at every stage, beside the warm-up's 23% and 21%, without a pass or fail.
 - **The warm-up can't change how the agent plays.** Policy and critic share every layer up to the last 256 units. In the warm-up only the critic's own last layer trains. All weights that the policy uses are hashed after every iteration, and the run stops if one bit differs.
 - **One gradient limit for both.** The shared limit of 0.5 is already passed all the time (about 1.7 in `boss-longer`), and the critic's last layer alone reaches 1.7 to 3.8 at 0.999. So the critic can take a larger part of each update from the policy. We keep the limit, and log both norms and how far the policy moves (KL per update). In `boss-longer` that was 0.0026 and 0.0038.
 - **Clipping the critic's error** stays on in the main training (Zoey's choice). At its rate of 0.0001 it makes little difference: 67% against 69%, and 60% against 61%.
