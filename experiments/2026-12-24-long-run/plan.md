@@ -3,13 +3,13 @@ id: 2026-12-24-long-run
 title: long-run - what two Gunbird agents can do after 200M steps each
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 4820
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-24
 ---
 
 # long-run - what two Gunbird agents can do after 200M steps each
@@ -22,17 +22,17 @@ approved:
 - **You decide when to stop.** No result stops a run. Only faults do: broken numbers, memory, disk.
 - **You can follow it** on a page with curves and two short videos per saved stage, 12 stages in all.
 - **To play a game,** you double-click `pause` on the PC, and later `go on`. About 2 seconds of training are lost, and the practice games under way begin anew.
-- **First comes a trial of about 80 minutes.** It tests the new reward, the lower randomness bonus, pausing, a restart and the alarms. It doesn't judge how well the agents play. If it passes, it simply goes on as the long run.
-- **I need you once at the PC,** to restart it during the trial and to try the two buttons.
+- **First comes a trial of about 80 minutes.** It tests the new reward, the lower randomness bonus, pausing, a killed run starting again by itself, and the alarms. It doesn't judge how well the agents play. If it passes, it simply goes on as the long run.
+- **You don't have to do anything at the PC.** So a real restart of the PC and the two buttons from your own account stay untested. The alarms tell us if a run doesn't come back.
 
-**Five things need your yes.** The rest you have already decided.
+**What you approved on 2026-12-24.** The rest you had already decided.
 
-| | Proposal | Why |
+| | Approved | Why |
 |---|---|---|
 | 1 | Lower the randomness bonus from 0.01 to 0.003 | The agents play more and more randomly under today's bonus |
 | 2 | After outlasting the boss, stop the pay for scoring too, not only for distance | Otherwise outlasting still pays, through points in stage 2 |
 | 3 | A step of 12,000 points or more doesn't count as a kill | Two boss parts destroyed at once paid 12,000 in one game, without a kill |
-| 4 | Hold the learning rate at 0.0001 until 180M, then lower it to 0 at 200M | It is the only held rate we have tried on these agents |
+| 4 | Lower the learning rate in a straight line from 0.0001 to 0.00001 at 200M, never to 0 | You wanted no long flat stretch with a drop at the end, and no fall to 0. The papers we know don't justify a long hold |
 | 5 | Run the trial, with the pass marks below | A fault found after two days costs two days |
 
 ## Hypothesis
@@ -51,7 +51,7 @@ No paper's claim is under test.
 - P2: An entropy bonus is meant to keep a policy from settling too early [[mnih2016asynchronous#C8]] (prior: the paper states this without testing it, so how much bonus we need is open)
 - P3: On simulated robots, no such bonus helped much except in one task of five [[andrychowicz2021matters#C28]] (prior: those agents saw no pictures and trained for 1 to 2M steps, so this is weak support for lowering it)
 - P4: In one multi-task study, agents without an entropy term learned faster but finished lower, which its authors put down to too little late exploration [[teh2017distral#C4]] (prior: this speaks against lowering the bonus, most of all in a long run)
-- P5: Lowering the learning rate to 0 helped a little on 4 of 5 simulated robot tasks [[andrychowicz2021matters#C27]], and was needed for the best PPO reward in another study [[engstrom2020implementation#C2]] (prior: both lowered it over the whole run. Lowering it only at the end is our choice)
+- P5: Lowering the learning rate to 0 helped a little on 4 of 5 simulated robot tasks [[andrychowicz2021matters#C27]], and was needed for the best PPO reward in another study [[engstrom2020implementation#C2]] (prior: both lowered it over the whole run, as we do. Both are simulated robots without pictures, and neither tests stopping at a tenth, which is our choice)
 - P6: Starting anywhere in a demonstration never solved the tasks of one study within its limit [[tao2024reverse#C3]], and in a maze it worked about as well as moving back from the end [[resnick2019backplay#C4]] (prior: mixed evidence. Practice over the whole fight is Zoey's decision)
 - P7: A discount drops most of what happens more than about 1/(1 - discount) steps later [[schulman2016generalized#C6]] (prior: here that is 200 steps, or 13 s)
 - P8: Two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: so two runs show what can happen, not what usually happens)
@@ -72,7 +72,7 @@ The runs keep training while the marks are checked. If all are met, they simply 
 | **Reward** | The pay of every finished game, worked out again from the log, matches: a kill pays the bonus, outlasting pays 0, and nothing is paid for distance or scoring after it. At least 20 kills and 5 outlasted games per run, or it counts as untested | Fix and start again |
 | **Randomness falls** | In both runs the entropy of move and shot over 3.5M to 4M is at least 0.05 below that of the first 0.5M, when the policy doesn't train yet | One more trial at 0.001. If that fails too, ask Zoey |
 | **No collapse** | In both runs it stays at 1.0 or more, as if choosing among about 3 of 18 moves, and no single action takes over half of the steps | Back to 0.01, and ask Zoey |
-| **Pause and restart** | One pause, one killed trainer and one real restart of the PC. Weights, optimizer and random state are loaded bit for bit. A pause loses at most 1 iteration (2 s), a restart at most 100 (3.5 min). No iteration is missing from the log or in it twice | Fix and repeat |
+| **Pause and kill** | One pause and going on, both over ssh; one killed trainer; and the launcher killed with everything below it, after which its own start path brings the run back. Weights, optimizer and random state are loaded bit for bit. A pause loses at most 1 iteration (2 s), a kill at most 100 (3.5 min). No iteration is missing from the log or in it twice | Fix and repeat |
 | **Time log** | At least 99% of iterations have their processor and card times, and both runs together make at least 1,600 steps a second | Find the cause first |
 | **Memory** | At most 9 GB on the card and 24 GB of RAM, also when the growth from 1M to 4M is carried on to 200M | Fix the leak |
 | **Alarms** | Each link of the page's chain is cut once on purpose, and each time a message arrives within the time given below | Fix and repeat |
@@ -119,11 +119,11 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 | Length | 6M steps | 200M (200,001,536) | Decided |
 | Outlasting the boss | Pays the stage bonus | Pays nothing | Decided |
 | Distance after outlasting | Paid | Not paid for the rest of that game | Decided |
-| Scoring after outlasting | Paid | Not paid for the rest of that game | **Proposed** |
+| Scoring after outlasting | Paid | Not paid for the rest of that game | Approved |
 | A kill | 10,000 points in one step, in the 12 s before the clear | 10,000 points in one step with the boss up, and no 12 s rule | Decided |
-| | | Steps of 12,000 or more don't count | **Proposed** |
-| Learning rate | Held at 0.0001 | Held until 180M, then down to 0 at 200M | Decided, the numbers **proposed** |
-| Entropy bonus | 0.01 | 0.003 | **Proposed** |
+| | | Steps of 12,000 or more don't count | Approved |
+| Learning rate | Held at 0.0001 | A straight line from 0.0001 to 0.00001 at 200M, and 0.00001 after that | Decided, the end value is the supervisor's choice |
+| Entropy bonus | 0.01 | 0.003 | Approved |
 
 **Unchanged:** the network, 16 games at once, half of them practice drawn evenly over the whole fight, discount 0.995 (why: "Hypothesis"), and the rest of the reward. For the first 0.5M steps only the critic trains, since it must learn the new reward. A pull toward the starting agent fades out by 1.5M. Bombs get no penalty, no formula and no counter.
 
@@ -135,6 +135,13 @@ The reproduction plays the starting agents' 600 sampled games again, which is ex
 - **The 12 s rule missed kills:** one came 12.8 s before the clear, and two more games looked like missed kills.
 - **Checked before any training,** on stored games: all 13 recorded wins count as kills, no lost fight does, the 12.8 s kill is found and the 12,000-point game isn't.
 - **Gunbird's first boss only.** For later bosses the rule is tried on Zoey's recordings. Where it misses a recorded kill, that boss's clear pays as it does today, and the results say so.
+
+### The learning rate
+
+- **A straight line** from 0.0001 at the start to 0.00001 at 200M: 0.000055 at 100M. A run continued past 200M stays at 0.00001.
+- **Zoey's decision:** no flat line with a quick drop at the end, and not all the way to 0.
+- **The end value, a tenth, is the supervisor's choice** and comes from no paper.
+- **Why no hold until 180M, as first proposed:** we found no study that compares schedules for PPO at this length. The two we have favour lowering it over the whole run (P5), and our 18 gamma runs still gained while theirs fell to 0.
 
 ### The entropy bonus
 
@@ -171,8 +178,8 @@ Stages at **5M, 10M, 20M, and then every 20M up to 200M**: 12 stages, plus the s
 ### Pausing, restarts and faults
 
 - **Pause:** `pause.cmd` writes a file. Both runs save and leave the card within about 10 s, and a small program waits. `go-on.cmd` removes the file. A restart during a pause stays paused.
-- Asking the supervisor in chat does the same.
-- **Restarts and Windows updates:** the launcher that already runs our jobs starts the run again by itself, from the last checkpoint. Zoey can also put updates off in Windows' settings, but doesn't have to.
+- Asking the supervisor in chat does the same. We test both files over ssh; from Zoey's own account they are untested.
+- **Restarts and Windows updates:** the launcher that already runs our jobs starts the run again by itself, from the last checkpoint. Zoey can also put updates off in Windows' settings, but doesn't have to. **A real restart of the PC isn't tested with this program,** only killed processes and the launcher's own start path; the results say so.
 - **Faults:** a number that isn't finite stops that run only, with the last good checkpoint kept. Too much memory, or under 20 GB free on D:, pauses both. Every fault sends a message.
 - Pauses are marked on the curves. After each one the short games end first, so the full games look shorter for a while.
 
@@ -195,7 +202,7 @@ flowchart LR
 - **Alarms:** no new training data for 45 min unless paused, no page update for 2.5 h, or a snapshot or a stage's games more than 2 h late.
 - **If the watch job itself dies,** the page still shows how old its data is, worked out in the reader's browser, in red after 3 h.
 - **Why so strict:** the 4M check of `boss-longer` failed because one script never answered. So every script here is a file, not a typed command line, and is tested on a case where it must say yes.
-- The page is private. The copying script needs a small background job on the Mac.
+- The page is private. The copying is done by the watch job that already runs on the Mac, so no new background job is needed, and none of it depends on an open session.
 
 ### Time, memory and disk
 
@@ -210,13 +217,13 @@ flowchart LR
 **New or changed:**
 
 1. The reward's rules after outlasting, and the kill rule.
-2. The learning rate that holds and then falls. Today it can only do one or the other.
+2. The learning rate that falls to a tenth and stays there. Today it can only be held or fall to 0.
 3. Pause and go on. A cancelled job can't be resumed today.
 4. Status without reading whole logs. Today every log is read again each minute, and they will reach about 150 MB per run.
 5. The stop at twice the planned time becomes a pause with a message, and pauses don't count as time. The early check at 4M goes away. A number that isn't finite stops one run, where today it stops both.
 6. New starting places from the three wins no practice starts from. Greedy and no-bomb games, which so far were scripts outside the repo. The probes, the page and the alarms.
 
-**Checks that can fail,** in `src/checks/`: the reward on made-up fights and on the stored games above; the learning rate at its marks; with every change switched off, `boss-longer`'s weights bit for bit; the entropy parts add up to the whole; pause, kill and restart at any iteration; a planted signal is found by the probes, and shuffled labels aren't. The device checks also run on the PC's card before the trial.
+**Checks that can fail,** in `src/checks/`: the reward on made-up fights and on the stored games above; the learning rate at the start, the middle, the end, past the end and after a resume; with every change switched off, `boss-longer`'s weights bit for bit; the entropy parts add up to the whole; pause, kill and restart at any iteration; a planted signal is found by the probes, and shuffled labels aren't. The device checks also run on the PC's card before the trial.
 
 **Order:** build and review, starting agents' games and probes, trial, then the long run.
 

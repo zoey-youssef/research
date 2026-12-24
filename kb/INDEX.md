@@ -793,4 +793,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-22-boss-practice | done |  |  |
 | 2026-12-23-boss-coupling | done |  |  |
 | 2026-12-24-boss-longer | done |  |  |
-| 2026-12-24-long-run | proposed |  |  |
+| 2026-12-24-long-run | approved |  |  |
