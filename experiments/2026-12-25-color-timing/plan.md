@@ -172,6 +172,7 @@ A setting, with this default, called "simple" (approved by Zoey for these runs o
 - **At 80M frames the 4-frame runs stop** and make room for the 2-frame runs.
 - **The 2-frame runs go on past 80M by themselves** until Zoey picks, with the learning rate and bonus that they have there. What they do after 80M doesn't count in the comparison: that uses the snapshots at 80M.
 - **Zoey's pick** is a line per run in the same file: go on, or stop at a given frame. If more than two runs go on, they take turns of 80M frames each.
+- **When all runs have ended,** nothing watches the card, and a pick is refused with "still saving". Pause, start the training again with `--resume` (it stays paused), pick, then go on.
 - **Pausing** as in the 200M run: `pause` and `go on` on the PC. A pause loses the iteration under way, and the games under way begin anew.
 - **Faults that stop:** broken numbers, over 9 GB on the card, over 24 GB of RAM, under 20 GB of free disk, four deaths of a trainer without progress. Nothing else does.
 - **Alarms** go to Zoey's chat as before: no new data, a halted run, a collapse of randomness (entropy of move and shot under 1.0, a word only).
