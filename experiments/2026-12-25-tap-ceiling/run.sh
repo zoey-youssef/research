@@ -7,6 +7,9 @@
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py.
+# It needs, and never downloads: the ROM and the recorded wins under the home folder (src/wins.py;
+# $TAP_CEILING_HOME for another one), $TAP_CEILING_DATA, a folder with the emulator (cores/, system/), and
+# $TAP_CEILING_HARNESS, a built checkout of game-transformer-harness (default: lib/gthrl/check.sh's).
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
@@ -30,6 +33,7 @@ venv_python() { if [ -x "$1/Scripts/python.exe" ]; then echo "$1/Scripts/python.
 # Whether requirements.txt has a line that isn't blank or a comment.
 has_reqs() { grep -Eqv '^[[:space:]]*(#.*)?$' "$1"; }
 
+export UV_OFFLINE=1
 MODE=full
 for a in "$@"; do
   case "$a" in
@@ -75,6 +79,15 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. The harness, on this venv's path.
+if [ -z "${TAP_CEILING_DATA:-}" ]; then echo "set TAP_CEILING_DATA to the emulator's folder" >&2; exit 2; fi
+if [ -z "${TAP_CEILING_HARNESS:-}" ]; then
+  bash "$REPO/lib/gthrl/check.sh" --setup
+  TAP_CEILING_HARNESS="$REPO/runs/gthrl/harness"
+fi
+export TAP_CEILING_HARNESS TAP_CEILING_DATA OPENBLAS_NUM_THREADS=1
+native "$TAP_CEILING_HARNESS/python" > "$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/tap-ceiling-harness.pth"
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"

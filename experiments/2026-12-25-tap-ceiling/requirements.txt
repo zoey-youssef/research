@@ -1,4 +1,7 @@
-# The experiment's pinned dependencies, installed by run.sh into runs/<id>/.venv (Python 3.12).
-# gthrun.entry and gthrun.results need none, so the scaffold's smoke runs without any. Before
-# importing another gthrun module (torch, numpy, ...), copy the pins it needs from
-# lib/gthrun/requirements.txt (lib/gthrun/README.md, "Use"), then add the experiment's own.
+# As pinned in 2026-12-24-long-run. The harness comes from $TAP_CEILING_HARNESS (run.sh).
+cloudpickle==3.1.3
+farama-notifications==0.0.6
+gymnasium==1.4.0
+numpy==2.4.1
+typing-extensions==4.16.0
+zstandard==0.25.0
