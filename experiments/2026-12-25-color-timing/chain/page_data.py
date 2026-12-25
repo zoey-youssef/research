@@ -60,7 +60,7 @@ def tested(s):
     """A snapshot's test games. ``band``: what luck alone can do to the ships lost a minute, taken as counted events."""
     rate, wide = s["ships_per_min"], 1.96 / max(1, s["ships"]) ** 0.5
     return {
-        "mark": s["mark"], "x": s["frames"], "games": s["games"], "ships": short(rate), "band": None if rate is None else [short(rate * max(0, 1 - wide)), short(rate * (1 + wide))], "ships1": short(s["stage1_ships_per_min"]),
+        "mark": s["mark"], "x": s["frames"], "games": s["games"], "ships": short(rate), "band": None if rate is None else [short(rate * max(0, 1 - wide)), short(rate * (1 + wide))], "ships1": short(s["stage1_ships_per_min"]), "boss": {p: short(s["by"][p]["ships_per_min"]) for p in ("before", "at")},
         "distance": round(s["distance"]), "score": round(s["score"]), "past1": s["past_stage1"], "bombs": short(s["bombs_per_game"]), "presses": {p: short(s["presses_per_s"][p]) for p in PARTS},
     }
 

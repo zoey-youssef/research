@@ -4,7 +4,7 @@
 - `start` / `stop`: adds or removes the two watches on the Mac's watch job (watch.py), and starts or ends the `caffeinate` that keeps the Mac from sleeping by itself (a closed lid or an
   empty battery still stops it). No other background job, and no open session is needed.
 - `tick`: what the first watch runs every 3 minutes. It looks at every link, sends an alarm for each that has gone quiet, and starts what is due as processes of their own:
-  `copy` every 10 min, `along` when a snapshot whose games are due is here and not played, `publish` every hour. The last two only when the config has them. It always exits 1, so its watch never ends.
+  `copy` every 10 min, `along` when a snapshot whose games are due is here and not played, or its last start was cut off (a note may be missing), `publish` every hour. The last two only when the config has them. It always exits 1, so its watch never ends.
 - `stale`: the second watch. Exits 0, which sends its message, when `tick` itself hasn't come to its end for 20 min.
 - `copy`: brings the logs and the new snapshots, a snapshot's note last, and builds the page's data if there is a page.
 - `along`: runs the config's command, which plays the test games.
@@ -182,20 +182,26 @@ class Chain:
             self.log("the launcher didn't answer: %s" % type(e).__name__)
         write(self.at("copied.json"), {"t": self.now(), "snapshots": got})
         if self.c.get("slug"):
-            self.data()
+            try:
+                self.data()
+                write(self.at("page-fails.json"), None)
+            except Exception as e:  # noqa: BLE001  the copy counts, and `wrong` says it
+                self.log("the page's data: %s: %s" % (type(e).__name__, str(e)[:300]))
+                write(self.at("page-fails.json"), {"since": (read(self.at("page-fails.json")) or {"since": self.now()})["since"], "what": type(e).__name__})
 
     def status(self):
         return read(self.at("trained", "status.json"), {})
 
     def passed(self, run):
         """The names of the marks that the run has passed, as the last copied status says."""
-        frames = next((r["frames"] for r in self.status().get("runs", []) if r["run"] == run), None)
-        return [settings.mark_name(m) for m in self.scale.marks(0, frames or 0)]
+        return [settings.mark_name(m) for m in self.scale.marks(0, self.frames(run))]
+
+    def frames(self, run):
+        return next((r["frames"] for r in self.status().get("runs", []) if r["run"] == run), None) or 0
 
     def tested(self, run):
-        """Those of them whose test games are due (plan.md, "What is logged"): 20M, every multiple of 80M, and 40M for the runs that decide every 2 frames. The others are kept only."""
-        first, second = (settings.mark_name(m) for m in self.scale.early)
-        return [m for m in self.passed(run) if m != second or run.startswith(settings.TWO.name)]
+        """Those of them whose test games are due."""
+        return self.scale.tested(run, self.frames(run))
 
     def sidecar(self, run, mark):
         side = read(self.at("trained", "runs", run, "snapshots", mark + ".json"))
@@ -331,6 +337,9 @@ class Chain:
         a = self.job("along")
         if a and a["failed"]:
             out["along"] = "The test games on the Mac stopped (exit code %s); it is tried again every half hour. Its log: along.log in the chain's folder." % a["code"]
+        fails = read(self.at("page-fails.json"))
+        if self.c.get("slug") and fails:
+            out["page-data"] = "Building the page's numbers has failed for %s (%s): it stands still. Copying, test games and the other alarms go on. See chain.log in the chain's folder." % (ago(fails["since"]), fails["what"])
         free = self.free()
         if free < LEAST_GB:
             out["mac-disk"] = "The Mac has only %.1f GB free: nothing new is copied or played." % free
@@ -418,9 +427,9 @@ class Chain:
         if self.free() >= LEAST_GB:
             if self.due("copy", COPY_EVERY):
                 self.spawn("copy")
-            if self.c.get("along") and set(self.here()) - self.measured() and self.due("along", 0, TRY_AGAIN):
+            if self.c.get("along") and (set(self.here()) - self.measured() or (self.job("along") or {}).get("failed")) and self.due("along", 0, TRY_AGAIN):
                 self.spawn("along")
-        if self.c.get("slug") and os.path.exists(self.at("page", "data.json")) and self.due("publish", PUBLISH_EVERY):
+        if self.c.get("slug") and os.path.exists(self.at("page", "data.json")) and not read(self.at("page-fails.json")) and self.due("publish", PUBLISH_EVERY):
             self.spawn("publish")
         write(self.at("tick.json"), {"t": self.now()})
         return 1

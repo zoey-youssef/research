@@ -37,12 +37,6 @@ def look(folder, free=stages.free_gb, memory=stages.memory_gb):
         raise Stop("%.1f GB of memory in use: the games stop at %.1f" % (memory(), MEMORY_GB))
 
 
-def due(scale, run, frames):
-    """The names of the marks up to ``frames`` whose games are played: the first one, every multiple of `Scale.check`, and the second one for the runs that decide every 2 frames, for equal hours."""
-    first, second = scale.early
-    return [settings.mark_name(m) for m in scale.marks(0, frames or 0) if m != second or run.startswith(settings.TWO.name)]
-
-
 def waiting(ctx, of):
     """[(run, mark, its sidecar, the snapshot's path)] of the snapshots in the copied state folder ``of`` whose games are due and not all played, the earliest marks first."""
     out = []
@@ -53,7 +47,7 @@ def waiting(ctx, of):
                 continue
             mark, side = f[:-5], progress.read_json(os.path.join(folder, f))
             path, done = os.path.join(folder, side["file"]), ctx.path("measured", "%s-%s.json" % (run, mark))
-            if mark in due(of.scale, run, side["frames"]) and os.path.exists(path) and not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
+            if mark in of.scale.tested(run, side["frames"]) and os.path.exists(path) and not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
                 out.append((run, mark, side, path))
     return sorted(out, key=lambda x: (x[2]["frames"], x[0]))
 
@@ -130,30 +124,45 @@ def catch_up(ctx, of, *, log, each=EACH, guard=look, about=None):
     """The games of every snapshot that is here and due: the names of those done now. One at a time works here; `alone.Busy` for a second. ``about``: kept beside each summary."""
     done = []
     with Alone(ctx.path(LOCK)):
+        tell(ctx, of.scale)
         while waiting(ctx, of):
             run, mark, side, path = waiting(ctx, of)[0]
             t0, name = time.time(), "%s-%s" % (run, mark)
             games = play(ctx, of, run, mark, side, path, each=each, guard=guard, log=log)
             progress.write_json(ctx.path("measured", name + ".json"), {"t": time.time(), "run": run, "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "minutes": round((time.time() - t0) / 60, 1), **summary(games, ctx.spec.about.fps), "about": about})
-            progress.append(ctx.path(TOLD), {"t": time.time(), "text": told(ctx, run, mark, of.scale)})
+            tell(ctx, of.scale)
             done.append(name)
             log("%s is played, %.0f min" % (name, (time.time() - t0) / 60))
     return done
 
 
+def tell(ctx, scale):
+    """A note in `TOLD` for every summary that has none yet: also for one that a stop came right after."""
+    folder, path = ctx.path("measured"), ctx.path(TOLD)
+    have = {(r["run"], r["mark"], r["snapshot_id"]) for r in progress.read_jsonl(path)} if os.path.exists(path) else set()
+    for s in sorted((progress.read_json(os.path.join(folder, f)) for f in (os.listdir(folder) if os.path.isdir(folder) else []) if f.endswith(".json")), key=lambda s: s["t"]):
+        if (s["run"], s["mark"], s["snapshot_id"]) not in have:
+            progress.append(path, {"t": time.time(), "run": s["run"], "mark": s["mark"], "snapshot_id": s["snapshot_id"], "text": told(ctx, s["run"], s["mark"], scale)})
+
+
 def told(ctx, run, mark, scale):
-    """What the chat is told when the games of ``run`` at ``mark`` are played. At `Scale.check` with all four runs there, the marks' reading and the comparison of equal hours too."""
+    """What the chat is told when the games of ``run`` at ``mark`` are played. At `Scale.check` with all four runs there, the marks' reading and the comparison of equal hours too; at twice that the last reading, if the first was "not settled"."""
     x = lambda v: "none" if v is None else "%.2f" % v  # noqa: E731
     path = lambda r, m: ctx.path("measured", "%s-%s.json" % (r, m))  # noqa: E731
     found = progress.read_json(path(run, mark))
-    text = "%s at %s frames, %d test games: %s ships lost a minute (stage 1: %s), mean distance %.0f, past stage 1 in %d games, %.1f bombs a game." % (
-        run, mark, found["games"], x(found["ships_per_min"]), x(found["stage1_ships_per_min"]), found["distance"], found["past_stage1"], found["bombs_per_game"])
+    text = "%s at %s frames, %d test games: %s ships lost a minute (stage 1: %s; before its boss %s, at it %s), mean distance %.0f, past stage 1 in %d games, %.1f bombs a game." % (
+        run, mark, found["games"], x(found["ships_per_min"]), x(found["stage1_ships_per_min"]), *(x(found["by"][p]["ships_per_min"]) for p in ("before", "at")), found["distance"], found["past_stage1"], found["bombs_per_game"])
     first, second, check = (settings.mark_name(m) for m in (*scale.early, scale.check))
     if mark == first and found["distance"] < EXPECTED:
         text += " The distance is under %d: %s. The run goes on." % (EXPECTED, "a fault is likely" if found["distance"] < BROKEN else "worth a look, though three of twelve healthy runs were as low")
-    if mark == check and all(os.path.exists(path(r, check)) for r in scale.names):
-        at = {r: progress.read_json(path(r, check)) for r in scale.names}
-        text += " All four at %s: %s. By the plan's marks: %s." % (check, ", ".join("%s %s" % (r, x(f["ships_per_min"])) for r, f in at.items()), judge(at))
+    again = settings.mark_name(2 * scale.check)
+    four = lambda m: {r: progress.read_json(path(r, m)) for r in scale.names} if all(os.path.exists(path(r, m)) for r in scale.names) else None  # noqa: E731
+    reading = lambda m, at, says: " All four at %s: %s. By the plan's marks: %s." % (m, ", ".join("%s %s" % (r, x(f["ships_per_min"])) for r, f in at.items()), says)  # noqa: E731
+    if mark == again and four(check) and four(again) and judge(four(check)) == "not settled":
+        says = judge(four(again))
+        text += reading(again, four(again), "still not settled, so 4, as the cheaper one" if says == "not settled" else says)
+    if mark == check and four(check):
+        text += reading(check, four(check), judge(four(check)))
         half = [r for r in scale.names if r.startswith(settings.TWO.name) and os.path.exists(path(r, second))]
         text += " Equal hours, 2 frames at %s: %s." % (second, ", ".join("%s %s" % (r, x(progress.read_json(path(r, second))["ships_per_min"])) for r in half)) if half else ""
     return text

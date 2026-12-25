@@ -224,6 +224,16 @@ def alarms(new):
         settles(RUNS[0], [0.5] * 9)
         expect(gone, f, 1, False)
 
+    good, e.c.data = e.c.data, lambda: 1 / 0  # the page's builder fails: the copy counts, and the chat hears of it
+    expect("page-data", e, 12, False)
+    e.copied(12)
+    e.copied(22)
+    expect("page-data", e, 32, True, "for 20 min (ZeroDivisionError)")
+    expect("no-copy", e, 32, False)
+    e.c.data = good
+    e.copied(32)
+    expect("page-data", e, 33, False)
+
     expect("mac-disk", e, 12, False)
     e.c.free = lambda: 3.9
     expect("mac-disk", e, 12, True, "3.9")
@@ -264,7 +274,7 @@ def copying(new):
 
 def page(a):
     """The page's data over the copied logs and two summaries of test games, by hand."""
-    summed = {"mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "distance": 1900.4, "score": 1, "past_stage1": 3, "bombs_per_game": 4.0, "presses_per_s": {"before": 1.0, "at": None, "after": None}}
+    summed = {"mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "score": 1, "past_stage1": 3, "bombs_per_game": 4.0, "presses_per_s": {"before": 1.0, "at": None, "after": None}}
     put(a.p("games", "measured", "four-seed1-20M.json"), summed)
     put(a.p("games", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
     a.c.data()
@@ -276,7 +286,7 @@ def page(a):
     assert abs(p["ships"] - 2) < 0.01 and abs(p["presses"]["before"] - 2) < 0.01 and p["presses"]["at"] is None and p["sps"] == 400 and abs(p["explained"] - 0.9) < 1e-9, p
     assert abs(p["length_s"] - 800 / page_data.FPS) < 0.01 and p["score"] == 1000 and p["bombs"] == 2.5 and p["pay"]["distance"] == 15 and p["pay"]["lost ships"] == -3, p
     s = one["tests"][0]
-    assert (s["ships"], s["distance"], s["past1"]) == (2.0, 1900, 3) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
+    assert (s["ships"], s["distance"], s["past1"], s["boss"]) == (2.0, 1900, 3, {"before": 1.2, "at": None}) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
     with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
         text = f.read()
     assert not any(x in text for x in ("/", "\\\\", "pc", "ssh")), "the page's data names a folder or a machine"
@@ -353,6 +363,13 @@ def ticking(new):
     a.c.publish()
     asked = open(a.p("claude.txt")).read()
     assert asked.count("--bg") == 2 and "base_version 7-a" in asked and "stop\none\nrm\none\n" in asked and "other" not in asked
+    # Everything is played, but the last start was cut off: another one looks for a note that is missing. After a good one none starts.
+    for code, starts in ((1, True), (0, False)):
+        C.write(a.c.at("jobs", "along.json"), {"pid": 1, "born": "never", "started": 0, "ended": 1, "code": code})
+        a.c.awake, a.c.spawn, began = lambda: None, lambda name: began.append(name), []
+        a.c.tick()
+        assert ("along" in began) == starts and not set(a.c.here()) - a.c.measured(), (code, began)
+        del a.c.awake, a.c.spawn
     # The dead man's watch: quiet while the ticks come, one message when they don't.
     assert "hasn't come to its end" not in turn()
     C.write(a.c.at("tick.json"), {"t": time.time() - 21 * MIN})

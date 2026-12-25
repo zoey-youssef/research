@@ -138,6 +138,7 @@ def run(run):
     need(order[-1].endswith("1408") and [x for x in order if x.endswith("1280")][:2] == ["%s started, to frame 1280" % n for n in (four2, two2)][:2], "the turns: %s" % order[-6:])
     progress.write_json(path, {**d, "state": os.path.join(work, "waits")})
     need(stage.run_main("--scenario", path, timeout=4) is None and not psutil.Process().children(recursive=True), "what takes too long isn't ended")
+    tested(d, state, os.path.join(work, "games"))
     two(d, os.path.join(work, "two"), run.invocations.beat)
     measured(scenario, d, os.path.join(work, "measure"))
     print("smoke: what it stands in for\n" + "\n".join("  - " + x for x in STUBS), flush=True)
@@ -179,7 +180,7 @@ def tested(d, trained, state):
     of, log = context.Context({**d, "state": trained}), lambda _: None
     make = lambda *hooks: context.Context({**d, "state": state, "hooks": dict.fromkeys(hooks, 1)})  # noqa: E731
     calm = lambda _: None  # noqa: E731
-    due = {"%s-%s" % (n, m) for n in of.runs for m in games.due(of.scale, n, max(r["frames"] for r in rows_of(trained, n)))}
+    due = {"%s-%s" % (n, m) for n in of.runs for m in of.scale.tested(n, max(r["frames"] for r in rows_of(trained, n)))}
     need("two-seed1-320" in due and "four-seed1-320" not in due and "four-seed2-1280" in due and "four-seed1-1280" not in due, due)
     for free, memory in ((3.9, 1.0), (500.0, 4.1)):
         try:
@@ -204,7 +205,11 @@ def tested(d, trained, state):
         each = [progress.read_json(os.path.join(state, "games", name, "%d.json" % s)) for s in (1000, 1001)]
         need(got["games"] == 2 and got["minutes_in_play"] > 0 and got["ships"] == sum(g["terms"]["ships_before"] + g["terms"]["ships_at"] + g["terms"]["ships_after"] for g in each), got)
         need(all(g["truncated"] or g["terms"]["over"] == 1 and got["ships"] > 0 for g in each), each)
-    told = progress.read_jsonl(os.path.join(state, games.TOLD))
+    path = os.path.join(state, games.TOLD)
+    told = progress.read_jsonl(path)
+    os.remove(path)
+    progress.append(path, *told[:-1])  # stopped between the last summary and its note
+    need(games.catch_up(make(), of, log=log, each=2, guard=calm) == [] and [r["text"] for r in progress.read_jsonl(path)] == [r["text"] for r in told], "a lost note didn't come, or one came twice")
     need(len(told) == len(due) and sum("By the plan's marks" in r["text"] for r in told) == 1 and "Equal hours" in "".join(r["text"] for r in told), told)
     # A snapshot that doesn't give its own outputs is refused.
     side = context.sidecar(of.run_dir("two-seed2"), "640")

@@ -32,7 +32,7 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 <header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
 <main class="w">
 <section><h2>Which kind loses fewer ships?</h2>
-<p>100 test games of each snapshot, on the same 100 seeds for all. Fewer ships a minute is better. The bands show what luck alone can do. At 80M frames, 2 frames wins if both of its runs lose at least 25% fewer than both others.</p>
+<p>100 test games of each snapshot, on the same 100 seeds for all. Fewer ships a minute is better. The bands show what luck alone can do. At 80M frames, 2 frames wins if both of its runs lose at least 25% fewer than both others, and neither is behind both of them on mean distance.</p>
 <div class="key" id="key"></div><div class="grid" id="tests"></div>
 <details><summary>The same as a table</summary><div class="tab" id="table"></div></details></section>
 <section id="toldbox"><h2>Results as they came</h2><div id="told"></div></section>
@@ -91,9 +91,11 @@ function show(d){
  const test=(t,n,g,fmt,o={},more=()=>({}))=>$("tests").append(chart(t,n,ser(r=>r.tests.map(s=>({x:s.x,y:g(s),...more(s)}))),{length:len,fmt,min:0,dots:true,mark:d.check,...o}));
  test("Ships lost a minute","test games, all stages",s=>s.ships,n2,{wide:true},s=>s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{});
  test("Ships lost a minute in stage 1","an agent that dies early sees only the easy part",s=>s.ships1,n2);
+ test("Ships lost a minute before the first boss","all of stage 1 up to it",s=>s.boss.before,n2);
+ test("Ships lost a minute at the first boss","only games that got there count",s=>s.boss.at,n2);
  test("Mean distance","frames in which the stage scrolls; random play: 1,532",s=>s.distance,M);
  test("Past stage 1","share of the test games",s=>s.past1/s.games,pct);
- $("table").append(table(["Agent","Frames","Ships a minute","In stage 1","Distance","Past stage 1","Score","Bombs a game"],R.flatMap(r=>r.tests.map(s=>[r.name,s.mark,n2(s.ships),n2(s.ships1),M(s.distance),`${s.past1} of ${s.games}`,M(s.score),n1(s.bombs)]))));
+ $("table").append(table(["Agent","Frames","Ships a minute","In stage 1","Before the boss","At the boss","Distance","Past stage 1","Score","Bombs a game"],R.flatMap(r=>r.tests.map(s=>[r.name,s.mark,n2(s.ships),n2(s.ships1),n2(s.boss.before),n2(s.boss.at),M(s.distance),`${s.past1} of ${s.games}`,M(s.score),n1(s.bombs)]))));
  if(d.told.length)for(const x of [...d.told].reverse()){const p=el("p");p.style.maxWidth="80ch";p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));$("told").append(p)}
  else $("told").append(el("p","none","The first come about an hour and a half into the training, at 20M frames."));
  const gapsOf=r=>{const at=t=>{let b=0;for(const p of r.curve)if(p.t<=t)b=p.x;return b};return d.pauses.filter(([f])=>r.curve.length&&f>r.curve[0].t&&f<r.curve.at(-1).t).map(([f,t])=>[at(f),at(t||d.status_t)])},gaps=R.flatMap(gapsOf);

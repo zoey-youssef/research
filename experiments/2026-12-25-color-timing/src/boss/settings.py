@@ -128,6 +128,12 @@ class Scale:
         """The marks (frames) that lie in (since, now]."""
         return [m for m in self.early if since < m <= now] + [k * self.check for k in range(since // self.check + 1, now // self.check + 1)]
 
+    def tested(self, run, now):
+        """The names of the marks up to frame ``now`` whose snapshots play the test games (plan.md, "What is logged"): the first one, every multiple of `check`, and the second one for the runs that
+        decide every 2 frames, for equal hours. The others are kept only."""
+        first, second = self.early
+        return [mark_name(m) for m in self.marks(0, now or 0) if m != second or run.startswith(TWO.name)]
+
     @property
     def names(self):
         return [run_name(*r) for r in self.runs]
