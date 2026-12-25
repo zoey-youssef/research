@@ -3,13 +3,13 @@ id: 2026-12-25-color-timing
 title: color-timing - in full colour, does a Gunbird agent that decides every 2 frames beat one that decides every 4?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 2100
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-25
 ---
 
 # color-timing - in full colour, does a Gunbird agent that decides every 2 frames beat one that decides every 4?
@@ -22,7 +22,7 @@ approved:
 - **The reward** is the 200M run's without its two boss rules: it pays through the whole game, and a boss that leaves by itself counts as a stage cleared.
 - **At 80M frames** you pick which runs go on. They then have no end. Until you pick, the last pair simply goes on, so the PC is never idle. No result stops a run, only faults do.
 - **Time:** about 17 hours of your PC to the 80M check, if colour is as fast as grey. That speed isn't measured yet.
-- **Not approved yet:** the building and the small tests are. The training waits for a code review, the speed test and your yes.
+- **Approved by Zoey on 2026-12-25,** the training too. It starts once the code review is clean and the smoke and the speed test have passed on the PC.
 
 ## Hypothesis
 
@@ -146,7 +146,7 @@ Nothing is reproduced by a second training. The numbers that are reproduced are 
 
 ### The reward
 
-A setting, with this default, called "simple":
+A setting, with this default, called "simple" (approved by Zoey for these runs on 2026-12-25):
 
 | Paid | Not paid |
 |---|---|
@@ -178,7 +178,7 @@ A setting, with this default, called "simple":
 
 ```mermaid
 flowchart LR
-    A[Code review,<br/>speed test] --> B{Zoey: yes?}
+    A[Code review,<br/>speed test] --> B{Both passed?}
     B --> C[4 frames, seeds 1 and 2<br/>to 80M frames]
     C --> D[2 frames, seeds 1 and 2<br/>to 80M frames]
     D --> E{Zoey picks<br/>what goes on}
