@@ -298,6 +298,7 @@ flowchart LR
 
 - **From the first day:** progress, speed, reward by part, both entropies, length of full games, kills in practice, and the stages as they come in.
 - **Alarms:** no new training data for 45 min unless paused, no page update for 2.5 h, or a snapshot or a stage's games more than 2 h late.
+- **Alarms for randomness,** added during the run on 2026-12-24, after the trial: for each run, as means over its last 0.5M steps. An early word when the entropy of move and shot is under 1.2. "Collapsed" when it is under 1.0 or one action takes over half of the steps, which are the trial's limits. Repeated every 12 h. They only send a message and never stop a run.
 - **Alarms for standing still:** a pause made by a fault, or a run that stopped, is reported at once by the PC, again after an hour, and then every 12 h. A pause that Zoey asked for is mentioned after a day, then every 12 h.
 - **How long a message takes:** up to 7 min once a limit is passed: 3 until the next look, 3 until the watch job sees the alarm, 1 to deliver it. A fault that the PC itself reports takes up to 17 min, because the logs are copied every 10. Both ran once for real on 2026-12-24, with a stand-in for the PC: 8 min from the PC's note to the message.
 - **If the watch job itself dies,** the page still shows how old its data is, worked out in the reader's browser, in red after 3 h.

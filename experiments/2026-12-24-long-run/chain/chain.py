@@ -42,6 +42,9 @@ REMIND = 12 * 60 * MIN
 STANDS, FORGOTTEN = 60 * MIN, 24 * 60 * MIN
 """The PC says at once when a fault pauses the runs or stops one; still so after an hour, it is an alarm that lasts. A pause that someone asked for is one after a day."""
 TOLD_MOST = 10
+RANDOM_OVER, RANDOM_LOW, RANDOM_GONE, ACTION_MOST, BACK_BY = 500_000, 1.2, 1.0, 0.5, 0.05
+"""Randomness, as means over so many steps of the policy's training: the entropy of move and shot under the second is an early word; under the third, or one action in more than half of the
+steps (the trial's limits), it counts as the plan's "randomness collapses". An alarm that is on is over only once the value is back by so much: near a limit it would come and go with every copy."""
 LEAST_GB = 4.0
 SESSION, SESSION_MOST = "long-run-page", 15 * MIN
 SHARED = ("status.json", "alarms.jsonl", "pauses.jsonl", "trial.json", "probe.npy")
@@ -299,6 +302,9 @@ class Chain:
         for r in status.get("runs", []):
             if not over and r["halted"] and now - r["halted"]["t"] > STANDS:
                 out["halted-" + r["run"]] = "%s has stood still for %s: %s. It doesn't go on by itself." % (r["run"], ago(r["halted"]["t"]), r["halted"]["text"])
+        for r in status.get("runs", []) if not over else []:
+            if not r["halted"]:
+                out.update(self.randomness(r["run"]))
         job = read(self.at("job.json"))
         if job and not over and job["status"] not in ("queued", "running", "incoming"):
             out["job"] = "The job on the PC is %s, and the runs aren't at their end. It won't start again by itself." % job["status"]
@@ -329,6 +335,23 @@ class Chain:
         if free < LEAST_GB:
             out["mac-disk"] = "The Mac has only %.1f GB free: nothing new is copied or played." % free
         return out
+
+    def randomness(self, run):
+        """{key: text} when a run's policy settles too early. Only a message: nothing stops for it."""
+        feed = [r for r in rows(self.at("trained", "runs", run, "feed.jsonl")) if not r["critic_only"]]
+        last = [r for r in feed if r["step"] > feed[-1]["step"] - RANDOM_OVER]
+        if not last or feed[-1]["step"] < RANDOM_OVER:
+            return {}
+        mean = lambda k: sum(r[k] * r["of"] for r in last) / sum(r["of"] for r in last)  # noqa: E731
+        entropy, bomb, action, on = mean("entropy_move_shot"), mean("entropy_bomb"), mean("commonest_action"), read(self.at("raised.json"), {})
+        low, gone = "random-low-" + run, "random-gone-" + run
+        under = lambda key, limit: entropy < limit + (BACK_BY if key in on else 0)  # noqa: E731
+        values = "Over its last 0.5M steps, up to %.1fM, the entropy of move and shot was %.2f (2.89 is pure chance), bomb or not %.2f, and the commonest action took %.0f%% of the steps." % (feed[-1]["step"] / 1e6, entropy, bomb, 100 * action)
+        if under(gone, RANDOM_GONE) or action > ACTION_MOST - (BACK_BY if gone in on else 0):
+            return {gone: "The randomness of %s has collapsed (limits: %.1f, or one action over %.0f%%). %s The run goes on; the plan leaves it to Zoey what to do." % (run, RANDOM_GONE, 100 * ACTION_MOST, values)}
+        if under(low, RANDOM_LOW):
+            return {low: "Early word: the randomness of %s is low (under %.1f; the trial's limit was %.1f). %s" % (run, RANDOM_LOW, RANDOM_GONE, values)}
+        return {}
 
     def free(self):
         return shutil.disk_usage(self.c["dir"]).free / 1e9

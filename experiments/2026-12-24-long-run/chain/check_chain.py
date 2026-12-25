@@ -175,6 +175,40 @@ def alarms(new):
     C.write(e.c.at("jobs", "along.json"), {"pid": 1, "born": "never", "started": 0, "ended": None, "code": 0})
     expect("along", e, 12, True)  # cut off
 
+    # Randomness, over the last 0.5M steps alone, with a line every 0.1M.
+    f = new()
+    f.runs(5.1e6)
+    f.copied()
+
+    def settles(run, values, action=0.1, **more):
+        put(f.c.at("trained", "runs", run, "feed.jsonl"), [{**feed(k), "step": (k - 2) * 100_000, "entropy_move_shot": x, "entropy_bomb": 0.5, "commonest_action": action, **more} for k, x in enumerate([2.3] * 3 + values)], lines=True)
+
+    low, gone = "random-low-C-seed1-long", "random-gone-C-seed1-long"
+    settles(RUNS[1], [1.5] * 20)
+    for values, says in (([1.21] * 9, None), ([0.5] * 5 + [1.5] * 5, None), ([1.5] * 5 + [1.19] * 5, low), ([1.5] * 5 + [1.01] * 5, low), ([1.5] * 5 + [0.99] * 5, gone), ([0.5] * 2, None)):
+        settles(RUNS[0], values)
+        for name in (low, gone):
+            expect(name, f, 1, name == says, "C-seed1-long")
+    settles(RUNS[0], [0.5] * 9, critic_only=True)  # the policy doesn't train yet
+    expect(gone, f, 1, False)
+    settles(RUNS[0], [2.0] * 9, action=0.51)
+    expect(gone, f, 1, True, "51%")
+    settles(RUNS[0], [2.0] * 9, action=0.49)
+    expect(gone, f, 1, False)
+    assert not any(k.endswith(RUNS[1]) for k in f.after(1) if k.startswith("random"))
+    C.write(f.c.at("raised.json"), {low: 1, gone: 1})  # already on: over only when it is well back
+    for values, says in (([1.22] * 9, low), ([1.26] * 9, None), ([1.03] * 9, gone), ([1.06] * 9, low)):
+        settles(RUNS[0], values)
+        for name in (low, gone):
+            expect(name, f, 1, name == says)
+    os.remove(f.c.at("raised.json"))
+    settles(RUNS[0], [0.5] * 9)
+    for done in ({"stage": "done"}, {"halted": {"t": f.t0, "why": "x", "text": "x"}}):
+        f.runs(5.1e6, **done)
+        f.copied()
+        settles(RUNS[0], [0.5] * 9)
+        expect(gone, f, 1, False)
+
     expect("mac-disk", e, 12, False)
     e.c.free = lambda: 3.9
     expect("mac-disk", e, 12, True, "3.9")
@@ -327,6 +361,18 @@ def lasting(new):
     a.c.now = lambda: a.t0 + 46 * MIN + C.REMIND + 5 * MIN
     a.c.alarms()
     assert sent.count("no-data") == 2
+    # Each run's randomness too, once in `REMIND` and not at every copy.
+    b, sent = new(), []
+    b.c.send = lambda key, text: sent.append(key) or True
+    for run in RUNS:
+        put(b.c.at("trained", "runs", run, "feed.jsonl"), [{**feed(k), "step": k * 100_000, "critic_only": False, "entropy_move_shot": 0.9, "entropy_bomb": 0.5, "commonest_action": 0.1} for k in range(9)], lines=True)
+    b.runs(5.1e6)
+    b.copied()
+    for minutes in (0, 10, 20, 30, 40, C.REMIND / MIN + 1):
+        put(b.p("pc", "status.json"), b.status)
+        b.c.now = lambda m=minutes: b.t0 + m * MIN
+        b.c.alarms()
+    assert [sum(k == "random-gone-" + r for k in sent) for r in RUNS] == [2, 2], sent
 
 
 def weights():
