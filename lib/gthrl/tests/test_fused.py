@@ -16,7 +16,7 @@ from gthrl.policy import ActorCritic, Head
 from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig
 
 needs_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="the kernels are for CUDA")
-SIZES = [(4, (160, 112), 64), (1, (160, 112), 64), (3, (45, 38), 5), (8, (36, 52), 1)]
+SIZES = [(4, (160, 112), 64), (1, (160, 112), 64), (3, (45, 38), 5), (8, (36, 52), 1), (12, (160, 112), 64)]
 """Channels, height and width, images: the runs', and others that the tiles don't divide."""
 
 
