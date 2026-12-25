@@ -30,7 +30,7 @@ def run(smoke):
     stage = np.repeat([0, 1, 0, 1], [n_games * each] * 2 + [2 * n_games * pairs] * 2)
     painted = np.arange(len(games)) >= 2 * n_games * each
     y = np.where(painted, (np.arange(len(games)) + 1) % 2, rng.random(len(games)) < 0.3).astype(float)
-    look = R.Look(games, stage, y, painted, np.ones(len(games)))
+    look = R.Look(games, stage, y, painted, np.ones(len(games)), np.ones(len(games)))
     for f in range(3):
         for p in (False, True):
             fits = look.fits(p, f)

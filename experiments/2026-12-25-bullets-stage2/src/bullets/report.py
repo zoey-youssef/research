@@ -16,6 +16,11 @@ LAST = readout.LAYERS[4]
 SHOWN = dict(zip(readout.LAYERS, ("picture", "conv 1", "conv 2", "conv 3", "256 units")))
 TESTS = {"painted": "Painted bullets: the same bullet at the same places, only the background differs", "own": "The games' own frames", "own on painted": "Fitted on the games' own frames, asked about the painted ones"}
 JUDGED = ("40M", "60M")
+DEVIATIONS = [
+    "- **The control with the situation was added after the first results were seen** (the three sections named so). It changes no mark and no reading. The first full run gave the same scores in the other tables.",
+    "- A bullet counts only while its middle is on the picture, which the plan gained after the first check by eye and before any score of stage 2.",
+    "- The games were played by a call of their own (`--only games`), so the time below doesn't hold their 10 minutes.",
+]
 AGREE = 0.95
 """So many of the pictures must be labelled as the eye sees them."""
 
@@ -94,8 +99,18 @@ def metrics(agents, untrained, picture, look, extra):
     return out
 
 
-def sections(agents, untrained, picture, look, lost):
-    out = []
+def situation_tables(agents, untrained, picture, situations):
+    """Added after the first results: what the situation alone says, and the scores once frames with and without a bullet near are alike in it."""
+    out = [("Added after the first results: how far the situation alone gets, without looking near the ship", table(["Known of the frame", *WAYS], [[k, *(with_range(v["own", w, 0]) for w in WAYS)] for k, v in situations.items()]))]
+    for layer in (LAST, readout.LAYERS[3]):
+        rows = [["the situation alone", *(with_range(situations["both, and the boss"]["own", w, 2]) for w in WAYS)], ["the picture itself", *(with_range(picture["own", w, 2]) for w in WAYS)]]
+        rows += [[name, *(with_range(got[layer]["own", w, 2]) for w in WAYS)] for name, got in {"untrained network": untrained, **agents}.items()]
+        out.append(("Added after the first results: the games' own frames, balanced for the situation, %s" % SHOWN[layer], table(["Network", *WAYS], rows)))
+    return out
+
+
+def sections(agents, untrained, picture, look, lost, situations):
+    out = situation_tables(agents, untrained, picture, situations) if situations else []
     for kind in ("painted", "own"):
         out.append((TESTS[kind], [*main_table(agents, untrained, picture, kind), "", "Reading over the four agents at 40M and 60M: **%s**." % answer(readings(agents, untrained, kind))]))
         out.append((TESTS[kind].split(":")[0] + ", stage 2 weighted to be like stage 1", [*matched_table(agents, untrained, picture, kind), "", "Reading over the four agents at 40M and 60M: **%s**." % answer(readings(agents, untrained, kind, True))]))
@@ -138,18 +153,23 @@ def full(run, args, checks, log, seeds, device, wall):
     share = seen["agree"] / seen["n"]
     if share < AGREE:
         raise AssertionError("only %.0f%% of the pictures are labelled as the eye sees them: %s" % (100 * share, seen))
-    stacks, look, _ = R.gather(found)
+    stacks, look, about = R.gather(found)
     log("frames: %s; %d asked about" % (counts, len(stacks)))
     agents, untrained, picture, lost = all_networks(run.work, stacks, look, lambda name: R.network(args, name), [" ".join(a) for a in R.AGENTS], log)
-    extra = {"labels_as_the_eye": RES.metric(share, "1", seen["n"]), **{"long_run_again_%s" % k: RES.metric(v, "1", 989) for k, v in before.items()}}
+    situations = {k: look.ask(readout.products(R.situation(look, about, c)))[0] for k, c in R.SITUATIONS.items()}
+    left = [situations["both, and the boss"]["own", w, 2][0] for w in ("1 to 1", "2 to 2")]
+    if max(left) > 0.56:
+        raise AssertionError("the balanced frames still give the situation away: %s" % left)
+    extra = {"labels_as_the_eye": RES.metric(share, "1", seen["n"]), **{"own_%s_%s" % (w.replace(" ", ""), k.replace(", and the boss", "").replace(" ", "-").replace("'", "")): RES.metric(float(v["own", w, 0][0]), "1", int((~look.painted).sum()), (*readout.bounds(v["own", w, 0]), 0.95)) for k, v in situations.items() for w in WAYS}, **{"long_run_again_%s" % k: RES.metric(v, "1", 989) for k, v in before.items()}}
     checks = [*checks, "- in the run: the long run's own scores of the starting agents come out again from its stored frames: %s" % ", ".join("%s %.3f (there %.3f)" % (k, v, R.STORED[k]) for k, v in before.items()),
               "- in the run: %s" % "; ".join("of the %s set, %d of %d pictures of stage 2 are labelled as the eye saw them, and %d more have a bullet on the circle's edge" % (k, v["agree"], v["n"], v["edge"]) for k, v in both.items()),
               "- in the run: every picture that bullets are painted into, halved by this code, equals the one the agent saw",
-              "- in the run: shuffled labels give 0.5 on the real frames (the last table)"]
-    finish(run, agents, untrained, picture, look, lost, extra, checks, log, seeds, device, wall, harness=True)
+              "- in the run: shuffled labels give 0.5 on the real frames (the last table)",
+              "- in the run: once the frames are balanced, the situation alone gives no more than a guess (%.2f and %.2f)" % tuple(left)]
+    finish(run, agents, untrained, picture, look, lost, extra, checks, log, seeds, device, wall, harness=True, situations=situations, deviations=DEVIATIONS)
 
 
-def finish(run, agents, untrained, picture, look, lost, extra, checks, log, seeds, device, wall, harness):
+def finish(run, agents, untrained, picture, look, lost, extra, checks, log, seeds, device, wall, harness, situations=None, deviations=()):
     other = []
     if harness:
         import subprocess
@@ -157,7 +177,7 @@ def finish(run, agents, untrained, picture, look, lost, extra, checks, log, seed
         git = lambda *a: subprocess.run(["git", "-C", os.path.join(os.path.dirname(os.path.dirname(run.runs)), "runs", "gthrl", "harness"), *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
         other = [{"repo": "game-transformer-harness", "sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}]
     read = {kind: readings(agents, untrained, kind) for kind in ("painted", "own")}
-    run.write(verdicts={}, metrics=metrics(agents, untrained, picture, look, extra), seeds=seeds, device=device, checks=checks, expected_wall_s=wall, sections=sections(agents, untrained, picture, look, lost),
+    run.write(verdicts={}, metrics=metrics(agents, untrained, picture, look, extra), seeds=seeds, device=device, checks=checks, expected_wall_s=wall, sections=sections(agents, untrained, picture, look, lost, situations), deviations=deviations,
               extra={"readings": read, "answer": {k: answer(v) for k, v in read.items()}, "answer_matched": {k: answer(readings(agents, untrained, k, True)) for k in read}}, other_commits=other)
     log("answers: %s" % {k: answer(v) for k, v in read.items()})
 
@@ -176,7 +196,7 @@ def smoke(run, checks, log, seeds, device, wall):
                     a, b = (rng.integers(60, 70), rng.integers(40, 50)) if label else (rng.integers(0, 30), rng.integers(0, 90))
                     x[:, a : a + 12, b : b + 12] = 255
                     stacks.append(x), games.append(g), stage.append(st), y.append(float(label)), painted.append(p)
-    look = readout.Look(games, stage, y, painted, np.ones(len(y)))
+    look = readout.Look(games, stage, y, painted, np.ones(len(y)), np.ones(len(y)))
     mask = np.ones(36, bool)
     network = lambda name: G.policy_of(int(name[-1]) if name.startswith("untrained") else 10, mask)  # noqa: E731
     got = all_networks(run.work + "/fresh-%d" % os.getpid(), np.array(stacks), look, network, ["made-up 40M", "made-up 60M"], log, chance=0.2)

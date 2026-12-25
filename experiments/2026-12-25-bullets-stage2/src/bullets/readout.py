@@ -121,10 +121,11 @@ def alike(x, there, most=10.0):
 class Look:
     """Everything the read-outs are asked, over one set of frames in this order: the games' own frames, then the painted ones, near and far in turn.
 
-    ``games``, ``stage``, ``y`` (1: a bullet is near), ``painted`` [n]; ``match`` [n]: the weights of `alike`."""
+    ``games``, ``stage``, ``y`` (1: a bullet is near), ``painted`` [n]; ``match`` [n]: the weights of `alike`
+    between the stages; ``balance`` [n]: those between frames without and with a bullet near, within a stage (added after the first results)."""
 
-    def __init__(self, games, stage, y, painted, match):
-        self.games, self.stage, self.y, self.painted, self.match = (np.asarray(v) for v in (games, stage, y, painted, match))
+    def __init__(self, games, stage, y, painted, match, balance):
+        self.games, self.stage, self.y, self.painted, self.match, self.balance = (np.asarray(v) for v in (games, stage, y, painted, match, balance))
         if self.painted.any():
             pairs = np.flatnonzero(self.painted)
             if not ((self.y[pairs[::2]] == 1).all() and (self.y[pairs[1::2]] == 0).all() and (self.games[pairs[::2]] == self.games[pairs[1::2]]).all()):
@@ -144,7 +145,7 @@ class Look:
         return {s: even(v, n) for s, v in got.items()}
 
     def ask(self, K, rng=None):
-        """{(kind, "1 to 2", matched): [1 + draws]}, the score and that of every draw, the mean of the folds'. Kinds: "own" (the games' frames), "painted", and "own on painted" (fitted on the
+        """{(kind, "1 to 2", weights): [1 + draws]} (weights: 0 none, 1 `match`, 2 `balance`, for "own" only), the score and that of every draw, the mean of the folds'. Kinds: "own" (the games' frames), "painted", and "own on painted" (fitted on the
         games' frames, asked about the painted pairs). ``rng``: shuffles the labels first, within each stage and kind."""
         y = self.y.astype(float).copy()
         if rng is not None:
@@ -164,15 +165,15 @@ class Look:
                     for (p, b), frames in asked.items():
                         s, at = said[at : at + len(frames)], at + len(frames)
                         kind = "painted" if painted else "own on painted" if p else "own"
-                        for matched in (False, True):
+                        for weights in (0, 1) if p else (0, 1, 2):
                             w = np.stack([self.often[int(g)] for g in self.games[frames]], 1) if len(frames) else np.zeros((DRAWS, 0))
-                            w = np.concatenate([np.ones((1, len(frames))), w]) * (self.match[frames] if matched else 1)
+                            w = np.concatenate([np.ones((1, len(frames))), w]) * (1, self.match[frames], self.balance[frames])[weights]
                             if p:
                                 right = np.where(y[frames[::2]] == 1, 1, -1)
                                 got = pair_score(right * s[::2], right * s[1::2], w[:, ::2])
                             else:
                                 got = score(y[frames], s, w)
-                            parts.setdefault((kind, "%d to %d" % (a + 1, b + 1), matched), []).append(got)
+                            parts.setdefault((kind, "%d to %d" % (a + 1, b + 1), weights), []).append(got)
         return {k: np.nanmean(v, 0) for k, v in parts.items()}, used
 
     def judge(self, painted, y):

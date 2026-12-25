@@ -108,7 +108,23 @@ def gather(found):
     x = np.stack([about[:, 3], about[:, 4], np.minimum(about[:, 6], 30), np.minimum(about[:, 5], 200)], 1)
     for rows, columns in ((~painted & (y == 1), 4), (~painted & (y == 0), 4), (painted, 3)):
         match[rows] = readout.alike(x[rows, :columns], stage[rows] == 0)
-    return stacks, readout.Look(number, stage, y, painted, match), about
+    balance, x = np.ones(len(y)), np.stack([about[:, 3], about[:, 4], np.minimum(about[:, 6], 30), about[:, 1]], 1)
+    for st in (0, 1):
+        rows = np.flatnonzero(~painted & (stage == st))
+        balance[rows] = readout.alike(x[rows], y[rows] == 1)
+    return stacks, readout.Look(number, stage, y, painted, match, balance), about
+
+
+SITUATIONS = {"number of bullets": (6,), "ship's place": (3, 4), "both, and the boss": (1, 3, 4, 6)}
+"""What is known of a frame without looking near the ship, by `play.COLUMNS`."""
+
+
+def situation(look, about, columns):
+    """The numbers of a frame's situation with their squares and products [n, k] float32."""
+    z = np.stack([np.minimum(about[:, c], 30) if c == 6 else about[:, c] for c in columns], 1)
+    own = ~look.painted
+    z = (z - z[own].mean(0)) / np.maximum(z[own].std(0), 1e-9)
+    return np.concatenate([z, *(z[:, i:] * z[:, i : i + 1] for i in range(z.shape[1]))], 1).astype(np.float32)
 
 
 def network(args, name):
@@ -120,7 +136,7 @@ def network(args, name):
 
 
 def asked(policy, stacks, look, path, log, name, shuffled=False, layers=readout.LAYERS[1:]):
-    """{layer: {(kind, way, matched): [1 + draws]}}, kept in ``path``."""
+    """{layer: {(kind, way, weights): [1 + draws]}}, kept in ``path``."""
     if not os.path.exists(path):
         t0, out = time.time(), {}
         for layer in layers:
@@ -130,7 +146,7 @@ def asked(policy, stacks, look, path, log, name, shuffled=False, layers=readout.
                 got, used = {k: np.mean([m[0][k] for m in many], 0) for k in many[0][0]}, many[0][1]
             else:
                 got, used = look.ask(K)
-            out.update({"|".join((layer, *k[:2], str(int(k[2])))): v for k, v in got.items()})
+            out.update({"|".join((layer, *k[:2], str(k[2]))): v for k, v in got.items()})
             out["strict|" + layer] = np.array([used[k] for k in sorted(used)])
         play.write(path, out)
         log("%s: read in %.0f s" % (name, time.time() - t0))
@@ -138,8 +154,8 @@ def asked(policy, stacks, look, path, log, name, shuffled=False, layers=readout.
     with np.load(path) as z:
         for k in z.files:
             if not k.startswith("strict|"):
-                layer, kind, way, matched = k.split("|")
-                out.setdefault(layer, {})[kind, way, matched == "1"] = z[k]
+                layer, kind, way, weights = k.split("|")
+                out.setdefault(layer, {})[kind, way, int(weights)] = z[k]
     return out
 
 
