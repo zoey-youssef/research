@@ -13,8 +13,8 @@ PIECE = 2
 PICTURES = 4
 """The network sees so many pictures, a piece apart: now, and 2, 4 and 6 frames ago."""
 UNIT = 4
-"""Frames, counted from a game's start: the reward's counts (a "step" whose score rises) and the logs' are taken over these in both arms, so the same play pays the same. A setting: the reward check
-(2026-12-25-reward-check, question 5) may change it."""
+"""Frames, counted from a game's start: the reward's counts (a "step" whose score rises) and the logs' are taken over these in both arms, so the same play pays the same: the rule that
+the reward check found equal on all 131 of its games (2026-12-25-reward-check, question 5)."""
 REWARD = "out+scored"
 """What a count pays, in `hold.versions.weights`. Which counts there are is `boss.pay`'s: `RULES`."""
 RULES = "BEFORE"
@@ -47,7 +47,7 @@ class Arm:
 
 
 FOUR = Arm("four", 4, 0.999, 0.95, 128, 4)
-TWO = Arm("two", 2, 0.9995, 0.975, 256, 4)
+TWO = Arm("two", 2, 0.999**0.5, 0.975, 256, 4)
 ARMS = {a.name: a for a in (FOUR, TWO)}
 
 RATE, RATE_THEN = 2.5e-4, 1e-4

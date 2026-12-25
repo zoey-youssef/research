@@ -22,7 +22,7 @@ approved:
 - **The reward** is the 200M run's without its two boss rules: it pays through the whole game, and a boss that leaves by itself counts as a stage cleared.
 - **At 80M frames** you pick which runs go on. They then have no end. Until you pick, the last pair simply goes on, so the PC is never idle. No result stops a run, only faults do.
 - **Time:** about 17 hours of your PC to the 80M check, if colour is as fast as grey. That speed isn't measured yet.
-- **Not approved yet:** the building and the small tests are. The training waits for the reward check, a code review and your yes.
+- **Not approved yet:** the building and the small tests are. The training waits for a code review, the speed test and your yes.
 
 ## Hypothesis
 
@@ -69,7 +69,7 @@ No claim is tested, so there are no verdict lines. The marks below are fixed now
 | The blinking ship | 12 new ships, 1,536 decisions over all four phases, from 6 frames after a ship first shows: it was in the network's pictures every time. The 200M run's kind of picture misses it in 359 of the same 1,536 |
 | Bullets and own shots, colour | 180 apart, spreads together 30. One kind of bullet (the orange balls) and the ship's main shot, nearly all from stage 1 |
 | The same in grey | 84 apart, spreads together 40. **So grey passes this mark too, only less clearly:** in the agent's small picture a shot is mostly thin, dark parts. The check shows that colour is good enough. It doesn't show that grey was the fault |
-| The same game | 12 random games, 11,066 comparisons, no difference. A wrong button put in on purpose is noticed |
+| The same game | 12 random games, 11,248 comparisons, no difference. A wrong button put in on purpose is noticed |
 | The training's own pictures | 6,000 in both arms, each equal to the game's own frame when it is run one frame at a time |
 
 The check fails with fewer than 5 new ships, 100 decisions in a phase, or 100 bullets or shots.
@@ -109,7 +109,7 @@ Nothing is reproduced by a second training. The numbers that are reproduced are 
 |---|---|---|---|
 | Picture | RGB, 160x112, area resize, no maximum over frames | the same | Zoey (colour, size); report (no maximum) |
 | Pictures the network sees | now, and 2, 4 and 6 frames ago: 12 channels | the same | Report |
-| Discount | 0.999 | 0.9995 | Same look ahead: 67 s |
+| Discount | 0.999 | the square root of 0.999, which is 0.9995 | Same look ahead: 67 s. The reward check's rule |
 | GAE lambda | 0.95 | 0.975 | Same span |
 | Rollout, 16 games | 128 decisions | 256 decisions | Same 8.6 s |
 | Minibatches | 4 of 512, 4 times over | 4 of 1,024, 4 times over | Supervisor, 2026-12-25, after Zoey's question. The report had 8 of 512 |
@@ -155,8 +155,8 @@ A setting, with this default, called "simple":
 | +0.1 for a step in which the score rises. At most 100 such steps while the stage stands still, no limit while it moves | How many points it was |
 | -1 a lost ship, -5 at game over | Bombs used or saved, power-ups, shooting |
 
-- **The reward check decides** whether this stays. Its result is taken over before the training, and the plan says then what changed.
-- **A "step in which the score rises" must mean the same in both arms.** Until the reward check gives its rule, the step is a piece of 4 frames counted from the game's start, as in all runs so far. The 2-frame arm gets the pay of such a piece on its second decision. The same play then pays the same.
+- **The reward check has reported** (2026-12-25-reward-check): this reward stays as it is, with a rule for the 2-frame arm.
+- **The rule:** the pay is counted over 4 frames, from the game's first picture on, in both arms. The 2-frame arm gets it on the decision that ends the 4 frames, and 0 on the other. If the last ship is lost inside the 4 frames, the rest of them is still played. The same play then pays the same: on all 131 games of the reward check, and in this plan's own comparison of the two arms.
 - **A kill is still recognised and logged,** never paid.
 
 ### What is logged
@@ -178,7 +178,7 @@ A setting, with this default, called "simple":
 
 ```mermaid
 flowchart LR
-    A[Reward check,<br/>speed test, code review] --> B{Zoey: yes?}
+    A[Code review,<br/>speed test] --> B{Zoey: yes?}
     B --> C[4 frames, seeds 1 and 2<br/>to 80M frames]
     C --> D[2 frames, seeds 1 and 2<br/>to 80M frames]
     D --> E{Zoey picks<br/>what goes on}

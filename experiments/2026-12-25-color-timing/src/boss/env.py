@@ -74,8 +74,9 @@ def allowed(spec):
 
 
 class Pieces(gym.Wrapper):
-    """An arm's environment. After every piece it reads the game's memory, and `counted` is called for every `settings.UNIT` frames since the game's start and for the rest of one when the
-    game ends inside it. That is all that is counted, so the two arms count the same play alike, whatever the decision's length."""
+    """An arm's environment. After every piece it reads the game's memory, and `counted` is called for every `settings.UNIT` frames since the game's first observation. When
+    the last ship is lost inside a unit, the rest of it is still played with the same button, as a step of 4 frames always did, so nothing that moves then is paid differently (the reward
+    check's rule, 2026-12-25-reward-check, question 5). So the two arms count the same play alike, whatever the decision's length. Only the cap on a game's length can cut a unit."""
 
     def __init__(self, env, about, arm):
         super().__init__(env)
@@ -107,18 +108,17 @@ class Pieces(gym.Wrapper):
 
     def step(self, action):
         self.decided(int(action))
-        seen = []
-        for _ in range(self.held):
-            obs, _, terminated, truncated, info = self.env.step(action)
+        seen, terminated, truncated, whole = [], False, False, False
+        while not truncated and (len(seen) < self.held or terminated and not whole):
+            obs, _, ended, truncated, info = self.env.step(action)
             seen.append(np.array(obs))
-            self.frame, over = int(info["episode_frame"]), terminated or truncated
-            if over or (self.frame - self.began) % settings.UNIT == 0:
+            self.frame, terminated = int(info["episode_frame"]), terminated or ended
+            whole = (self.frame - self.began) % settings.UNIT == 0
+            if whole or truncated:
                 self.counted(*self.look(), self.frame - self.counted_to)
                 self.counted_to = self.frame
-            if over:  # a game that ends inside a decision: its last picture fills the rest
-                seen += seen[-1:] * (self.held - len(seen))
-                break
-        return np.concatenate(seen, axis=-1), 0.0, terminated, truncated, info
+        seen += seen[-1:] * (self.held - len(seen))  # cut by the cap inside a decision
+        return np.concatenate(seen[-self.held :], axis=-1), 0.0, terminated, truncated and not terminated, info
 
 
 class Training(Pieces):
