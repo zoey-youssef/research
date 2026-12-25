@@ -379,6 +379,10 @@ class Chain:
         if new and self.send("pc", "\n".join(more + ["%s: %s" % (time.strftime("%H:%M", time.localtime(a["t"])), a["text"]) for a in new[-TOLD_MOST:]])):
             write(self.at("told.json"), len(theirs))
 
+        played, said = rows(os.path.join(self.c["games"], "told.jsonl")), read(self.at("said.json"), 0)
+        if played[said:] and self.send("games", "\n".join(a["text"] for a in played[said:])):
+            write(self.at("said.json"), len(played))
+
     def send(self, key, text):
         """An alarm as a watch that is done at the next pass. False when it couldn't be added: the next tick tries again."""
         name = "%s-alarm-%s-%d" % (TASK, key.lower(), self.now())

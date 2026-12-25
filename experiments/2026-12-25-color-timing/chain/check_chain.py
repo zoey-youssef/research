@@ -271,7 +271,7 @@ def ticking(new):
     a.snapshots(RUNS[0], ("20M",))
     put(a.p("pc", "alarms.jsonl"), [{"t": 1, "text": "the first"}], lines=True)
     games = a.p("games", "measured", "four-seed1-20M.json")
-    script(a.p("along.sh"), "sleep 3; mkdir -p '%s'; echo '{}' > '%s'\n" % (os.path.dirname(games), games))
+    script(a.p("along.sh"), "sleep 3; mkdir -p '%s'; echo '{}' > '%s'; echo '{\"t\": 1, \"text\": \"2.10 ships lost a minute\"}' >> '%s'\n" % (os.path.dirname(games), games, a.p("games", "told.jsonl")))
     a.c.now = time.time
     a.c.start()
     watcher, keeper = a.c.watcher(), a.c.keeper()
@@ -310,7 +310,9 @@ def ticking(new):
     until(lambda: os.path.exists(games) and a.c.job("along")["ended"] and a.c.job("publish")["ended"])
     asked = open(a.p("claude.txt")).read()
     assert "base_version v0" in asked and a.c.at("page", "data.json") in asked and asked.count("--bg") == 1
-    assert "the first" not in turn() + turn() and open(a.p("claude.txt")).read().count("--bg") == 1 and a.c.job("along")["code"] == 0
+    later = turn() + turn() + turn()
+    assert later.count("2.10 ships lost a minute") == 1, later
+    assert "the first" not in later and open(a.p("claude.txt")).read().count("--bg") == 1 and a.c.job("along")["code"] == 0
     # What the session is told to run, as it is told.
     note = asked.split("If it worked, run: ")[1].split("<the new version>")[0]
     subprocess.run(["sh", "-c", note + "7-a"], check=True)

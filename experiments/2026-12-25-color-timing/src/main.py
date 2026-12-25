@@ -126,7 +126,8 @@ def training(args, began):
 def main():
     began = time.time()
     p = entry.parser("Four agents in colour, a decision every 4 or every 2 frames (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "measure", "train"], default="look", help="look: the checks on real frames (the Mac); measure: the speed test, and train: the runs (TheaterPC)")
+    p.add_argument("--stage", choices=["look", "measure", "train", "games"], default="look", help="look: the checks on real frames (the Mac); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
+    p.add_argument("--trained", help="the copied state folder of the training (games)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
     p.add_argument("--rom-dir", help="the ROMs' folder")
@@ -153,10 +154,17 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("device", "ram_cap_gb"))
+    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("trained",) if args.stage == "games" else ("device", "ram_cap_gb"))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
+    if not args.smoke and args.stage == "games":
+        from boss import context, games
+
+        state, prov = os.path.join(RUNS, "games"), RES.provenance(os.path.dirname(_SRC))
+        if prov[1]:
+            sys.exit("the test games may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
+        sys.exit(games.main(args, state, prov[2], context.logger(os.path.join(state, "log.txt"))))
     if not args.smoke and args.stage != "look":
         if args.stage == "train" and not args.exploratory:
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")

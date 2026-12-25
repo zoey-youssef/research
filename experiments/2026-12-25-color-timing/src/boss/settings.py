@@ -80,7 +80,7 @@ MEASURE_MIN = 14
 DEVICE_CHECK_S = 180.0
 """The most of them for the checks on the card before it. Past it they count as failed, and the speed is measured all the same."""
 GUARD_GRACE_S, MAX_TURN_S, SILENCE_S = 90.0, 60.0, 1800.0
-STOPPED_EXIT, GPU_MEMORY_EXIT, MEASURE_EXIT, LOOK_EXIT = 12, 13, 16, 20
+STOPPED_EXIT, GPU_MEMORY_EXIT, MEASURE_EXIT, LOOK_EXIT, GAMES_EXIT = 12, 13, 16, 20, 21
 """Exit codes beside gthrun.memguard's 3 (guard) and 5 (not finite)."""
 CEILING = 10**12
 """The decisions that the trainer is told of: a checkpoint names them, and the runs have no end. Nothing is scheduled by it."""

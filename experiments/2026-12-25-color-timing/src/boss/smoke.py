@@ -12,7 +12,7 @@ import time
 
 import psutil
 
-from . import alone, context, control, course, progress, scheduler, settings, stage
+from . import alone, context, control, course, games, progress, scheduler, settings, stage
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: what is on Gunbird's pictures, and that both arms play the same game there, shows only in `--stage look` (the Mac).",
@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "measure", "waits"):
+    for sub in ("state", "two", "measure", "waits", "games"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -172,6 +172,63 @@ def asserts(s, iterations):
         need(its == whole or resumes and its == sorted(set(its)) and ends, "%s: its time log: %s" % (name, its))
         out[name] = [(r["lr"], r["ent_coef"]) for r in rows]
     return out
+
+
+def tested(d, trained, state):
+    """The test games of the snapshots the runs left: those due and no others, by real workers; one that dies is tried again, one that always does stops it, and the next start plays only what is missing."""
+    of, log = context.Context({**d, "state": trained}), lambda _: None
+    make = lambda *hooks: context.Context({**d, "state": state, "hooks": dict.fromkeys(hooks, 1)})  # noqa: E731
+    calm = lambda _: None  # noqa: E731
+    due = {"%s-%s" % (n, m) for n in of.runs for m in games.due(of.scale, n, max(r["frames"] for r in rows_of(trained, n)))}
+    need("two-seed1-320" in due and "four-seed1-320" not in due and "four-seed2-1280" in due and "four-seed1-1280" not in due, due)
+    for free, memory in ((3.9, 1.0), (500.0, 4.1)):
+        try:
+            games.catch_up(make(), of, log=log, each=2, guard=lambda f, a=free, b=memory: games.look(f, lambda _: a, lambda: b))
+        except games.Stop:
+            continue
+        raise AssertionError("the games went on past a limit: %s" % ((free, memory),))
+    first, second = "four-seed1-192-1000", "four-seed1-192-1001"
+    try:
+        games.catch_up(make("always-worker-dies-" + second), of, log=log, each=2, guard=calm)
+    except games.Stop as e:
+        need("1 games failed" in str(e), e)
+    else:
+        raise AssertionError("a game that always fails was passed over")
+    kept = os.path.join(state, "games", "four-seed1-192", "1000.json")
+    was = os.stat(kept).st_mtime_ns
+    done = games.catch_up(make("worker-dies-" + second), of, log=log, each=2, guard=calm)
+    need(sorted(done) == sorted(due) and os.path.exists(os.path.join(state, "hooks", "worker-dies-" + second)), "played %s, not %s" % (sorted(done), sorted(due)))
+    need(os.stat(kept).st_mtime_ns == was and games.catch_up(make(), of, log=log, each=2, guard=calm) == [], "what was there was played again (%s)" % first)
+    for name in due:
+        got = progress.read_json(os.path.join(state, "measured", name + ".json"))
+        each = [progress.read_json(os.path.join(state, "games", name, "%d.json" % s)) for s in (1000, 1001)]
+        need(got["games"] == 2 and got["minutes_in_play"] > 0 and got["ships"] == sum(g["terms"]["ships_before"] + g["terms"]["ships_at"] + g["terms"]["ships_after"] for g in each), got)
+        need(all(g["truncated"] or g["terms"]["over"] == 1 and got["ships"] > 0 for g in each), each)
+    told = progress.read_jsonl(os.path.join(state, games.TOLD))
+    need(len(told) == len(due) and sum("By the plan's marks" in r["text"] for r in told) == 1 and "Equal hours" in "".join(r["text"] for r in told), told)
+    # A snapshot that doesn't give its own outputs is refused.
+    side = context.sidecar(of.run_dir("two-seed2"), "640")
+    import torch
+
+    path = os.path.join(of.run_dir("two-seed2"), "snapshots", side["file"])
+    shutil.copy(path, path + ".good")
+    from gthrun import resume
+
+    ck = resume.load_ckpt(path)
+    key = next(k for k, v in ck["policy"].items() if torch.is_floating_point(v) and v.ndim == 2)
+    ck["policy"][key] = ck["policy"][key] + 1.0
+    resume.save_ckpt(path, ck)
+    os.remove(os.path.join(state, "measured", "two-seed2-640.json"))
+    shutil.rmtree(os.path.join(state, "games", "two-seed2-640"))
+    try:
+        games.catch_up(make(), of, log=log, each=2, guard=calm)
+    except games.Stop as e:
+        need("reference outputs" in str(e), e)
+    else:
+        raise AssertionError("a snapshot with other weights was played")
+    finally:
+        os.replace(path + ".good", path)
+    print("smoke: the test games: %d snapshots, a worker that dies, the limits, and a snapshot with other weights" % len(due), flush=True)
 
 
 ORPHAN = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"

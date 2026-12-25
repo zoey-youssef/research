@@ -10,6 +10,7 @@
 #   --stage look           (the default) the checks of the picture on real frames, on the Mac: this is what is reproduced.
 #   --stage measure        the speed test on TheaterPC: under 15 minutes, both kinds of run, two side by side.
 #   --stage train --exploratory --gates-clear     the training there. It asks for a speed test of this very code that passed.
+#   --stage games --trained <copied state>        the test games on the Mac, of every snapshot that is due and not played yet.
 # While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
