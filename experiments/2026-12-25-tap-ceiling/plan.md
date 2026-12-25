@@ -3,7 +3,7 @@ id: 2026-12-25-tap-ceiling
 title: tap-ceiling - can Gunbird's first boss be killed through the agent's controls before it leaves
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 120
 budget_downloads_mb: 0
