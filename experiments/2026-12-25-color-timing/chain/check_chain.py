@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Every link of the chain, each alarm on a case where it must say yes and one where it mustn't: `python3 check_chain.py <watch.py's path>`. The PC is a folder here, and `ssh`, `claude` and the launcher
-are stand-ins; the watch job's own file, the processes and the clock's distances are real. About 20 s. The page has no builder yet: a stand-in writes its data."""
+are stand-ins; the watch job's own file, the processes and the clock's distances are real. About 20 s."""
 
 import json
 import os
@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 
 import chain as C  # noqa: E402
+import page_data  # noqa: E402
 
 MIN = 60
 RUNS = ("four-seed1", "four-seed2", "two-seed1", "two-seed2")
@@ -243,6 +244,7 @@ def copying(new):
     assert set(a.c.here()) == {"four-seed1-20M"} and a.c.sidecar(RUNS[1], "20M") is None, "a note without its snapshot counts as one"
     snap = lambda *p: open(os.path.join(*p, "runs", RUNS[0], "snapshots", "20M.pt"), "rb").read()  # noqa: E731
     assert snap(a.p("pc")) == snap(a.c.at("trained")) and len(C.rows(a.c.at("trained", "runs", RUNS[0], "feed.jsonl"))) == 500
+    page(a)
     before = C.read(a.c.at("copied.json"))
     with open(a.p("down"), "w"):
         pass
@@ -260,8 +262,31 @@ def copying(new):
     raise AssertionError("an odd name was sent to a shell")
 
 
+def page(a):
+    """The page's data over the copied logs and two summaries of test games, by hand."""
+    summed = {"mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "distance": 1900.4, "score": 1, "past_stage1": 3, "bombs_per_game": 4.0, "presses_per_s": {"before": 1.0, "at": None, "after": None}}
+    put(a.p("games", "measured", "four-seed1-20M.json"), summed)
+    put(a.p("games", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
+    a.c.data()
+    data = C.read(a.c.at("page", "data.json"))
+    one, other = data["runs"][RUNS[0]], data["runs"][RUNS[2]]
+    curve = one["curve"]
+    assert 0 < len(curve) <= page_data.POINTS and curve[-1]["x"] == 499 and not other["curve"] and (one["every"], other["every"]) == (4, 2) and (one["running"], other["running"]) == (True, False), one
+    p = curve[0]
+    assert abs(p["ships"] - 2) < 0.01 and abs(p["presses"]["before"] - 2) < 0.01 and p["presses"]["at"] is None and p["sps"] == 400 and abs(p["explained"] - 0.9) < 1e-9, p
+    assert abs(p["length_s"] - 800 / page_data.FPS) < 0.01 and p["score"] == 1000 and p["bombs"] == 2.5 and p["pay"]["distance"] == 15 and p["pay"]["lost ships"] == -3, p
+    s = one["tests"][0]
+    assert (s["ships"], s["distance"], s["past1"]) == (2.0, 1900, 3) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
+    with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
+        text = f.read()
+    assert not any(x in text for x in ("/", "\\\\", "pc", "ssh")), "the page's data names a folder or a machine"
+    os.remove(a.p("games", "measured", "four-seed1-20M.json"))
+
+
 def feed(k):
-    return {"iteration": k, "of": 50, "frames": k, "t": 1000 + k, "lr": 1e-4, "entropy_move_shot": 2.0}
+    minute = round(60 * page_data.FPS)
+    counted = {"frames_before": minute, "frames_stage1": minute, "ships_before": 2, "ships_stage1": 2, "presses_before": 120}
+    return {"iteration": k, "of": 50, "frames": k, "t": 1000 + k, "lr": 1e-4, "sps": 100, "entropy_move_shot": 2.0, "counted": counted, "truth": [100.0, 0.0, 6400.0, 0.0, 640.0], "games": {"games": 2, "length": 400, "score": 2000, "terms": {"scroll": 3000, "lost": 6, "bombs_used": 5}}}
 
 
 def ticking(new):
@@ -384,12 +409,20 @@ def lasting(new):
     assert [sum(k == "random-gone-" + r for k in sent) for r in RUNS] == [2, 2, 0, 0], sent  # the others don't train
 
 
+def weights():
+    """The page's own copies of the game's speed and the reward's weights, where the training's packages are."""
+    try:
+        from boss import reward
+        from scoring import game
+    except ImportError:
+        return "the page's weights weren't compared: no numpy here"
+    w = reward.weights()
+    assert page_data.FPS == game.GUNBIRD.fps and {k: x for k, x in page_data.PAY.values()} == {k: w[k] for k, _ in page_data.PAY.values()} and len(w) == len(page_data.PAY), w
+    return "the page's weights and speed are the training's"
+
+
 def main(watch):
     root = tempfile.mkdtemp(prefix="chain-")
-    with open(os.path.join(root, "page_data.py"), "w", encoding="utf-8") as f:  # the page isn't built yet
-        f.write("def build(chain):\n    return {}\n")
-    sys.path.append(root)
-    os.environ["PYTHONPATH"] = root
     new = lambda: Case(root, watch)  # noqa: E731
     try:
         print("alarms, each quiet and speaking:", ", ".join(alarms(new)))
@@ -398,7 +431,7 @@ def main(watch):
         ticking(new)
         print("ticking: through watch.py itself, publishing never twice at once, and the dead man's watch")
         lasting(new)
-        print("an alarm that lasts is sent once in 12 h")
+        print("an alarm that lasts is sent once in 12 h; " + weights())
     finally:
         shutil.rmtree(root)
 

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gunbird in colour</title>
+<meta name="claude:search" content="Live progress of four reinforcement-learning agents that learn the arcade shooter Gunbird in full colour. Two choose a move every 4 frames and two every 2 frames. Shows ships lost a minute in test games, distance, the training's curves and what a game earns. Updated about hourly.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#14476b);--soft:light-dark(#e8f4fb,#132338);--mute:light-dark(#4a5d73,#9fb2c7);--line:light-dark(#d5e3ee,#24384f);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4.6vw,44px)}h2{font-size:26px}h3{font-size:16px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--sky);color:light-dark(#10223a,#e6eef7);padding:32px 0 26px}
+#say{margin:10px 0 0;max-width:70ch}#say.bad{background:var(--bg);color:var(--bad);font-weight:600;padding:8px 12px;border-radius:8px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:22px}
+.figs b{display:block;font:600 28px/1.15 Outfit,sans-serif}.figs span{font-size:14px}
+.runs{display:grid;gap:10px;margin-top:20px}.run{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:12px;align-items:center;font-size:14px}
+@media(max-width:600px){.run{grid-template-columns:86px 1fr auto}}.bar{height:12px;border-radius:6px;background:light-dark(#ffffff99,#0b172699);overflow:hidden}.bar i{display:block;height:100%}
+section{padding:30px 0;border-top:1px solid var(--line)}main section:first-child{border:0}
+section>p{max-width:74ch;color:var(--mute);margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:26px 28px;margin-top:20px}
+.wide{grid-column:1/-1}
+figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin:2px 0 6px;min-height:21px}
+svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}svg text{fill:var(--mute);font:12px Inter,sans-serif}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:12px}.key i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+#tip{position:fixed;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px #0003;display:none;z-index:5;max-width:300px}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.tab{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}th,td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600}
+summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);margin-top:14px}
+</style></head><body>
+<header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
+<main class="w">
+<section><h2>Which kind loses fewer ships?</h2>
+<p>100 test games of each snapshot, on the same 100 seeds for all. Fewer ships a minute is better. The bands show what luck alone can do. At 80M frames, 2 frames wins if both of its runs lose at least 25% fewer than both others.</p>
+<div class="key" id="key"></div><div class="grid" id="tests"></div>
+<details><summary>The same as a table</summary><div class="tab" id="table"></div></details></section>
+<section id="toldbox"><h2>Results as they came</h2><div id="told"></div></section>
+<section><h2>The training</h2><p>Every point is a mean over some of the training's own games, which start anew all the time. Games that are still going on count only when they end. Shaded: paused.</p><div class="grid" id="training"></div></section>
+<section><h2>What a game earns</h2><p>The reward of a mean training game, by part. A cleared stage pays 10, however its boss ended.</p><div class="grid" id="pay"></div></section>
+<section><h2>Shooting, bombs and power-ups</h2><p>Logged only, never paid.</p><div class="grid" id="hands"></div></section>
+</main><div id="tip" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg";
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;return e};
+const M=n=>n==null?"–":Math.abs(n)>=1e6?+(n/1e6).toFixed(1)+"M":Math.abs(n)>=1e4?Math.round(n/1e3)+"k":String(Math.round(n));
+const pct=x=>x==null?"–":Math.round(100*x)+"%",num=d=>x=>x==null?"–":x.toFixed(d),sci=x=>x==null?"–":x.toExponential(1);
+const dur=s=>s>=172800?(s/86400).toFixed(1)+" days":s>=7200?(s/3600).toFixed(1)+" h":Math.max(0,Math.round(s/60))+" min";
+const COL={4:"var(--a)",2:"var(--b)"},DASH={1:"",2:"6 5"},tip=$("tip");
+function nice(lo,hi){const r=hi-lo||1,p=10**Math.floor(Math.log10(r/3)),s=[1,2,5,10].map(k=>k*p).find(k=>r/k<=4.5),o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+s*1e-6;v+=s)o.push(Math.abs(v)<s*1e-6?0:v);return o}
+/* series: [{name,color,pts:[{x,y,lo,hi,say}]}] */
+function chart(title,note,series,o){
+ const f=el("figure",o.wide?"wide":""),big=o.wide&&innerWidth>700,W=big?1000:340,H=big?300:190,L=46,R=10,T=8,B=24,all=series.flatMap(s=>s.pts).filter(p=>p.y!=null);
+ f.append(el("h3","",title),el("figcaption","",note));
+ if(!all.length){f.append(el("p","none","Nothing yet."));return f}
+ const ys=all.flatMap(p=>[p.y,p.lo??p.y,p.hi??p.y]);let lo=o.min??Math.min(...ys),hi=o.max??Math.max(...ys);if(hi-lo<1e-12){hi+=Math.abs(hi)||1}if(o.max==null)hi+=.06*(hi-lo);if(o.min==null)lo-=.04*(hi-lo);
+ const X=x=>L+(W-L-R)*x/o.length,Y=y=>H-B-(H-B-T)*(Math.min(hi,Math.max(lo,y))-lo)/(hi-lo),s=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":title+". "+series.map(q=>{const p=q.pts.filter(p=>p.y!=null).at(-1);return p?`${q.name}: ${o.fmt(p.y)} at ${M(p.x)} frames`:""}).join(". ")});
+ if(o.mark&&o.mark<=o.length)s.append(sv("line",{x1:X(o.mark),x2:X(o.mark),y1:T,y2:H-B,stroke:"var(--mute)","stroke-dasharray":"2 4"}));
+ for(const [a,b] of o.pauses||[])s.append(sv("rect",{x:X(a)-1,y:T,width:Math.max(2,X(b)-X(a)),height:H-B-T,fill:"var(--soft)"}));
+ for(const v of nice(lo,hi))s.append(sv("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--line)"}),sv("text",{x:L-7,y:Y(v)+4,"text-anchor":"end"},o.fmt(v)));
+ for(let i=0;i<=4;i++)s.append(sv("text",{x:X(o.length*i/4),y:H-6,"text-anchor":i===4?"end":"middle"},M(o.length*i/4)));
+ for(const q of series){const p=q.pts.filter(p=>p.y!=null);if(!p.length)continue;
+  const path=(g,ps=p)=>ps.map((p,i)=>(i?"L":"M")+X(p.x).toFixed(1)+" "+Y(g(p)).toFixed(1)).join("");
+  if(p[0].lo!=null)s.append(sv("path",{d:path(p=>p.hi)+path(p=>p.lo,[...p].reverse()).replace("M","L")+"Z",fill:q.color,opacity:.1}));
+  s.append(sv("path",{d:path(p=>p.y),fill:"none",stroke:q.color,"stroke-width":2,"stroke-dasharray":q.dash||"none","stroke-linejoin":"round","stroke-linecap":"round"}));
+  if(o.dots||p.length<3)for(const d of p)s.append(sv("circle",{cx:X(d.x),cy:Y(d.y),r:4.5,fill:q.color,stroke:"var(--bg)","stroke-width":2}))}
+ const cross=sv("line",{y1:T,y2:H-B,stroke:"var(--mute)",visibility:"hidden"});s.append(cross);
+ const hide=()=>{tip.style.display="none";cross.setAttribute("visibility","hidden")};
+ s.addEventListener("pointermove",e=>{const b=s.getBoundingClientRect(),x=((e.clientX-b.left)/b.width*W-L)/(W-L-R)*o.length,near=all.reduce((a,p)=>Math.abs(p.x-x)<Math.abs(a.x-x)?p:a).x;
+  tip.replaceChildren(el("b","",near?M(near)+" frames":"Before the training"));
+  for(const q of series){const c=q.pts.filter(p=>p.y!=null);if(!c.length)continue;const p=c.reduce((a,p)=>Math.abs(p.x-near)<Math.abs(a.x-near)?p:a);if(Math.abs(p.x-near)>o.length/40)continue;const d=el("div"),i=el("i");i.style.cssText=`display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle;background:${q.color}`;d.append(i,`${q.name}: ${p.say||o.fmt(p.y)}`);tip.append(d)}
+  cross.setAttribute("x1",X(near));cross.setAttribute("x2",X(near));cross.setAttribute("visibility","visible");tip.style.display="block";
+  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,e.clientX+14))+"px";tip.style.top=(e.clientY-h-12<6?e.clientY+16:e.clientY-h-12)+"px"});
+ s.addEventListener("pointerleave",hide);s.addEventListener("pointercancel",hide);f.append(s);return f}
+const table=(head,rows)=>{const t=el("table"),h=el("tr");head.forEach(x=>h.append(el("th","",x)));t.append(h);rows.forEach(r=>{const l=el("tr");r.forEach(x=>l.append(el("td","",x)));t.append(l)});return t};
+function show(d){
+ const R=Object.entries(d.runs).map(([k,r])=>({key:k,...r,name:`${r.every} frames, run ${r.seed}`,color:COL[r.every],dash:DASH[r.seed]})),now=Date.now()/1e3,begun=d.status_t!=null,age=begun?now-d.status_t:0,over=d.stage==="done",far=Math.max(...R.map(r=>r.frames));
+ const len=d.check*Math.max(1,Math.ceil(far/d.check-.002)),compared=R.map(r=>Math.min(d.check,r.frames)).reduce((a,b)=>a+b,0)/(d.check*R.length),live=R.filter(r=>r.running),sps=live.reduce((a,r)=>a+(r.sps||0),0),left=R.reduce((a,r)=>a+(r.stopped?0:Math.max(0,d.check-r.frames)),0),stopped=R.filter(r=>r.stopped);
+ $("title").textContent=!begun?"Four colour agents, not started yet":left?`Four colour agents: ${pct(compared)} of the way to the check at ${M(d.check)} frames`:over?"The colour runs have ended":`Past the check at ${M(d.check)} frames`;
+ const say=$("say");say.className="";
+ if(!over&&age>3*3600){say.className="bad";say.textContent=`This page's data is ${dur(age)} old. Something between the PC and this page is broken; the runs may well be going on.`}
+ else if(!begun)say.textContent="The curves appear here once the training runs.";
+ else say.textContent=stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}. Two train at a time.`:"None is training right now.";
+ const paused=d.pauses.reduce((a,[f,t])=>a+(t||d.status_t)-f,0);
+ for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the check at this speed"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]]){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
+ for(const r of R){const x=el("div","run"),b=el("div","bar"),i=el("i");i.style.cssText=`width:${Math.min(100,100*r.frames/len)}%;background:var(--ink)`;b.append(i);x.append(el("b","",r.name),b,el("span","",`${M(r.frames)} frames${r.stopped?", stopped":r.running?", training":r.done?", at its end":""}`));$("runs").append(x);
+  const k=el("span"),c=sv("svg",{viewBox:"0 0 26 4",style:"display:inline-block;width:26px;height:4px;margin-right:7px;vertical-align:middle"});c.append(sv("line",{x1:0,x2:26,y1:2,y2:2,stroke:r.color,"stroke-width":3,"stroke-dasharray":r.dash||"none"}));k.append(c,r.name);$("key").append(k)}
+ const ser=g=>R.map(r=>({name:r.name,color:r.color,dash:r.dash,pts:g(r)})),n1=num(1),n2=num(2);
+ const test=(t,n,g,fmt,o={},more=()=>({}))=>$("tests").append(chart(t,n,ser(r=>r.tests.map(s=>({x:s.x,y:g(s),...more(s)}))),{length:len,fmt,min:0,dots:true,mark:d.check,...o}));
+ test("Ships lost a minute","test games, all stages",s=>s.ships,n2,{wide:true},s=>s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{});
+ test("Ships lost a minute in stage 1","an agent that dies early sees only the easy part",s=>s.ships1,n2);
+ test("Mean distance","frames in which the stage scrolls; random play: 1,532",s=>s.distance,M);
+ test("Past stage 1","share of the test games",s=>s.past1/s.games,pct);
+ $("table").append(table(["Agent","Frames","Ships a minute","In stage 1","Distance","Past stage 1","Score","Bombs a game"],R.flatMap(r=>r.tests.map(s=>[r.name,s.mark,n2(s.ships),n2(s.ships1),M(s.distance),`${s.past1} of ${s.games}`,M(s.score),n1(s.bombs)]))));
+ if(d.told.length)for(const x of [...d.told].reverse()){const p=el("p");p.style.maxWidth="80ch";p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));$("told").append(p)}
+ else $("told").append(el("p","none","The first come about an hour and a half into the training, at 20M frames."));
+ const gapsOf=r=>{const at=t=>{let b=0;for(const p of r.curve)if(p.t<=t)b=p.x;return b};return d.pauses.filter(([f])=>r.curve.length&&f>r.curve[0].t&&f<r.curve.at(-1).t).map(([f,t])=>[at(f),at(t||d.status_t)])},gaps=R.flatMap(gapsOf);
+ const line=(box,t,n,g,fmt,o={})=>$(box).append(chart(t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.check,...o}));
+ line("training","Ships lost a minute","in training games",p=>p.ships,n2,{min:0});
+ line("training","Length of a game","minutes of play",p=>p.length_s==null?null:p.length_s/60,n1,{min:0});
+ line("training","Score of a game","points",p=>p.score,M,{min:0});
+ line("training","Randomness of move and shot","entropy; 2.89 is pure chance, under 1.0 sends a word",p=>p.entropy_move_shot,n2);
+ line("training","Randomness of the bomb button","entropy; 0.69 is a coin flip",p=>p.entropy_bomb,n2,{min:0});
+ line("training","Commonest action","share of all decisions",p=>p.commonest_action,pct,{min:0});
+ line("training","Critic","share of the returns it explains; over half is expected by 20M frames",p=>p.explained,pct,{min:0,max:1});
+ line("training","Change of the policy per update","KL divergence",p=>p.approx_kl,num(4),{min:0});
+ line("training","Learning rate","by plan",p=>p.lr,sci,{min:0});line("training","Randomness bonus","by plan",p=>p.ent_coef,num(4),{min:0});
+ line("training","Speed","game frames a second of one run",p=>p.sps,M,{min:0});
+ line("training","Share of the time spent playing","against learning; waiting for the card isn't in it",p=>{const a=p.rollout_s,b=p.update_s;return a==null||b==null?null:a/(a+b)},pct,{min:0,max:1});
+ for(const [k,t] of [["distance","Distance"],["stages cleared","Stages cleared"],["scoring","Scoring steps"],["lost ships","Lost ships"],["game over","Game over"]])line("pay",t,"reward per game",p=>p.pay?p.pay[k]:null,n1,k==="lost ships"||k==="game over"?{max:0}:{min:0});
+ for(const [k,t] of [["before","before the first boss"],["at","at the first boss"],["after","after it"]])line("hands","Shot presses a second",t+"; fire is full from about 3.7 on",p=>p.presses[k],n1,{min:0});
+ line("hands","Bombs used","per game",p=>p.bombs,n1,{min:0});line("hands","Power-ups picked up","per game, P and B",p=>p.got,n1,{min:0});
+}
+fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(show).catch(e=>{$("title").textContent="No data could be read";console.error(e)});
+}
+</script></body></html>
