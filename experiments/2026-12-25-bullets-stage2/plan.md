@@ -69,11 +69,11 @@ No claim is tested, so no criterion gives a verdict on one. These marks were fix
 **Painted bullets.** For frames of either stage with no bullet within 72 pixels:
 
 - A real bullet's path over the last 4 steps, cut from the games, is painted into the game's own pictures before they are shrunk to what the agent sees. Once so that it ends within 48 pixels of the ship, once 72 to 150 pixels away.
-- Paths, distances and directions are drawn from one list for both stages. 400 frames per stage, two pictures each.
+- Paths, distances and directions are drawn from one list for both stages. Up to 800 frames per stage, two pictures each.
 - Here the score is for the pair: how often does the picture with the bullet near get the higher number? Everything else in the two pictures is the same, so nothing but the bullet can help.
 - The read-outs are fitted on the painted frames too, in the same three ways. As a second look, the read-outs fitted on the games' own frames are tried on them.
 
-**Matching.** For the games' own frames, a second score weights stage 2's frames so that the number of bullets on the screen and the distance of the nearest are spread as in stage 1.
+**Matching.** A second score weights stage 2's frames so that what isn't the background is spread as in stage 1: the ship's place, the number of bullets on the screen and, in the games' own frames, the distance of the nearest. The ship's place matters because "near the ship" is easier to read off while the ship stays in one spot. If the matched score changes a reading, the results say so.
 
 **Agents:** both starting agents; both runs at 20M, 40M and 60M, and 80M if it arrives in time; three untrained networks, averaged.
 

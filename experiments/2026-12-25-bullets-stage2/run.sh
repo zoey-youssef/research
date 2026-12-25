@@ -6,7 +6,8 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py: the folders that the full run needs, none of which is in the repo, and
+# --only games, which stops before the read-outs, for the check by eye.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
@@ -36,6 +37,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
@@ -79,6 +83,13 @@ PY="$(venv_python "$VENV")"
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
 export HYPOTHESIS_STORAGE_DIRECTORY
+
+# 2b. The games and the network come through lib/gthrl: its check.sh builds the harness at its pinned commit
+#     under runs/gthrl/, and a .pth puts it on this venv's path (2026-12-24-long-run's run.sh).
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/bullets-harness.pth"
+bash "$REPO/lib/gthrl/check.sh" --setup
+native "$REPO/runs/gthrl/harness/python" > "$SITE/bullets-harness.pth"
 
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out (the bootstrap in src/main.py puts
 #    src/ and lib/ on sys.path); -B writes no bytecode into src/; -X utf8 makes text IO UTF-8 on
