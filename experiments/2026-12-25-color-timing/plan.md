@@ -20,7 +20,7 @@ approved:
 - **Four new agents,** two that decide every 4 frames and two every 2, each trained for 80M game frames, about 16 days of play. No imitation of recordings first.
 - **Both kinds see the same four pictures** (now, and 2, 4 and 6 frames ago) and have the same look ahead in seconds. Only the time between decisions differs.
 - **The reward** is the 200M run's without its two boss rules: it pays through the whole game, and a boss that leaves by itself counts as a stage cleared.
-- **After 80M frames** you pick which runs go on. They then have no end. No result stops a run, only faults do.
+- **At 80M frames** you pick which runs go on. They then have no end. Until you pick, the last pair simply goes on, so the PC is never idle. No result stops a run, only faults do.
 - **Time:** about 17 hours of your PC to the 80M check, if colour is as fast as grey. That speed isn't measured yet.
 - **Not approved yet:** the building and the small tests are. The training waits for the reward check, a code review and your yes.
 
@@ -44,7 +44,7 @@ No paper's claim is under test.
 - P6: Two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: so two seeds an arm give a lead and not a proof)
 - P7: An entropy bonus is meant to keep a policy from settling too early [[mnih2016asynchronous#C8]] (prior: stated there without a test)
 - P8: Clipping the critic's error hurt at every threshold tried on simulated robots [[andrychowicz2021matters#C16]] (prior: our own test of it was inconclusive, and both arms have the same clipping)
-- P9: Enemy bullets and the agent's own shots have nearly the same grey, 177 and 185 of 255 (prior: measured on real frames on 2026-12-25; colour is checked before any training)
+- P9: The solid parts of enemy bullets and of the agent's own shots have nearly the same grey, 177 and 185 of 255 (prior: measured on a few real frames on 2026-12-25; the check before the training measures thousands, see below)
 - P10: A new ship blinks 2 frames on and 2 off, so two pictures 2 frames apart always hold one with the ship (prior: measured, and checked again on the agent's own frames before any training)
 - P11: Sticky actions strike each frame by itself with a chance of 0.25 (prior: how the harness works, so they are the same per second in both arms)
 - P12: Games with the same settings and different seeds differ widely: at 20M steps the first ship reached the boss in 90, 78 and 92 of 100 games for one setting and in 0, 96 and 24 for another (prior: measured in gunbird-gamma)
@@ -61,6 +61,18 @@ No claim is tested, so there are no verdict lines. The marks below are fixed now
 | **Bullets and shots** | In the agent's frames, the mean colours of enemy bullets and own shots lie farther apart than the two spreads (standard deviations) added, along the line between the means | Fix the picture first |
 | **Same game** | The same buttons, frame for frame, played through both arms give the same memory, picture and pay at every shared frame, with sticky actions on | Find the difference first |
 | **Speed and memory** | Two runs side by side in colour, each arm: at most 9 GB on the card and 24 GB of RAM. The speed has no mark, but the hours below are worked out again from it before Zoey is asked | Fewer runs at once |
+
+**First result on real frames** (2026-12-25, `--stage look`):
+
+| | Found |
+|---|---|
+| The blinking ship | 12 new ships, 1,536 decisions over all four phases, from 6 frames after a ship first shows: it was in the network's pictures every time. The 200M run's kind of picture misses it in 359 of the same 1,536 |
+| Bullets and own shots, colour | 180 apart, spreads together 30. One kind of bullet (the orange balls) and the ship's main shot, nearly all from stage 1 |
+| The same in grey | 84 apart, spreads together 40. **So grey passes this mark too, only less clearly:** in the agent's small picture a shot is mostly thin, dark parts. The check shows that colour is good enough. It doesn't show that grey was the fault |
+| The same game | 12 random games, 11,066 comparisons, no difference. A wrong button put in on purpose is noticed |
+| The training's own pictures | 6,000 in both arms, each equal to the game's own frame when it is run one frame at a time |
+
+The check fails with fewer than 5 new ships, 100 decisions in a phase, or 100 bullets or shots.
 
 ### At 20M frames: is it learning at all?
 
@@ -100,9 +112,10 @@ Nothing is reproduced by a second training. The numbers that are reproduced are 
 | Discount | 0.999 | 0.9995 | Same look ahead: 67 s |
 | GAE lambda | 0.95 | 0.975 | Same span |
 | Rollout, 16 games | 128 decisions | 256 decisions | Same 8.6 s |
-| Minibatches | 4 of 512, 4 times over | 8 of 512, 4 times over | Every decision is used equally often |
+| Minibatches | 4 of 512, 4 times over | 4 of 1,024, 4 times over | Supervisor, 2026-12-25, after Zoey's question. The report had 8 of 512 |
 | Sticky actions | 0.25 a frame | the same | As before |
-| Learning rate, entropy bonus to 80M frames | 0.00025 and 0.01 | the same | The start values of our earlier runs |
+| Learning rate | 0.00025, falling on a line to 0.0001 at 80M frames, then held | the same | Supervisor, 2026-12-25. The report held it to 80M |
+| Entropy bonus | 0.01, until a check-in changes it | the same | As in our earlier runs |
 | Clip, critic's clipping, gradient limit | 0.1, on, 0.5 | the same | As in the 200M run |
 | Seeds | 1 and 2 | 1 and 2 | |
 
@@ -115,18 +128,19 @@ Nothing is reproduced by a second training. The numbers that are reproduced are 
 | Setting | What our own runs say |
 |---|---|
 | Bonus 0.01 | Agree. Every agent of ours that learned to reach the boss had it, with or without an imitation first |
-| Learning rate **held** at 0.00025 to 80M frames | **Partly disagree: we have never held it.** In the 2x2 and the gamma runs it began at 0.00025 and fell in a straight line to 0 at the run's end (10M or 20M decisions), so on average it was half of that. Held, the agents may be shakier at the 80M check than the older ones were at 20M decisions. I keep it, because a run without an end has no 0 to fall to and both arms have the same. So the results at 80M frames can't be compared with the older runs' final numbers |
+| Learning rate | The report holds it at 0.00025 to 80M frames. **We have never held it.** In the 2x2 and the gamma runs it fell in a straight line to 0 at the end (10M or 20M decisions). A run without an end can't fall to 0, so it now falls to 0.0001, where the 200M runs held it. For the 4-frame arm the line is as long as in the gamma runs: 20M decisions |
 | Discount 0.999 | Agree, with a doubt: only three runs learned with it from early on (`GLR`), with lambda 0.99 and longer rollouts. They came out neither better nor clearly worse. With lambda 0.95 and a new critic it is untested. Watch: the critic must explain over half of the returns in full games by 20M frames |
 | Critic's clipping | A worry, but the same in both arms. It lets a value move about 0.1 per iteration. Full games pay 20 to 30, so a new critic needs some 300 iterations, or 2.5M frames, to get there. That is 3% of the way |
-| Learning rate per decision | **Not equal per frame of play, whatever we do.** The 2-frame arm makes twice as many updates in the same play at the same rate, so its policy can move twice as far. Halving its rate would make the arms unequal in another way. I keep it and log how far each policy moves. A gain for 2 may partly be a gain from more updates |
-| Bonus 0.003 after 80M frames | **Doubt.** In the 200M run, at a bonus of 0.003 and a learning rate of 0.0001, the entropy of move and shot fell from 1.56 at 5M steps to 0.86 at 40M (one of the two runs), and play didn't get better. New agents may settle in the same way. So it is a setting that a check-in can change |
+| Minibatches | With 8 of 512 the 2-frame arm would make twice as many update steps in the same play. With 4 of 1,024 both arms make 16 steps per 8,192 frames, and each step rests on the same 2,048 frames of play. To fit on the card, 1,024 are worked out as two halves of 512 whose gradients are added before the step. That is the same step, apart from rounding |
+| Bonus after 80M frames | Open, and chosen at the check-in. The proposal was 0.003. In the 200M run, at a bonus of 0.003 and a learning rate of 0.0001, the entropy of move and shot fell from 1.56 at 5M steps to 0.86 at 40M (one of the two runs), and play didn't get better. New agents may settle in the same way |
 | 1,900 at 20M frames | Too strict as a sign of a fault (above) |
-| Shot button | The game fires on a new press only. At 2 frames an agent can press twice as often, and it must also release in time. New presses are logged from the start |
+| Shot button | A press fires a short burst, so holding the button barely shoots. Measured on the real game at the starting power: fire is full from about 3.7 presses a second on, which both arms reach easily. **So more presses a second in the 2-frame arm don't mean more shots.** New presses are logged as the agent chose them. A sticky button swallows a press of one decision more often at 2 frames (6%) than at 4 (0.4%) |
 
 ### The schedules, and the open end
 
-- **To 80M frames** both stay constant.
-- **From 80M to 160M frames** both fall by the same percentage every frame: the learning rate to 0.0001, the bonus to 0.003. **Then they stay.** This has no end to count toward, so a run can go on for as long as Zoey likes.
+- **Learning rate:** a straight line from 0.00025 at the start to 0.0001 at 80M frames. **Then it stays.**
+- **Entropy bonus:** 0.01, and it stays there until someone changes it.
+- Neither has an end to count toward, so a run can go on for as long as Zoey likes.
 - **A change at a check-in** is one line in a file: from which frame, over how many frames, to which values. It counts for every run that goes on, and must begin at a frame that none of them has passed. Each run writes the line into its log when it loads it. A line that some run has already passed is refused.
 - **If the 2-frame arm's entropy of move and shot stays more than 0.3 above the other's at equal frames,** the proposal is to lower its bonus once. Zoey is told first.
 
@@ -150,12 +164,14 @@ A setting, with this default, called "simple":
 - **From the 200M run:** every iteration's learning rate, bonus, entropies, critic, gradients and policy movement; pay by part; processor spans and card times of each iteration; memory; pauses, restarts and faults.
 - **New:** new shot presses a second before, at and after the first boss; bombs dropped over the whole game; power-ups picked up (P and B); ships lost per minute of play, by stage.
 - **Test games:** 100 full games per run at 20M and 80M frames, then every 80M, as sampled, on the same 100 seeds. The 2-frame runs play 100 more at 40M. The Mac plays them.
-- **Snapshots** at 20M, 40M and 80M frames, then every 80M. The last two checkpoints are always there to go on from.
+- **Snapshots** at 20M, 40M and 80M frames, then every 80M. A whole checkpoint is kept at every multiple of 80M, to branch off from.
 
 ### Order, pausing and faults
 
 - **Two runs at once.** First the two 4-frame runs, then the two 2-frame runs. Two of a kind end together, so the card is never half empty, and the known setting comes first and shows faults.
-- **At 80M frames a run waits.** It goes on only when it is named in the same file, with "no end" or a frame to stop at.
+- **At 80M frames the 4-frame runs stop** and make room for the 2-frame runs.
+- **The 2-frame runs go on past 80M by themselves** until Zoey picks, with the learning rate and bonus that they have there. What they do after 80M doesn't count in the comparison: that uses the snapshots at 80M.
+- **Zoey's pick** is a line per run in the same file: go on, or stop at a given frame. If more than two runs go on, they take turns of 80M frames each.
 - **Pausing** as in the 200M run: `pause` and `go on` on the PC. A pause loses the iteration under way, and the games under way begin anew.
 - **Faults that stop:** broken numbers, over 9 GB on the card, over 24 GB of RAM, under 20 GB of free disk, four deaths of a trainer without progress. Nothing else does.
 - **Alarms** go to Zoey's chat as before: no new data, a halted run, a collapse of randomness (entropy of move and shot under 1.0, a word only).
@@ -180,7 +196,8 @@ Each can fail, and each is tried once with a planted fault.
 - The same buttons through both arms: same memory, pictures and pay, on a made-up game in every run and on the real one before the training.
 - The order of the 12 channels, the filling at a game's start, and a game that ends between two pieces.
 - The network's own card code on 12 channels against plain PyTorch (on the PC only).
-- Discount, lambda, rollout and schedules are equal per frame.
+- Discount, lambda, rollout, update steps and schedules are equal per frame.
+- A minibatch in two halves gives the same step as in one piece.
 - The schedule with a change at a check-in, over a pause; a change that comes too late is refused.
 - A run stops at 80M frames, waits, and goes on past it with the same weights, optimizer and random state.
 - Presses, bombs, power-ups and ships per minute, on made-up games counted by hand.
