@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 
+import psutil
 from gthrun import memguard
 from gthrun import results as RES
 
@@ -18,8 +19,19 @@ HOLDER = "scheduler.json"
 """In the state folder: the scheduler that works there."""
 
 
-def run_main(*args):
-    return subprocess.run([sys.executable, "-I", "-B", "-u", "-X", "utf8", MAIN, *args]).returncode
+def run_main(*args, timeout=None):
+    """The exit code, or None when it took longer than ``timeout`` seconds: then it is ended, with all it started."""
+    p = subprocess.Popen([sys.executable, "-I", "-B", "-u", "-X", "utf8", MAIN, *args])
+    try:
+        return p.wait(timeout)
+    except subprocess.TimeoutExpired:
+        for x in [*psutil.Process(p.pid).children(recursive=True), p]:
+            try:
+                x.kill()
+            except psutil.Error:
+                pass
+        p.wait()
+        return None
 
 
 def schedule(d, beat_fn, **how):
@@ -164,8 +176,9 @@ def clean(exp_dir):
         raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
 
 
-DIES = ("four-seed1", 30)
-"""In the speed test this run's trainer is killed at this iteration, ten past its checkpoint: it must go on from there on the card."""
+DIES = ("two-seed1", 12)
+"""In the speed test this run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. One of the slower pair, and early: the other run of its pair goes on
+meanwhile, and enough must be left of it to train side by side."""
 
 
 def measure(args, exp_dir, runs, harness, began):
@@ -175,14 +188,17 @@ def measure(args, exp_dir, runs, harness, began):
     clean(exp_dir)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
-    code = run_main("--device-check", args.device)
+    code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
+    slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
-    d = {**context_dict(args, os.path.join(work, "state"), "measure", began + 60 * settings.MEASURE_MIN), "hooks": {"%s-die-%d" % DIES: 1}}
+    d = {**context_dict(args, os.path.join(work, "state"), "measure", began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % DIES: 1}}
     now = machine(d, harness)
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()
-    found = {**verdict(s, outcome, why, DIES[0]), "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    found = verdict(s, outcome, why, DIES[0])
+    found.update(passed=found["passed"] and not slow, why=slow + found["why"])
+    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, MEASURED), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():

@@ -61,6 +61,8 @@ class Scheduler:
         self.last_status = self.last_gpu = 0.0
         self.gpu_now = self.gpu_peak = None
         self.gpu_over = 0
+        self.asked = {}
+        """{run: the frame that its trainer was last told to train to}."""
 
     def run(self):
         """(outcome, exit code, why)."""
@@ -188,12 +190,15 @@ class Scheduler:
             waiting = self.next_up()
             for name, until in waiting[: self.ctx.scale.at_once - len(self.trainers.running)]:
                 self.trainers.start({"name": name, "until": until, "gpu_cap_gb": settings.GPU_CAP_GB})
+                self.asked[name] = until
                 self.log("%s started, to frame %d" % (name, until))
             if not self.trainers.running:
                 return
             time.sleep(POLL_S)
 
     def ended(self, name, code):
+        if code == 0 and self.reached(name) < self.asked[name]:
+            code = "0, but short of frame %d" % self.asked[name]  # it would start again for ever: counted as a death, it says so and stops
         if code == 0:
             self.log("%s has had its turn: it is at frame %d" % (name, self.reached(name)))
         elif code == settings.STOPPED_EXIT:

@@ -161,7 +161,7 @@ A setting, with this default, called "simple":
 
 ### What is logged
 
-- **From the 200M run:** every iteration's learning rate, bonus, entropies, critic, gradients and policy movement; pay by part; processor spans and card times of each iteration; memory; pauses, restarts and faults.
+- **From the 200M run:** every iteration's learning rate, bonus, entropies, critic, gradients and policy movement; pay by part; processor spans and card times of each iteration; memory; pauses, restarts and faults. Its table of the critic's error by part of the game is cut by decisions, not frames, so it can't be compared between the arms.
 - **New:** new shot presses a second before, at and after the first boss; bombs dropped over the whole game; power-ups picked up (P and B); ships lost per minute of play, by stage.
 - **Test games:** 100 full games per run at 20M and 80M frames, then every 80M, as sampled, on the same 100 seeds. The 2-frame runs play 100 more at 40M. The Mac plays them.
 - **Snapshots** at 20M, 40M and 80M frames, then every 80M. A whole checkpoint is kept at every multiple of 80M, to branch off from.
@@ -187,7 +187,7 @@ flowchart LR
 
 ### The speed test on the PC
 
-One command trains each arm's pair for a few minutes on the real game, in colour, one arm after the other. It writes decisions per second, card memory and RAM, and it stops by itself at 9 GB, 24 GB or 14 minutes. It needs the 200M runs paused.
+One command trains each arm's pair for a few minutes on the real game, in colour, one arm after the other. It writes decisions per second, card memory and RAM, and it stops by itself at 9 GB, 24 GB or 14 minutes: 40 iterations a run, about 7.5 minutes at the lowest speed that the budget allows for. The set-up of a fresh checkout isn't in that time: the smoke there does it before. It needs the 200M runs paused.
 
 ### Correctness checks
 

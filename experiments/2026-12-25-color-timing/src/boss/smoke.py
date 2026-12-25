@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "measure"):
+    for sub in ("state", "two", "measure", "waits"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -89,8 +89,11 @@ def run(run):
     def tell(*what):
         """A command of the check-in, during a pause."""
         control.pause(state)
+        need(course.main([what[0], state, *what[1:]]) == 2, "a change was taken while the runs were saving")
+        control.card_free(state, True)  # what a scheduler in a pause says
         need(course.main([what[0], state, *what[1:]]) == 0, what)
         control.go_on(state)
+        control.card_free(state, False)  # as the scheduler does before it starts anything
 
     scenario("too little memory for anything", "guard", ram_cap_gb=0.02)
     control.go_on(state)
@@ -103,7 +106,8 @@ def run(run):
     progress.write_json(path, {**d, "hooks": {four1 + "-die-3": 1, four1 + "-kill-all-7": 1}})
     need(stage.run_main("--scenario", path) != 0 and os.path.exists(os.path.join(state, "hooks", four1 + "-kill-all-7")), "everything wasn't killed")
     print("smoke: a trainer killed, then everything: killed", flush=True)
-    s = scenario("the card and the user pause it, a weight isn't finite, the disk is full", scheduler.DONE, hooks=("trip", two1 + "-gpu-memory-3", two2 + "-pause-5", two1 + "-nan-7"), paused=("memory", "card", control.USER))
+    s = scenario("the card and the user pause it, a weight isn't finite, the disk is full", scheduler.DONE, hooks=("trip", four1 + "-between-10", two1 + "-gpu-memory-3", two2 + "-pause-5", two1 + "-nan-7"), paused=("memory", "card", control.USER))
+    need(os.path.exists(os.path.join(state, "hooks", four1 + "-between-10")) and not s.halted(four1), "no kill between a run's last two files, or it didn't get over it")
     need(s.finished(four1) and s.finished(four2) and s.finished(two2) and not s.finished(two1), "the other runs didn't go on")
     halted(two1, "not finite")
     looks = []
@@ -111,6 +115,12 @@ def run(run):
     scenario("a full disk, and it dies again and again", scheduler.DONE, hooks=(two1 + "-always-die-9",), paused=("disk",), free_fn=full)
     halted(two1, "died again and again")
     s = scenario("the last resume", scheduler.DONE)
+    s.asked[four1] = s.reached(four1) + 1  # a trainer that ends well and is no further
+    for k in range(settings.DEATHS):
+        need(not s.halted(four1), "halted after %d" % k)
+        s.ended(four1, 0)
+    need("short of frame" in progress.read_jsonl(os.path.join(state, "alarms.jsonl"))[-2]["text"], "no alarm for a run that gets no further")
+    halted(four1, "died again and again")
     first = asserts(s, {n: 10 for n in sc.names})
     # The check-in: the bonus falls from frame 768 (iteration 13) over two iterations, two runs go on to 1408 (22), one to 960 (15), one stays.
     tell("change", "--from", "768", "--over", "128", "--entropy", "0.0025")
@@ -126,6 +136,8 @@ def run(run):
     log = open(os.path.join(state, "log.txt"), encoding="utf-8").read().split("the last resume")[-1]
     order = [line.split(" ", 1)[1] for line in log.splitlines() if " started, to frame " in line]
     need(order[-1].endswith("1408") and [x for x in order if x.endswith("1280")][:2] == ["%s started, to frame 1280" % n for n in (four2, two2)][:2], "the turns: %s" % order[-6:])
+    progress.write_json(path, {**d, "state": os.path.join(work, "waits")})
+    need(stage.run_main("--scenario", path, timeout=4) is None and not psutil.Process().children(recursive=True), "what takes too long isn't ended")
     two(d, os.path.join(work, "two"), run.invocations.beat)
     measured(scenario, d, os.path.join(work, "measure"))
     print("smoke: what it stands in for\n" + "\n".join("  - " + x for x in STUBS), flush=True)
@@ -156,7 +168,8 @@ def asserts(s, iterations):
         need(all(r["exact"] in (True, None) for r in resumes), "%s: a load that wasn't exact" % name)
         times = [r for r in rows_of(s.ctx.state, name, "times.jsonl") if r.get("kind") == "iteration"]
         its, whole = [r["iteration"] for r in times], list(range(1, n + 1))  # a kill loses the last lines of this log, which are written late
-        need(its == whole or resumes and its == sorted(set(its)) and its[-1] == n, "%s: its time log: %s" % (name, its))
+        ends = its[-1] == n or os.path.exists(os.path.join(s.ctx.state, "hooks", "%s-between-%d" % (name, n)))  # killed at the very end, nothing is played again
+        need(its == whole or resumes and its == sorted(set(its)) and ends, "%s: its time log: %s" % (name, its))
         out[name] = [(r["lr"], r["ent_coef"]) for r in rows]
     return out
 

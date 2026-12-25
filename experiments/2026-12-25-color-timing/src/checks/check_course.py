@@ -41,10 +41,25 @@ def run(smoke):
         good = ("change", "--from", str(100 * M), "--over", str(80 * M), "--entropy", "0.0025")
         assert command(*good).returncode == 2 and not os.path.exists(os.path.join(state, course.FILE)), "a change without a pause"
         open(os.path.join(state, "PAUSE"), "w").close()
+        got = command(*good)
+        assert got.returncode == 2 and "still saving" in got.stdout and command("stop", "two-seed1").returncode == 2 and not os.path.exists(os.path.join(state, course.FILE)), "a change while the runs save"
+        open(os.path.join(state, "CARD-FREE"), "w").close()
         for bad in (("change", "--from", str(79 * M), "--entropy", "0.003"), ("change", "--from", str(100 * M)), ("change", "--from", str(100 * M), "--entropy", "3"), ("go", "nobody")):
             got = command(*bad)
             assert got.returncode == 2 and not os.path.exists(os.path.join(state, course.FILE)), (bad, got.stdout)
         assert command(*good).returncode == 0 and course.read(state)["changes"][0]["entropy"] == 0.0025
+
+        # A stopped run doesn't stand in the way of a change, and can't go on past one that it never had.
+        at.update({"two-seed1": 160 * M, "two-seed2": 160 * M})
+        write()
+        later = ("change", "--from", str(120 * M), "--entropy", "0.002")
+        assert command(*later).returncode == 2 and command("stop", "two-seed1").returncode == 0 and command(*later).returncode == 2, "a run that goes on was passed over"
+        with open(os.path.join(state, "runs", "two-seed2", "halted.json"), "w", encoding="utf-8") as f:
+            json.dump({"why": "a fault"}, f)
+        assert command(*later).returncode == 0 and len(course.read(state)["changes"]) == 2
+        assert command("go", "two-seed1").returncode == 2 and command("go", "four-seed1").returncode == 0 and command("stop", "two-seed1").returncode == 0
+        os.remove(os.path.join(state, "runs", "two-seed2", "halted.json"))
+        os.remove(os.path.join(state, course.FILE))
 
         # Whose turn it is.
         ctx = types.SimpleNamespace(state=state, scale=settings.FULL, runs={settings.run_name(*r): r for r in settings.FULL.runs}, run_dir=lambda n: os.path.join(state, "runs", n))
@@ -70,4 +85,4 @@ def run(smoke):
         with open(os.path.join(state, "runs", "four-seed2", "halted.json"), "w", encoding="utf-8") as f:
             json.dump({"why": "a fault"}, f)
         assert turns() == [("two-seed1", 200)]
-    return "15 values, 5 refusals and 6 line-ups"
+    return "15 values, 10 refusals and 6 line-ups"

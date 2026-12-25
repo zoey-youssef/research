@@ -76,7 +76,9 @@ STOP_FREE_GB = 20.0
 GPU_LOOKS = 6
 """So many looks in a row, 5 s apart, over `GPU_STOP_GB` are a fault: another program's short peak isn't."""
 MEASURE_MIN = 14
-"""The speed test ends after so many minutes, whatever it has."""
+"""The speed test ends after so many minutes, whatever it has; the trainers' time to leave is inside."""
+DEVICE_CHECK_S = 180.0
+"""The most of them for the checks on the card before it. Past it they count as failed, and the speed is measured all the same."""
 GUARD_GRACE_S, MAX_TURN_S, SILENCE_S = 90.0, 60.0, 1800.0
 STOPPED_EXIT, GPU_MEMORY_EXIT, MEASURE_EXIT, LOOK_EXIT = 12, 13, 16, 20
 """Exit codes beside gthrun.memguard's 3 (guard) and 5 (not finite)."""
@@ -143,8 +145,8 @@ FULL = Scale(
     runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(20 * M, 40 * M),
     probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0,
 )
-MEASURE = dataclasses.replace(FULL, check=60 * 8192, early=(), checkpoint_every=20, feed_every=10, status_every_s=5.0, ends=("four", "two"))
-"""The speed test: 60 iterations of each run."""
+MEASURE = dataclasses.replace(FULL, check=40 * 8192, early=(), checkpoint_every=10, feed_every=10, status_every_s=5.0, ends=("four", "two"))
+"""The speed test: 40 iterations of each run, about 7.5 minutes at the 1,100 decisions a second that the budget allows for."""
 SMOKE = Scale(
     runs=FULL.runs, at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(192, 320),
     probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8, trainer_threads=1, status_every_s=0.5,

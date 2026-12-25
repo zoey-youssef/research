@@ -89,6 +89,8 @@ class Run:
                 progress.append(self.file("resumes.jsonl"), {"t": time.time(), "iteration": tr.iteration, "lost": reached - tr.iteration, "exact": exact, "cause": cause, "changes": self.changes})
                 if exact is False:
                     raise RuntimeError("the checkpoint of iteration %d doesn't load as what was saved" % tr.iteration)
+            # Anew at every start: after a kill between the two files it is older than the checkpoint, and the scheduler would start a finished run again and again.
+            self.note()
             self.log("%s: %s at iteration %d, frame %d, on to %d (%d logged iterations past it are trained again)" % (self.name, "resumes" if tr.iteration else "starts", tr.iteration, tr.frames, self.job["until"], reached - tr.iteration))
             self.shot, self.bomb = torch.as_tensor(ctx.shot, device=self.device), torch.as_tensor(ctx.bomb, device=self.device)
             self.t0 = time.time()
@@ -104,26 +106,31 @@ class Run:
 
     def noting(self, save):
         """``save``, which then says beside the checkpoint what is in it: the scheduler reads how far it is, and the next start compares what it loaded."""
-        ckpt, side = self.file("checkpoint.pt"), self.file("checkpoint.json")
+        ckpt = self.file("checkpoint.pt")
 
         def noted(path):
             save(path)
             if path == ckpt:
-                progress.write_json(side, {"iteration": self.tr.iteration, "frames": self.tr.frames, "state": self.state(), "changes": self.changes, "t": time.time()})
+                if self.ctx.fire("%s-between-%d" % (self.name, self.tr.iteration)):  # the smoke's kill between the two files
+                    os.kill(os.getpid(), getattr(signal, "SIGKILL", signal.SIGTERM))
+                self.note()
 
         return noted
 
+    def note(self):
+        progress.write_json(self.file("checkpoint.json"), {"iteration": self.tr.iteration, "frames": self.tr.frames, "state": self.state(), "changes": self.changes, "t": time.time()})
+
     def mark(self, frames):
         """A snapshot at the first iteration that reaches each of the scale's marks, and at every multiple of `Scale.check` the whole checkpoint is kept, so that training can branch off there. The run
-        is saved right after, so a resume never takes one twice; the random numbers of the snapshot's spare network, made on the CPU, aren't taken from the training."""
+        itself is saved last: after a kill on the way here all of it is done again; the random numbers of the snapshot's spare network, made on the CPU, aren't taken from the training."""
         for at in self.scale.marks(frames - self.per, frames):
             state = torch.get_rng_state()
             self.snapshot(self.tr.policy, frames, settings.mark_name(at))
             torch.set_rng_state(state)
-            self.tr.save(self.file("checkpoint.pt"))
             if at % self.scale.check == 0:
                 os.makedirs(self.file("kept"), exist_ok=True)
                 self.tr.save(self.file("kept", settings.mark_name(at) + ".pt"))
+            self.tr.save(self.file("checkpoint.pt"))
 
     def on_iteration(self, row):
         tr, it = self.tr, row["iteration"]

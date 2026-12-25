@@ -2,7 +2,7 @@
 command runs this file by itself, as `control.py` does.
 
 `course.json` in the state folder: {"changes": [{"from": a frame, "over": frames, "lr": the new rate or null, "entropy": the new bonus or null, "t"}, ...], "until": {run: a frame to stop at,
-or null for no end}}. Every change counts for every run. A trainer reads it when it starts, so it may only be changed during a pause.
+or null for no end}}. Every change counts for every run. A trainer reads it when it starts, and says how far it is when it has saved, so it may only be changed during a pause, once the card is free.
 
     python course.py change <state folder> --from 160000000 --over 80000000 --entropy 0.003 [--lr 0.00005]
     python course.py go <state folder> <run> [--until 240000000]
@@ -17,7 +17,7 @@ import os
 import sys
 import time
 
-FILE, LOG, PAUSE = "course.json", "course.jsonl", "PAUSE"
+FILE, LOG, PAUSE, FREE = "course.json", "course.jsonl", "PAUSE", "CARD-FREE"
 
 
 def read(state):
@@ -53,36 +53,57 @@ def late(changes, known, frames):
     return [c for c in changes if c["from"] < frames and c not in known]
 
 
-def reached(state):
-    """{run: the frames of its checkpoint}."""
+def saved(state):
+    """{run: what ``checkpoint.json`` says of it}."""
     out, runs = {}, os.path.join(state, "runs")
     for name in sorted(os.listdir(runs)) if os.path.isdir(runs) else []:
         path = os.path.join(runs, name, "checkpoint.json")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
-                out[name] = json.load(f)["frames"]
+                out[name] = json.load(f)
     return out
+
+
+def reached(state):
+    """{run: the frames of its checkpoint}."""
+    return {name: x["frames"] for name, x in saved(state).items()}
+
+
+def standing(state):
+    """Raises ValueError unless a pause is on and every run has saved and left."""
+    if not os.path.exists(os.path.join(state, PAUSE)):
+        raise ValueError("pause the runs first: they read this only when they start")
+    if not os.path.exists(os.path.join(state, FREE)):
+        raise ValueError("the runs are still saving: try again once the card is free")
 
 
 def _write(state, course, what):
     tmp = os.path.join(state, FILE + ".tmp")
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(course, indent=1) + "\n")
-    os.replace(tmp, os.path.join(state, FILE))
+    for wait in (0.05, 0.2, 0.5, 1.0, None):
+        try:
+            os.replace(tmp, os.path.join(state, FILE))
+            break
+        except PermissionError:  # Windows, while the scheduler reads it
+            if wait is None:
+                raise
+            time.sleep(wait)
     with open(os.path.join(state, LOG), "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps({"t": time.time(), **what}) + "\n")
 
 
 def change(state, begins, over, lr=None, entropy=None):
-    """Adds a change; raises ValueError when it can't count for every run alike."""
-    if not os.path.exists(os.path.join(state, PAUSE)):
-        raise ValueError("pause the runs first: they read this only when they start")
+    """Adds a change; raises ValueError when it can't count alike for every run that goes on. One that is stopped, at the frame it was told or by a fault, doesn't stand in the way."""
+    standing(state)
     if lr is None and entropy is None or any(x is not None and not 0 < x < 1 for x in (lr, entropy)) or over < 0:
         raise ValueError("a change needs a rate or a bonus between 0 and 1, and frames to get there (0 or more)")
-    past = {n: f for n, f in reached(state).items() if f > begins}
+    course = read(state)
+    ends = {n: f for n, f in course["until"].items() if f is not None}
+    stopped = lambda n, f: f >= ends.get(n, f + 1) or os.path.exists(os.path.join(state, "runs", n, "halted.json"))  # noqa: E731
+    past = {n: f for n, f in reached(state).items() if f > begins and not stopped(n, f)}
     if past:
         raise ValueError("frame %d is over for %s: all runs must change at the same frame" % (begins, ", ".join("%s (at %d)" % x for x in past.items())))
-    course = read(state)
     new = {"from": int(begins), "over": int(over), "lr": lr, "entropy": entropy, "t": time.time()}
     course["changes"].append(new)
     _write(state, course, {"what": "change", **new})
@@ -90,12 +111,14 @@ def change(state, begins, over, lr=None, entropy=None):
 
 
 def until(state, run, frames):
-    """How far ``run`` goes: a frame, or None for no end."""
-    if not os.path.exists(os.path.join(state, PAUSE)):
-        raise ValueError("pause the runs first: they read this only when they start")
+    """How far ``run`` goes: a frame, or None for no end. Raises ValueError for one that would go on past a change which it never had."""
+    standing(state)
     if not os.path.isdir(os.path.join(state, "runs", run)):
         raise ValueError("there is no run %s" % run)
     course = read(state)
+    at = saved(state).get(run, {"frames": 0})
+    if (frames is None or frames > at["frames"]) and late(course["changes"], at.get("changes", []), at["frames"]):
+        raise ValueError("%s is at %d, past a change that was made while it was stopped: it can't go on like the others" % (run, at["frames"]))
     course["until"][run] = frames
     _write(state, course, {"what": "until", "run": run, "until": frames})
 
