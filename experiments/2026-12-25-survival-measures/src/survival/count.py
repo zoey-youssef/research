@@ -39,18 +39,19 @@ def part(c, inside):
 
 
 def full_game(rows):
-    """What one full game shows, the three parts of it as `part`."""
+    """What one full game shows: the way to the first boss, its fight, and the second stage alone, each as `part`, and more."""
     c, n = columns(rows), len(rows)
     f, t = fight(c), np.arange(n)
     begin, end = f if f else (n, n)
     dropped, touched = drops(c)
     past = bool(f and c["stage"][-1] > 0)
     in_fight = (t > begin) & (t <= end)
+    in_play_there = (c["stage"] == 0) & (c["boss"] > 0) & (c["playing"] > 0)  # the long run counts a bomb on the very step on which the boss comes
     return {
-        "way": part(c, t <= begin), "boss": part(c, in_fight), "two": part(c, t > end), "at_boss": f is not None, "past": past, "stage": int(c["stage"].max()), "score": int(c["score"][-1]), "length": n - 1,
-        "dropped": len(dropped), "dropped_at_boss": int(in_fight[dropped].sum()), "touched": len(touched), "touched_with_power": int((c["power"][touched - 1] > 0).sum()), "bomb_steps": int(c["bomb"].sum()),
+        "way": part(c, t <= begin), "boss": part(c, in_fight), "two": part(c, (t > end) & (c["stage"] == 1)), "at_boss": f is not None, "past": past, "stage": int(c["stage"].max()), "score": int(c["score"][-1]), "length": n - 1,
+        "dropped": len(dropped), "dropped_at_boss": int(((t >= begin) & in_play_there)[dropped].sum()), "touched": len(touched), "touched_with_power": int((c["power"][touched - 1] > 0).sum()), "bomb_steps": int(c["bomb"].sum()),
         "ships_left": int(c["lives"][end]) if past else None, "bombs_left": int(c["bombs"][end]) if past else None, "first_lost": first_lost(c, 0),
-        "clean": past and not part(c, in_fight)["lost"] and not in_fight[dropped].any(),
+        "clean": past and not part(c, in_fight)["lost"] and not ((t >= begin) & in_play_there)[dropped].any(), "bombs_at_boss": int(c["bombs"][begin]) if f else None, "touched_at_boss": int(in_fight[touched].sum()),
     }
 
 
@@ -102,7 +103,8 @@ def bounds(x):
     """The middle 95% of the draws."""
     x = np.asarray(x)[1:]
     x = x[~np.isnan(x)]
-    return tuple(float(v) for v in np.percentile(x, [2.5, 97.5])) if len(x) else (float("nan"),) * 2
+    with np.errstate(invalid="ignore"):  # a draw without a lost ship to divide by is infinite
+        return tuple(float(v) for v in np.percentile(x, [2.5, 97.5])) if len(x) else (float("nan"),) * 2
 
 
 def ratio(a, b):

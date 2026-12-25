@@ -18,6 +18,7 @@ NEW_GAME = {"lives": 3, "bombs": 2, "power": 0, "power_time": 0}
 # The work RAM, from the harness's games/gunbird/README.md.
 FIELDS = {"lives": 0x328, "stage": 0x26C, "mode": 0x274, "boss": 0x27D, "power": 0x32E, "bombs": 0x32C, "state": 0x326}
 SCORE, POWER_TIME, SHIP_X, SHIP_Y = 0x2F4, 0x31C, 0x2D8, 0x2DC
+LOAD_TOL = 1e-4
 PLAYS = 17
 """The ship's state while it can be steered."""
 COLUMNS = ("frames", "lives", "stage", "playing", "boss", "power", "bombs", "state", "score", "x", "y", "shot", "bomb")
@@ -83,8 +84,8 @@ def unzstd(path):
 # The players.
 
 
-def policy_of(path, mask):
-    """(the long run's network with a snapshot's weights, the snapshot's id). It must give the outputs that were stored with it."""
+def policy_of(path, mask, probe):
+    """(the long run's network with a snapshot's weights, the snapshot's id). On the frames ``probe`` it must give the outputs that were stored with it (the long run's `boss.model.load_check`)."""
     import torch
     from gthrl.encoders import make_encoder
     from gthrl.policy import ActorCritic, Head
@@ -94,7 +95,16 @@ def policy_of(path, mask):
     kept = resume.load_ckpt(path)
     policy.load_state_dict(kept["policy"])
     torch.set_num_threads(1)
-    return policy.eval(), kept["snapshot_id"]
+    policy.eval()
+    want, frames = kept["ref_logits"], np.load(probe)
+    n = len(want)
+    x = np.stack([frames[i : i + STACK, ..., 0] for i in range(n)])
+    with torch.inference_mode():
+        got = policy(torch.from_numpy(x), policy.initial_state(n, torch.device("cpu")), torch.zeros(n), torch.zeros(n, dtype=torch.long))[0]
+    gap = float((got.double() - want).abs().max())
+    if not gap <= LOAD_TOL:
+        raise ValueError("%s doesn't give its stored outputs here: %.3g off" % (path, gap))
+    return policy, kept["snapshot_id"]
 
 
 def choices(logits, bomb, bombs):
@@ -110,7 +120,7 @@ def play(policy, env, seed, *, bombs, state=None):
     """Plays one game as `gthrl.evaluate.play_game` does. ``bombs``: whether the bomb may be pressed. ``state``: a savestate to start from; the game then also ends with the stage.
 
     Returns {"rows" [steps + 1, COLUMNS], "balls" [n, 3] (step, across, down) and "boss" [n, 3] (step, `around`'s two) of the first stage's boss fight, "begin" (the SHA-1 of the memory at
-    the first step), "end" (the frame it ended on), "truncated"}."""
+    the first step), "end" (the frame it ended on), "truncated", "level" (the upright picture a second into stage 2, or nothing: to see which level it is)}."""
     import torch
 
     _, shot, bomb = buttons()
@@ -119,6 +129,7 @@ def play(policy, env, seed, *, bombs, state=None):
     gen, stack = torch.Generator().manual_seed(seed), np.repeat(np.asarray(obs).reshape(1, *OBS), STACK, 0)
     memory = e.memory(2)
     begin, frame, first = hashlib.sha1(bytes(memory)).hexdigest(), int(info["episode_frame"]), read(memory)
+    level, there = np.zeros((0, 0, 3), np.uint8), 0
     rows, balls, boss = [{**first, "frames": 0, "shot": 0, "bomb": 0}], [], []
     while True:
         with torch.inference_mode():
@@ -134,8 +145,11 @@ def play(policy, env, seed, *, bombs, state=None):
             t = len(rows) - 1
             balls += [(t, *p) for p in at]
             boss.append((t, *b))
+        there += now["stage"] == 1 and now["playing"]
+        if there == 15 and not len(level):
+            level = np.rot90(np.asarray(e._core.native_frame()), 1).copy()
         if over or cut or state is not None and now["stage"] > first["stage"]:
-            return {"rows": np.array([[r[c] for c in COLUMNS] for r in rows], np.int32), "balls": np.array(balls, np.float32).reshape(-1, 3), "boss": np.array(boss, np.float32).reshape(-1, 3), "begin": begin, "end": frame, "truncated": bool(cut and not over)}
+            return {"rows": np.array([[r[c] for c in COLUMNS] for r in rows], np.int32), "balls": np.array(balls, np.float32).reshape(-1, 3), "boss": np.array(boss, np.float32).reshape(-1, 3), "begin": begin, "end": frame, "truncated": bool(cut and not over), "level": level}
 
 
 # The starts at the beginning of stage 2.

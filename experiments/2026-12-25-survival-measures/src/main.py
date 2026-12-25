@@ -22,6 +22,7 @@ FOLDERS = {
     "starts": "the long run's start points, whose starts.json names the wins",
     "snapshots": "a copy of the long run's runs, with <run>/snapshots/",
     "start_agents": "the folder with start-<agent>.pt",
+    "probe": "the long run's probe.npy: the frames that every snapshot's stored outputs are for",
     "stored": "a copy of the long run's game files, with <player>/games/full/",
 }
 
@@ -37,6 +38,7 @@ def main():
     for name, what in FOLDERS.items():
         p.add_argument("--" + name.replace("_", "-"), help=what)
     p.add_argument("--only", choices=["starts"], help="stop once the stage 2 starts are cut; writes no results")
+    p.add_argument("--games-min", type=float, help="with --resume, after the time for games was over: the new limit, over all calls (default: plan.md's 180)")
     args = p.parse_args()
     missing = [n for n in FOLDERS if not args.smoke and getattr(args, n) is None]
     if missing:

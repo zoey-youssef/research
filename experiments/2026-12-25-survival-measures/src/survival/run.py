@@ -21,7 +21,8 @@ LATE = {"80M": (77, 78, 79, 80)}
 """Played last, if its snapshots are there and the time is."""
 FULL, NO_BOMB, TWO, TWO_NO_BOMB = "full", "full-nobomb", "two", "two-nobomb"
 SETS = (FULL, NO_BOMB, TWO, TWO_NO_BOMB)
-GAMES, SHARES, WORKERS = 100, 4, 4
+GAMES, ROUND, SHARES, WORKERS = 100, 20, 4, 4
+"""Games are played in rounds: ``ROUND`` games of every set of every agent before the next. When the time ends, the whole rounds are reported."""
 SEED = {FULL: 1000, NO_BOMB: 1000, TWO: 7_000_000, TWO_NO_BOMB: 7_000_000}
 """Of game i: this and i. The full games' are the long run's."""
 GAMES_MIN = 180
@@ -57,7 +58,7 @@ def path_of(work, kind, agent, mark, i):
 
 
 def jobs(args, work, marks, starts):
-    """In the order they are played: a whole set of every agent before the next."""
+    """In the order they are played: round by round, and in a round the full games first."""
     out = []
     for kind in SETS:
         for agent in AGENTS:
@@ -65,17 +66,24 @@ def jobs(args, work, marks, starts):
                 for i in range(GAMES):
                     start = starts[i % len(starts)] if kind in (TWO, TWO_NO_BOMB) else None
                     file, _ = snapshot(args, agent, mark, i)
-                    out.append({"out": path_of(work, kind, agent, mark, i), "snapshot": file, "seed": SEED[kind] + i, "bombs": kind in (FULL, TWO), "start": start and os.path.join(work, "starts", start["file"]), "sha256": start and start["sha256"], "data": args.data_dir, "roms": args.rom_dir})
-    return out
+                    out.append({"number": i, "kind": kind, "agent": agent, "mark": mark, "probe": args.probe, "out": path_of(work, kind, agent, mark, i), "snapshot": file, "seed": SEED[kind] + i, "bombs": kind in (FULL, TWO), "start": start and os.path.join(work, "starts", start["file"]), "sha256": start and start["sha256"], "data": args.data_dir, "roms": args.rom_dir})
+    return sorted(out, key=lambda j: j["number"] // ROUND)
+
+
+def whole(todo):
+    """How many games of every set are there: whole rounds only."""
+    missing = [j["number"] for j in todo if not os.path.exists(j["out"])]
+    return min(missing) // ROUND * ROUND if missing else GAMES
 
 
 def work_on(job):
     """In a worker process: plays a game and writes it."""
     t0 = time.time()
-    if _loaded.get("path") != job["snapshot"]:
+    if not _loaded:
         os.nice(max(0, 10 - os.nice(0)))
-        _loaded.update(path=job["snapshot"], policy=G.policy_of(job["snapshot"], G.buttons()[0]))
-    policy, sid = _loaded["policy"]
+    if job["snapshot"] not in _loaded:
+        _loaded[job["snapshot"]] = G.policy_of(job["snapshot"], G.buttons()[0], job["probe"])
+    policy, sid = _loaded[job["snapshot"]]
     state = None
     if job["start"]:
         with open(job["start"], "rb") as f:
@@ -102,8 +110,10 @@ def spent(work):
         return json.load(f)
 
 
-def play_all(todo, work, log, workers=WORKERS, do=work_on, most=GAMES_MIN):
-    """Plays what is missing with ``do``; raises `OutOfTime` once ``most`` minutes of games are spent, and keeps what was played."""
+def play_all(todo, work, log, workers=WORKERS, do=work_on, most=None, look=None):
+    """Plays what is missing with ``do``; raises `OutOfTime` once ``most`` minutes of games are spent (`GAMES_MIN`), and keeps what was played. ``look(job)`` sees every game
+    as soon as it is finished, and stops everything if it raises."""
+    most = GAMES_MIN if most is None else most
     todo, t0, before, done = [j for j in todo if not os.path.exists(j["out"])], time.time(), spent(work), 0
     if not todo:
         return
@@ -118,15 +128,19 @@ def play_all(todo, work, log, workers=WORKERS, do=work_on, most=GAMES_MIN):
 
     pool = concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"))
     try:
-        waiting, rest = set(), iter(todo)
+        waiting, rest, job_of = set(), iter(todo), {}
         while True:
             while len(waiting) < 2 * workers and (j := next(rest, None)) is not None:
-                waiting.add(pool.submit(do, j))
+                f = pool.submit(do, j)
+                waiting.add(f)
+                job_of[f] = j
             if not waiting:
                 break
             over, waiting = concurrent.futures.wait(waiting, return_when=concurrent.futures.FIRST_COMPLETED)
             for f in over:
                 f.result()
+                if look:
+                    look(job_of.pop(f))
                 done += 1
                 if done % 50 == 0 or done == len(todo):
                     log("games: %d of %d, %.0f minutes in all" % (done, len(todo), note()))
@@ -139,10 +153,10 @@ def play_all(todo, work, log, workers=WORKERS, do=work_on, most=GAMES_MIN):
         note()
 
 
-def load(work, kind, agent, mark):
-    """The games of a set, in order."""
+def load(work, kind, agent, mark, games=None):
+    """The first ``games`` of a set, or all, in order."""
     out = []
-    for i in range(GAMES):
+    for i in range(GAMES if games is None else games):
         with np.load(path_of(work, kind, agent, mark, i)) as z:
             out.append({k: z[k] for k in z.files})
     return out
@@ -151,18 +165,47 @@ def load(work, kind, agent, mark):
 # The checks on the games.
 
 
-def as_stored(args, agent, mark, games):
-    """Raises unless every full game with bombs is the long run's stored one."""
-    for i, g in enumerate(games):
-        _, player = snapshot(args, agent, mark, i)
-        with open(os.path.join(args.stored, player, "games", "full", "full-%03d-%d.json" % (i, SEED[FULL] + i)), encoding="utf-8") as f:
-            want = json.load(f)
-        have = count.full_game(g["rows"])
-        ours = {"snapshot_id": str(g["snapshot"]), "length": have["length"], "frames": int(g["end"]), "score": have["score"], "stage": have["stage"], "cleared": have["past"], "lost_at_boss": have["boss"]["lost"], "bombs_dropped": have["dropped_at_boss"], "boss_seconds": round(have["boss"]["minutes"] * 60, 6)}
-        theirs = {k: round(want[k], 6) if k == "boss_seconds" else want[k] for k in ours}
-        if ours != theirs:
-            raise AssertionError("%s %s, game %d isn't the stored one: %s, not %s" % (agent, mark, i, ours, theirs))
-    return len(games)
+def stored_path(args, agent, mark, i):
+    return os.path.join(args.stored, snapshot(args, agent, mark, i)[1], "games", "full", "full-%03d-%d.json" % (i, SEED[FULL] + i))
+
+
+def as_stored(args, agent, mark, i, g):
+    """Raises unless full game i with bombs is the long run's stored one."""
+    with open(stored_path(args, agent, mark, i), encoding="utf-8") as f:
+        want = json.load(f)
+    have = count.full_game(g["rows"])
+    ours = {"snapshot_id": str(g["snapshot"]), "length": have["length"], "frames": int(g["end"]), "score": have["score"], "stage": have["stage"], "cleared": have["past"], "lost_at_boss": have["boss"]["lost"], "bombs_dropped": have["dropped_at_boss"], "boss_seconds": round(have["boss"]["minutes"] * 60, 6)}
+    theirs = {k: round(want[k], 6) if k == "boss_seconds" else want[k] for k in ours if k in want}
+    if {k: ours[k] for k in theirs} != theirs or "length" not in theirs:
+        raise AssertionError("%s %s, game %d isn't the stored one: %s, not %s" % (agent, mark, i, ours, theirs))
+
+
+class Look:
+    """Checks every game as soon as it is finished: a full game with bombs against the long run's, a game without bombs for bombs, and how each begins against the others of its number."""
+
+    def __init__(self, args):
+        self.args, self.begin, self.seen, self.stored = args, {}, set(), 0
+
+    def all(self, todo):
+        """Every game that is there and wasn't looked at: from an earlier call, or finished while the time ended."""
+        for j in todo:
+            if j["out"] not in self.seen and os.path.exists(j["out"]):
+                self(j)
+
+    def __call__(self, job):
+        kind, i = job["kind"], job["number"]
+        self.seen.add(job["out"])
+        with np.load(job["out"]) as z:
+            g = {k: z[k] for k in ("rows", "begin", "end", "snapshot", "truncated")}
+        if g["truncated"]:
+            raise AssertionError("%s was cut off" % job["out"])
+        if kind == FULL and (job["mark"] not in LATE or os.path.exists(stored_path(self.args, job["agent"], job["mark"], i))):
+            as_stored(self.args, job["agent"], job["mark"], i, g)
+            self.stored += 1
+        if kind in (NO_BOMB, TWO_NO_BOMB):
+            no_bomb_dropped([g])
+        key = kind in (TWO, TWO_NO_BOMB), i
+        equal_starts({"the first": self.begin.setdefault(key, [g]), job["out"]: [g]})
 
 
 def no_bomb_dropped(games):

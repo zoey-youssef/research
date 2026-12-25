@@ -48,12 +48,13 @@ No claim is tested, so nothing here gives a verdict on one. **A difference count
 
 | Question | Yes when |
 |---|---|
-| **One path?** | at the same moment of the fight, the ships of two games are at most 24 pixels apart (median over pairs and moments; the ship is about 32 wide, the picture 224 x 320) |
-| **One place?** | one square of 48 x 48 pixels holds at least half of the time |
+| **One path?** | at the same moment of the fight, the ships of two games are at most 24 pixels apart (median over pairs and moments; the ship is about 32 wide, the picture 224 x 320). First for games of the same snapshot, then for all games of the agent; one of the two is enough |
+| **One place?** | one square of 48 x 48 pixels holds at least half of the time. First with a square of its own for every snapshot, then with one for all; one of the two is enough |
 | **Moves out of the way?** | balls come within 12 pixels at most 0.8 times as often as they would have if the ship had moved as it does from the same place without a ball near, and the range stays under 1 |
 
 - **Dodging:** no path, no place, and it moves out of the way. **A safe place or route:** a path or a place, and it doesn't move out of the way. **Both:** a path or place, and it moves. **Neither shown:** the rest.
-- The clean games (past the boss, no ship and no bomb lost) of `C-seed1` at 60M are set beside the rest in the same way, and beside its other games past the boss.
+- **Why per snapshot:** an agent at 40M or 60M is four networks. Each could have a route of its own, which the pooled numbers would hide. (Settled on 2026-12-25 after the code review, before any game was played.)
+- The clean games (past the boss, no ship lost and no bomb dropped there) of `C-seed1` at 60M are set beside the rest in the same way, and beside its other games past the boss. They ended with 0 or 1 bomb, so "no bomb dropped" partly means "none to drop": the results say how many bombs each agent has when the boss comes.
 
 **3. Stage 2 from equal starts** (per agent at 60M), ships lost per minute:
 
@@ -72,13 +73,14 @@ No claim is tested, so nothing here gives a verdict on one. **A difference count
 
 | Set | Games per agent | Start |
 |---|---|---|
-| Full, with bombs | 100 | a new game, the long run's own seeds. Its files hold only totals, so the games are played again to get the positions. Each must come out as stored |
+| Full, with bombs | 100 | a new game, the long run's own seeds. Its files hold only totals, so the games are played again to get the positions. Each must come out as stored, and is compared as soon as it ends; a difference stops the run |
 | Full, no bombs | 100 | the same seeds |
 | Stage 2, with bombs | 100 | below |
 | Stage 2, no bombs | 100 | the same places and seeds |
 
 - **Equal starts:** the first moment of stage 2 in which the ship can be steered, cut from Zoey's 13 recorded wins. Ships, bombs and power are set to a new game's: 3, 2 and 0. The 100 games go round the 13 places, the same ones with the same seeds for every agent. A game ends when the ships are gone or stage 3 begins.
 - **Stage 1 to compare with:** a new game has the same 3 ships, 2 bombs and power 0, so the full games are that comparison.
+- **Order:** rounds of 20 games of every set of every agent. If the time for games ends early, the whole rounds are reported with their number, and `--resume --games-min <more>` goes on.
 - **Ships lost per minute:** ships lost over minutes in play, over all games. It mixes early and late moments, so the median time to the first lost ship is given too.
 - **How far:** seconds until the last ship, and the share that reaches stage 2's boss.
 
@@ -100,6 +102,7 @@ No claim is tested, so nothing here gives a verdict on one. **A difference count
 
 - How well an agent trained without bombs would play. These learned with bombs, and without them they meet situations they never practised.
 - Whether stage 2 is harder than stage 1 for anyone. Stage 2 has other enemies, so a higher loss there may be the stage and not the agent. Only the change since the starting agent speaks about learning.
+- The 100 stage 2 games share 13 places, and the ranges draw single games, so those against stage 1 are somewhat too narrow. All agents get the same places.
 - Missiles and the boss's body count as neither balls nor dodges.
 - Anything about another game or character.
 

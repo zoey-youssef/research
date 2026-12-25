@@ -14,8 +14,8 @@ from .game import COLUMNS, FPS, HIGH, STEP, WIDE
 HOW = ("path", "place", "wanders", "dodges")
 
 
-def fight(how, seed, seconds=125, every=9):
-    """One fight, as `place.of_game` gives it."""
+def fight(how, seed, seconds=125, every=9, who=0):
+    """One fight, as `place.of_game` gives it. ``who``: the snapshot; each has a path of its own."""
     rng = np.random.default_rng([seed, 1])
     n = int(seconds * FPS / STEP)
     xy, v, balls, flying = np.empty((n, 2)), np.zeros(2), [], np.zeros((0, 4))
@@ -23,7 +23,7 @@ def fight(how, seed, seconds=125, every=9):
     home = np.array([112.0, 260.0])
     for t in range(n):
         if how == "path":
-            goal = np.array([112 + 80 * np.sin(t / 25), 250 + 25 * np.cos(t / 40)])
+            goal = np.array([112 + 80 * np.sin(t / 25 + 1.6 * who), 250 + 25 * np.cos(t / 40 + who)])
             v = np.clip(goal - at, -8, 8) + rng.normal(0, 1, 2)
         elif how == "place":
             v = np.clip(home - at, -8, 8) * 0.3 + rng.normal(0, 4, 2)
@@ -47,7 +47,7 @@ def fight(how, seed, seconds=125, every=9):
         flying = flying[(flying[:, 0] > 0) & (flying[:, 0] < WIDE) & (flying[:, 1] < HIGH)]
         balls.append(flying[:, :2].copy())
     yes, no = np.ones(n, bool), np.zeros(n, bool)
-    return {"t": np.arange(n) * STEP / FPS, "xy": np.round(xy), "ok": yes, "quiet": yes.copy(), "hit": no, "across": np.full(n, 112.0), "line": (np.abs(xy[:, 0] - 112) < 40).astype(float), "shots": np.arange(n) % 2, "gain": np.zeros(n, int), "balls": balls}
+    return {"who": who, "t": np.arange(n) * STEP / FPS, "xy": np.round(xy), "ok": yes, "quiet": yes.copy(), "hit": no, "across": np.full(n, 112.0), "line": (np.abs(xy[:, 0] - 112) < 40).astype(float), "shots": np.arange(n) % 2, "gain": np.zeros(n, int), "balls": balls}
 
 
 def fights(how, games, **more):
