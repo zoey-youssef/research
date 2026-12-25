@@ -132,9 +132,10 @@ def full(run, args, checks, log, seeds, device, wall):
     before = R.as_before(args, log)
     found = R.games(args, run.work, log)
     counts = R.save_labels(found, os.path.join(run.work, "labels.json"))
-    seen = eye.compare(found)
+    both = eye.compare(found)
+    log("by eye: %s" % both)
+    seen = both["second"]
     share = seen["agree"] / seen["n"]
-    log("by eye: %s" % seen)
     if share < AGREE:
         raise AssertionError("only %.0f%% of the pictures are labelled as the eye sees them: %s" % (100 * share, seen))
     stacks, look, _ = R.gather(found)
@@ -142,7 +143,7 @@ def full(run, args, checks, log, seeds, device, wall):
     agents, untrained, picture, lost = all_networks(run.work, stacks, look, lambda name: R.network(args, name), [" ".join(a) for a in R.AGENTS], log)
     extra = {"labels_as_the_eye": RES.metric(share, "1", seen["n"]), **{"long_run_again_%s" % k: RES.metric(v, "1", 989) for k, v in before.items()}}
     checks = [*checks, "- in the run: the long run's own scores of the starting agents come out again from its stored frames: %s" % ", ".join("%s %.3f (there %.3f)" % (k, v, R.STORED[k]) for k, v in before.items()),
-              "- in the run: %d of %d pictures of stage 2 are labelled as the eye saw them; %d more have a bullet on the circle's edge" % (seen["agree"], seen["n"], seen["edge"]),
+              "- in the run: %s" % "; ".join("of the %s set, %d of %d pictures of stage 2 are labelled as the eye saw them, and %d more have a bullet on the circle's edge" % (k, v["agree"], v["n"], v["edge"]) for k, v in both.items()),
               "- in the run: every picture that bullets are painted into, halved by this code, equals the one the agent saw",
               "- in the run: shuffled labels give 0.5 on the real frames (the last table)"]
     finish(run, agents, untrained, picture, look, lost, extra, checks, log, seeds, device, wall, harness=True)

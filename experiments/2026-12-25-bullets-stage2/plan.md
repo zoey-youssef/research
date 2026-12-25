@@ -61,7 +61,8 @@ No claim is tested, so no criterion gives a verdict on one. These marks were fix
 
 **Labels.** "Near" as in the long run: the middle of a bullet is within 48 pixels of the ship's, on a picture of 224 x 320. The list of sprites in the game's memory says where they are; no agent sees it.
 
-- **Check by eye:** 200 pictures around the ship, from games that the labelling didn't use, half of them labelled near. I write down what I see before looking at the labels. Under 95% agreement, I stop and say so.
+- A bullet counts while its middle is on the picture. This was added after the first check by eye and before any score of stage 2: the list also names bullets that have just left the picture.
+- **Check by eye:** 200 pictures around the ship, from games that the labelling didn't use, half of them labelled near. I write down what I see before looking at the labels. Under 95% agreement, I stop and say so. After the change above, 80 fresh pictures decide.
 - What isn't an orange ball isn't counted: missiles, and what the second boss sends. Any such thing found in the check is listed.
 
 **Read-out.** The long run's: a ridge regression, its strictness chosen inside the fitting games. Layers: the picture (four frames), the three convolution stages, the 256 units. Three rounds, each leaving out a third of the games, and the same number of fitting frames in both stages.

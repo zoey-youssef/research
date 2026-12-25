@@ -91,6 +91,10 @@ rm -f "$SITE/bullets-harness.pth"
 bash "$REPO/lib/gthrl/check.sh" --setup
 native "$REPO/runs/gthrl/harness/python" > "$SITE/bullets-harness.pth"
 
+# At most two threads per process: other work shares the machine.
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=2
+export OMP_NUM_THREADS OPENBLAS_NUM_THREADS VECLIB_MAXIMUM_THREADS
+
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out (the bootstrap in src/main.py puts
 #    src/ and lib/ on sys.path); -B writes no bytecode into src/; -X utf8 makes text IO UTF-8 on
 #    Windows too; -u keeps the log current.

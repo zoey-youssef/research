@@ -46,9 +46,9 @@ def boxes(s):
 
 
 def balls(s):
-    """The bullets among the sprites that show at all: (their entries' numbers, their middles [n, 2])."""
+    """The bullets among the sprites whose middle is on the picture: (their entries' numbers, their middles [n, 2])."""
     at = boxes(s) + 8
-    ok = np.isin(s["code"], BULLETS) & (s["palette"] == BULLET_PALETTE) & (at > -8).all(1) & (at < (WIDE + 8, HIGH + 8)).all(1)
+    ok = np.isin(s["code"], BULLETS) & (s["palette"] == BULLET_PALETTE) & (at >= 0).all(1) & (at < (WIDE, HIGH)).all(1)
     return np.flatnonzero(ok), at[ok]
 
 

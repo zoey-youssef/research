@@ -34,11 +34,12 @@ def run(smoke):
     rows[5] = (np.concatenate([rows[5][0], [[111, 64]]]), np.array([3602, 3600, 3601]))
     assert len(P.follow(rows)) == 1
 
-    s = np.zeros(4, G.SPRITE)
+    s = np.zeros(5, G.SPRITE)
     s[0] = (0, 0, 32, 244, 100, 1, 1, 0, 0, 3600)
     s[1] = (0, 0, 80, 244, 100, 1, 1, 0, 0, 3600)
     s[2] = (0, 0, 32, 400, 100, 1, 1, 0, 0, 3600)
     s[3] = (0, 0, 32, 244, 100, 1, 1, 0, 0, 3618)
+    s[4] = (0, 0, 32, 244, -9, 1, 1, 0, 0, 3600)  # its middle is a pixel off the picture
     i, at = G.balls(s)
     assert i.tolist() == [0] and at.tolist() == [[108, 68]]
     a = np.zeros((G.HIGH, G.WIDE, 3), np.uint8)
