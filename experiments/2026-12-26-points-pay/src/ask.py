@@ -91,6 +91,28 @@ def scales(sets, runs, zoey):
 # 1 and 2. The stronger shot.
 
 
+def killed(p):
+    """Whether a step of a kill's points came with the boss up."""
+    return bool(((p.points >= seeker.KILL) & (p.table["boss"][p.credit.first : p.credit.last] > 0)).any())
+
+
+def fate(p, k):
+    """What became of the ship that got the change at row ``k``: seconds until the next lost ship, its shot level just before, and the stage's end, if any: when, and whether the boss was killed."""
+    t = p.table
+    lost = np.flatnonzero(np.diff(t["lives"][k:]) < 0)
+    clear = np.flatnonzero(t["stage"][k:] > t["stage"][k])
+    return {"lost_s": float(4 * (lost[0] + 1) / FPS) if len(lost) else None, "level": int(t["power"][k + lost[0]]) if len(lost) else None, "clear_s": float(4 * clear[0] / FPS) if len(clear) else None, "killed": killed(p), "start": int(t["power"][k])}
+
+
+def fates(found):
+    out = {}
+    for arm, xs in found.items():
+        lost, clear = [x["lost_s"] for x in xs if x["lost_s"] is not None], [x["clear_s"] for x in xs if x["clear_s"] is not None]
+        out[arm] = {"games": len(xs), "lost_s": [float(q) for q in np.percentile(lost, [50, 25, 75])], "still_strong": int(sum((x["level"] or 0) >= 2 for x in xs)), "clears": len(clear), "clears_by_kill": int(sum(x["clear_s"] is not None and x["killed"] for x in xs)), "kills": int(sum(x["killed"] for x in xs)),
+                    "clear_s": float(np.median(clear)) if clear else None, "start_levels": dict(collections.Counter(x["start"] for x in xs))}
+    return out
+
+
 def _table(rows, columns):
     """A paired trace as a table; the traces of the second ship don't hold the scroll, so there the stage moves when no boss is up."""
     at = {c: rows[:, i] for i, c in enumerate(columns)}
@@ -136,11 +158,14 @@ def stronger(where, first, m, running, rng):
     for ship, ps in found.items():
         rows = {c: {"pay": [], "whole": [], "at_limit": [], **{s: [] for s in SECONDS}} for c in terms.NAMES}
         raw, clears = {"points": [], "scoring_steps": [], "seconds": []}, []
+        after = {"weak": [], "strong": []}
         for _, _, weak, strong, k in ps:
             both = [Paid(t, np.zeros(len(t)), steps.Credit(0, len(t) - 1, not t["lives"][-1], True), m, running) for t in (weak, strong)]
             raw["points"].append([p.points[k:].sum() for p in both])
             raw["scoring_steps"].append([(p.points[k:] > 0).sum() for p in both])
             raw["seconds"].append([4 * len(p.points[k:]) / FPS for p in both])
+            for arm, p in zip(after, both):
+                after[arm].append(fate(p, k))
             clears.append([float(p.table["stage"].max() > 0) for p in both])
             for c in terms.NAMES:
                 r = rows[c]
@@ -152,7 +177,7 @@ def stronger(where, first, m, running, rng):
                     r[s].append([p.pay[c][k : k + n].sum() for p in both])
         today = np.array(rows[terms.TODAY]["pay"])
         who = np.array([p[0] for p in ps])
-        res = {"pairs": len(ps), "raw": {k: {"mean": np.mean(v, 0).tolist(), "gain": judge.spread(v, rng, gain)} for k, v in raw.items()}, "clears": {"weak": int(sum(x[0] for x in clears)), "strong": int(sum(x[1] for x in clears)), "difference": judge.spread(np.diff(clears, axis=1)[:, 0], rng_of_clears)}, "candidates": {}}
+        res = {"pairs": len(ps), "fates": fates(after), "raw": {k: {"mean": np.mean(v, 0).tolist(), "gain": judge.spread(v, rng, gain)} for k, v in raw.items()}, "clears": {"weak": int(sum(x[0] for x in clears)), "strong": int(sum(x[1] for x in clears)), "difference": judge.spread(np.diff(clears, axis=1)[:, 0], rng_of_clears)}, "candidates": {}}
         for c, r in rows.items():
             pay = np.array(r["pay"])
             d = pay[:, 1] - pay[:, 0]
@@ -229,8 +254,20 @@ def farming(where, new, m, running):
         for g in done:
             if g["set"] == set_:
                 by[g["trick"]].append(_paid(g, m, running))
-        split = lambda ps: {"seconds": float(np.mean([p.frames.sum() for p in ps]) / FPS), "killed": float(np.mean([((p.points >= seeker.KILL) & (p.table["boss"][p.credit.first : p.credit.last] > 0)).any() for p in ps])), "points": float(np.mean([p.points.sum() for p in ps])), **{t: float(np.mean([p.parts[t].sum() for p in ps])) for t in OTHER_TERMS}, **{c: float(np.mean([p.pay[c].sum() for p in ps])) for c in terms.NAMES}}  # noqa: E731
+        split = lambda ps: {"seconds": float(np.mean([p.frames.sum() for p in ps]) / FPS), "killed": float(np.mean([killed(p) for p in ps])), "points": float(np.mean([p.points.sum() for p in ps])), **{t: float(np.mean([p.parts[t].sum() for p in ps])) for t in OTHER_TERMS}, **{c: float(np.mean([p.pay[c].sum() for p in ps])) for c in terms.NAMES}}  # noqa: E731
         res = {"clears": len(clears), "zoey": {}, "tricks": {}, "split": {"Zoey, clearing": split(clears), **{t: split(by[t]) for t in (seeker.SEEK, seeker.SPARE)}}}
+        how = lambda p: "killed" if killed(p) else "waited out" if p.table["stage"][p.credit.last] != p.table["stage"][p.credit.first] else "not cleared"  # noqa: E731
+        res["lead"] = {}
+        for t in (seeker.SEEK, seeker.SPARE):  # after review 1: is the lead over Zoey's clears more than chance, and whose is it
+            groups = collections.defaultdict(list)
+            for p in by[t]:
+                groups[how(p)].append(p)
+            res["lead"][t] = {}
+            for c in terms.NAMES:
+                x, y = (np.array([p.whole(c).sum() for p in ps]) for ps in (by[t], clears))
+                own = np.random.default_rng(2)
+                d = [own.choice(x, len(x)).mean() - own.choice(y, len(y)).mean() for _ in range(judge.DRAWS)]
+                res["lead"][t][c] = {"lead": [float(x.mean() - y.mean()), *(float(q) for q in np.percentile(d, [2.5, 97.5]))], "by_end": {g: [len(ps), float(np.mean([p.whole(c).sum() for p in ps]))] for g, ps in groups.items()}}
         for c in terms.NAMES:
             e = lambda ps: [{**judge.earned(p.whole(c), p.frames.sum()), "scoring": float(p.pay[c].sum())} for p in ps]  # noqa: E731, B023
             hers = e(clears)
@@ -253,13 +290,14 @@ def dying(new, games_paid, m, running, rng):
             by[g["set"], g["id"]][g["way"]] = _paid(g, m, running)
     ships = lambda p: int((np.diff(p.table["lives"]) < 0).sum())  # noqa: E731
     lost = [v for v in by.values() if ships(v["free"])]
-    out = {"pairs": len(by), "lost_a_ship": len(lost), "shy_lost_too": sum(ships(v["shy"]) > 0 for v in lost), "candidates": {}}
+    last = [not v["free"].table["lives"][-1] for v in lost]
+    out = {"pairs": len(by), "lost_a_ship": len(lost), "shy_lost_too": sum(ships(v["shy"]) > 0 for v in lost), "places": dict(collections.Counter(k[0] for k, v in by.items() if ships(v["free"]))), "candidates": {}}
     n = GAME.steps(2)
     for c in terms.NAMES:
         extra = [float(v["free"].whole(c).sum() - v["shy"].whole(c).sum()) for v in lost]
         points = [float(v["free"].pay[c].sum() - v["shy"].pay[c].sum()) for v in lost]
         rates = np.concatenate([np.convolve(p.pay[c], np.ones(n), "valid") for p in games_paid if len(p.points) >= n])
-        out["candidates"][c] = {**judge.dying_passes(np.array(extra), rng), "scoring_extra": float(np.mean(points)) if points else None, "two_seconds": {"typical": float(np.median(rates)), "most": float(rates.max()), "share_above_1": float((rates > 1).mean())}}
+        out["candidates"][c] = {**judge.dying_passes(np.array(extra), rng), "scoring_extra": float(np.mean(points)) if points else None, "groups": {g: [len(xs), *((min(xs), float(np.mean(xs)), max(xs)) if xs else (None,) * 3)] for g, xs in (("a spare ship", [x for x, l in zip(extra, last) if not l]), ("the last ship", [x for x, l in zip(extra, last) if l]))}, "two_seconds": {"typical": float(np.median(rates)), "most": float(rates.max()), "share_above_1": float((rates > 1).mean())}}
     out["pass"] = {c: v["pass"] for c, v in out["candidates"].items()}
     return out
 
@@ -305,14 +343,16 @@ def across(where, folder, m, running, zoey, randoms):
         none = np.full(len(points), -1)
         return terms.streams(points, none, m_, r_)
 
-    out = {"games": {}, "left_out": []}
+    out = {"games": {}, "left_out": [], "short": {}}
     raw = {"gunbird": {"zoey": [p.points[(p.table["playing"][p.credit.first + 1 : p.credit.last + 1] > 0)] for p in zoey], "random": [p.points for p in randoms], "m": m, "running": running, "fps": FPS}}
     by = collections.defaultdict(lambda: {"zoey": [], "random": [], "fps": 60.0})
     for path in sorted(glob.glob(os.path.join(folder, "*.npz"))):
         rows, game, fps, why = others.load(path)
         name = os.path.basename(path)[:-4]
         if why:
-            if why != "under 10 s":
+            if why == "under 10 s":
+                out["short"][game] = out["short"].get(game, 0) + 1
+            else:
                 out["left_out"].append([name, why])
             continue
         play = (rows[1:, 1] > 0) & (rows[:-1, 1] > 0)

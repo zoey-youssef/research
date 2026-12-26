@@ -25,11 +25,14 @@ SEEDS = [0]
 """Of the ranges' draws. The games' own seeds are in `first`, `seeker` and `others`."""
 EXPECTED_WALL_S = 3600
 FIRST_GAMES, LEVELS = 20, (0, 3)
+REPRODUCE = ["The full run needs `./run.sh --where <file.json>`, a file that names the folders of the recordings, emulators, ROMs, agents and stored games on this machine; they aren't in the repo. `./run.sh --stored --where <file.json>` answers the questions again from games already played. `./run.sh --smoke` runs the checks alone and needs none of that."]
 DEVIATIONS = [
     "The first ship's games were started by hand a few minutes before the code was committed; `first.py` was committed as it ran. They were played beside the rest, not after it.",
     "The number of stage clears with either shot was added after seeing the first pairs. No mark uses it.",
     "The points-seeker that should never kill the boss always shoots, and killed it in most of its fights. A second one that can hold its fire was added after seeing that, under the same rule of question 4; the first stays in the table under a name that says so. The table of where the pay comes from was added with it.",
     "Question 1's third set of pairs (the shot set at the game's first step) and its tables per agent were added after the plan and after the first answers. No mark uses them.",
+    "After review 1, from the same games and without a mark: the time to the next lost ship and how the stage ended, the seekers' lead with its range and by how the fight ended, question 5 by which ship was lost, and the count of short recordings.",
+    "The games weren't all made by the commit named at the top, which only answered the questions: the other games and the first points-seeker come from 4d856930, the second seeker from a814aafb. What changed between them leaves the first seeker's play as it was.",
 ]
 
 
@@ -75,7 +78,7 @@ def main():
     a = ask.ask(where, run.work)
     with open(at("answers.json"), "w", encoding="utf-8") as f:
         json.dump(a, f, indent=1, default=float)
-    run.write(verdicts={}, metrics=report.metrics(a), seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, sections=report.sections(a), extra={"answers": json.loads(json.dumps(a, default=float))})
+    run.write(verdicts={}, metrics=report.metrics(a), seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.sections(a), extra={"answers": json.loads(json.dumps(a, default=float))})
     without_folders(os.path.join(run.exp_dir, "results.json"))
 
 
