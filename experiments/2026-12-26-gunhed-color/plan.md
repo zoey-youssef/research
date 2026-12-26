@@ -3,13 +3,13 @@ id: 2026-12-26-gunhed-color
 title: gunhed-color - does the Gunbird color setup, unchanged but for one reward rule, learn a second shooter from scratch?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 600
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-26
 ---
 
 # gunhed-color - does the Gunbird color setup, unchanged but for one reward rule, learn a second shooter from scratch?
