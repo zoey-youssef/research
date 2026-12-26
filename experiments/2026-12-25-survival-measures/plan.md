@@ -106,6 +106,19 @@ No claim is tested, so nothing here gives a verdict on one. **A difference count
 - Missiles and the boss's body count as neither balls nor dodges.
 - Anything about another game or character.
 
+### Added after the results: the button let go
+
+Written on 2026-12-25 after the first results were known, and before any game of this test was played. Asked for by the supervisor.
+
+- **Why:** the first games without bombs left out every action with the bomb button and drew from the rest. That also threw away the moves that come with the button, so they don't show whether these agents need bombs.
+- **The change** (`analysis/let_go.py`): the agent chooses as always, with the same draws. Its move and shot are kept, and only the bomb button is let go before the game gets it.
+- **Games:** the same seeds and the same stage 2 starts, 100 of each. First the full games of both starting agents (the mark compares with them) and everything at 60M and 80M. Then 40M and the starting agents' stage 2, if there is time. At most 86 minutes, what the plan's 180 had left.
+- **Marks:** those of measurements 1 and 3, unchanged, with these games in place of the first ones "without". Measurement 1 for each agent at 40M, 60M and 80M; measurement 3 is the plan's at 60M, and is given at 40M and 80M too.
+- **Checks on every game, as it ends:** the same move and shot as chosen on every step; no step on which the game gets the bomb, read from the buttons that the harness held; until the agent first chooses a bomb, the game equals the normal one of its seed, and all of it if it never does. A fault stops the run.
+- **The bomb count can still fall** without the button: touching an enemy at power 0 takes a bomb. A fall at a higher power counts as a fault.
+- **What it still can't show:** how an agent would play that had learned without bombs. The agent now sees bombs in hand that don't go off when it presses, which it hardly met in training.
+- The first games stay in the results, called what they are: "bomb actions left out". They get no reading.
+
 ## Budget
 
 - **180 minutes of games,** four processes, 4 GB of memory, 1.5 GB of disk. The stored games took 8 to 18 seconds each, so 2,400 games should take about 130 minutes. 80M adds about 800 games and is played last, only if it fits.

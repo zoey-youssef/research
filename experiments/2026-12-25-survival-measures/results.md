@@ -8,13 +8,13 @@ Experiment `2026-12-25-survival-measures`, run on 2026-12-25 at research `dba15d
 - **They survive the boss, they don't kill it.** All 469 wins of the trained agents are the boss's time limit, after 120 to 139 seconds. None is a kill.
 - **They hardly use bombs there.** They arrive with none, and 89 to 95% of the fight passes with no bomb in hand and none dropped in the last 5 seconds.
 - **Stage 2: they got better at it, not worse.** From equal starts they lose 0.4 to 0.6 times as many ships per minute as the starting agents. At 80M about two thirds of their ships there go at stage 2's boss.
-- **The games without bombs don't show whether they need bombs.** Leaving the bomb out also changed how the ship steers. By the plan's rule all six read "Carried by bombs", and that reading shouldn't be used.
+- **The first games without bombs don't show whether they need bombs.** They left out every action with the bomb button, which also changed how the ship steers. They get no reading. A fair test, which only lets go of the button, was added to the plan afterwards.
 
 Ranges in brackets are 95%, from drawing whole games. Marked * : worked out after the run from the same games ([analysis/after_run.py](analysis/after_run.py), [after_run.json](analysis/after_run.json)), so not fixed in advance.
 
 ### 1. Full games, with and without bombs (100 each)
 
-| Agent | Past the boss, with bombs | of these, kills | Past it, without | Ships lost per minute at the boss, with bombs | the same, only with no bomb in play* |
+| Agent | Past the boss, with bombs | of these, kills | Past it, bomb actions left out | Ships lost per minute at the boss, with bombs | the same, only with no bomb in play* |
 | --- | --- | --- | --- | --- | --- |
 | C-seed1 start | 0 | 0 | 0 | 2.9 | 3.6 (3.4 to 3.8) |
 | C-seed1 40M | 74 | 0 | 2 | 0.7 | 0.8 (0.7 to 0.9) |
@@ -25,12 +25,12 @@ Ranges in brackets are 95%, from drawing whole games. Marked * : worked out afte
 | GLR-seed3 60M | 80 | 0 | 0 | 0.7 | 0.7 (0.6 to 0.8) |
 | GLR-seed3 80M | 82 | 0 | 0 | 0.6 | 0.6 (0.6 to 0.7) |
 
-**Why "without" can't be read as "they need bombs":**
+**Why the games with the bomb actions left out can't be read as "they need bombs":**
 
 - The agents hold the bomb button down for 40 to 53% of the steps of the boss fight, with or without a bomb to drop. Their choice of the button is tied to their choice of the move*: at 40M, C-seed1 drifts up and left on the steps with the button, and down and right on those without.
 - The plan says that the button does nothing. The code, like the long run's, leaves out every action with the button and draws from the rest. That drops the moves that come with it. On the 32 frames stored with each snapshot, it changes the move that is chosen in at least 75% of the draws for C-seed1's trained snapshots and in 19% for GLR-seed3's*.
 - So these agents already fall apart before the boss: 2.2 to 5.0 ships lost per minute there, against 0.3 to 1.2 with bombs. At most 3 of 100 games reach the boss with all three ships for C-seed1, and at most 9 for GLR-seed3*.
-- A fair test keeps the move and only lets go of the button. It hasn't been played.
+- A fair test keeps the move and only lets go of the button (plan.md, "Added after the results").
 
 ### 2. Where the ship sits in the boss fight (the 100 games with bombs)
 
@@ -66,7 +66,7 @@ Ranges in brackets are 95%, from drawing whole games. Marked * : worked out afte
 - **Why it looks worse than stage 1:** on the way to stage 2's boss, the 80M agents lose about as many ships per minute as on stage 1's way. At that boss they lose 3.5 to 3.7 a minute, against 0.4 to 0.6 at the first one. One game of 800 with bombs gets past it.
 - **What they arrive with isn't the reason for the rate.** In full games they come to stage 2 with 1.4 to 1.8 ships and hardly a bomb, and still lose fewer ships per minute there than from equal starts (0.7 to 0.8 times). Fewer ships do end the game sooner.
 - **Stage 1's way got worse** while the rest got better: from 0.2 to 1.2 ships per minute for C-seed1, and from 0.3 to 0.9 for GLR-seed3.
-- **The plan's readings at 60M** ("Neither shown" for C-seed1, "Stage 2 itself" for GLR-seed3) compare games without bombs, so they have the fault described under 1.
+- **No reading by the plan yet:** its rule for stage 2 compares games without bombs, so it needs the fair test too.
 
 ## What this can't show
 
@@ -299,26 +299,26 @@ No paper's claim was tested.
 | GLR_seed3_80M_place_moved | 31.98 | px | 100 | [31.48, 32.53] at 0.95 |
 | GLR_seed3_80M_place_moved_free | 34.4 | px | 100 | [33.94, 34.9] at 0.95 |
 
-## 1. Full games with and without bombs
+## 1. Full games with bombs, and with the bomb actions left out
 
 | Agent | Bombs | Past the boss | Past it with no ship lost and no bomb dropped | Ships lost per minute: before the boss | at the boss | in stage 2 | Reading |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | C-seed1 start | with | 0% (0 to 0) | 0% (0 to 0) | 0.2 (0.1 to 0.3) | 2.9 (2.8 to 3.1) | never there |  |
-| C-seed1 start | without | 0% (0 to 0) | 0% (0 to 0) | 3.1 (2.8 to 3.4) | 3.1 (2.8 to 3.3) | never there |  |
+| C-seed1 start | bomb actions left out | 0% (0 to 0) | 0% (0 to 0) | 3.1 (2.8 to 3.4) | 3.1 (2.8 to 3.3) | never there |  |
 | C-seed1 40M | with | 74% (65 to 82) | 6% (2 to 11) | 0.7 (0.5 to 0.8) | 0.7 (0.6 to 0.8) | 1.7 (1.5 to 1.8) |  |
-| C-seed1 40M | without | 2% (0 to 5) | 1% (0 to 3) | 5.0 (4.5 to 5.4) | 1.2 (1.0 to 1.5) | 5.6 (4.9 to 6.7) | Carried by bombs |
+| C-seed1 40M | bomb actions left out | 2% (0 to 5) | 1% (0 to 3) | 5.0 (4.5 to 5.4) | 1.2 (1.0 to 1.5) | 5.6 (4.9 to 6.7) | none |
 | C-seed1 60M | with | 69% (60 to 78) | 32% (23 to 41) | 1.2 (1.0 to 1.5) | 0.5 (0.4 to 0.6) | 1.7 (1.6 to 1.9) |  |
-| C-seed1 60M | without | 1% (0 to 3) | 0% (0 to 0) | 3.5 (3.1 to 3.8) | 1.3 (1.2 to 1.4) | 1.3 (1.3 to 1.3) | Carried by bombs |
+| C-seed1 60M | bomb actions left out | 1% (0 to 3) | 0% (0 to 0) | 3.5 (3.1 to 3.8) | 1.3 (1.2 to 1.4) | 1.3 (1.3 to 1.3) | none |
 | C-seed1 80M | with | 81% (73 to 88) | 31% (22 to 40) | 1.2 (1.0 to 1.3) | 0.4 (0.4 to 0.5) | 1.6 (1.5 to 1.7) |  |
-| C-seed1 80M | without | 1% (0 to 3) | 1% (0 to 3) | 2.6 (2.4 to 2.8) | 1.9 (1.7 to 2.1) | 6.9 (6.9 to 6.9) | Carried by bombs |
+| C-seed1 80M | bomb actions left out | 1% (0 to 3) | 1% (0 to 3) | 2.6 (2.4 to 2.8) | 1.9 (1.7 to 2.1) | 6.9 (6.9 to 6.9) | none |
 | GLR-seed3 start | with | 0% (0 to 0) | 0% (0 to 0) | 0.3 (0.2 to 0.5) | 2.6 (2.5 to 2.8) | never there |  |
-| GLR-seed3 start | without | 0% (0 to 0) | 0% (0 to 0) | 3.8 (3.4 to 4.2) | 3.0 (2.7 to 3.3) | never there |  |
+| GLR-seed3 start | bomb actions left out | 0% (0 to 0) | 0% (0 to 0) | 3.8 (3.4 to 4.2) | 3.0 (2.7 to 3.3) | never there |  |
 | GLR-seed3 40M | with | 83% (75 to 90) | 0% (0 to 0) | 0.3 (0.2 to 0.5) | 0.8 (0.7 to 0.8) | 2.3 (2.1 to 2.4) |  |
-| GLR-seed3 40M | without | 0% (0 to 0) | 0% (0 to 0) | 2.2 (2.0 to 2.4) | 2.6 (2.4 to 2.9) | never there | Carried by bombs |
+| GLR-seed3 40M | bomb actions left out | 0% (0 to 0) | 0% (0 to 0) | 2.2 (2.0 to 2.4) | 2.6 (2.4 to 2.9) | never there | none |
 | GLR-seed3 60M | with | 80% (72 to 88) | 0% (0 to 0) | 0.7 (0.5 to 0.9) | 0.7 (0.6 to 0.8) | 1.8 (1.7 to 1.9) |  |
-| GLR-seed3 60M | without | 0% (0 to 0) | 0% (0 to 0) | 2.5 (2.2 to 2.9) | 3.3 (3.0 to 3.6) | never there | Carried by bombs |
+| GLR-seed3 60M | bomb actions left out | 0% (0 to 0) | 0% (0 to 0) | 2.5 (2.2 to 2.9) | 3.3 (3.0 to 3.6) | never there | none |
 | GLR-seed3 80M | with | 82% (74 to 89) | 1% (0 to 3) | 0.9 (0.7 to 1.0) | 0.6 (0.6 to 0.7) | 1.3 (1.2 to 1.4) |  |
-| GLR-seed3 80M | without | 0% (0 to 0) | 0% (0 to 0) | 4.1 (3.7 to 4.6) | 2.7 (2.4 to 3.1) | never there | Carried by bombs |
+| GLR-seed3 80M | bomb actions left out | 0% (0 to 0) | 0% (0 to 0) | 4.1 (3.7 to 4.6) | 2.7 (2.4 to 3.1) | never there | none |
 
 ## What the agents bring to the first boss and to stage 2 (full games with bombs)
 
@@ -386,25 +386,25 @@ No paper's claim was tested.
 | Agent | Bombs | Ships lost per minute in stage 2 | in stage 1 before the boss (full games) | in stage 2 before its boss | First ship lost after (median) | Lasts, or until stage 3 (mean) | Reaches stage 2's boss | Reaches stage 3 | Reading |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | C-seed1 start | with | 4.2 (4.0 to 4.5) | 0.2 (0.1 to 0.3) | 4.0 (3.7 to 4.4) | 8 s | 43 s (40 to 45) | 23% (15 to 31) | 0% (0 to 0) |  |
-| C-seed1 start | without | 5.4 (5.2 to 5.5) | 3.1 (2.8 to 3.4) | 5.4 (5.2 to 5.5) | 5 s | 34 s (33 to 35) | 0% (0 to 0) | 0% (0 to 0) |  |
+| C-seed1 start | bomb actions left out | 5.4 (5.2 to 5.5) | 3.1 (2.8 to 3.4) | 5.4 (5.2 to 5.5) | 5 s | 34 s (33 to 35) | 0% (0 to 0) | 0% (0 to 0) |  |
 | C-seed1 40M | with | 2.5 (2.4 to 2.6) | 0.7 (0.5 to 0.8) | 1.7 (1.6 to 1.9) | 26 s | 72 s (70 to 74) | 91% (85 to 96) | 0% (0 to 0) |  |
-| C-seed1 40M | without | 3.7 (3.5 to 4.0) | 5.0 (4.5 to 5.4) | 3.5 (3.3 to 3.8) | 10 s | 48 s (46 to 51) | 21% (13 to 29) | 0% (0 to 0) | Neither shown |
+| C-seed1 40M | bomb actions left out | 3.7 (3.5 to 4.0) | 5.0 (4.5 to 5.4) | 3.5 (3.3 to 3.8) | 10 s | 48 s (46 to 51) | 21% (13 to 29) | 0% (0 to 0) | none |
 | C-seed1 60M | with | 2.3 (2.2 to 2.3) | 1.2 (1.0 to 1.5) | 1.3 (1.2 to 1.4) | 32 s | 80 s (78 to 82) | 97% (93 to 100) | 0% (0 to 0) |  |
-| C-seed1 60M | without | 3.8 (3.6 to 4.0) | 3.5 (3.1 to 3.8) | 3.6 (3.3 to 3.9) | 11 s | 48 s (45 to 50) | 19% (11 to 27) | 0% (0 to 0) | Neither shown |
+| C-seed1 60M | bomb actions left out | 3.8 (3.6 to 4.0) | 3.5 (3.1 to 3.8) | 3.6 (3.3 to 3.9) | 11 s | 48 s (45 to 50) | 19% (11 to 27) | 0% (0 to 0) | none |
 | C-seed1 80M | with | 2.0 (1.9 to 2.0) | 1.2 (1.0 to 1.3) | 1.0 (0.9 to 1.2) | 29 s | 92 s (89 to 94) | 100% (100 to 100) | 0% (0 to 0) |  |
-| C-seed1 80M | without | 3.7 (3.4 to 3.9) | 2.6 (2.4 to 2.8) | 3.5 (3.2 to 3.8) | 8 s | 49 s (46 to 53) | 26% (18 to 35) | 0% (0 to 0) | Neither shown |
+| C-seed1 80M | bomb actions left out | 3.7 (3.4 to 3.9) | 2.6 (2.4 to 2.8) | 3.5 (3.2 to 3.8) | 8 s | 49 s (46 to 53) | 26% (18 to 35) | 0% (0 to 0) | none |
 | GLR-seed3 start | with | 4.5 (4.2 to 4.8) | 0.3 (0.2 to 0.5) | 4.4 (4.0 to 4.7) | 7 s | 40 s (38 to 43) | 18% (11 to 26) | 0% (0 to 0) |  |
-| GLR-seed3 start | without | 6.0 (5.7 to 6.3) | 3.8 (3.4 to 4.2) | 6.0 (5.7 to 6.3) | 5 s | 30 s (29 to 32) | 1% (0 to 3) | 0% (0 to 0) |  |
+| GLR-seed3 start | bomb actions left out | 6.0 (5.7 to 6.3) | 3.8 (3.4 to 4.2) | 6.0 (5.7 to 6.3) | 5 s | 30 s (29 to 32) | 1% (0 to 3) | 0% (0 to 0) |  |
 | GLR-seed3 40M | with | 2.9 (2.7 to 3.0) | 0.3 (0.2 to 0.5) | 2.4 (2.2 to 2.7) | 24 s | 63 s (60 to 66) | 65% (55 to 74) | 0% (0 to 0) |  |
-| GLR-seed3 40M | without | 5.7 (5.4 to 6.1) | 2.2 (2.0 to 2.4) | 5.7 (5.4 to 6.1) | 5 s | 31 s (30 to 33) | 3% (0 to 7) | 0% (0 to 0) | Stage 2 itself |
+| GLR-seed3 40M | bomb actions left out | 5.7 (5.4 to 6.1) | 2.2 (2.0 to 2.4) | 5.7 (5.4 to 6.1) | 5 s | 31 s (30 to 33) | 3% (0 to 7) | 0% (0 to 0) | none |
 | GLR-seed3 60M | with | 2.5 (2.4 to 2.6) | 0.7 (0.5 to 0.9) | 1.7 (1.5 to 1.8) | 39 s | 72 s (70 to 74) | 91% (85 to 96) | 0% (0 to 0) |  |
-| GLR-seed3 60M | without | 4.8 (4.5 to 5.1) | 2.5 (2.2 to 2.9) | 4.7 (4.4 to 5.0) | 7 s | 38 s (36 to 40) | 6% (2 to 11) | 0% (0 to 0) | Stage 2 itself |
+| GLR-seed3 60M | bomb actions left out | 4.8 (4.5 to 5.1) | 2.5 (2.2 to 2.9) | 4.7 (4.4 to 5.0) | 7 s | 38 s (36 to 40) | 6% (2 to 11) | 0% (0 to 0) | none |
 | GLR-seed3 80M | with | 2.0 (1.9 to 2.0) | 0.9 (0.7 to 1.0) | 1.1 (0.9 to 1.3) | 45 s | 91 s (88 to 95) | 95% (90 to 99) | 1% (0 to 3) |  |
-| GLR-seed3 80M | without | 4.8 (4.5 to 5.1) | 4.1 (3.7 to 4.6) | 4.7 (4.4 to 5.1) | 7 s | 38 s (35 to 40) | 8% (3 to 13) | 0% (0 to 0) | Neither shown |
+| GLR-seed3 80M | bomb actions left out | 4.8 (4.5 to 5.1) | 4.1 (3.7 to 4.6) | 4.7 (4.4 to 5.1) | 7 s | 38 s (35 to 40) | 8% (3 to 13) | 0% (0 to 0) | none |
 
-## Stage 2: what is compared
+## Stage 2: what is compared ("left out": every action with the bomb button left out)
 
-| Agent | Stage 2 over stage 1's way, without bombs | Stage 2 as it arrives over equal starts, with bombs | Without over with bombs | Against the starting agent, with bombs | the same without | the same on stage 1's way, without |
+| Agent | Stage 2 over stage 1's way, left out | Stage 2 as it arrives over equal starts, with bombs | Left out over with bombs | Against the starting agent, with bombs | the same, left out | the same on stage 1's way, left out |
 | --- | --- | --- | --- | --- | --- | --- |
 | C-seed1 40M | 0.8 times (0.7 to 0.9): no difference that counts | 0.7 times (0.6 to 0.7): no difference that counts | 1.5 times (1.4 to 1.6): more | 0.6 times (0.5 to 0.6): fewer | 0.7 times (0.7 to 0.7): no difference that counts | 1.6 times (1.4 to 1.8): more |
 | C-seed1 60M | 1.1 times (1.0 to 1.2): no difference that counts | 0.8 times (0.7 to 0.8): no difference that counts | 1.7 times (1.6 to 1.8): more | 0.5 times (0.5 to 0.6): fewer | 0.7 times (0.7 to 0.7): no difference that counts | 1.1 times (1.0 to 1.3): no difference that counts |
@@ -423,7 +423,7 @@ No paper's claim was tested.
 
 ## Deviations from the plan
 
-- **Without bombs:** the plan says that the button does nothing. The code left out every action with the button and drew from the others, as the long run does. That also changes the moves ("In short", 1). It touches every number "without", and the readings that rest on them in measurements 1 and 3.
+- **Without bombs:** the plan says that the button does nothing. The code left out every action with the button and drew from the others, as the long run does. That also changes the moves ("In short", 1). It touches every number of the games called "bomb actions left out" below, and the readings of measurements 1 and 3 that rest on them. Those readings were taken out here. results.json, which is as the run wrote it, still has them under `readings`: `bombs` and `stage 2` there are void.
 - **80M was added** as the plan allows: its snapshots came before the games ended.
 - **After the run:** the columns marked * and the kills were worked out from the same stored games, after the results were seen. The kills agree with the long run's own files, which say "outlasted" for all 469 wins.
 - **The run was stopped once** for the long run's test games and went on 3 hours later with the same code. One worker of four played on while Zoey used the Mac.
