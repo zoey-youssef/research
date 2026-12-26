@@ -129,15 +129,17 @@ def pairs(where, first):
 def stronger(where, first, m, running, rng):
     found, left = pairs(where, first)
     out = {"left_out": left, "ships": {}}
+    rng_of_clears = np.random.default_rng(1)  # its own, so that it moves no other range
     gain = lambda a: 100 * (a[:, 1].sum() / a[:, 0].sum() - 1)  # noqa: E731
     for ship, ps in found.items():
         rows = {c: {"pay": [], "whole": [], "at_limit": [], **{s: [] for s in SECONDS}} for c in terms.NAMES}
-        raw = {"points": [], "scoring_steps": [], "seconds": []}
+        raw, clears = {"points": [], "scoring_steps": [], "seconds": []}, []
         for _, _, weak, strong, k in ps:
             both = [Paid(t, np.zeros(len(t)), steps.Credit(0, len(t) - 1, not t["lives"][-1], True), m, running) for t in (weak, strong)]
             raw["points"].append([p.points[k:].sum() for p in both])
             raw["scoring_steps"].append([(p.points[k:] > 0).sum() for p in both])
             raw["seconds"].append([4 * len(p.points[k:]) / FPS for p in both])
+            clears.append([float(p.table["stage"].max() > 0) for p in both])
             for c in terms.NAMES:
                 r = rows[c]
                 r["pay"].append([pays.discounted(p.pay[c][k:]) for p in both])
@@ -147,7 +149,7 @@ def stronger(where, first, m, running, rng):
                     n = GAME.steps(s)
                     r[s].append([p.pay[c][k : k + n].sum() for p in both])
         today = np.array(rows[terms.TODAY]["pay"])
-        res = {"pairs": len(ps), "raw": {k: {"mean": np.mean(v, 0).tolist(), "gain": judge.spread(v, rng, gain)} for k, v in raw.items()}, "candidates": {}}
+        res = {"pairs": len(ps), "raw": {k: {"mean": np.mean(v, 0).tolist(), "gain": judge.spread(v, rng, gain)} for k, v in raw.items()}, "clears": {"weak": int(sum(x[0] for x in clears)), "strong": int(sum(x[1] for x in clears)), "difference": judge.spread(np.diff(clears, axis=1)[:, 0], rng_of_clears)}, "candidates": {}}
         for c, r in rows.items():
             pay = np.array(r["pay"])
             d = pay[:, 1] - pay[:, 0]

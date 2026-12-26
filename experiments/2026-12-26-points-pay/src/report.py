@@ -37,9 +37,9 @@ def sections(a):
     lines = []
     for ship, v in s["ships"].items():
         raw = v["raw"]
-        lines += ["**The %s ship at the first boss,** shot level 3 against %s, %d pairs. With the stronger shot: points %s, scoring steps %s, time to the game's end %s." % (ship, "the level it had" if ship == "second" else "0", v["pairs"], r(raw["points"]["gain"], 0, "%"), r(raw["scoring_steps"]["gain"], 0, "%"), r(raw["seconds"]["gain"], 0, "%")), ""]
+        lines += ["**The %s ship at the first boss,** shot level 3 against %s, %d pairs. With the stronger shot: points %s, scoring steps %s, time to the game's end %s." % (ship, "the level it had" if ship == "second" else "0", v["pairs"], r(raw["points"]["gain"], 0, "%"), r(raw["scoring_steps"]["gain"], 0, "%"), r(raw["seconds"]["gain"], 0, "%")), "", "Stage 1 cleared after the change: %d games with the weak shot, %d with the strong one; difference %s points of %%." % (v["clears"]["weak"], v["clears"]["strong"], r([100 * x for x in v["clears"]["difference"]], 1)), ""]
         lines += table(["Scoring pay to the game's end, discounted", "Weak shot", "Strong shot", "Extra", "Extra in %", "Points of % above today's", "Extra over its standard error", "Extra of the whole reward", "Games in which a stop reaches 99% of its limit, weak / strong"],
-                       [[c, n(e["mean"][0], 2), n(e["mean"][1], 2), r(e["extra"], 2), r(e["gain"], 0), "" if c == terms.TODAY else r(e["gain_above_today"], 0), n(e["over_error"]), r(e["whole"], 2), "%s / %s" % (pct(e["at_limit"][0], 0), pct(e["at_limit"][1], 0))] for c, e in v["candidates"].items()]) + [""]
+                       [[c, n(e["mean"][0], 2), n(e["mean"][1], 2), r(e["extra"], 2), r(e["gain"], 0), "" if c == terms.TODAY else r(e["gain_above_today"], 1), n(e["over_error"]), r(e["whole"], 2), "%s / %s" % (pct(e["at_limit"][0], 0), pct(e["at_limit"][1], 0))] for c, e in v["candidates"].items()]) + [""]
     lines.append("Pairs left out because the moment of the change never came: %s." % (", ".join("%s %d" % kv for kv in s["left_out"].items()) or "none"))
     out.append(("1. Does the pay show a stronger shot?", lines))
     lines = []
@@ -79,6 +79,8 @@ def metrics(a):
             out["extra[%s ship; %s]" % (ship, c)] = M(e["extra"][0], "discounted scoring pay", v["pairs"], ci=(*e["extra"][1:], 0.95))
             out["gain[%s ship; %s]" % (ship, c)] = M(e["gain"][0], "% of the weak shot's pay", v["pairs"], ci=(*e["gain"][1:], 0.95))
             out["extra_5s[%s ship; %s]" % (ship, c)] = M(e["after"][5][0], "scoring pay", v["pairs"], ci=(*e["after"][5][1:], 0.95))
+        for shot in ("weak", "strong"):
+            out["clears[%s ship; %s shot]" % (ship, shot)] = M(v["clears"][shot], "games", v["pairs"])
     for name, v in a["better"]["right"].items():
         for k, x in v.items():
             out["better_earns_more[%s; %s]" % (name, k)] = M(x["right"], "share of pairs", x["pairs"])

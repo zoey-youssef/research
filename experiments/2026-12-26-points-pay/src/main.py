@@ -25,7 +25,10 @@ SEEDS = [0]
 """Of the ranges' draws. The games' own seeds are in `first`, `seeker` and `others`."""
 EXPECTED_WALL_S = 3600
 FIRST_GAMES, LEVELS = 20, (0, 3)
-DEVIATIONS = []
+DEVIATIONS = [
+    "The first ship's games were started by hand a few minutes before the code was committed; `first.py` was committed as it ran. They were played beside the rest, not after it.",
+    "The number of stage clears with either shot was added after seeing the first pairs. No mark uses it.",
+]
 
 
 def first_ship(where, where_path, folder):
