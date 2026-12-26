@@ -12,6 +12,9 @@ C = terms.NAMES
 SHOWN = {seeker.SEEK: "points-seeker, always shooting (meant to spare the boss, often kills it)", seeker.SPARE: "points-seeker that can hold its fire"}
 
 
+HEAD = {"second": "The second ship at the first boss, shot level 3 against the level it had", "first": "The first ship at the first boss, shot level 3 against 0", "start": "Added after the plan, no mark: from the game's first step, shot level 2 against 0"}
+
+
 def table(head, rows):
     return ["| %s |" % " | ".join(head), "|%s|" % "|".join("---" for _ in head)] + ["| %s |" % " | ".join(str(c) for c in r) for r in rows]
 
@@ -39,14 +42,15 @@ def sections(a):
     lines = []
     for ship, v in s["ships"].items():
         raw = v["raw"]
-        lines += ["**The %s ship at the first boss,** shot level 3 against %s, %d pairs. With the stronger shot: points %s, scoring steps %s, time to the game's end %s." % (ship, "the level it had" if ship == "second" else "0", v["pairs"], r(raw["points"]["gain"], 0, "%"), r(raw["scoring_steps"]["gain"], 0, "%"), r(raw["seconds"]["gain"], 0, "%")), "", "Stage 1 cleared after the change: %d games with the weak shot, %d with the strong one; difference %s points of %%." % (v["clears"]["weak"], v["clears"]["strong"], r([100 * x for x in v["clears"]["difference"]], 1)), ""]
+        lines += ["**%s,** %d pairs. With the stronger shot: points %s, scoring steps %s, time to the game's end %s." % (HEAD[ship], v["pairs"], r(raw["points"]["gain"], 0, "%"), r(raw["scoring_steps"]["gain"], 0, "%"), r(raw["seconds"]["gain"], 0, "%")), "", "Stage 1 cleared after the change: %d games with the weak shot, %d with the strong one; difference %s points of %%." % (v["clears"]["weak"], v["clears"]["strong"], r([100 * x for x in v["clears"]["difference"]], 1)), ""]
         lines += table(["Scoring pay to the game's end, discounted", "Weak shot", "Strong shot", "Extra", "Extra in %", "Points of % above today's", "Extra over its standard error", "Extra of the whole reward", "Games in which a stop reaches 99% of its limit, weak / strong"],
                        [[c, n(e["mean"][0], 2), n(e["mean"][1], 2), r(e["extra"], 2), r(e["gain"], 0), "" if c == terms.TODAY else r(e["gain_above_today"], 1), n(e["over_error"]), r(e["whole"], 2), "%s / %s" % (pct(e["at_limit"][0], 0), pct(e["at_limit"][1], 0))] for c, e in v["candidates"].items()]) + [""]
+        lines += ["Per agent:", ""] + table(["", *("%s (%d), extra %s" % (g, x["pairs"], what) for g, x in v["candidates"][C[0]]["by_agent"].items() for what in ("scoring", "of the whole reward"))], [[c, *(r(x[k], 2) for x in e["by_agent"].values() for k in ("extra", "whole"))] for c, e in v["candidates"].items()]) + [""]
     lines.append("Pairs left out because the moment of the change never came: %s." % (", ".join("%s %d" % kv for kv in s["left_out"].items()) or "none"))
     out.append(("1. Does the pay show a stronger shot?", lines))
     lines = []
     for ship, v in s["ships"].items():
-        lines += ["**The %s ship,** extra scoring pay after so many seconds, not discounted:" % ship, ""] + table(["", *("%d s" % x for x in Q.SECONDS)], [[c, *(r(e["after"][x], 2) for x in Q.SECONDS)] for c, e in v["candidates"].items()]) + [""]
+        lines += ["**%s.** Extra scoring pay after so many seconds, not discounted:" % HEAD[ship], ""] + table(["", *("%d s" % x for x in Q.SECONDS)], [[c, *(r(e["after"][x], 2) for x in Q.SECONDS)] for c, e in v["candidates"].items()]) + [""]
     out.append(("2. How soon does the difference come?", lines))
     b = a["better"]
     out.append(("3. Does a better game still earn more?", ["Share of pairs in which the game that got farther earns more, by the whole reward. %d games, %d of them past stage 1." % (b["games"], b["past"]), ""] + table(["Pairs", "How", *C], [[name, how, *(pct(v["%s; %s" % (c, how)]["right"]) for c in C)] for name, v in b["right"].items() for how in ("undiscounted", "discounted")])

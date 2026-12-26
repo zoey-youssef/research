@@ -23,6 +23,8 @@ from scoring import steps
 GAME, FPS = G.GUNBIRD, G.GUNBIRD.fps
 OTHER_TERMS = tuple(t for t in A.TERMS if t != "scored-steps")
 SECONDS = (2, 5, 10, 20)
+MARKED = ("second", "first")
+"""The pairs that plan.md's marks are about; "start" (the shot set at the game's first step) came after the plan."""
 SETS, PER_SET = 5, 20
 AGENTS = ("four-seed1", "four-seed2")
 SEQUENCE = ("random", "25M-run agents", "long run, start", "long run, 20M", "long run, 40M", "long run, 60M")
@@ -103,9 +105,9 @@ def _table(rows, columns):
 def pairs(where, first):
     """{ship: [(agent, seed, weak, strong, the step of the change)]} as (table, columns) pairs."""
     from_powerups = ("boss", "lives", "stage", "score", "reward", "power", "timer", "bombs", "x", "y", "state", "safe", "value", "action", "playing", "character", "changed")
-    out, left = {"second": [], "first": []}, collections.Counter()
+    out, left = {"second": [], "first": [], "start": []}, collections.Counter()
     for agent in AGENTS:
-        for ship, folder, weak, strong in (("second", os.path.join(where["color"]["traces"], agent), "second-same", "second-3"), ("first", os.path.join(first, agent), "first-0", "first-3")):
+        for ship, folder, weak, strong in (("second", os.path.join(where["color"]["traces"], agent), "second-same", "second-3"), ("first", os.path.join(first, agent), "first-0", "first-3"), ("start", os.path.join(where["color"]["traces"], agent), "start-same", "start-2")):
             for path in sorted(glob.glob(os.path.join(folder, weak, "*.npz"))):
                 other = os.path.join(folder, strong, os.path.basename(path))
                 if not os.path.exists(other):
@@ -113,7 +115,7 @@ def pairs(where, first):
                 got = []
                 for p in (path, other):
                     with np.load(p, allow_pickle=False) as z:
-                        rows, cols = (z["steps"], from_powerups) if ship == "second" else (z["rows"], tuple(str(c) for c in z["columns"]))
+                        rows, cols = (z["steps"], from_powerups) if ship != "first" else (z["rows"], tuple(str(c) for c in z["columns"]))
                     got.append(_table(rows, cols))
                 at = [np.flatnonzero(g[1]["changed"]) for g in got]
                 if not len(at[0]) or not len(at[1]):
@@ -149,6 +151,7 @@ def stronger(where, first, m, running, rng):
                     n = GAME.steps(s)
                     r[s].append([p.pay[c][k : k + n].sum() for p in both])
         today = np.array(rows[terms.TODAY]["pay"])
+        who = np.array([p[0] for p in ps])
         res = {"pairs": len(ps), "raw": {k: {"mean": np.mean(v, 0).tolist(), "gain": judge.spread(v, rng, gain)} for k, v in raw.items()}, "clears": {"weak": int(sum(x[0] for x in clears)), "strong": int(sum(x[1] for x in clears)), "difference": judge.spread(np.diff(clears, axis=1)[:, 0], rng_of_clears)}, "candidates": {}}
         for c, r in rows.items():
             pay = np.array(r["pay"])
@@ -158,11 +161,12 @@ def stronger(where, first, m, running, rng):
                  "over_error": float(d.mean() / (d.std(ddof=1) / np.sqrt(len(d)))), "whole": judge.spread(np.diff(r["whole"], axis=1)[:, 0], rng), "at_limit": np.mean(r["at_limit"], 0).tolist(),
                  "after": {s: judge.spread(np.diff(r[s], axis=1)[:, 0], rng) for s in SECONDS}}
             e["shows"] = e["extra"][1] > 0 and (c == terms.TODAY or e["gain_above_today"][1] > 0)
+            e["by_agent"] = {a: {"pairs": int((who == a).sum()), "extra": judge.spread(d[who == a], rng_of_clears), "whole": judge.spread(np.diff(r["whole"], axis=1)[who == a, 0], rng_of_clears)} for a in AGENTS}
             res["candidates"][c] = e
         out["ships"][ship] = res
-    out["pass"] = {c: all(v["candidates"][c]["shows"] for v in out["ships"].values()) for c in terms.NAMES}
+    out["pass"] = {c: all(out["ships"][s]["candidates"][c]["shows"] for s in MARKED) for c in terms.NAMES}
     out["soon"] = {c: out["ships"]["second"]["candidates"][c]["after"][MARKS["early_s"]][1] > 0 for c in terms.NAMES}
-    out["over_error"] = {c: float(np.mean([v["candidates"][c]["over_error"] for v in out["ships"].values()])) for c in terms.NAMES}
+    out["over_error"] = {c: float(np.mean([out["ships"][s]["candidates"][c]["over_error"] for s in MARKED])) for c in terms.NAMES}
     return out
 
 

@@ -29,6 +29,7 @@ DEVIATIONS = [
     "The first ship's games were started by hand a few minutes before the code was committed; `first.py` was committed as it ran. They were played beside the rest, not after it.",
     "The number of stage clears with either shot was added after seeing the first pairs. No mark uses it.",
     "The points-seeker that should never kill the boss always shoots, and killed it in most of its fights. A second one that can hold its fire was added after seeing that, under the same rule of question 4; the first stays in the table under a name that says so. The table of where the pay comes from was added with it.",
+    "Question 1's third set of pairs (the shot set at the game's first step) and its tables per agent were added after the plan and after the first answers. No mark uses them.",
 ]
 
 
