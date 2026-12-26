@@ -59,6 +59,8 @@ Also reported, without a mark: `strong, no fire` against `weak, no fire`; how fa
 - **No fire.** The shot button is let go in every action; the bomb stays.
 - **Checks that can fail.** The agent's game up to the change equals the stored one. The same arm played twice, with others between, is the same. Writing back unchanged values changes nothing. With no fire the score doesn't rise and the enemies' health doesn't fall. On one path without fire, strong with slow bullets has the bullets of weak within 2 pixels, and weak with fast ones those of strong. The written health is read back, and a boss part set to 1 dies at the next hit. The analysis finds a planted cause in made-up lives and none where none was planted.
 
+**Changed before the games before the boss (09:20, none of them played yet).** More trials on unscored seeds showed that before the boss level 2 makes no bullet faster (level 3 does); at the boss levels 2 and 3 both do. So `strong, slow bullets` and `weak, fast bullets` would test nothing there, and D's answer before the boss is "no" by the game's own rule. They are replaced by `strong, tougher enemies` for cause A, with the same marks: every enemy gets 1.5 (seed 1) or 3 times (seed 2) its health as it appears, the factor at which as many enemies are on screen as with the weak shot, set on 12 unscored games an agent. B has no arm there; what A leaves unexplained can be B or something else.
+
 ## Budget
 
 180 minutes in all, writing included. A decision takes about 6 ms, so the arms take about 60 minutes of play on up to three processes. No GPU and no downloads.

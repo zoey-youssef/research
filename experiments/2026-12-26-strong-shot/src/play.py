@@ -35,7 +35,12 @@ ARMS = {
     "weak, no fire": (0, None, None, False), "strong, no fire": (1, None, None, False),
     "strong early": (1, None, None, True),
 }
-AT_START = [a for a, (_, _, damage, _) in ARMS.items() if damage is None and a != "strong early"]
+TOUGH = "strong, tougher enemies"
+AT_START = ["weak", "strong", TOUGH, "weak, no fire", "strong, no fire"]
+TIMES = {"four-seed1": 1.5, "four-seed2": 3.0}
+"""Of the enemies' health in `TOUGH`: the factor (of 1.3, 1.5, 2, 3 and 4) with which as many enemies are on screen before the boss as with the weak shot, on the weak game's own path. Set on 12 games that aren't scored."""
+ARMS[TOUGH] = (1, None, None, True)
+AT_BOSS = [a for a in ARMS if a != TOUGH]
 NAMES = R.COLUMNS + ("balls", "enemies", "health")
 
 
@@ -69,6 +74,8 @@ def branch(r, place, kept, seed, arm, twins, *, safe=False, actions=None, most=N
     r.write(level(place, strong))
     if speed:
         r.speed = R.Speed(speed, r.memory())
+    if arm == TOUGH:
+        r.tough = R.Tough(r.times)
     return on(r, place, r.memory()[R.LIVES], twins.get(damage), fires, safe, actions, most or LONGEST[place], idle)
 
 
@@ -163,14 +170,14 @@ def to_moment(r, seed, place, stored):
 
 
 def looks(r, place, kept, seed, actions):
-    """[LOOK, 2]: how far the chances of the actions move (half the sum of the differences) between the weak and the strong shot's picture of one moment, both with slow bullets and the same buttons before; and
+    """[LOOK, 2]: how far the chances of the actions move (half the sum of the differences) between the weak and the strong shot's picture of one moment, both with the weak one's bullets and the same buttons before; and
     between two moments a decision apart with the weak shot."""
     p = []
     for arm in ("weak", "strong, slow bullets"):
         strong, speed, _, _ = ARMS[arm]
         r.back(kept, seed)
         r.write(level(place, strong))
-        r.speed = R.Speed("slow", r.memory())
+        r.speed = R.Speed("slow", r.memory()) if place == "boss" else None
         p.append([])
         for a in actions[: 2 * LOOK]:
             r.act(a)
@@ -223,10 +230,11 @@ def main(where, out, run, mark, place, arms, games, draws, share, shares):
     with open(where, encoding="utf-8") as f:
         where = json.load(f)
     os.nice(10)
-    names = (list(ARMS) if place == "boss" else AT_START) if arms == "all" else arms.split(";")
+    names = (AT_BOSS if place == "boss" else AT_START) if arms == "all" else arms.split(";")
     folder = os.path.join(out, "%s-%s-%s" % (run, mark, place))
     os.makedirs(folder, exist_ok=True)
     r = R.Rig(where, run, mark)
+    r.times = TIMES[run]
     for seed in games_of(where, run, mark, place, games)[share::shares]:
         if mark != "80M" and sum(f.endswith(".npz") for f in os.listdir(folder)) >= games:
             break

@@ -96,6 +96,25 @@ class Speed:
         return out
 
 
+class Tough:
+    """Gives every enemy ``times`` its health as it appears. ``mine``: the health at the start that each record was left with."""
+
+    def __init__(self, times):
+        self.times, self.mine = times, {}
+
+    def changes(self, m):
+        out, t = [], enemies(m)
+        for s in range(SLOTS):
+            most, left = int(t[s, 2]), int(t[s, 3])
+            if not 0 < left <= most:
+                self.mine.pop(s, None)
+            elif self.mine.get(s) != most:
+                new = min(30000, round(most * self.times))
+                out += [(TABLE + s * SIZE + MOST, new), (TABLE + s * SIZE + LEFT, min(30000, max(1, round(left * self.times))))]
+                self.mine[s] = new
+        return out
+
+
 class Rig:
     """One agent (``run``, ``mark``) and one emulator. ``where``: main.py's file of folders."""
 
@@ -122,7 +141,7 @@ class Rig:
         code = {config.decode(a): a for a in range(config.n_actions)}
         self.no_shot = [code[d, b & ~bit] for d, b in map(config.decode, range(config.n_actions))]
         """Per action the same one without the shot."""
-        self.speed = self.sticks = self.offset = None
+        self.speed = self.tough = self.sticks = self.offset = None
         run = self.e._run
 
         def sticky(buttons, frames, chance):
@@ -184,12 +203,14 @@ class Rig:
             over = ended or cut
             if self.speed is not None:
                 self.write(self.speed.changes(self.memory()))
+            if self.tough is not None:
+                self.write(self.tough.changes(self.memory()))
         self.push(got + got[-1:] * (PIECES - len(got)))
         return over
 
     def begin(self, seed):
         """A new game, as `gthrl.evaluate.play_game` starts it."""
-        self.speed = self.sticks = None
+        self.speed = self.tough = self.sticks = None
         obs, _ = self.env.reset(seed=seed)
         self.gen = self.torch.Generator().manual_seed(seed)
         h, w, c = obs.shape
@@ -202,7 +223,7 @@ class Rig:
 
     def back(self, kept, seed):
         """Returns to a moment with fresh chances from ``seed``. The first piece repeats the last action without stickiness, so that nothing of the branch before is left in the buttons held."""
-        self.speed = None
+        self.speed = self.tough = None
         self.core.unserialize(kept["state"])
         self.e._episode_frames, self.e._capped_frames = kept["frames"]
         self.gen = self.torch.Generator().manual_seed(seed)

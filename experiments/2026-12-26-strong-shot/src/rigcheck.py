@@ -103,6 +103,29 @@ def main(where, run):
             gone = i
             break
     check("a part left with 1 dies at a hit", gone is not None, gone)
+    # Before the boss.
+    kept = P.to_moment(r, 5020, "start", None)
+    quiet = dict(kept, action=r.no_shot[kept["action"]])
+
+    def speeds(strong, times=None, fires=False, n=400):
+        r.back(quiet, 1)
+        r.write(P.level("start", strong))
+        r.tough = R.Tough(times) if times else None
+        made, old, most = [], {}, []
+        for a in acts[:n]:
+            r.write([(R.SAFE, R.SAFE_FRAMES)])
+            r.act(a if fires else r.no_shot[a])
+            m = r.memory()
+            now = {k: v[2:] for k, v in R.bullets(m).items()}
+            made += [round(float(np.hypot(*v)), 2) for k, v in now.items() if old.get(k) != v]
+            old = now
+            t = R.enemies(m)
+            most.append(sorted(t[(t[:, 3] > 0) & (t[:, 3] <= t[:, 2]), 2].tolist()))
+        return made, most
+
+    (slow, plain), (same_, _), (_, tough) = speeds(False), speeds(True), speeds(False, 3.0)
+    check("before the boss level 2 makes no bullet faster", set(slow) == set(same_), (sorted(set(slow)), sorted(set(same_))))
+    check("tougher enemies have three times the health", plain[-1] and [3 * x for x in plain[-1]] == tough[-1], (plain[-1], tough[-1]))
     sys.exit(1 if bad else 0)
 
 
