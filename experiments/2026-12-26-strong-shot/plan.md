@@ -8,7 +8,7 @@ gpu: no
 budget_wall_min: 180
 budget_downloads_mb: 0
 ci_smoke: false
-uses_lib: [gthrun]
+uses_lib: [gthrl, gthrun]
 approved: Zoey 2026-12-26
 ---
 
