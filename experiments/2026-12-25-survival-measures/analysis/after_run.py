@@ -1,5 +1,5 @@
 """What the plan didn't ask, from the run's stored games and the snapshots' stored outputs. Plays nothing.
-Usage: python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR OUT.json   (the run's runs/<id>/games; the folder with the snapshots and starting agents; the run's venv)"""
+Usage: python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR OUT.json   (the run's runs/<id>/games, with the fair test's games beside it in runs/<id>/let-go, so let_go.py play comes first; the folder with the snapshots and starting agents; the run's venv)"""
 import glob
 import hashlib
 import json
@@ -25,9 +25,17 @@ def number(point, draws):
 
 
 def games(root, kind, agent, mark):
-    for f in sorted(glob.glob(os.path.join(root, kind, "%s-%s" % (agent, mark), "*.npz"))):
+    files = sorted(glob.glob(os.path.join(root, kind, "%s-%s" % (agent, mark), "*.npz")))
+    if len(files) != 100:
+        raise SystemExit("%d games, not 100, of %s %s in %s" % (len(files), agent, mark, os.path.join(root, kind)))
+    for f in files:
         rows = np.load(f)["rows"]
         yield rows, C.columns(rows), C.full_game(rows)
+
+
+def of_kind(root, agent, mark, let_go):
+    """The full games with bombs, or those of the fair test, which lie beside them (let_go.py play)."""
+    return games(os.path.join(root, "..", "let-go", "games") if let_go else root, "full-nobomb" if let_go else "full", agent, mark)
 
 
 def fight(c):
@@ -121,7 +129,7 @@ def closeness(root, agent, mark):
 def by_ships(root, agent, mark, let_go):
     """Of the full games that come to the boss with 1, 2 or 3 ships: [how many, how many get past it, ships lost there, minutes there, mean power on arrival]."""
     out = {k: [0, 0, 0, 0.0, 0.0] for k in ("1", "2", "3")}
-    for _, c, g in games(os.path.join(root, "..", "let-go", "games") if let_go else root, "full-nobomb" if let_go else "full", agent, mark):
+    for _, c, g in of_kind(root, agent, mark, let_go):
         if g["at_boss"]:
             b = C.fight(c)[0]
             for i, v in enumerate((1, g["past"], g["boss"]["lost"], g["boss"]["minutes"], int(c["power"][b]))):
@@ -129,6 +137,48 @@ def by_ships(root, agent, mark, let_go):
     for v in out.values():
         v[1] = int(v[1])
         v[4] = v[4] / v[0] if v[0] else None
+    return out
+
+
+def around_the_first_loss(root, agent, mark, let_go):
+    """The boss fight up to and with the first ship lost there, and after it: ships lost per minute, with ranges over whole games. Then the ships that come back there: seconds from the first step on which
+    one can be steered until it is lost, and until its first bomb goes off (with bombs) or the agent first holds the button (both)."""
+    first, later, games_that_lose, back, lives, bombs, holds = [], [], 0, 0, [], [], []
+    root_of = os.path.join(root, "..", "let-go", "games", "full-nobomb") if let_go else os.path.join(root, "full")
+    for i, (rows, c, _) in enumerate(of_kind(root, agent, mark, let_go)):
+        f, t = C.fight(c), np.arange(len(rows))
+        if f is None:
+            continue
+        inside = (t > f[0]) & (t <= f[1])
+        gone = np.flatnonzero(lost(c) * inside)
+        k = gone[0] if len(gone) else f[1]
+        first.append(C.part(c, inside & (t <= k)))
+        later.append(C.part(c, inside & (t > k)))
+        games_that_lose += bool(len(gone))
+        held = c["bomb"] > 0
+        if let_go:
+            with np.load(os.path.join(root_of, "%s-%s" % (agent, mark), "%03d.npz" % i)) as z:
+                held = np.concatenate([[False], Gm.buttons()[2][z["chosen"]]])
+        s, dropped = np.cumsum(c["frames"]) / Gm.FPS, C.drops(c)[0]
+        for a in gone:
+            can = np.flatnonzero((t > a) & (t <= f[1]) & (c["state"] == Gm.PLAYS) & (c["lives"] > 0) & (c["playing"] > 0))
+            if not len(can):
+                continue
+            a, back = can[0], back + 1
+            nxt = gone[gone > a]
+            z = nxt[0] if len(nxt) else f[1]
+            if len(nxt):
+                lives.append(s[z] - s[a])
+            for out, when in ((bombs, dropped), (holds, np.flatnonzero(held))):
+                when = when[(when >= a) & (when <= z)]
+                out.append(s[when[0]] - s[a] if len(when) else np.inf)
+    w = C.draws(len(first))
+    mid = lambda x: float(np.median(x)) if len(x) and np.isfinite(np.median(x)) else None  # noqa: E731
+    out = {"games that lose a ship there": games_that_lose, "games at the boss": len(first)}
+    for name, parts in (("until the first ship lost there", first), ("after it", later)):
+        r, minutes = C.rate(parts, w), sum(p["minutes"] for p in parts)
+        out[name] = {"ships": sum(p["lost"] for p in parts), "minutes": minutes, "lost_per_min": [float(r[0]), *C.bounds(r)] if minutes else None}
+    out["ships that come back there"] = {"n": back, "lost there": len(lives), "median s until lost, of those lost": mid(lives), "median s until the first bomb goes off": mid(bombs), "bomb within 1 s": int(sum(b <= 1 for b in bombs)), "bomb within 5 s": int(sum(b <= 5 for b in bombs)), "never bomb": int(sum(np.isinf(bombs))), "median s until the agent holds the button": mid(holds)}
     return out
 
 
@@ -154,6 +204,7 @@ if __name__ == "__main__":
     for k, v in out["agents"].items():
         v["close_balls"] = closeness(root, *k.split())
         v["by_ships_at_the_boss"] = {"with bombs": by_ships(root, *k.split(), False), "button let go": by_ships(root, *k.split(), True)}
+        v["around_the_first_loss_at_the_boss"] = {"with bombs": around_the_first_loss(root, *k.split(), False), "button let go": around_the_first_loss(root, *k.split(), True)}
     with open(__file__, "rb") as f:
         out["after_run.py sha256"] = hashlib.sha256(f.read()).hexdigest()
     with open(to, "w", encoding="utf-8") as f:

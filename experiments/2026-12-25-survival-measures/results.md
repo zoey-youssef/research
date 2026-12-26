@@ -6,9 +6,9 @@ Experiment `2026-12-25-survival-measures`, run on 2026-12-25 at research `dba15d
 
 - **The first boss: they dodge, and they have a favourite corner.** Within 12 pixels, balls come 0.23 to 0.37 times as often as they would if the ship moved as it does with no ball near. The starting agents dodge much less: 0.82 and 0.85, or about 0.47 if a hit isn't counted as a close ball (measurement 2). The ship also spends about 40% of the fight in the bottom right corner, and games of one snapshot follow similar routes.
 - **They survive the boss, they don't kill it.** All 469 wins of the trained agents are the boss's time limit, after 120 to 139 seconds. None is a kill.
-- **Without bombs far fewer games get past it: "Carried by bombs" by the plan's marks, for all six.** This is from the fair test, which lets go of the button and keeps everything else. The two agents differ in where they need them:
-  - **C-seed1 needs them above all on the way there.** It still gets past the boss in 12, 16 and 34 of 100 games, most of those without losing a ship there. At the boss it loses 0.6 to 0.8 ships a minute, against 0.4 to 0.7 with bombs.
-  - **GLR-seed3 needs them at the boss too.** It never gets past it without bombs, not even in the 66 games at 40M and 60M in which it arrived with all three ships.
+- **Without bombs far fewer games get past it: "Carried by bombs" by the plan's marks, for all six.** This is from the fair test, which lets go of the button and keeps everything else. C-seed1 still gets past in 12, 16 and 34 of 100 games, GLR-seed3 in none.
+- **What the bombs do at the boss is save the next ship\*.** Until they lose a ship there, both agents lose ships about as often without bombs as with them (0.8 to 1.35 times the rate). After that, a new ship whose bombs work drops one within 5 seconds in 88 to 98% of cases, and most of these ships last the fight. One whose bombs don't go off is mostly lost within seconds, in both agents.
+- **Why GLR-seed3 never gets past without bombs\*:** it loses a ship at the boss in every game that gets there, and in 299 of 300 with bombs. C-seed1 gets through without losing one in 9 of 62, 14 of 55 and 28 of 92 games without bombs, and those are most of its wins.
 - **Stage 2: they got better at it, not worse.** From equal starts they lose 0.4 to 0.6 times as many ships per minute as the starting agents. At 80M about two thirds of their ships there go at stage 2's boss.
 
 Ranges in brackets are 95%, from drawing whole games. Marked * : worked out after the run from the same games ([analysis/after_run.py](analysis/after_run.py), [after_run.json](analysis/after_run.json)), so not fixed in advance.
@@ -28,9 +28,39 @@ Ranges in brackets are 95%, from drawing whole games. Marked * : worked out afte
 | GLR-seed3 60M | 80 | 0 | 0.7 | 1.9 (1.6 to 2.2) | 0.7 | 1.6 (1.5 to 1.7) | Carried by bombs |
 | GLR-seed3 80M | 82 | 0 | 0.9 | 3.8 (3.4 to 4.2) | 0.6 | 1.3 (1.2 to 1.5) | Carried by bombs |
 
-- **C-seed1 at the boss:** without bombs it loses 1.1 to 1.3 times as many ships a minute there as with them, less than the 1.5 that counts as a difference. Of its 62 wins without bombs, 51 lose no ship at the boss (9 of 12, 14 of 16, 28 of 34).
-- **GLR-seed3 at the boss:** 2.2 to 2.6 times as many. That counts.
+- **The rates at the boss don't show who needs bombs there.** They mix the time before and after the first ship is lost, which differ (next table). C-seed1 mostly comes with one ship when it has no bombs, so little time after a loss enters its rate.
 - **On the way to the boss,** where they normally drop their bombs, both lose 2.2 to 5.9 times as many ships a minute as with them. So they come to the boss with fewer ships, and some games never get there.
+
+**The boss fight before and after the first ship lost there\*** (ships lost per minute):
+
+| Agent | Until the first ship is lost: with bombs | without | After it: with bombs | without | Games that lose a ship there: with | without |
+| --- | --- | --- | --- | --- | --- | --- |
+| C-seed1 start | 2.2 (2.1 to 2.2) | 2.3 (2.2 to 2.4) | 3.6 (3.4 to 3.9) | 12.7 (10.8 to 14.7) | 100 of 100 | 86 of 86 |
+| C-seed1 40M | 0.8 (0.7 to 0.8) | 0.6 (0.5 to 0.8) | 0.7 (0.5 to 0.9) | 2.6 (1.7 to 3.9) | 94 of 100 | 53 of 62 |
+| C-seed1 60M | 0.4 (0.3 to 0.5) | 0.5 (0.4 to 0.6) | 0.7 (0.5 to 1.0) | 3.0 (1.7 to 5.5) | 67 of 100 | 41 of 55 |
+| C-seed1 80M | 0.4 (0.4 to 0.5) | 0.4 (0.4 to 0.5) | 0.5 (0.3 to 0.7) | 3.7 (2.3 to 6.0) | 69 of 100 | 64 of 92 |
+| GLR-seed3 start | 2.1 (1.9 to 2.2) | 2.3 (2.0 to 2.5) | 3.1 (2.9 to 3.4) | 9.5 (6.9 to 13.2) | 100 of 100 | 68 of 68 |
+| GLR-seed3 40M | 0.9 (0.9 to 0.9) | 1.0 (0.9 to 1.1) | 0.6 (0.4 to 0.7) | 9.5 (8.6 to 10.5) | 100 of 100 | 98 of 98 |
+| GLR-seed3 60M | 0.8 (0.8 to 0.8) | 0.9 (0.9 to 1.0) | 0.5 (0.4 to 0.7) | 9.2 (7.9 to 10.6) | 100 of 100 | 95 of 95 |
+| GLR-seed3 80M | 0.8 (0.8 to 0.9) | 1.1 (1.0 to 1.2) | 0.3 (0.2 to 0.5) | 11.7 (10.0 to 13.3) | 99 of 100 | 69 of 69 |
+
+**The ships that come back during the boss fight\*** (seconds from the first moment they can be steered):
+
+| Agent | With bombs: ships | first bomb goes off after (median) | bomb within 1 s | lost there | Without: ships | lost there | after (median of those lost) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C-seed1 start | 189 | 0.2 s | 189 | 189 | 24 | 24 | 2 s |
+| C-seed1 40M | 124 | 0.2 s | 121 | 56 | 21 | 18 | 11 s |
+| C-seed1 60M | 67 | 0.3 s | 59 | 31 | 13 | 11 | 7 s |
+| C-seed1 80M | 75 | 0.2 s | 63 | 25 | 31 | 25 | 7 s |
+| GLR-seed3 start | 178 | 0.1 s | 174 | 178 | 24 | 24 | 3 s |
+| GLR-seed3 40M | 131 | 1.0 s | 64 | 48 | 127 | 127 | 4 s |
+| GLR-seed3 60M | 122 | 0.6 s | 85 | 42 | 86 | 86 | 4 s |
+| GLR-seed3 80M | 106 | 0.7 s | 73 | 25 | 16 | 16 | 4 s |
+
+- **The first ship:** the trained agents lose it at 0.8 to 1.35 times the rate without bombs, the most for GLR-seed3 at 80M. None of these reaches the 1.5 that counts as a difference.
+- **After it:** 3.8 to 8.1 times the rate for C-seed1 and 17 to 37 times for GLR-seed3. The time after a loss without bombs is short: 4 to 7 minutes in all for C-seed1, 1 to 13 for GLR-seed3.
+- **New ships and the button:** in the normal games the agent holds it from the first moments on, and half of the new ships have dropped a bomb after 0.2 to 1.0 seconds. In the fair test it presses just as soon, and nothing happens.
+- **What can't be told apart:** whether the new ship is lost for want of the bomb's blast, or because the agent sees bombs that don't go off.
 
 **The same games by how many ships they had when the boss came\*** (games past the boss of games that arrived):
 
@@ -43,10 +73,10 @@ Ranges in brackets are 95%, from drawing whole games. Marked * : worked out afte
 | GLR-seed3 60M | 54 of 59 | 0 of 27 | 26 of 37 | 0 of 32 | 0 of 4 | 0 of 36 |
 | GLR-seed3 80M | 40 of 46 | - | 42 of 51 | 0 of 16 | 0 of 3 | 0 of 53 |
 
-- With as many ships on arrival, GLR-seed3 still never gets past. C-seed1 does, but less often than with bombs when it has two ships.
-- With bombs, a new ship brings two new ones, and the agents soon use them. That help is gone here too.
+- **C-seed1, the way there or the fight?** If its games without bombs had won as often as those with bombs that arrived with the same number of ships, it would have about 15, 24 and 68 wins at 40M, 60M and 80M. It has 12, 16 and 34. So at 40M and 60M most of the lost wins come from arriving with fewer ships, or not at all, and at 80M most come from the fight. This is rough: the wins with one ship and bombs rest on 3 to 19 games.
+- **GLR-seed3** never gets past, whatever it arrives with.
 
-**With bombs, they are hardly used during the boss fight\*.** The agents arrive with none, and 89 to 95% of the fight passes with no bomb in hand and none dropped in the last 5 seconds. Ships lost per minute in that time alone: C-seed1 start 3.6 (3.4 to 3.8), C-seed1 40M 0.8 (0.7 to 0.9), C-seed1 60M 0.5 (0.4 to 0.6), C-seed1 80M 0.4 (0.3 to 0.5), GLR-seed3 start 3.0 (2.8 to 3.2), GLR-seed3 40M 0.7 (0.7 to 0.8), GLR-seed3 60M 0.7 (0.6 to 0.8), GLR-seed3 80M 0.6 (0.6 to 0.7).
+**With bombs, most of the boss fight passes without any\*.** The agents arrive with none, and drop those of a new ship soon after it comes. 89 to 95% of the fight passes with no bomb in hand and none dropped in the last 5 seconds. Ships lost per minute in that time alone: C-seed1 start 3.6 (3.4 to 3.8), C-seed1 40M 0.8 (0.7 to 0.9), C-seed1 60M 0.5 (0.4 to 0.6), C-seed1 80M 0.4 (0.3 to 0.5), GLR-seed3 start 3.0 (2.8 to 3.2), GLR-seed3 40M 0.7 (0.7 to 0.8), GLR-seed3 60M 0.7 (0.6 to 0.8), GLR-seed3 80M 0.6 (0.6 to 0.7).
 
 **The first games without bombs, called "bomb actions left out" from here on, get no reading.**
 
@@ -477,7 +507,7 @@ No paper's claim was tested.
 
 ## Deviations from the plan
 
-- **Without bombs:** the plan says that the button does nothing. The code left out every action with the button and drew from the others, as the long run does. That also changes the moves ("In short", 1). It touches every number of the games called "bomb actions left out" in the tables above, and the readings of measurements 1 and 3 that rest on them. Those readings were taken out here. results.json, which is as the run wrote it, still has them under `readings`: `bombs` and `stage 2` there are void.
+- **Without bombs:** the plan says that the button does nothing. The code left out every action with the button and drew from the others, as the long run does. That also changes the moves (measurement 1, at its end). It touches every number of the games called "bomb actions left out" in measurement 1 and in the detailed tables, and the readings of measurements 1 and 3 that rest on them. Those readings were taken out here. results.json, which is as the run wrote it, still has them under `readings`: `bombs` and `stage 2` there are void.
 - **80M was added** as the plan allows: its snapshots came before the games ended.
 - **After the run:** the columns marked * and the kills were worked out from the same stored games, after the results were seen. The kills agree with the long run's own files, which say "outlasted" for all 469 wins.
 - **The run was stopped once** for the long run's test games and went on 3 hours later with the same code. One worker of four played on while Zoey used the Mac.
@@ -497,11 +527,11 @@ No paper's claim was tested.
 The numbers marked * and the fair test come from two scripts beside it, with the run's own venv:
 
 ```sh
-python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR analysis/after_run.json
 python analysis/let_go.py play <folders>; python analysis/let_go.py report <folders>
+python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR analysis/after_run.json
 ```
 
-`GAMES_DIR` is `runs/<id>/games`; after_run.py also reads the fair test's games beside it. let_go.py's docstring lists its folders. Its games were played by the version in commit 7d14d9cb; the version here gives the same report from them.
+`GAMES_DIR` is `runs/<id>/games`; after_run.py also reads the fair test's games beside it, so it comes second, and stops if they aren't there. let_go.py's docstring lists its folders. Its games were played by the version in commit 7d14d9cb; the version here gives the same report from them.
 
 Expected wall clock: about 1.7 h for `run.sh`, 40 min for let_go.py.
 Tolerances (plan.md): none.
