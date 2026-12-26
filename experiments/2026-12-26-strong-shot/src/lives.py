@@ -205,17 +205,33 @@ def look_test(lives):
     return out
 
 
+def planted(weak, share, tests=200):
+    """How often the main mark says "costs much" in made-up tests: games drawn from the real weak-look lives ([games, draws]), both looks from the same game's lives, the strong one's all shorter by ``share``."""
+    rng, named = np.random.default_rng(1), 0
+    weak = weak[~np.isnan(weak).any(1)]
+    for _ in range(tests):
+        at = rng.integers(0, len(weak), len(weak))
+        one, two = (np.take_along_axis(weak[at], rng.integers(0, weak.shape[1], weak.shape), 1).mean(1) for _ in range(2))
+        c = cost(two * (1 - share), one)
+        named += c["cost"] >= MUCH and c["range"][0] > 0
+    return named / tests
+
+
 def look_after(lives):
-    """Looked at after the look test, without marks: seconds that the weak look lives longer than another arm (mean, range over games), and the share of ships lost within 3 seconds."""
+    """Looked at after the look test, without marks. Per moment: the share of ships lost within 3 seconds; at the main one also the cost without the games of the largest differences, per draw, the median game, and how often a planted cost is named."""
     out = {}
     for when in (MAIN, SECOND):
-        per = {}
         for arm in ("weak look", "strong look", "weak look, fast bullets"):
             v = lives["%s: %s" % (when, arm)]
-            v = v[~np.isnan(v).all(1)]
-            per[arm] = np.nanmean(v, 1)
             out["%s: %s" % (when, arm)] = float((v[~np.isnan(v)] <= 3).mean())
-        for arm in ("strong look", "weak look, fast bullets"):
-            d = per["weak look"] - per[arm]
-            out["%s: weak look less %s" % (when, arm)] = [float(d.mean()), spread(d[again(len(d))].mean(1))]
+    weak, strong = (lives["%s: %s" % (MAIN, a)] for a in ("weak look", "strong look"))
+    ok = ~(np.isnan(weak).all(1) | np.isnan(strong).all(1))
+    weak, strong = weak[ok], strong[ok]
+    w, s = np.nanmean(weak, 1), np.nanmean(strong, 1)
+    order = np.argsort(s - w)
+    out["largest"] = float((w - s)[order[0]])
+    out["without"] = {n: cost(s[order[n:]], w[order[n:]]) for n in (1, 2)}
+    out["medians"] = [float(np.median(w)), float(np.median(s))]
+    out["draws"] = [float(1 - np.nanmean(strong[:, d]) / np.nanmean(weak[:, d])) for d in range(weak.shape[1])]
+    out["planted"] = {str(x): planted(weak, x) for x in (0.45, 0.3, 0.0)}
     return out

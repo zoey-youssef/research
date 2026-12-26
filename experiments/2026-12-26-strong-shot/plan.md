@@ -65,7 +65,7 @@ Also reported, without a mark: `strong, no fire` against `weak, no fire`; how fa
 
 ### The look test
 
-Added on 2026-12-26 at 11:50, after the results and their first review, and written before any scored game of it. The arms above couldn't tell whether the strong ship's look costs life in the harder fight.
+Added on 2026-12-26 at 11:46, after the results and their first review, and written before any scored game of it. The arms above couldn't tell whether the strong ship's look costs life in the harder fight.
 
 **The harder moments.** From each game's moment of the change an unhittable strong ship with slow bullets fights on. Two moments are kept: **one part left** (of the boss's first three parts; the bullets pile up from there) and **second form** (its parts have appeared).
 
