@@ -204,6 +204,14 @@ Each can fail, and each is tried once with a planted fault.
 - Presses, bombs, power-ups and ships per minute, on made-up games counted by hand.
 - The reward on made-up games counted by hand, equal in both arms.
 
+### Added after the start
+
+- **Games with a dead bomb button (2026-12-25, a deviation from the plan as approved).** Added after the training had started and before any test game was played. After its 100 games at 80M frames, each run plays the same 100 seeds once more: the agent chooses as always, its move and shot are kept, and only the bomb button is let go before the game gets it. Reported beside the normal games: games past stage 1, and ships lost per minute.
+  - **Why:** to see how much of an agent's way past stage 1 rests on bombs.
+  - **It decides nothing.** The marks for 2 or 4 frames don't use it, and the plan's own games always go first.
+  - **What it can't show:** how an agent would play that had learned without bombs. This one sees bombs in hand that never go off, which it hardly met in training.
+  - **Cost:** 400 more games on the Mac, a little over an hour by the budget's estimate.
+
 ## Budget
 
 **To the 80M check, 2,100 minutes (35 h) of which about 17 h are training.**

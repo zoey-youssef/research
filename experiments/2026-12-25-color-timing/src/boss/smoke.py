@@ -201,20 +201,36 @@ def tested(d, trained, state):
         raise AssertionError("a game that always fails was passed over")
     kept = os.path.join(state, "games", "four-seed1-192", "1000.json")
     was = os.stat(kept).st_mtime_ns
+    side_games = [n + "-640-no-bomb" for n in of.runs]
     done = games.catch_up(make("worker-dies-" + second), of, log=log, each=2, guard=calm)
-    need(sorted(done) == sorted(due) and os.path.exists(os.path.join(state, "hooks", "worker-dies-" + second)), "played %s, not %s" % (sorted(done), sorted(due)))
+    need(sorted(done) == sorted([*due, *side_games]) and done[-len(side_games) :] == sorted(side_games) and os.path.exists(os.path.join(state, "hooks", "worker-dies-" + second)), "played %s, not %s and then %s" % (done, sorted(due), side_games))
     need(os.stat(kept).st_mtime_ns == was and games.catch_up(make(), of, log=log, each=2, guard=calm) == [], "what was there was played again (%s)" % first)
     for name in due:
         got = progress.read_json(os.path.join(state, "measured", name + ".json"))
         each = [progress.read_json(os.path.join(state, "games", name, "%d.json" % s)) for s in (1000, 1001)]
         need(got["games"] == 2 and got["minutes_in_play"] > 0 and got["ships"] == sum(g["terms"]["ships_before"] + g["terms"]["ships_at"] + g["terms"]["ships_after"] for g in each), got)
         need(all(g["truncated"] or g["terms"]["over"] == 1 and got["ships"] > 0 for g in each), each)
+    counts = {games.MEASURED: [0, 0], games.NO_BOMB: [0, 0]}
+    for name in side_games:
+        for kind, folder in ((games.MEASURED, name[: -len("-no-bomb")]), (games.NO_BOMB, name)):
+            for s in (1000, 1001):
+                got = progress.read_json(os.path.join(state, "games", folder, "%d.json" % s))
+                counts[kind] = [a + got[k] for a, k in zip(counts[kind], ("bombs_wanted", "bombs_given"))]
+    (wanted, given), (wanted_without, given_without) = counts.values()
+    need(wanted == given > 0 and wanted_without > 0 == given_without, "decisions for a bomb, and those the game got: %s" % counts)
+    until_a_bomb(of, make())
+    # The plan's games go first, also when they become due while games without bombs are played.
+    again, normal = os.path.join(state, games.NO_BOMB, "four-seed1-640.json"), os.path.join(state, games.MEASURED, "two-seed2-640.json")
+    os.remove(again)
+    shutil.rmtree(os.path.join(state, "games", "four-seed1-640-no-bomb"))
+    due_now = [lambda: os.remove(normal)]
+    need(games.catch_up(make(), of, log=log, each=2, guard=lambda _: due_now.pop()() if due_now else None) == ["two-seed2-640", "four-seed1-640-no-bomb"], "the plan's games had to wait")
     path = os.path.join(state, games.TOLD)
     told = progress.read_jsonl(path)
     os.remove(path)
     progress.append(path, *told[:-1])  # stopped between the last summary and its note
     need(games.catch_up(make(), of, log=log, each=2, guard=calm) == [] and [r["text"] for r in progress.read_jsonl(path)] == [r["text"] for r in told], "a lost note didn't come, or one came twice")
-    need(len(told) == len(due) and sum("By the plan's marks" in r["text"] for r in told) == 1 and "Equal hours" in "".join(r["text"] for r in told), told)
+    need(len(told) == len(due) + len(side_games) and sum("dead bomb button" in r["text"] for r in told) == len(side_games) and sum("By the plan's marks" in r["text"] for r in told) == 1 and "Equal hours" in "".join(r["text"] for r in told), told)
     # A snapshot that doesn't give its own outputs is refused.
     side = context.sidecar(of.run_dir("two-seed2"), "640")
     import torch
@@ -238,6 +254,33 @@ def tested(d, trained, state):
     finally:
         os.replace(path + ".good", path)
     print("smoke: the test games: %d snapshots, a worker that dies, the limits, and a snapshot with other weights" % len(due), flush=True)
+
+
+def until_a_bomb(of, ctx):
+    """A game without bombs is the normal one of its seed up to the first decision that chose a bomb, and then another; and what the game gets differs from what was chosen by the bomb alone."""
+    from boss import env, play
+
+    shot, bomb, to = env.holds(ctx.spec, settings.SHOT_SLOT), env.holds(ctx.spec, settings.BOMB_SLOT), env.released(ctx.spec)
+    need(all(shot[a] == shot[b] and not bomb[b] and (bomb[a] or a == b) for a, b in enumerate(to)) and len({(b, bool(bomb[a])) for a, b in enumerate(to)}) == len(to), to)
+    made, Watched = [], play.Watched
+
+    class Kept(Watched):
+        def begin(self, *a):
+            super().begin(*a)
+            made.append(self)
+
+    play.Watched = Kept
+    try:
+        for run in ("four-seed1", "two-seed1"):
+            side = context.sidecar(of.run_dir(run), "640")
+            job = {"spec": ctx.spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": os.path.join(of.run_dir(run), "snapshots", side["file"]), "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": 1000, "die": None}
+            for without in (False, True):
+                play.play({**job, "no_bomb": without})
+            usual, dead = made[-2:]
+            n = usual.wanted[0]
+            need(dead.wanted[0] == n and usual.rows[:n] == dead.rows[:n] and usual.rows != dead.rows, "%s: the games part before the first bomb (row %d), or never" % (run, n))
+    finally:
+        play.Watched = Watched
 
 
 ORPHAN = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"

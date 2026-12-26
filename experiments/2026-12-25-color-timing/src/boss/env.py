@@ -62,6 +62,21 @@ def holds(spec, slot):
     return np.array([bool(config.decode(a)[1] >> bit & 1) for a in range(config.n_actions)])
 
 
+def released(spec):
+    """Per action the one with the same move and buttons, but without the bomb: for games in which the agent chooses as always and only that button does nothing (2026-12-25-survival-measures,
+    analysis/let_go.py). A repeated action is one that the game got before, so it holds no bomb either."""
+    if spec.game == "toy":
+        from . import toy
+
+        return [a & ~2 for a in range(toy.Env.n_actions)]
+    from gthrl import envs
+
+    config = envs.game_config(spec.game)
+    bit = 1 << config.slots.index(settings.BOMB_SLOT)
+    code = {config.decode(a): a for a in range(config.n_actions)}
+    return [code[d, b & ~bit] for d, b in map(config.decode, range(config.n_actions))]
+
+
 def allowed(spec):
     """bool per action: whether the policy may take it."""
     if spec.game == "toy":

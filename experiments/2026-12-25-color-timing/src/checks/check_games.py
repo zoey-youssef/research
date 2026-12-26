@@ -56,4 +56,7 @@ def run(smoke):
         assert "before its boss 1.25, at it none" in text(1.6, 1.6)
         assert "All four at 160M" in text(1.6, 1.6) and "still not settled, so 4, as the cheaper one" in text(1.6, 1.6) and "marks: 2 wins" in text(1.6, 1.4) and "marks: 4 is enough" in text(1.6, 1.9)
         assert "marks" not in text(1.4, 1.6) and "marks" not in text(1.6, 1.6, ["two-seed1", "two-seed2"])
+        for kind, past, rate in ((games.MEASURED, 81, 1.234), (games.NO_BOMB, 1, None)):
+            progress.write_json(ctx.path(kind, "two-seed1-80M.json"), {"games": 100, "past_stage1": past, "ships_per_min": rate})
+        assert "past stage 1 in 1 (with bombs 81), none ships lost a minute (with bombs 1.23)" in games.told_no_bomb(ctx, "two-seed1", "80M")
     return "%d cases of the marks" % len(cases)

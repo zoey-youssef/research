@@ -1,7 +1,8 @@
 """The test games on the Mac (plan.md, "What is logged"): `EACH` full games of every snapshot that is due, on the same seeds for all runs, and what they show. Torch-free; `boss.play` is
 the workers'. Every finished game is on disk, so the same call goes on where it stopped.
 
-Under ``state``: ``games/<run>-<mark>/<seed>.json``, ``measured/<run>-<mark>.json`` (`summary`), ``told.jsonl`` (`told`, for the chat) and ``evaluator/``."""
+Under ``state``: ``games/<run>-<mark>/<seed>.json``, ``measured/<run>-<mark>.json`` (`summary`), ``told.jsonl`` (`told`, for the chat) and ``evaluator/``. The same games without bombs, a side
+figure at `Scale.check` alone (plan.md, "Added after the start"), are in ``games/<run>-<mark>-no-bomb/`` and ``no-bomb/``, apart from what the marks and the page are read from."""
 
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from .alone import Alone
 EACH, SEED = 100, 1000
 """The seeds 1000 to 1099, as the 200M run's full games."""
 WORKERS, TRIES, TIMEOUT_S, POLL_S = 2, 3, 3600.0, 1.0
-LOCK, TOLD = "working.json", "told.jsonl"
+LOCK, TOLD, MEASURED, NO_BOMB = "working.json", "told.jsonl", "measured", "no-bomb"
 MEMORY_GB, LEAST_GB = 4.0, 4.0
 """The most private memory that this and its workers may take, and the least free disk: people use this machine."""
 EXPECTED, BROKEN = 1900, 1750
@@ -29,6 +30,10 @@ class Stop(Exception):
     pass
 
 
+class Later(Exception):
+    """Games of the plan have become due while others were played."""
+
+
 def look(folder, free=stages.free_gb, memory=stages.memory_gb):
     """Raises `Stop` at a limit of this machine; what is played stays."""
     if free(folder) < LEAST_GB:
@@ -37,8 +42,9 @@ def look(folder, free=stages.free_gb, memory=stages.memory_gb):
         raise Stop("%.1f GB of memory in use: the games stop at %.1f" % (memory(), MEMORY_GB))
 
 
-def waiting(ctx, of):
-    """[(run, mark, its sidecar, the snapshot's path)] of the snapshots in the copied state folder ``of`` whose games are due and not all played, the earliest marks first."""
+def waiting(ctx, of, kind=MEASURED):
+    """[(run, mark, its sidecar, the snapshot's path)] of the snapshots in the copied state folder ``of`` whose games are due and not all played, the earliest marks first. ``kind``: `MEASURED`, or `NO_BOMB` for the games
+    without bombs."""
     out = []
     for run in of.runs:
         folder = os.path.join(of.run_dir(run), "snapshots")
@@ -46,8 +52,8 @@ def waiting(ctx, of):
             if not f.endswith(".json"):
                 continue
             mark, side = f[:-5], progress.read_json(os.path.join(folder, f))
-            path, done = os.path.join(folder, side["file"]), ctx.path("measured", "%s-%s.json" % (run, mark))
-            if mark in of.scale.tested(run, side["frames"]) and os.path.exists(path) and not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
+            path, done = os.path.join(folder, side["file"]), ctx.path(kind, "%s-%s.json" % (run, mark))
+            if mark in of.scale.tested(run, side["frames"]) and (kind == MEASURED or mark == settings.mark_name(of.scale.check)) and os.path.exists(path) and not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
                 out.append((run, mark, side, path))
     return sorted(out, key=lambda x: (x[2]["frames"], x[0]))
 
@@ -88,9 +94,9 @@ def make_pool(ctx):
     return EvalPool(workers=WORKERS, initializer=tasks.init_worker, initargs=(1,), tries=TRIES, timeout_s=TIMEOUT_S, log_dir=ctx.path("evaluator"), memory=lambda: {}, out_of_memory=tasks.out_of_memory)
 
 
-def play(ctx, of, run, mark, side, path, *, each, guard, log):
+def play(ctx, of, run, mark, side, path, *, kind, each, guard, log):
     """All the games of one snapshot: [a game]."""
-    name = "%s-%s" % (run, mark)
+    name = "%s-%s" % (run, mark) + ("-no-bomb" if kind == NO_BOMB else "")
     at = lambda seed: ctx.path("games", name, "%d.json" % seed)  # noqa: E731
     have = lambda seed: os.path.exists(at(seed)) and progress.read_json(at(seed))["snapshot_id"] == side["snapshot_id"]  # noqa: E731
     seeds, failed = range(SEED, SEED + each), []
@@ -102,10 +108,12 @@ def play(ctx, of, run, mark, side, path, *, each, guard, log):
             die = "always" if "always-" + hook in ctx.hooks else ctx.path("hooks", hook) if hook in ctx.hooks else None
             if die:
                 os.makedirs(ctx.path("hooks"), exist_ok=True)
-            job = {"spec": ctx.spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "die": die}
+            job = {"spec": ctx.spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "no_bomb": kind == NO_BOMB, "die": die}
             pool.submit(seed, tasks.game, job, priority=n)
         while pool.pending():
             guard(ctx.state)
+            if kind == NO_BOMB and waiting(ctx, of):
+                raise Later
             for seed, how, value in pool.pump(wait_s=POLL_S):
                 if how == "done":
                     progress.write_json(at(seed), value)
@@ -125,12 +133,20 @@ def catch_up(ctx, of, *, log, each=EACH, guard=look, about=None):
     done = []
     with Alone(ctx.path(LOCK)):
         tell(ctx, of.scale)
-        while waiting(ctx, of):
-            run, mark, side, path = waiting(ctx, of)[0]
+        while True:
+            kind = MEASURED if waiting(ctx, of) else NO_BOMB  # the plan's games first
+            if not waiting(ctx, of, kind):
+                break
+            run, mark, side, path = waiting(ctx, of, kind)[0]
             t0, name = time.time(), "%s-%s" % (run, mark)
-            games = play(ctx, of, run, mark, side, path, each=each, guard=guard, log=log)
-            progress.write_json(ctx.path("measured", name + ".json"), {"t": time.time(), "run": run, "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "minutes": round((time.time() - t0) / 60, 1), **summary(games, ctx.spec.about.fps), "about": about})
+            try:
+                games = play(ctx, of, run, mark, side, path, kind=kind, each=each, guard=guard, log=log)
+            except Later:
+                log("%s: the games without bombs wait, others are due" % name)
+                continue
+            progress.write_json(ctx.path(kind, name + ".json"), {"t": time.time(), "run": run, "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "kind": kind, "minutes": round((time.time() - t0) / 60, 1), **summary(games, ctx.spec.about.fps), "about": about})
             tell(ctx, of.scale)
+            name += "" if kind == MEASURED else "-no-bomb"
             done.append(name)
             log("%s is played, %.0f min" % (name, (time.time() - t0) / 60))
     return done
@@ -138,11 +154,22 @@ def catch_up(ctx, of, *, log, each=EACH, guard=look, about=None):
 
 def tell(ctx, scale):
     """A note in `TOLD` for every summary that has none yet: also for one that a stop came right after."""
-    folder, path = ctx.path("measured"), ctx.path(TOLD)
-    have = {(r["run"], r["mark"], r["snapshot_id"]) for r in progress.read_jsonl(path)} if os.path.exists(path) else set()
-    for s in sorted((progress.read_json(os.path.join(folder, f)) for f in (os.listdir(folder) if os.path.isdir(folder) else []) if f.endswith(".json")), key=lambda s: s["t"]):
-        if (s["run"], s["mark"], s["snapshot_id"]) not in have:
-            progress.append(path, {"t": time.time(), "run": s["run"], "mark": s["mark"], "snapshot_id": s["snapshot_id"], "text": told(ctx, s["run"], s["mark"], scale)})
+    path = ctx.path(TOLD)
+    key = lambda r: (r["run"], r["mark"], r["snapshot_id"], r.get("kind", MEASURED))  # noqa: E731  (the first ones have no kind)
+    have = {key(r) for r in progress.read_jsonl(path)} if os.path.exists(path) else set()
+    folders = [ctx.path(k) for k in (MEASURED, NO_BOMB) if os.path.isdir(ctx.path(k))]
+    for s in sorted((progress.read_json(os.path.join(folder, f)) for folder in folders for f in os.listdir(folder) if f.endswith(".json")), key=lambda s: s["t"]):
+        if key(s) not in have:
+            text = told(ctx, s["run"], s["mark"], scale) if key(s)[-1] == MEASURED else told_no_bomb(ctx, s["run"], s["mark"])
+            progress.append(path, {"t": time.time(), "run": s["run"], "mark": s["mark"], "snapshot_id": s["snapshot_id"], "kind": key(s)[-1], "text": text})
+
+
+def told_no_bomb(ctx, run, mark):
+    """What the chat is told of the games without bombs: beside the normal ones, on the same seeds. Nothing is decided by it."""
+    without, usual = (progress.read_json(ctx.path(k, "%s-%s.json" % (run, mark))) for k in (NO_BOMB, MEASURED))
+    rates = tuple("none" if x["ships_per_min"] is None else "%.2f" % x["ships_per_min"] for x in (without, usual))
+    return "%s at %s frames with a dead bomb button, the same %d games: past stage 1 in %d (with bombs %d), %s ships lost a minute (with bombs %s). A side figure: the plan's marks don't use it." % (
+        run, mark, without["games"], without["past_stage1"], usual["past_stage1"], *rates)
 
 
 def told(ctx, run, mark, scale):
