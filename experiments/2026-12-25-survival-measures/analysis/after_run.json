@@ -1,0 +1,708 @@
+{
+ "agents": {
+  "C-seed1 start": {
+   "boss_no_bomb_in_play": {
+    "ships": 258,
+    "minutes": 72.17968179007138,
+    "share_of_fight": 0.7321949995437538,
+    "lost_per_min": [
+     3.5744130980013407,
+     3.4000340326418423,
+     3.767455961196651
+    ]
+   },
+   "past": 0,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6200,
+   "fight_s_when_past": null,
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    89,
+    53,
+    53,
+    30,
+    40,
+    19,
+    4,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 55,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -0.5813686239620404,
+     -0.49547746144721233
+    ],
+    "not held": [
+     0.4897742716033014,
+     0.25145016407570686
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 27,
+    "minutes": 3.716197222690729,
+    "lost_per_min": [
+     7.265491679273827,
+     6.784777614158896,
+     7.78146442921904
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 0,
+    "minutes": 0.0,
+    "lost_per_min": null
+   },
+   "no_bomb_games": {
+    "reach_boss": 83,
+    "ships_then": {
+     "1": 53,
+     "2": 30,
+     "3": 0
+    }
+   }
+  },
+  "C-seed1 40M": {
+   "boss_no_bomb_in_play": {
+    "ships": 143,
+    "minutes": 187.50885478158204,
+    "share_of_fight": 0.9085366850268866,
+    "lost_per_min": [
+     0.7626306510515048,
+     0.6767971899289182,
+     0.8582746373198177
+    ]
+   },
+   "past": 74,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    134.93000505987519,
+    135.30106257378986,
+    137.0888851408332
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    3,
+    12,
+    14,
+    8,
+    17,
+    28,
+    30,
+    1,
+    11,
+    12,
+    9,
+    5,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 62,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -1.700096598357828,
+     -1.8608983647277997
+    ],
+    "not held": [
+     1.6712419993340486,
+     1.6665803396352066
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 130,
+    "minutes": 23.150615618148084,
+    "lost_per_min": [
+     5.615401427946963,
+     5.381645369229341,
+     5.873726230425057
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 29,
+    "minutes": 3.8601225614212624,
+    "lost_per_min": [
+     7.512714826682203,
+     6.947994696816799,
+     7.993204591225125
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 43,
+    "ships_then": {
+     "1": 37,
+     "2": 6,
+     "3": 0
+    }
+   }
+  },
+  "C-seed1 60M": {
+   "boss_no_bomb_in_play": {
+    "ships": 92,
+    "minutes": 196.82464721425762,
+    "share_of_fight": 0.9527712915639308,
+    "lost_per_min": [
+     0.4674211350159386,
+     0.3863832751987611,
+     0.5641408572979729
+    ]
+   },
+   "past": 69,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    135.06493506493504,
+    135.53719008264463,
+    138.64058019902174
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    1,
+    1,
+    8,
+    0,
+    1,
+    27,
+    8,
+    10,
+    2,
+    5,
+    6,
+    13,
+    16,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 39,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -0.28432663227183774,
+     -0.6635829923501156
+    ],
+    "not held": [
+     0.28720479114090924,
+     0.2950770273833289
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 172,
+    "minutes": 34.68825546747625,
+    "lost_per_min": [
+     4.958450567260939,
+     4.75830012820509,
+     5.17029833817806
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 25,
+    "minutes": 3.6813403047169277,
+    "lost_per_min": [
+     6.791004886988394,
+     6.031660141912533,
+     7.585662826156308
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 75,
+    "ships_then": {
+     "1": 56,
+     "2": 16,
+     "3": 3
+    }
+   }
+  },
+  "C-seed1 80M": {
+   "boss_no_bomb_in_play": {
+    "ships": 85,
+    "minutes": 201.36841513464887,
+    "share_of_fight": 0.9479013391203093,
+    "lost_per_min": [
+     0.4221118785841519,
+     0.34795150517341417,
+     0.5007836033183333
+    ]
+   },
+   "past": 81,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    133.1759149940968,
+    135.46972508011467,
+    137.22381514589307
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    2,
+    1,
+    5,
+    6,
+    0,
+    1,
+    24,
+    10,
+    18,
+    1,
+    3,
+    5,
+    8,
+    10,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 43,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -1.0741049681358648,
+     -1.3705582062660573
+    ],
+    "not held": [
+     1.2719104729052184,
+     1.0469696361959007
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 197,
+    "minutes": 53.75836284927193,
+    "lost_per_min": [
+     3.664546120058566,
+     3.510493985244032,
+     3.8248940066013235
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 35,
+    "minutes": 6.0898408950357,
+    "lost_per_min": [
+     5.74727658788774,
+     5.112232769259225,
+     6.45718168770879
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 97,
+    "ships_then": {
+     "1": 60,
+     "2": 36,
+     "3": 1
+    }
+   }
+  },
+  "GLR-seed3 start": {
+   "boss_no_bomb_in_play": {
+    "ships": 240,
+    "minutes": 80.15854275594536,
+    "share_of_fight": 0.7612198481596566,
+    "lost_per_min": [
+     2.9940664057568487,
+     2.8393441980604575,
+     3.151979298530828
+    ]
+   },
+   "past": 0,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6200,
+   "fight_s_when_past": null,
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    1,
+    80,
+    43,
+    41,
+    24,
+    38,
+    37,
+    12,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 63,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     0.22104714381470172,
+     -0.19866686527146793
+    ],
+    "not held": [
+     -0.1734738250543569,
+     -0.1108212075597926
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 18,
+    "minutes": 2.3174228369033565,
+    "lost_per_min": [
+     7.767248908296943,
+     7.332003910004753,
+     8.33527004250017
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 1,
+    "minutes": 0.14280092202170122,
+    "lost_per_min": null
+   },
+   "no_bomb_games": {
+    "reach_boss": 67,
+    "ships_then": {
+     "1": 48,
+     "2": 19,
+     "3": 0
+    }
+   }
+  },
+  "GLR-seed3 40M": {
+   "boss_no_bomb_in_play": {
+    "ships": 125,
+    "minutes": 174.8760330578513,
+    "share_of_fight": 0.8937145878107371,
+    "lost_per_min": [
+     0.7147920604914932,
+     0.65344066593644,
+     0.7797130148470067
+    ]
+   },
+   "past": 83,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6200,
+   "fight_s_when_past": [
+    119.95277449822905,
+    127.30645977399223,
+    136.41423511553384
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    5,
+    10,
+    2,
+    3,
+    33,
+    79,
+    8,
+    0,
+    2,
+    4,
+    2,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 96,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     1.7292034241651963,
+     -0.3550937724629158
+    ],
+    "not held": [
+     -0.7340310096211811,
+     -0.05112005980082467
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 83,
+    "minutes": 14.978354978354979,
+    "lost_per_min": [
+     5.541329479768786,
+     5.267763099004475,
+     5.830253172923179
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 4,
+    "minutes": 0.6577837746668915,
+    "lost_per_min": null
+   },
+   "no_bomb_games": {
+    "reach_boss": 99,
+    "ships_then": {
+     "1": 49,
+     "2": 41,
+     "3": 9
+    }
+   }
+  },
+  "GLR-seed3 60M": {
+   "boss_no_bomb_in_play": {
+    "ships": 130,
+    "minutes": 182.53780851183447,
+    "share_of_fight": 0.9043960757878787,
+    "lost_per_min": [
+     0.7121812245903659,
+     0.6450352473420072,
+     0.7794883754621331
+    ]
+   },
+   "past": 80,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    121.5044695564176,
+    129.43160735368528,
+    137.4936751560128
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    1,
+    4,
+    0,
+    0,
+    23,
+    80,
+    22,
+    1,
+    0,
+    3,
+    7,
+    1,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 100,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     1.524967989756722,
+     -0.1314165987661506
+    ],
+    "not held": [
+     -0.3556926457228572,
+     -0.23176219550841906
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 139,
+    "minutes": 23.07303086523866,
+    "lost_per_min": [
+     6.024349415204678,
+     5.739015395681194,
+     6.301830183206651
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 8,
+    "minutes": 1.0614493731376848,
+    "lost_per_min": [
+     7.536864406779661,
+     6.307446808510638,
+     8.538443458213257
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 82,
+    "ships_then": {
+     "1": 22,
+     "2": 52,
+     "3": 8
+    }
+   }
+  },
+  "GLR-seed3 80M": {
+   "boss_no_bomb_in_play": {
+    "ships": 112,
+    "minutes": 182.38039017259794,
+    "share_of_fight": 0.9176959156308171,
+    "lost_per_min": [
+     0.6141011097410605,
+     0.5610361215834255,
+     0.6777130647829992
+    ]
+   },
+   "past": 82,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    121.77432956653735,
+    128.4196323157362,
+    136.211840107944
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    3,
+    5,
+    4,
+    2,
+    21,
+    70,
+    15,
+    0,
+    0,
+    1,
+    3,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 97,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     1.4717051032694266,
+     -1.3690840048161526
+    ],
+    "not held": [
+     -0.45035334108596475,
+     0.09978531174523661
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 191,
+    "minutes": 54.59043121380784,
+    "lost_per_min": [
+     3.49878166838311,
+     3.376292890756571,
+     3.6280384642963805
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 9,
+    "minutes": 1.7462191488165515,
+    "lost_per_min": [
+     5.153992273019961,
+     4.695555792768721,
+     5.609713798162358
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 59,
+    "ships_then": {
+     "1": 45,
+     "2": 11,
+     "3": 3
+    }
+   }
+  }
+ },
+ "snapshots": {
+  "snapshots/C-seed1-long/snapshots/37M-494ea95c.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8146387308366874,
+   "move_changed": 0.810989630687962
+  },
+  "snapshots/C-seed1-long/snapshots/38M-985c3bec.pt": {
+   "frames": 32,
+   "bomb_chance": 0.728432952022533,
+   "move_changed": 0.7044016217288934
+  },
+  "snapshots/C-seed1-long/snapshots/39M-23a58721.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7065342305858098,
+   "move_changed": 0.6555399143938678
+  },
+  "snapshots/C-seed1-long/snapshots/40M-7b8db7e0.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7112326345894403,
+   "move_changed": 0.6346422073952964
+  },
+  "snapshots/C-seed1-long/snapshots/57M-7ab9c2ce.pt": {
+   "frames": 32,
+   "bomb_chance": 0.6613808315057523,
+   "move_changed": 0.6432243052269258
+  },
+  "snapshots/C-seed1-long/snapshots/58M-b3bb862b.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8271428179127371,
+   "move_changed": 0.8267786686653493
+  },
+  "snapshots/C-seed1-long/snapshots/59M-a4da7361.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7625634026998167,
+   "move_changed": 0.7269304679711377
+  },
+  "snapshots/C-seed1-long/snapshots/60M-36790b26.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7283654796792287,
+   "move_changed": 0.7265320998332451
+  },
+  "snapshots/C-seed1-long/snapshots/77M-4639f8ed.pt": {
+   "frames": 32,
+   "bomb_chance": 0.845801664826788,
+   "move_changed": 0.8453350489964411
+  },
+  "snapshots/C-seed1-long/snapshots/78M-b47a2048.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8417013950164786,
+   "move_changed": 0.8416143384437349
+  },
+  "snapshots/C-seed1-long/snapshots/79M-e21da3a6.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8438706763769566,
+   "move_changed": 0.8347982262292956
+  },
+  "snapshots/C-seed1-long/snapshots/80M-bb35f65a.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7849449086625391,
+   "move_changed": 0.7446461153493732
+  },
+  "snapshots/GLR-seed3-long/snapshots/37M-33232d91.pt": {
+   "frames": 32,
+   "bomb_chance": 0.3217155639375795,
+   "move_changed": 0.3215304704922589
+  },
+  "snapshots/GLR-seed3-long/snapshots/38M-15ef94b3.pt": {
+   "frames": 32,
+   "bomb_chance": 0.1568322402964643,
+   "move_changed": 0.1540059961201572
+  },
+  "snapshots/GLR-seed3-long/snapshots/39M-764b3ad5.pt": {
+   "frames": 32,
+   "bomb_chance": 0.11936734490476954,
+   "move_changed": 0.11923398608525468
+  },
+  "snapshots/GLR-seed3-long/snapshots/40M-fd825729.pt": {
+   "frames": 32,
+   "bomb_chance": 0.2746409651309305,
+   "move_changed": 0.27037013951872424
+  },
+  "snapshots/GLR-seed3-long/snapshots/57M-0ad6897c.pt": {
+   "frames": 32,
+   "bomb_chance": 0.20374180214648105,
+   "move_changed": 0.20373183644834345
+  },
+  "snapshots/GLR-seed3-long/snapshots/58M-5293f475.pt": {
+   "frames": 32,
+   "bomb_chance": 0.18282911771895788,
+   "move_changed": 0.18280714211333077
+  },
+  "snapshots/GLR-seed3-long/snapshots/59M-5fcbc3be.pt": {
+   "frames": 32,
+   "bomb_chance": 0.12598773072371397,
+   "move_changed": 0.12573451521547813
+  },
+  "snapshots/GLR-seed3-long/snapshots/60M-87b83e7f.pt": {
+   "frames": 32,
+   "bomb_chance": 0.10290439678058459,
+   "move_changed": 0.10254403977341592
+  },
+  "snapshots/GLR-seed3-long/snapshots/77M-64716d88.pt": {
+   "frames": 32,
+   "bomb_chance": 0.2686015924663743,
+   "move_changed": 0.26859519848454017
+  },
+  "snapshots/GLR-seed3-long/snapshots/78M-0618f7b5.pt": {
+   "frames": 32,
+   "bomb_chance": 0.24762083178084363,
+   "move_changed": 0.24761131388373386
+  },
+  "snapshots/GLR-seed3-long/snapshots/79M-017aab3e.pt": {
+   "frames": 32,
+   "bomb_chance": 0.15794359202288094,
+   "move_changed": 0.15794003260611572
+  },
+  "snapshots/GLR-seed3-long/snapshots/80M-6efb1af7.pt": {
+   "frames": 32,
+   "bomb_chance": 0.12538257225702557,
+   "move_changed": 0.12537908694459457
+  },
+  "start-C-seed1.pt": {
+   "frames": 32,
+   "bomb_chance": 0.38344907719482263,
+   "move_changed": 0.1440314212277095
+  },
+  "start-GLR-seed3.pt": {
+   "frames": 32,
+   "bomb_chance": 0.40676278143504796,
+   "move_changed": 0.16560476321536416
+  }
+ }
+}

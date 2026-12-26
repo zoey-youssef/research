@@ -3,7 +3,7 @@ id: 2026-12-25-survival-measures
 title: survival-measures - do the long run's agents dodge the first boss, and why are they worse in stage 2?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 270
 budget_downloads_mb: 0
