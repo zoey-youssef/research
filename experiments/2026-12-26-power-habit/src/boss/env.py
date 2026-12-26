@@ -9,10 +9,15 @@ import functools
 import gymnasium as gym
 import numpy as np
 
+import terms
+from hold import versions
 from scoring import game as G
 
-from . import pay, reward, settings
-from .meters import Meters
+from . import pay, reward, settings, shots
+from .meters import PARTS, Meters
+
+BY_POINTS = "scored-thousandths"
+"""The log's count of what `terms.LOG` paid for scoring: `gthrl.readouts` keeps whole numbers only. The pay itself isn't rounded."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -60,21 +65,6 @@ def holds(spec, slot):
     config = envs.game_config(spec.game)
     bit = config.slots.index(slot)
     return np.array([bool(config.decode(a)[1] >> bit & 1) for a in range(config.n_actions)])
-
-
-def released(spec):
-    """Per action the one with the same move and buttons, but without the bomb: for games in which the agent chooses as always and only that button does nothing (2026-12-25-survival-measures,
-    analysis/let_go.py). A repeated action is one that the game got before, so it holds no bomb either."""
-    if spec.game == "toy":
-        from . import toy
-
-        return [a & ~2 for a in range(toy.Env.n_actions)]
-    from gthrl import envs
-
-    config = envs.game_config(spec.game)
-    bit = 1 << config.slots.index(settings.BOMB_SLOT)
-    code = {config.decode(a): a for a in range(config.n_actions)}
-    return [code[d, b & ~bit] for d, b in map(config.decode, range(config.n_actions))]
 
 
 def allowed(spec):
@@ -137,28 +127,57 @@ class Pieces(gym.Wrapper):
 
 
 class Training(Pieces):
-    """Pays ``weight`` on `reward.Counter`'s counts. They go into ``info["reward_terms"]`` with `Meters`', which nothing is paid for."""
+    """Pays ``weight`` on `reward.Counter`'s counts. They go into ``info["reward_terms"]`` with `Meters`' and `shots.Ships`', which nothing is paid for. In an arm with ``points`` scoring pays
+    by `terms.LOG` instead, and today's scoring steps are only counted. ``given``: the share of new ships that get a shot level (`shots.Giver`); 0 in every test game."""
 
-    def __init__(self, env, about, arm, weight, shot, bomb, rules):
+    def __init__(self, env, about, arm, weight, shot, bomb, rules, given=0.0):
         super().__init__(env, about, arm)
-        self.weight, self.counter, self.meters = weight, reward.Counter(about, rules), Meters(about, shot, bomb)
+        self.by_points = arm.points
+        self.weight = {**weight, versions.SCORED: 0.0} if arm.points else weight
+        self.counter, self.meters, self.ships = reward.Counter(about, rules), Meters(about, shot, bomb), shots.Ships(about)
+        self.giver = shots.Giver(about, given) if given else None
 
     def begin(self, row, word):
         self.counter.begin(row, word)
         self.meters.begin(row)
+        self.ships.begin(row)
+        if self.giver:
+            self.giver.begin(row)
+        self.scoring = terms.Counter(terms.LOG, settings.POINTS_M)
         self.terms, self.paid = {}, 0.0
 
     def decided(self, action):
         self.meters.decided(action)
 
     def counted(self, row, word, frames):
+        score = self.counter.row["score"]
         count = self.counter.step(row, word, frames)
         self.paid += reward.pay(self.weight, count)
-        for k, v in {**count, **self.meters.step(row, frames)}.items():
+        if self.by_points:
+            now = self.counter.row
+            scored = self.scoring.step(now["score"] - score, playing=now["playing"], lives=now["lives"], hold=self.counter.hold)
+            self.paid += scored
+            count[BY_POINTS] = round(1000 * scored)
+        for k, v in {**count, **self.meters.step(row, frames), **self.ships.step(row, frames, PARTS[self.meters.part])}.items():
             self.terms[k] = self.terms.get(k, 0) + v
+        if self.giver:
+            self.give(row)
 
-    def reset(self, **kw):
-        obs, info = super().reset(**kw)
+    def give(self, row):
+        """The level of a ship that has just begun to play. What compares rows is told of it: a given level is no P picked up."""
+        level = self.giver.step(row, self.unwrapped._core)
+        if level is None:
+            return
+        self.terms[shots.NEW] = self.terms.get(shots.NEW, 0) + 1
+        self.ships.new(level)
+        if level:
+            self.meters.row.update(shots.fields(level))
+            self.terms[shots.GIVEN % level] = self.terms.get(shots.GIVEN % level, 0) + 1
+
+    def reset(self, *, seed=None, options=None):
+        if self.giver and seed is not None:
+            self.giver.seeded(seed)
+        obs, info = super().reset(seed=seed, options=options)
         info["reward_terms"] = {}
         return obs, info
 
@@ -170,8 +189,9 @@ class Training(Pieces):
 
 
 def make_training(spec, arm):
-    """``arm``: its name."""
-    return Training(base(spec), spec.about, settings.ARMS[arm], reward.weights(), holds(spec, settings.SHOT_SLOT), holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES))
+    """``arm``: its name. The only place that lets ships be given a level."""
+    arm = settings.ARMS[arm]
+    return Training(base(spec), spec.about, arm, reward.weights(), holds(spec, settings.SHOT_SLOT), holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES), arm.given)
 
 
 def training_groups(spec, scale, arm):

@@ -14,7 +14,8 @@ from gthrun import results as RES
 from . import alone, context, progress, scheduler, settings
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
-MEASURED = "measured.json"
+MEASURED = "measured-%d.json"
+"""The speed test's result at a decision every so many frames."""
 HOLDER = "scheduler.json"
 """In the state folder: the scheduler that works there."""
 
@@ -122,21 +123,21 @@ def side_by_side(ctx, names, looks):
 
 
 def verdict(sched, outcome, why, dies=None):
-    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 80M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
+    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 40M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
     whose trainer was killed, which must have gone on from its checkpoint."""
     ctx, bad, arms = sched.ctx, [], {}
     if outcome != scheduler.DONE:
         bad.append("it ended %s: %s" % (outcome, why))
     looks = ctx.path("memory.jsonl")
     looks = progress.read_jsonl(looks) if os.path.exists(looks) else []
-    for arm in settings.ARMS:
+    for arm in dict.fromkeys(a for a, _ in ctx.runs.values()):
         names = [n for n, (a, _) in ctx.runs.items() if a == arm]
         got = side_by_side(ctx, names, looks) if all(os.path.exists(os.path.join(ctx.run_dir(n), "curve.jsonl")) for n in names) else None
         if got is None:
             bad.append("the runs of %s didn't train side by side" % arm)
             continue
         peaks = [r["gpu_peak_bytes"] for n in names for r in progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))]
-        arms[arm] = {**got, "hours": round(len(names) * settings.FULL.check / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
+        arms[arm] = {**got, "hours": round(len(names) * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
     for name, (arm, _) in ctx.runs.items():
         rd = ctx.run_dir(name)
         read = lambda f, rd=rd: progress.read_jsonl(os.path.join(rd, f)) if os.path.exists(os.path.join(rd, f)) else []  # noqa: E731
@@ -176,9 +177,9 @@ def clean(exp_dir):
         raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
 
 
-DIES = ("two-seed1", 12)
-"""In the speed test this run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. One of the slower pair, and early: the other run of its pair goes on
-meanwhile, and enough must be left of it to train side by side."""
+DIES = ("levels%d-seed1", 12)
+"""In the speed test this run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. One of the arm whose environments have a random state of their own, and
+early: the other run of its pair goes on meanwhile, and enough must be left of it to train side by side."""
 
 
 def measure(args, exp_dir, runs, harness, began):
@@ -186,23 +187,24 @@ def measure(args, exp_dir, runs, harness, began):
     result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
     work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
     clean(exp_dir)
+    dies = DIES[0] % args.every
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
     slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
-    d = {**context_dict(args, os.path.join(work, "state"), "measure", began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % DIES: 1}}
+    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % (dies, DIES[1]): 1}}
     now = machine(d, harness)
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()
-    found = verdict(s, outcome, why, DIES[0])
+    found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
     found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
-    progress.write_json(os.path.join(runs, MEASURED), found)
+    progress.write_json(os.path.join(runs, MEASURED % args.every), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
-        print("  a decision every %d frames, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 80M frames each; card %s GB, RAM %s GB" % (settings.ARMS[arm].every, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 40M frames each; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
     return code or (0 if found["passed"] else settings.MEASURE_EXIT)
 
@@ -214,12 +216,16 @@ def refuse(args, exp_dir, runs, harness):
     _, dirty, inputs, lines = RES.provenance(exp_dir)
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
-    found = os.path.join(runs, MEASURED)
-    why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full"), harness))
+    found = os.path.join(runs, MEASURED % args.every)
+    why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full-%d" % args.every), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)
     if os.path.exists(state_of(runs)) and not args.resume:
         raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
+    begun = os.path.join(state_of(runs), "runs")
+    other = sorted(set(os.listdir(begun)) - set(settings.SCALES["full-%d" % args.every].names)) if os.path.isdir(begun) else []
+    if other:
+        raise SystemExit("the runs here (%s) aren't of a decision every %d frames (nothing was changed)" % (", ".join(other), args.every))
 
 
 def state_of(runs):

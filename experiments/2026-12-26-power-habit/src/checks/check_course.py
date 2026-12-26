@@ -61,28 +61,32 @@ def run(smoke):
         os.remove(os.path.join(state, "runs", "two-seed2", "halted.json"))
         os.remove(os.path.join(state, course.FILE))
 
-        # Whose turn it is.
-        ctx = types.SimpleNamespace(state=state, scale=settings.FULL, runs={settings.run_name(*r): r for r in settings.FULL.runs}, run_dir=lambda n: os.path.join(state, "runs", n))
+        # Whose turn it is: one arm's pair after the other, each to 40M frames, half way down the line of the learning rate.
+        names = settings.FULL.names
+        assert names == ["levels4-seed1", "levels4-seed2", "points4-seed1", "points4-seed2", "free4-seed1", "free4-seed2"] and settings.SCALES["full-2"].names[0] == "levels2-seed1", names
+        a, b, c, d, e, f = names
+        ctx = types.SimpleNamespace(state=state, scale=settings.FULL, runs={settings.run_name(*r): r for r in settings.FULL.runs}, run_dir=lambda n: os.path.join(state, "runs", n), path=lambda *p: os.path.join(state, *p))
         s = scheduler.Scheduler.__new__(scheduler.Scheduler)
         s.ctx, s.trainers = ctx, types.SimpleNamespace(running={})
         turns = lambda: [(n, u // M) for n, u in s.next_up()]  # noqa: E731
-        at.update(dict.fromkeys(at, 0))
+        at.clear()
+        at.update(dict.fromkeys(names, 0))
         write()
-        assert turns() == [("four-seed1", 80), ("four-seed2", 80), ("two-seed1", 80), ("two-seed2", 80)]
-        at.update({"four-seed1": 80 * M + 5, "four-seed2": 80 * M + 5, "two-seed1": 30 * M})
+        assert turns() == [(n, 40) for n in names], turns()
+        at.update({a: 40 * M + 5, b: 40 * M + 5, c: 30 * M})
         write()
-        s.trainers.running = {"two-seed1": 1}
-        assert turns() == [("two-seed2", 80)]
+        s.trainers.running = {c: 1}
+        assert turns() == [(d, 40), (e, 40), (f, 40)], turns()
         s.trainers.running = {}
-        at.update({"two-seed1": 80 * M + 5, "two-seed2": 80 * M + 5})
+        at.update(dict.fromkeys(names, 40 * M + 5))
         write()
-        assert turns() == [("two-seed1", 160), ("two-seed2", 160)], "the second pair doesn't go on by itself"
-        assert command("go", "four-seed2").returncode == 0 and command("stop", "two-seed2").returncode == 0 and command("go", "two-seed1", "--until", str(200 * M)).returncode == 0
-        assert turns() == [("four-seed2", 160), ("two-seed1", 160)]
-        at.update({"two-seed1": 160 * M + 5})
+        assert turns() == [], "a run goes on past 40M frames by itself"
+        assert command("go", a, "--until", str(80 * M)).returncode == 0 and command("go", b, "--until", str(80 * M)).returncode == 0
+        assert turns() == [(a, 80), (b, 80)], turns()
+        at.update({a: 80 * M + 5})
         write()
-        assert turns() == [("four-seed2", 160), ("two-seed1", 200)]
-        with open(os.path.join(state, "runs", "four-seed2", "halted.json"), "w", encoding="utf-8") as f:
-            json.dump({"why": "a fault"}, f)
-        assert turns() == [("two-seed1", 200)]
+        assert turns() == [(b, 80)] and command("go", a).returncode == 0 and turns() == [(b, 80), (a, 160)], turns()
+        with open(os.path.join(state, "runs", b, "halted.json"), "w", encoding="utf-8") as g:
+            json.dump({"why": "a fault"}, g)
+        assert turns() == [(a, 160)] and abs(course.value(40 * M, line, [], "lr") - 1.75e-4) < 1e-15
     return "15 values, 10 refusals and 6 line-ups"

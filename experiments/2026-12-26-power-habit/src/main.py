@@ -1,4 +1,4 @@
-"""The entry point behind run.sh for the experiment in plan.md: `--stage look` (the checks on real frames, on the Mac: what is reproduced), `measure` (the speed test) and `train` on
+"""The entry point behind run.sh for the experiment in plan.md: `--stage look` (the checks on the real game, on the Mac: what is reproduced), `measure` (the speed test) and `train` on
 TheaterPC (`boss.stage`). The smoke does the last two on a made-up game. From 2026-12-24-long-run."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
@@ -77,18 +77,19 @@ def put_first(path, paragraphs):
         f.write("%s\n\n%s\n%s" % (title, "\n\n".join("**%s**" % p for p in paragraphs), rest))
 
 
-REPRODUCE = ["Only the checks on real frames are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage measure`, then `--stage train --exploratory --gates-clear`."]
+REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage measure --every <4 or 2>`, then `--stage train --every <4 or 2> --exploratory --gates-clear`."]
 
 
 def write_look(run, found, checks):
     """The results of `look`."""
-    blink, colour, same = found["blink"], found["colours"], found["same"]
+    control, paid = found["control"], found["points"].values()
     metrics = {
-        "same_game_differences": RES.metric(same["differences"], "games", same["games"]), "blink_misses": RES.metric(blink["misses"], "decisions", sum(blink["decisions"])), "blink_misses_200m_picture": RES.metric(blink["misses_before"], "decisions", blink["decisions_before"]), "pictures_unlike_the_games": RES.metric(found["against_single"]["different"], "pictures", found["against_single"]["compared"]),
-        **{"%s_%s" % (name, part): RES.metric(colour["mean"][name][part], "of 255" if part != "ratio" else "ratio", sum(colour["mean"]["n"])) for name in ("colour", "grey") for part in ("apart", "spreads", "ratio")},
+        "control_differences": RES.metric(control["differences"], "values", control["games"]), "points_term_differences": RES.metric(sum(x["different"] for x in paid), "steps", sum(x["steps"] for x in paid)),
+        **{"%s_ships_given_a_level" % arm: RES.metric(sum(x["given"][1:]) / max(1, x["ships"]), "share", x["ships"]) for arm, x in found["levels"].items()},
+        "test_games_levels_written": RES.metric(sum(x["writes"] for x in found["tests"].values()), "writes", sum(x["new"] for x in found["tests"].values())),
     }
     res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"look": found}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
-    put_first(os.path.join(run.out_dir, "results.md"), ["The picture passes on real frames, and nothing has trained yet." if found["passed"] else "The picture doesn't pass: %s." % "; ".join(found["why"])])
+    put_first(os.path.join(run.out_dir, "results.md"), ["The checks on the real game pass, and nothing has trained yet." if found["passed"] else "The checks on the real game don't pass: %s." % "; ".join(found["why"])])
     tell_paths(run, ("results.json", "results.md"))
     print("%s: %s; results in %s (%.1f s)" % (run.id, "passed" if found["passed"] else found["why"], run.out_dir, res["wall_clock_s"]))
 
@@ -113,7 +114,7 @@ def training(args, began):
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
     stage.refuse(args, exp_dir, RUNS, harness_commit())
     run = entry.Run(__file__, args)
-    d = stage.context_dict(args, stage.state_of(run.work), "full")
+    d = stage.context_dict(args, stage.state_of(run.work), "full-%d" % args.every)
     if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
         checks = run_checks(run)
         os.makedirs(d["state"], exist_ok=True)
@@ -125,9 +126,11 @@ def training(args, began):
 
 def main():
     began = time.time()
-    p = entry.parser("Four agents in colour, a decision every 4 or every 2 frames (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "measure", "train", "games"], default="look", help="look: the checks on real frames (the Mac); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
+    p = entry.parser("Three changes to the colour agents' training, two agents each (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["look", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
+    p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
+    p.add_argument("--controls", help="the copied state folder of the colour runs, which are only read (games)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
     p.add_argument("--rom-dir", help="the ROMs' folder")
@@ -154,14 +157,14 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("trained",) if args.stage == "games" else ("device", "ram_cap_gb"))
+    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "controls") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
     if not args.smoke and args.stage == "games":
         from boss import context, games
 
-        state, prov = os.path.join(RUNS, "games"), RES.provenance(os.path.dirname(_SRC))
+        state, prov = os.path.join(RUNS, "games-%d" % args.every), RES.provenance(os.path.dirname(_SRC))
         if prov[1]:
             sys.exit("the test games may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
         sys.exit(games.main(args, state, prov[2], context.logger(os.path.join(state, "log.txt"))))

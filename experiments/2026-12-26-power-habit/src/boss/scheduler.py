@@ -63,6 +63,8 @@ class Scheduler:
         self.gpu_over = 0
         self.asked = {}
         """{run: the frame that its trainer was last told to train to}."""
+        self.leaving = set()
+        """The runs that `drop` has asked to leave, until they have."""
 
     def run(self):
         """(outcome, exit code, why)."""
@@ -142,9 +144,29 @@ class Scheduler:
         return progress.read_json(path)["frames"] if os.path.exists(path) else 0
 
     def goal(self, name):
-        """The frame at which the run stops, or None: what the course says of it, else `Scale.check` for the arms in `Scale.ends` and no end for the others."""
+        """The frame at which the run stops, or None: what the course says of it, else where it is for a run of a dropped arm, else `Scale.ends_at`."""
         until = course.read(self.ctx.state)["until"]
-        return until[name] if name in until else self.ctx.scale.check if self.ctx.runs[name][0] in self.ctx.scale.ends else None
+        return until[name] if name in until else self.reached(name) if self.dropped(name) else self.ctx.scale.ends_at
+
+    def dropped(self, name):
+        """What the Mac's reading of the test games said when it stopped the run's arm (`boss.reading`), or None. A run that the course names goes by that alone."""
+        path = self.ctx.path("drops", self.ctx.runs[name][0] + ".json")
+        if name in course.read(self.ctx.state)["until"] or not os.path.exists(path):
+            return None
+        try:
+            found = progress.read_json(path)
+        except ValueError:  # still being written
+            return None
+        return found if found.get("stop") is True and found.get("arm") == self.ctx.runs[name][0] else None
+
+    def drop(self):
+        """Asks the trainers of a dropped arm to save and leave. They aren't started again: the next arm gets their places."""
+        for name, t in self.trainers.running.items():
+            found = self.dropped(name)
+            if found and name not in self.leaving:
+                self.leaving.add(name)
+                self.log("%s is stopped by the plan's mark at %s frames: %s" % (name, found.get("mark"), found.get("why")))
+                open(os.path.join(t["rd"], "stop"), "w").close()
 
     def finished(self, name):
         goal = self.goal(name)
@@ -183,6 +205,7 @@ class Scheduler:
                 time.sleep(POLL_S)
                 continue
             control.card_free(self.ctx.state, False)
+            self.drop()
             for name, code in self.trainers.poll():
                 self.ended(name, code)
             if control.paused(self.ctx.state):
@@ -197,6 +220,7 @@ class Scheduler:
             time.sleep(POLL_S)
 
     def ended(self, name, code):
+        self.leaving.discard(name)
         if code == 0 and self.reached(name) < self.asked[name]:
             code = "0, but short of frame %d" % self.asked[name]  # it would start again for ever: counted as a death, it says so and stops
         if code == 0:
@@ -228,7 +252,7 @@ class Scheduler:
             last = rows_[0] if rows_ else {}
             rows.append({
                 "run": name, "iteration": last.get("iteration", 0), "frames": last.get("frames"), "until": self.goal(name), "t": last.get("t"), "sps": last.get("sps_recent"), "entropy": last.get("entropy"), "lr": last.get("lr"), "bonus": last.get("ent_coef"),
-                "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "halted": self.halted(name),
+                "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "dropped": self.dropped(name), "halted": self.halted(name),
             })
         progress.publish_json(self.ctx.path("status.json"), {
             "t": time.time(), "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,

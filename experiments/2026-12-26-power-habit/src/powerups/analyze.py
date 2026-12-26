@@ -1,18 +1,12 @@
-"""Reads trace.py's games and writes summary.json, the numbers README.md's report uses.
-
-    python -I -B -X utf8 analyze.py <traces folder> <summary.json>
-
-A step is 4 frames, 0.0675 s. Standard errors are over games (or over recordings, or over pairs of games)."""
+"""The reader of the power-up traces, copied unchanged from 2026-12-12-gunbird-2x2 (powerups/analyze.py) but for its imports and its command line. A step is 4 frames, 0.0675 s, at both frame
+rates here. Standard errors are over games, or over pairs of games."""
 
 import glob
-import json
 import os
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves it out
-from layout import COLUMNS, B, P
+from .layout import COLUMNS, B, P
 
 SECOND = 59.29 / 4
 WINDOWS = {"1 s": 15, "2 s": 30, "5 s": 74, "10 s": 148, "20 s": 296}
@@ -463,39 +457,3 @@ def load(folder):
 def describe(games):
     games = list(games)
     return {"games": len(games), "minutes": round(sum(g.n for g in games) / SECOND / 60, 1), "power": power_table(games), "items": item_table(games), "ships after a loss": ships_table(games), "protection of a new ship": protection_table(games), "bombs": bomb_table(games), "fight": fight_table(games), "reward after a step at the boss": seen_table(games)}
-
-
-def main(traces, out):
-    result = {}
-    for snapshot in ("10000000", "24999936"):
-        arms = {os.path.basename(f): load(f) for f in sorted(glob.glob(os.path.join(traces, snapshot, "*")))}
-        for a in arms.values():
-            power_table(list(a.values()))  # sets .nth and .at
-        result[snapshot] = describe(arms["as-played"].values())
-        result[snapshot]["paired"] = {name: paired(arms[name.split("-")[0] + "-same"], a) for name, a in arms.items() if name != "as-played" and name.split("-")[0] + "-same" in arms and not name.endswith("same")}
-        # The change comes at the second ship to play at the boss, which can be the game's third and last.
-        if "second-3" in arms:
-            last = lambda g, i: int(g.lives[i]) == 1  # noqa: E731
-            result[snapshot]["paired"]["second-3, the game's last ship"] = paired(arms["second-same"], arms["second-3"], last)
-            result[snapshot]["paired"]["second-3, not the last"] = paired(arms["second-same"], arms["second-3"], lambda g, i: not last(g, i))
-        # One level more at the same moment.
-        for one, two in (("second-1", "second-2"), ("second-2", "second-3"), ("first-0", "first-2"), ("first-2", "first-3"), ("second-hold", "second-fetch-safe"), ("second-hold-5s", "second-fetch-5s"), ("second-hold", "second-hold-5s"), ("second-fetch-safe", "second-fetch-5s"), ("second-fetch", "second-fetch-5s")):
-            if one in arms and two in arms:
-                result[snapshot]["paired"]["%s against %s" % (two, one)] = paired(arms[one], arms[two])
-        for name in ("second-same", "second-hold", "second-hold-5s", "second-fetch", "second-fetch-safe", "second-fetch-5s"):
-            if name in arms:
-                result[snapshot].setdefault("the second ship's first P", {})[name] = fetched(arms[name])
-        if "second-no-P" in arms:
-            result[snapshot]["does the second ship go for the P"] = in_the_way(arms["second-same"], arms["second-no-P"])
-    human = load(os.path.join(traces, "human"))
-    if human:
-        result["Zoey, stage 1"] = describe(human.values())
-        result["Zoey, stage 1, as Marion"] = describe([g for g in human.values() if np.bincount(g.character[g.playing == 1]).argmax() == 1])
-    result["share of a later reward GAE passes on, averaged over the rollout"] = {"gamma %s, lambda %s, rollout %d" % c: {"%d s" % t: round(passed_on(*c, WINDOWS["%d s" % t]), 4) for t in (5, 10, 20)} for c in CREDIT}
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(result, f, indent=1)
-        f.write("\n")
-
-
-if __name__ == "__main__":
-    main(*map(os.path.abspath, sys.argv[1:3]))
