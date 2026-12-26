@@ -116,8 +116,9 @@ def alarms(new):
     put(b.p("pc", "status.json"), b.status)
     b.copied(106)
     expect("no-data", b, 107, False)
-    expect("halted-four-seed2", b, 159, False)
-    expect("halted-four-seed2", b, 161, True, "not finite")
+    expect("halted-four-seed2", b, 129, False)
+    expect("halted-four-seed2", b, 131, True, "not finite")
+    expect("halted-four-seed2", b, 131, True, "delete runs/<run>/halted.json")
 
     c = new()
     c.runs(M, c.t0, paused={"why": "user", "text": "", "t": c.t0})
@@ -134,6 +135,9 @@ def alarms(new):
         expect("paused", c, 61, True, "by a fault (%s): over 9 GB" % why)
         expect("paused", c, 50 * 60, True)
     c.runs(15 * M, c.t0, stage="done")
+    for r in c.status["runs"]:
+        r["done"] = True
+    put(c.p("pc", "status.json"), c.status)
     c.copied(60)
     for name in ("no-copy", "no-data", "job", "paused"):
         expect(name, c, 900, False)
@@ -148,6 +152,67 @@ def alarms(new):
     put(d.p("launch.json"), {"jobs": []})
     d.copied(5)
     expect("job", d, 6, True, "not listed")
+
+    # The scheduler ends "done", with exit 0, also when it has given runs up: over only if every run is at its end.
+    h = new()
+    h.runs(80 * M, h.t0, stage="done", train=())
+    for r in h.status["runs"]:
+        r.update(done=True, frames=80 * M, t=h.t0)
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    h.copied(1)
+    assert not [k for k in h.after(40) if k == "job" or k.startswith("halted")], h.after(40)
+    h.status["runs"][3]["halted"] = {"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"}  # given up, and then told to stop there: nobody waits for it
+    for stage, job in (("done", "succeeded"), ("training", "running")):
+        h.status["stage"] = stage
+        put(h.p("pc", "status.json"), h.status)
+        put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": job}]})
+        h.copied(1)
+        assert not [k for k in h.after(40) if k == "job" or k.startswith("halted")], (stage, h.after(40))
+    h.status["stage"] = "done"
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    h.status["runs"][3].update(done=False, frames=12 * M, halted={"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"})
+    put(h.p("pc", "status.json"), h.status)
+    h.copied(1)
+    expect("job", h, 1, True, "ended (succeeded), and the training isn't over: two-seed2 at 12.0M frames (stopped: 4 deaths in a row)")
+    expect("job", h, 1, True, "start it again with --resume")
+    expect("halted-two-seed2", h, 40, False)  # one message, not two
+    h.c.c["leave"] = ["two-seed2"]  # meant to stay stopped, whether the job goes on or has ended
+    expect("job", h, 40, False)
+    h.status["stage"] = "training"
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "running"}]})
+    h.copied(1)
+    expect("halted-two-seed2", h, 40, False)
+    h.c.c["leave"] = ["two-seed1"]  # another one
+    expect("halted-two-seed2", h, 40, True, "next free place")
+    h.status["runs"][3]["halted"] = None  # one that isn't stopped is waited for, whatever "leave" says
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "failed"}]})
+    h.c.c["leave"] = ["two-seed2"]
+    h.copied(1)
+    expect("job", h, 40, True, "two-seed2")
+    old, new_ = "20261226T010000Z-color-timing-train-1ca2665f", "20261227T010000Z-color-timing-train-1ca2665f"
+    h.c.c["job"] = old  # started again: the newest training job counts, not the config's and not another kind
+    h.status["stage"] = "training"
+    h.status["runs"][3]["halted"] = None
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": old, "status": "succeeded"}, {"id": new_, "status": "running"}, {"id": "20261228T010000Z-color-timing-smoke-1ca2665f", "status": "failed"}, {"id": "20261228T010000Z-long-run-train-1ca2665f", "status": "failed"}]})
+    h.copied(1)
+    expect("job", h, 40, False)
+    put(h.p("launch.json"), {"jobs": [{"id": old, "status": "running"}, {"id": new_, "status": "failed"}]})
+    h.copied(1)
+    expect("job", h, 40, True, "failed")
+    h.c.c["job"] = "the-job"
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    # Copied while the job ended: the status is from before, and is copied again.
+    h.runs(79 * M, h.t0, train=RUNS[2:])
+    late = {**h.status, "stage": "done", "runs": [{**r, "done": True, "running": False} for r in h.status["runs"]]}
+    put(h.p("late.json"), late)
+    script(h.p("launch.sh"), 'cp "%s" "%s"; cat "%s"\n' % (h.p("late.json"), h.p("pc", "status.json"), h.p("launch.json")))
+    h.c.c["launch"] = [h.p("launch.sh")]
+    h.copied(2)
+    expect("job", h, 2, False)
 
     # A run that gets its turn long after its last line has time to begin; one that never had a line too.
     t = new()
@@ -412,6 +477,33 @@ def lasting(new):
     a.c.now = lambda: a.t0 + 46 * MIN + C.REMIND + 5 * MIN
     a.c.alarms()
     assert sent.count("no-data") == 2
+    # A run that has stopped for good, and then a job that ended with exit 0 without it: every half hour, until it is brought back.
+    h, sent = new(), []
+    h.c.send = lambda key, text: sent.append((key, round((h.c.now() - h.t0) / MIN))) or True
+    h.runs(20 * M)
+    h.status["runs"][1].update(running=False, halted={"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"})
+
+    def go(since, until):
+        for m in range(since, until, 3):
+            h.status["runs"][0]["t"] = h.t0 + m * MIN
+            put(h.p("pc", "status.json"), h.status)
+            h.copied(m)
+            h.published(m)
+            h.c.alarms()
+        got = [x for x in sent if x[0] in ("job", "halted-four-seed2")]
+        sent.clear()
+        return got
+
+    got = go(0, 135)
+    assert [k for k, _ in got] == ["halted-four-seed2"] * 4 and all(30 <= y - x <= 33 for (_, x), (_, y) in zip(got, got[1:])), got
+    h.status["stage"] = "done"
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    got = go(135, 240)
+    assert [k for k, _ in got] == ["job"] * 4 and got[0][1] == 135 and all(30 <= y - x <= 33 for (_, x), (_, y) in zip(got, got[1:])), got
+    h.status["stage"] = "training"
+    h.status["runs"][1]["halted"] = None
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "running"}]})
+    assert go(240, 300) == [], "still said after it was brought back"
     # Each run's randomness too, once in `REMIND` and not at every copy.
     b, sent = new(), []
     b.c.send = lambda key, text: sent.append(key) or True
@@ -448,7 +540,7 @@ def main(watch):
         ticking(new)
         print("ticking: through watch.py itself, publishing never twice at once, and the dead man's watch")
         lasting(new)
-        print("an alarm that lasts is sent once in 12 h; " + weights())
+        print("an alarm that lasts is sent once in 12 h, one of a run or a job that has stopped every half hour; " + weights())
     finally:
         shutil.rmtree(root)
 

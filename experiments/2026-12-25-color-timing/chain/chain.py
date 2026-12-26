@@ -10,7 +10,7 @@
 - `along`: runs the config's command, which plays the test games.
 - `publish`: starts a short Claude session that publishes the files that are ready and ends. It calls `published <version>` or `failed <why>`, which note the time.
 
-The config, outside the repo: {"dir": this chain's own folder, "host", "remote": the run's state folder on it, "job": the launcher's job id, "launch": [argv of launch.py's status], "watch": watch.py's path,
+The config, outside the repo: {"dir": this chain's own folder, "host", "remote": the run's state folder on it, "job": the launcher's job id (a newer training job is found by itself), "leave": [runs that stay stopped: no reminders], "launch": [argv of launch.py's status], "watch": watch.py's path,
 "version": the page's when the chain starts, "notify", "along": [argv] or null, "games": the Mac's games folder, "slug": the page's or null, "scale": "full", "awake": [argv], only for the test}. An alarm is a watch of its own that is done at once: its text is the message."""
 
 from __future__ import annotations
@@ -39,6 +39,13 @@ LATE, MEASURING = 120 * MIN, 100 * MIN
 """A snapshot may be 2 h behind its frame, and its games 2 h behind the time they need."""
 REMIND = 12 * 60 * MIN
 """An alarm that lasts is sent again."""
+STOOD = 30 * MIN
+"""Sooner for a run that has stopped for good, and for a job that ended before every run was at its end: the card stands idle, and nothing brings them back by itself. Also the time before the first one,
+since the PC has said it at once."""
+WAY_BACK = (
+    "The way back, once the cause is gone: delete runs/<run>/halted.json in the state folder on the PC. While the job runs that is enough: the run gets the next free place, which can take hours. "
+    "When the job has ended, start it again with --resume. Until the run's next checkpoint, one more death stops it again. If it is meant to stay stopped: put it into \"leave\" in the chain's config, and this ends."
+)
 STANDS, FORGOTTEN = 60 * MIN, 24 * 60 * MIN
 """The PC says at once when a fault pauses the runs or stops one; still so after an hour, it is an alarm that lasts. A pause that someone asked for is one after a day."""
 TOLD_MOST = 10
@@ -48,6 +55,9 @@ plan's "collapse of randomness". An alarm that is on is over only once the value
 LEAST_GB = 4.0
 SESSION, SESSION_MOST = "color-timing-page", 15 * MIN
 SHARED = ("status.json", "alarms.jsonl", "pauses.jsonl", "course.json", "course.jsonl", "probe.npy")
+TRAINS = re.compile(r"\d{8}T\d{6}Z-color-timing-train-")
+GOING = ("queued", "running", "incoming")
+"""The launcher's words for a job that hasn't ended."""
 OF_RUN = ("feed.jsonl", "resumes.jsonl", "deaths.jsonl", "halted.json")
 TASK = "research-exp-color-timing"
 
@@ -177,8 +187,12 @@ class Chain:
         try:
             jobs = json.loads(subprocess.run(self.c["launch"], capture_output=True, text=True, timeout=100, check=True).stdout)
             jobs = jobs if isinstance(jobs, list) else jobs["jobs"]
-            write(self.at("job.json"), {"t": self.now(), "status": next((j["status"] for j in jobs if j["id"] == self.c["job"]), "not listed")})
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+            mine = max([self.c["job"] or "", *(j["id"] for j in jobs if TRAINS.match(j["id"]))])  # ids begin with the time: the newest, so a restart with --resume is followed
+            job = next((j["status"] for j in jobs if j["id"] == mine), "not listed")
+            if job not in GOING:
+                self.fetch(["status.json"])  # again: the one above may be from before the job's end
+            write(self.at("job.json"), {"t": self.now(), "id": mine, "status": job})
+        except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as e:
             self.log("the launcher didn't answer: %s" % type(e).__name__)
         write(self.at("copied.json"), {"t": self.now(), "snapshots": got})
         if self.c.get("slug"):
@@ -309,15 +323,19 @@ class Chain:
             stood, asked = now - paused["t"], paused["why"] == "user"
             if stood > (FORGOTTEN if asked else STANDS):
                 out["paused"] = "The runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
-        for r in status.get("runs", []):
-            if not over and r["halted"] and now - r["halted"]["t"] > STANDS:
-                out["halted-" + r["run"]] = "%s has stood still for %s: %s. It doesn't go on by itself." % (r["run"], ago(r["halted"]["t"]), r["halted"]["text"])
         for r in status.get("runs", []) if not over else []:
             if r["running"]:
                 out.update(self.randomness(r["run"]))
-        job = read(self.at("job.json"))
-        if job and not over and job["status"] not in ("queued", "running", "incoming"):
-            out["job"] = "The job on the PC is %s, and the training isn't over. It won't start again by itself." % job["status"]
+        # The scheduler's "done", exit 0, also counts the runs that it has given up.
+        job, short = read(self.at("job.json")), [r for r in status.get("runs", []) if not r["done"] and not (r["halted"] and r["run"] in self.c.get("leave", []))]
+        halted = [r for r in short if r["halted"]]  # one that was then told to stop where it is, is at its end
+        if (over or job and job["status"] not in GOING) and (short or not status.get("runs")):
+            state = lambda r: "%s at %.1fM frames%s" % (r["run"], (r["frames"] or 0) / 1e6, " (stopped: %s)" % r["halted"]["text"] if r["halted"] else "")  # noqa: E731
+            out["job"] = "The job on the PC has ended (%s), and the training isn't over: %s. It won't start again by itself.%s" % (job["status"] if job else "unknown", "; ".join(map(state, short)) or "no run has begun", " " + WAY_BACK if halted else " Start it again with --resume.")
+        else:
+            for r in halted:
+                if now - r["halted"]["t"] > STOOD:
+                    out["halted-" + r["run"]] = "%s has stood still for %s: %s. It doesn't go on by itself. %s" % (r["run"], ago(r["halted"]["t"]), r["halted"]["text"], WAY_BACK)
         good = [t for t, ok, _ in self.publishes() if ok]
         if self.c.get("slug") and now - max(good + [began]) > NO_PAGE:
             tries = self.publishes()
@@ -373,10 +391,10 @@ class Chain:
         return seen[key]
 
     def alarms(self):
-        """Sends what is newly wrong, or wrong for another `REMIND`, and every alarm that the PC has written since the last look."""
+        """Sends what is newly wrong, or wrong for another `REMIND` (`STOOD` for a run or a job that has stopped), and every alarm that the PC has written since the last look."""
         raised, wrong = read(self.at("raised.json"), {}), self.wrong()
         for key, text in wrong.items():
-            if self.now() - raised.get(key, 0) > REMIND and self.send(key, text):
+            if self.now() - raised.get(key, 0) > (STOOD if key == "job" or key.startswith("halted-") else REMIND) and self.send(key, text):
                 raised[key] = self.now()
         for key in [k for k in raised if k not in wrong]:
             self.log("over: %s" % key)
