@@ -3,7 +3,7 @@ id: 2026-12-25-bullets-stage2
 title: bullets-stage2 - can the long run's agents see bullets in stage 2 as well as in stage 1?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 240
 budget_downloads_mb: 0
