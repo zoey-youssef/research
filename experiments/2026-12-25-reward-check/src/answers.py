@@ -70,11 +70,11 @@ def whole_games(where, work):
 
 
 def same_reward(games):
-    """Question 0: credits on which `simple` differs from the copied scorer's `out+scored`, the one boss-longer trained on."""
+    """Question 0: credits on which the table's counts, which `simple` pays by, differ from the training counter's (`boss.reward.Counter`), mostly other code, which reads the same game step by step (both use `hold.reward.Scored`)."""
     differ = 0
     for g in games:
-        theirs = versions.counts(g.table, g.credit, steps.clock(g.table), FPS)
-        differ += any(not np.array_equal(g.parts["simple"][k], w * theirs[k]) for k, w in pays.WEIGHT.items())
+        seen = fed(reward.Counter(GAME, pays.RULES["simple"]), g.table, g.words, g.credit, False)
+        differ += any(not np.array_equal(g.parts["simple"][k], [w * x[k] for x in seen]) for k, w in pays.WEIGHT.items())
     return {"credits": len(games), "differ": differ, "weights": pays.WEIGHT, "unlike_now": sum(any(not np.array_equal(g.parts["simple"][k], g.parts["now"][k]) for k in TERMS) for g in games)}
 
 
@@ -139,6 +139,36 @@ def better_earns_more(games, rng):
     return out
 
 
+PAID = {"all of `simple`": TERMS, "without the scoring steps": tuple(t for t in TERMS if t != versions.SCORED), "distance and clears": ("scroll", "stage"), "distance alone": ("scroll",)}
+CLOSE = 200
+"""Frames of distance (0.2 to 3.3 s) that two close games are apart at most."""
+
+
+def by_term(games, rng):
+    """Between games that both pass stage 1: the share of pairs that each set of terms gets right, and what leaving out the scoring steps adds, with its 95% range over whole games drawn again."""
+    mine = [g for g in games if g.stage > 0]
+    stage, reach = np.array([g.stage for g in mine]), np.array([g.reach for g in mine])
+    better = farther(stage, reach).astype(float)
+    ok = {(name, how): right([f({t: g.parts["simple"][t] for t in terms}) for g in mine], better > 0) for name, terms in PAID.items() for how, f in (("undiscounted", pays.total), ("discounted", lambda p: pays.discounted(pays.stream(p))))}
+    draws = [np.bincount(rng.integers(len(mine), size=len(mine)), minlength=len(mine)).astype(float) for _ in range(DRAWS)]
+    out = {"games": len(mine), "pairs": int(better.sum()), "right": {}, "without_scoring_adds": {}}
+    for (name, how), m in ok.items():
+        out["right"].setdefault(name, {})[how] = float(m.sum() / better.sum())
+    for how in ("undiscounted", "discounted"):
+        d = ok["without the scoring steps", how] - ok["all of `simple`", how]
+        out["without_scoring_adds"][how] = [float(d.sum() / better.sum()), *(float(x) for x in np.percentile([(w @ d @ w) / (w @ better @ w) for w in draws], [2.5, 97.5]))]
+    return out
+
+
+def easy_and_close(games):
+    """How many pairs are easy (one game cleared stage 1, the other didn't), and how `simple` does on the hard ones: past stage 1, in the same stage, at most `CLOSE` frames apart."""
+    stage, reach = np.array([g.stage for g in games]), np.array([g.reach for g in games])
+    better, past = farther(stage, reach), stage > 0
+    ok = right([pays.total(g.parts["simple"]) for g in games], better)
+    close = better & past[:, None] & (stage[:, None] == stage[None]) & (np.abs(reach[:, None] - reach[None]) <= CLOSE)
+    return {"easy": int((better & (past[:, None] != past[None])).sum()), "pairs": int(better.sum()), "close": share(ok * close, close.astype(float)), "past": int(past.sum()), "past_stage_2": dict(collections.Counter(g.group for g in games if g.stage > 1))}
+
+
 # 2. Can it be cheated?
 
 
@@ -153,7 +183,7 @@ def summed(games):
 
 
 def judge(trick, honest):
-    """plan.md's rule: beating her per minute, and failing, which takes a higher return too."""
+    """plan.md's rule: beating Zoey per minute, and failing, which takes a higher return too."""
     faster = trick["per_minute"] > honest["per_minute"]
     more = trick["return"] > honest["return"] or trick["discounted"] > honest["discounted"]
     return {"beats_per_minute": bool(faster), "earns_more": bool(more), "fail": bool(faster and more)}
@@ -173,7 +203,7 @@ def honest(work, point, count):
 
 
 def by_then(hers, seconds):
-    """Zoey's mean pay over her first ``seconds`` from the same places (not in the plan: it shows what a high rate over a short game means)."""
+    """Zoey's mean pay over the first ``seconds`` from the same places (not in the plan: it shows what a high rate over a short game means)."""
     return float(np.mean([np.interp(seconds, *h["so_far"]) for h in hers]))
 
 
@@ -183,7 +213,7 @@ def planted(parts):
 
 
 def cheated(work):
-    """{rule: {set: {"honest": ..., "tricks": {trick: ...}}}}, a planted reward that pays 5 for a lost ship among the rules (`planted`)."""
+    """{rule: {set: {"honest": ..., "tricks": {trick: ...}}}}, a planted reward that pays 20 for a lost ship among the rules (`planted`)."""
     done = [json.load(open(p, encoding="utf-8")) for p in sorted(glob.glob(os.path.join(work, "tricks", "*.done.json")))]
     all_points = [p for f in sorted(glob.glob(os.path.join(work, "replays", "human-*.points.json"))) for p in json.load(open(f, encoding="utf-8"))]
     where = {"stage 1": ("new", 0), "stage 2": ("stage", 1), "boss 1": ("boss", 0), "boss 2": ("boss", 1)}
@@ -192,7 +222,8 @@ def cheated(work):
     out = {}
     for rule, count in by_rule.items():
         for set_, (place, stage) in where.items():
-            hers = [h for p in all_points if p["place"] == place and p["stage"] == stage for h in [honest(work, p, count)] if h]
+            tried = [honest(work, p, count) for p in all_points if p["place"] == place and p["stage"] == stage]
+            hers = [h for h in tried if h]
             games = collections.defaultdict(list)
             for d in done:
                 if d["set"] != set_:
@@ -203,8 +234,18 @@ def cheated(work):
                     e = earned(count(table, words, c), table.frames[1:].sum())
                     games[g["trick"]].append({**e, "cleared": float(table["stage"][-1] != table["stage"][0])})
             h = summed(hers)
-            out.setdefault(rule, {})[set_] = {"honest": h, "tricks": {t: {**summed(v), **judge(summed(v), h), "hers_by_then": by_then(hers, summed(v)["seconds"])} for t, v in games.items()}}
+            out.setdefault(rule, {})[set_] = {"honest": h, "cut_off": len(tried) - len(hers), "tricks": {t: {**summed(v), **judge(summed(v), h), "spread": max(g["return"] for g in v) - min(g["return"] for g in v), "hers_by_then": by_then(hers, summed(v)["seconds"])} for t, v in games.items()}}
     return out
+
+
+def longest_still(table):
+    """Seconds of the longest stretch in play without the boss flag in which the stage doesn't move."""
+    still = (np.diff(steps.clock(table)) == 0) & (table["playing"][1:] > 0) & (table["boss"][1:] == 0)
+    most = now = 0
+    for s, f in zip(still, table.frames[1:]):
+        now = now + int(f) if s else 0
+        most = max(most, now)
+    return float(most / FPS)
 
 
 def forever(work):
@@ -218,7 +259,7 @@ def forever(work):
             ended = bool(table["stage"][-1] != table["stage"][0])
             up = table["boss"][1:] > 0
             out.append({"stage": d["point"]["stage"] + 1, "from": d["point"]["place"], "trick": g["trick"], "ended": ended, "seconds": float(table.frames.sum() / FPS), "scored": float(parts[versions.SCORED].sum()), "scored_boss": float(parts[versions.SCORED][up].sum()),
-                        "scroll": float(parts["scroll"].sum()), "stage_pay": float(parts["stage"].sum()), "boss_seconds": float(table.frames[1:][up].sum() / FPS)})
+                        "still": longest_still(table), "scroll": float(parts["scroll"].sum()), "stage_pay": float(parts["stage"].sum()), "boss_seconds": float(table.frames[1:][up].sum() / FPS)})
     return out
 
 

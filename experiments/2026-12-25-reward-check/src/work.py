@@ -21,6 +21,13 @@ def _nicely():
     os.nice(10)
 
 
+def require(jobs):
+    """Raises if a job's file (``out``) isn't there: answers from part of the games look like answers."""
+    gone = [j["id"] for j in jobs if not os.path.exists(j["out"])]
+    if gone:
+        raise RuntimeError("%d of %d games are missing, the first %s; run without --stored to make them" % (len(gone), len(jobs), gone[0]))
+
+
 def run_all(jobs, do, *, until=None):
     """Calls ``do(job)`` for every job whose file (``out``) isn't there, in order. ``until``: a time after which no job is started. Raises what a job raises. Returns how many are missing."""
     todo = [j for j in jobs if not os.path.exists(j["out"])]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 
 import numpy as np
@@ -22,6 +23,15 @@ LAST_STAGE = 7
 """Stages count from 0 here, as in memory; the attract mode and the menus show other numbers."""
 
 
+MADE_BY = "20261225T212132Z"
+"""The first full run's start. Recordings made later aren't read: the folders still grew after it, and a later run must ask about the same games."""
+
+
+def in_time(path):
+    made = re.search(r"\d{8}T\d{6}Z", os.path.basename(path))
+    return made is None or made[0] <= MADE_BY
+
+
 def jobs(where, folder):
     out = []
 
@@ -29,7 +39,7 @@ def jobs(where, folder):
         name = "%s-%s" % (kind, os.path.basename(path)[: -len(".gthrec")])
         out.append({"id": name, "kind": kind, "path": path, "out": os.path.join(folder, name + ".npz"), "states": os.path.join(folder, "states"), "from": state_from, "data": where["data"], "old": where["data_old"], "roms": where["roms"], "games_dir": where["games_dir"], "tables": where["tables"]})
 
-    inside = lambda d: [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.endswith(".gthrec")] if os.path.isdir(d) else []  # noqa: E731
+    inside = lambda d: [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.endswith(".gthrec") and in_time(n)] if os.path.isdir(d) else []  # noqa: E731
     for p in inside(where["marion"]):
         add("human", p, ("new", "stage", "boss"))
     for p in inside(where["early"]):

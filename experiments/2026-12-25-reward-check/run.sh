@@ -5,6 +5,7 @@
 #   run.sh --smoke         the checks alone: all else needs the ROM and recordings that aren't in the repo.
 #   run.sh --resume        continues an interrupted run.
 #   run.sh --exploratory   a full run on a dirty tree.
+#   run.sh --stored        plays nothing: asks the questions of the games already in runs/ (needs --where too).
 # The full run needs --where <file.json>, the folders of the recordings, the ROM, the cores and the snapshots.
 # Environment (optional):
 #   GTHRL_PYTHON  a Python with lib/gthrl's environment (below); default: built in this checkout.

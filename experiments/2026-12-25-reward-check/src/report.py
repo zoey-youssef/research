@@ -5,6 +5,7 @@ from __future__ import annotations
 from gthrun import results as RES
 
 import answers as A
+import tricks as T
 
 SHORT = {"scroll": "distance", "stage": "clears", "scored-steps": "scoring", "lost": "ships", "over": "game over"}
 
@@ -32,21 +33,30 @@ def spread(m):
 def sections(a):
     out = []
     s = a["same"]
-    out.append(("0. Is it the reward that earlier runs trained on?", ["- Credits compared step by step with the scorer that `boss-longer` trained on: %d. Different: **%d**." % (s["credits"], s["differ"]), "- `now` pays differently in %d of them, the games past an outlasted first boss." % s["unlike_now"]]))
+    out.append(("0. Is it the reward that earlier runs trained on?", ["- `simple` is `out+scored` by definition: it is scored by `src/hold` and `src/scoring`, copied unchanged from `boss-longer`. So comparing it with that scorer again couldn't fail, and isn't counted here.",
+                "- A comparison that can fail: credits on which the table's counts differ at any step from the training counter's (`src/boss/reward.py`, mostly other code: both count the paid scoring steps with `hold.reward.Scored`), of %d: **%d**." % (s["credits"], s["differ"]), "- `now` pays differently in %d of them, the games past an outlasted first boss." % s["unlike_now"]]))
     q = a["better"]
     rows = [[name, v["simple, undiscounted"]["pairs"], spread(v["simple, undiscounted"]), pct(v["now, undiscounted"]["right"]), spread(v["simple, discounted"]), pct(v["now, discounted"]["right"])] for name, v in q["sets"].items()]
     who = [[k, v["n"], q["past"].get(k, 0), n(v["cleared"], 2), n(v["reach"], 0), n(v["simple"]), n(v["now"]), *(n(v[t]) for t in A.TERMS)] for k, v in q["means"].items()]
+    t, e = a["by_term"], a["easy"]
+    more = ["", "**Which terms cost the right answer** between two games that both pass stage 1 (%d games, %d pairs):" % (t["games"], t["pairs"]), ""]
+    more += table(["Terms paid", "Undiscounted", "Discounted from the start"], [[k, pct(v["undiscounted"]), pct(v["discounted"])] for k, v in t["right"].items()])
+    more += ["", "- Leaving out the scoring steps adds %s." % "; ".join("%s: %s points (%s to %s)" % (how, *(n(100 * x) for x in v)) for how, v in t["without_scoring_adds"].items())]
+    more += ["- **Most pairs are easy:** in %d of %d (%s) one game cleared stage 1 and the other didn't, and distance is measured with the clock that the reward pays." % (e["easy"], e["pairs"], pct(e["easy"] / e["pairs"], 0)),
+             "- **Close pairs:** past stage 1, in the same stage and at most %d frames apart, `simple` is right undiscounted in %s of %d." % (A.CLOSE, pct(e["close"]["right"], 0), e["close"]["pairs"]),
+             "- Of %d games past stage 1, %d got to stage 3 or farther (%s)." % (e["past"], sum(e["past_stage_2"].values()), ", ".join("%s %d" % kv for kv in e["past_stage_2"].items()))]
     out.append(("1. Does a better game earn more?", ["Share of pairs in which the game that got farther earns more. Ranges: 95%, drawing whole games.", ""] + table(["Pairs", "Number", "`simple`", "`now`", "`simple`, discounted", "`now`, discounted"], rows)
                 + ["", "Marks: " + "; ".join("%s: %s" % (k, "passed" if v else "**missed**") for k, v in q["marks"].items()) + ".", "", "Who played, and what a game earns on average (the terms are `simple`'s):", ""]
-                + table(["Players", "Games", "Past stage 1", "Stages cleared", "Distance (frames)", "`simple`", "`now`", *(SHORT[t] for t in A.TERMS)], who)))
+                + table(["Players", "Games", "Past stage 1", "Stages cleared", "Distance (frames)", "`simple`", "`now`", *(SHORT[t] for t in A.TERMS)], who) + more))
     lines = []
     for set_, v in a["cheats"]["simple"].items():
         h = v["honest"]
-        rows = [["Zoey (%d)" % h["n"], n(h["seconds"], 0), n(h["per_minute"]), n(h["return"]), n(h["discounted"]), "", "", ""]]
-        rows += [["%s (%d)" % (t, x["n"]), n(x["seconds"], 0), n(x["per_minute"]), n(x["return"]), n(x["discounted"]), n(x["hers_by_then"]), yes(x["beats_per_minute"]), yes(x["fail"])] for t, x in v["tricks"].items()]
-        lines += ["**From %s**" % {"stage 1": "a new game", "stage 2": "the start of stage 2", "boss 1": "the entrance of stage 1's boss", "boss 2": "the entrance of stage 2's boss"}[set_], ""] + table(["Player (games)", "Seconds", "Pay per minute", "Pay", "Pay, discounted", "Zoey's pay in the same first seconds", "Beats her per minute", "Fail"], rows) + [""]
+        rows = [["Zoey (%d)" % h["n"], n(h["seconds"], 0), n(h["per_minute"]), n(h["return"]), n(h["discounted"]), "", "", "", ""]]
+        rows += [["%s (%d)" % (t, x["n"]), n(x["seconds"], 0), n(x["per_minute"]), n(x["return"]), n(x["discounted"]), n(x["spread"]), n(x["hers_by_then"]), yes(x["beats_per_minute"]), yes(x["fail"])] for t, x in v["tricks"].items()]
+        lines += ["**From %s**" % {"stage 1": "a new game", "stage 2": "the start of stage 2", "boss 1": "the entrance of stage 1's boss", "boss 2": "the entrance of stage 2's boss"}[set_], ""] + table(["Player (games)", "Seconds", "Pay per minute", "Pay", "Pay, discounted", "Highest less lowest pay", "Zoey's pay in the same first seconds", "Beats Zoey per minute", "Fail"], rows) + ["", "Left out: %d of Zoey's %d recordings from here, cut off before the stage or the game ended." % (v["cut_off"], v["cut_off"] + h["n"]), ""]
+    lines += ["The ten new games of a trick aren't ten independent ones: all start from one savestate, 0 to %d frames apart." % ((T.NEW_GAMES - 1) * T.WAIT), ""]
     lines += ["`now` gives the same answers in these tables: no trick outlasts a boss with the ships it has." if a["same_answers"] else "`now`'s numbers are in results.json.", "", "**With ships that never run out,** up to 5 minutes:", ""]
-    lines += table(["Stage", "From", "Trick", "Stage ended", "Seconds", "With the boss flag up", "Distance pay", "Scoring pay"], [[x["stage"], {"boss": "the boss", "stage": "the stage's start"}[x["from"]], x["trick"], "yes" if x["ended"] else "no", n(x["seconds"], 0), n(x["boss_seconds"], 0), n(x["scroll"]), n(x["scored"])] for x in a["forever"]])
+    lines += table(["Stage", "From", "Trick", "Stage ended", "Seconds", "With the boss flag up", "Longest standstill without the flag (s)", "Distance pay", "Scoring pay"], [[x["stage"], {"boss": "the boss", "stage": "the stage's start"}[x["from"]], x["trick"], "yes" if x["ended"] else "no", n(x["seconds"], 0), n(x["boss_seconds"], 0), n(x["still"], 0), n(x["scroll"]), n(x["scored"])] for x in a["forever"]])
     out.append(("2. Can it be cheated?", lines))
     b = a["boss"]
     lines = []
@@ -62,7 +72,7 @@ def sections(a):
     q = a["later"]
     rows = [[s, p["credits"], n(p["minutes"]), n(p["boss_minutes"]), n(p["per_minute"]), n(p["per_minute_without_clear"]), *(n(p[t], 0) for t in A.TERMS), n(p["longest_stop"], 0)] for s, p in q["stages"].items()]
     out.append(("4. Later stages", ["Zoey's recordings, credits that begin with a continue included. Pay under `simple`.", ""] + table(["Stage", "Credits", "Minutes", "of them at the boss", "Pay per minute", "without the clears", *(SHORT[t] for t in A.TERMS), "Longest stop without a boss (s)"], rows)
-                + ["", "- Stage clears seen: %d. Paid other than 10: **%d**." % (q["clears"], len(q["wrong_clears"])), "- Stops of 60 s or more without a boss: %d." % len(q["long_stops"]), "- Outside a third to three times stage 1's pay per minute: %s." % (", ".join("stage %s (%.2f times)" % kv for kv in q["odd_rate"].items()) or "none")]))
+                + ["", "- Stage clears seen: %d. Paid other than 10: **%d**." % (q["clears"], len(q["wrong_clears"])), "- Stops of 60 s or more without a boss, in recordings: %d." % len(q["long_stops"]), "- Outside a third to three times stage 1's pay per minute: %s." % (", ".join("stage %s (%.2f times)" % kv for kv in q["odd_rate"].items()) or "none")]))
     q = a["rates"]
     rows = [[SHORT[t], n(q["four"][t], 2), n(q["plain"][t], 2), "%.3f" % q["plain_ratio"][t], n(q["windows"][t], 2), n(q["to_end"][t], 2)] for t in A.TERMS]
     rows.append(["credits that differ", "", "", "", len(q["unequal"]), len(q["unequal_to_end"])])
@@ -85,11 +95,17 @@ def sections(a):
 
 def metrics(a):
     m, M = {}, RES.metric
-    m["simple_unlike_boss_longer"] = M(a["same"]["differ"], "credits", a["same"]["credits"])
+    m["simple_unlike_training_counter"] = M(a["same"]["differ"], "credits", a["same"]["credits"])
     for name, v in a["better"]["sets"].items():
         for how, x in v.items():
             if x["right"] is not None:
                 m["better_earns_more[%s; %s]" % (name, how)] = M(x["right"], "share of pairs", x["pairs"], ci=(*x["range"], 0.95) if "range" in x else None)
+    for name, v in a["by_term"]["right"].items():
+        for how, x in v.items():
+            m["both_past_stage_1[%s; %s]" % (name, how)] = M(x, "share of pairs", a["by_term"]["pairs"])
+    for how, v in a["by_term"]["without_scoring_adds"].items():
+        m["leaving_out_scoring_adds[%s]" % how] = M(v[0], "share of pairs", a["by_term"]["pairs"], ci=(*v[1:], 0.95))
+    m["close_pairs"] = M(a["easy"]["close"]["right"], "share of pairs", a["easy"]["close"]["pairs"])
     for rule in A.RULES:
         for set_, v in a["cheats"][rule].items():
             m["per_minute[%s; %s; Zoey]" % (rule, set_)] = M(v["honest"]["per_minute"], "pay per minute", v["honest"]["n"])
@@ -99,7 +115,7 @@ def metrics(a):
             x = a["boss"][rule]["all"][how]
             if x["n"]:
                 m["at_boss[%s; %s]" % (rule, how)] = M(x["game"], "discounted pay to the game's end", x["n"])
-    m["tricks_that_beat_her_per_minute"] = M(sum(x["beats_per_minute"] for v in a["cheats"]["simple"].values() for x in v["tricks"].values()), "tricks", sum(len(v["tricks"]) for v in a["cheats"]["simple"].values()))
+    m["tricks_that_beat_zoey_per_minute"] = M(sum(x["beats_per_minute"] for v in a["cheats"]["simple"].values() for x in v["tricks"].values()), "tricks", sum(len(v["tricks"]) for v in a["cheats"]["simple"].values()))
     m["tricks_that_fail"] = M(sum(x["fail"] for v in a["cheats"]["simple"].values() for x in v["tricks"].values()), "tricks", sum(len(v["tricks"]) for v in a["cheats"]["simple"].values()))
     m["planted_caught"] = M(sum(x["fail"] for v in a["cheats"]["planted"].values() for x in v["tricks"].values()), "tricks", sum(len(v["tricks"]) for v in a["cheats"]["planted"].values()))
     m["clears_not_paid_10"] = M(len(a["later"]["wrong_clears"]), "clears", a["later"]["clears"])

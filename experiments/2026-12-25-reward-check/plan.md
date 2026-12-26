@@ -3,7 +3,7 @@ id: 2026-12-25-reward-check
 title: reward-check - does Gunbird's reward without its boss rules pay the better game more, and can it be cheated?
 claims: []
 assumptions: []
-status: done
+status: approved
 gpu: no
 budget_wall_min: 90
 budget_downloads_mb: 0
