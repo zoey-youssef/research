@@ -10,6 +10,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 AGENTS, MOST, SHARES = ("four-seed1", "four-seed2"), 3, 6
 SETS = [("80M", "boss", "all", 40, 3), ("80M", "start", "all", 60, 2), ("20M", "boss", "weak;strong", 24, 2), ("40M", "boss", "weak;strong", 24, 2), ("20M", "start", "weak;strong", 40, 1), ("40M", "start", "weak;strong", 40, 1)]
 
+FEWER = {("four-seed1", "80M", "boss"): 37}
+"""At 80M the stored games say how many of the 100 seeds reach the moment."""
+
 
 def jobs():
     return [(a, mark, place, arms, str(games), str(draws), str(k), str(SHARES)) for mark, place, arms, games, draws in SETS for k in range(SHARES) for a in AGENTS]

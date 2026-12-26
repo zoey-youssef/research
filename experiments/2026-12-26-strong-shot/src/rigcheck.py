@@ -13,10 +13,11 @@ import play as P  # noqa: E402
 import rig as R  # noqa: E402
 
 
-def track(r, kept, strong, speed, acts):
-    """The bullets' places after every decision of a quiet game on one path."""
+def track(r, kept, strong, speed, acts, made=None):
+    """The bullets' places after every decision of a quiet game on one path; the speeds of new bullets are added to ``made``. ``strong`` 2: level 2 instead of 3."""
     r.back(kept, 1)
-    r.write(P.level("boss", strong))
+    r.write([(R.POWER, 2), (R.POWER_TIME, 0)] if strong == 2 else P.level("boss", strong))
+    old = {}
     if speed:
         r.speed = R.Speed(speed, r.memory())
     out = []
@@ -24,6 +25,10 @@ def track(r, kept, strong, speed, acts):
         r.write([(R.SAFE, R.SAFE_FRAMES)])
         r.act(r.no_shot[a])
         m = r.memory()
+        now = {k: v[2:] for k, v in R.bullets(m).items()}
+        if made is not None:
+            made += [round(float(np.hypot(*v)), 2) for k, v in now.items() if old.get(k) != v]
+        old = now
         out.append((sorted((v[0], v[1]) for v in R.bullets(m).values()), R.number(m, R.X), R.number(m, R.SCORE + 2)))
     return out
 
@@ -78,6 +83,11 @@ def main(where, run):
     check("strong with slow bullets has weak's bullets", apart(t[True, "slow"], t[False, None]) <= 0.02, apart(t[True, "slow"], t[False, None]))
     check("weak with fast bullets has strong's", apart(t[False, "fast"], t[True, None]) <= 0.02, apart(t[False, "fast"], t[True, None]))
     check("unchanged, they differ", apart(t[True, None], t[False, None]) > 0.2, apart(t[True, None], t[False, None]))
+    weak_speeds, two = [], []
+    track(r, quiet, False, None, acts[60:260], weak_speeds)
+    track(r, quiet, 2, "slow", acts[60:260], two)
+    under = sum(v < min(weak_speeds) - 0.05 for v in two) / len(two)
+    check("at level 2 at most 5% of the slowed bullets are slower than any of weak's", under <= 0.05, (round(under, 4), len(two)))
     # Damage.
     left = lambda b: b["health"][:, :, 3] * ((b["health"][:, :, 2] == 900) & (b["health"][:, :, 3] > 0))  # noqa: E731
     twins = {k: v["health"] for k, v in twin.items()}

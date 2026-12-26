@@ -88,6 +88,49 @@ def judge(lives, causes=None):
     return out
 
 
+def complete(folder, want, known=None, seeds=100):
+    """Raises unless the folder holds ``want`` games, or the ``known`` smaller number, or every seed was tried (a seed that never reaches the moment leaves a .none file)."""
+    names = os.listdir(folder)
+    n, none = (sum(f.endswith(e) for f in names) for e in (".npz", ".none"))
+    if n < want and n != known and n + none < seeds:
+        raise ValueError("%s: %d games of %d, and only %d seeds tried" % (os.path.basename(folder), n, want, n + none))
+
+
+def as_stored(traces, games, wait, cap):
+    """[games] seconds from the change to the lost ship in the agent's stored test games: one play each, going on at the level it had."""
+    out = []
+    for seed in games:
+        with np.load(os.path.join(traces, "%d.npz" % seed)) as z:
+            s = z["steps"]  # boss, lives, stage
+        at = np.flatnonzero((s[:, 0] > 0) & (s[:, 2] == 0))[0] + wait
+        gone = np.flatnonzero(s[at:, 1] < s[at, 1])
+        out.append(min((int(gone[0]) if len(gone) else len(s) - at) * STEP_S, cap))
+    return np.array(out)
+
+
+def before_change(d, stored):
+    """Per level that the ship had just before the change: games, mean life (range) per arm, and of the stored games that went on at that level."""
+    out = {}
+    for n in range(4):
+        at = d["level"] == n
+        if at.any():
+            pick = again(int(at.sum()))
+            out[n] = {"games": int(at.sum()), "arms": {a: [float(v.mean()), spread(v[pick].mean(1))] for a, v in [(a, x["life"].mean(1)[at]) for a, x in d["arms"].items()] + [("the stored game, own level", stored[at])]}}
+    return out
+
+
+def on_screen(folder, arms, first=150, last=225):
+    """{arm: [bullets, enemies]} on screen from decision ``first`` to ``last``, of the ships still there."""
+    got = {a: [] for a in arms}
+    for f in sorted(x for x in os.listdir(folder) if x.endswith(".npz")):
+        with np.load(os.path.join(folder, f)) as z:
+            at = [[str(c) for c in z["columns"]].index(x) for x in ("balls", "enemies")]
+            for k in z.files:
+                if k.endswith("|rows") and k.split("|")[1] in got:
+                    got[k.split("|")[1]].append(z[k][: int(z[k[:-4] + "end"][0])][first:last, at])
+    return {a: [float(x) for x in np.concatenate(v).mean(0)] for a, v in got.items()}
+
+
 def after(folder, arms):
     """What was looked at after the games, without marks: the difference of two arms' lives and lost ships (mean, range over games), and per arm the share of the time at each level and the ships lost at each."""
     def gap(a, b, what="life"):
@@ -99,6 +142,8 @@ def after(folder, arms):
         out["weak less both undone"] = gap("weak", REST)
         out["bullets undone too"] = gap(REST, "strong, weak's damage")
         out["damage undone too"] = gap(REST, "strong, slow bullets")
+        out["same damage and bullets, look apart"] = gap("weak, strong's damage", "strong, slow bullets")
+        out["on screen"] = on_screen(folder, ("weak", "strong", "weak, strong's damage", "strong, slow bullets", REST))
         out["lost before the moment"] = [int((arms["strong early"]["life"] == 0).sum()), int(arms["strong early"]["life"].size)]
     else:
         out["ships"] = {a: gap(a, "weak", "lost") for a in arms if a != "weak"}

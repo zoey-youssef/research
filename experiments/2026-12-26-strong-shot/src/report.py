@@ -45,6 +45,9 @@ def over_games(v):
     return float(np.nanmean(v)), L.spread(np.nanmean(v[L.again(len(v))], 1))
 
 
+READ = {("boss", "A"): "the second share is a lower bound", ("boss", "B"): "**open**: shown in the weak fight only", ("boss", "C"): "**not shown**: the arm can't give another answer", ("boss", "D"): "a real part in both agents", ("start", "A"): "**open**: a weak test"}
+
+
 def sections(got):
     out = []
     lines = ["Each agent by itself. The share is the part of the shorter life that the arm gives back or brings about; 95% ranges over whole games.", ""]
@@ -53,8 +56,8 @@ def sections(got):
         if mark != "80M":
             continue
         for c, v in g["causes"].items():
-            rows.append([place, agent, c, "**%s**" % v["verdict"], "; ".join("%s: %s" % (a, r(s["share"], s["range"], 2)) for a, s in v["shares"].items()) or "-"])
-    out.append(("The causes, by plan.md's marks", lines + table(["Place", "Agent", "Cause", "Verdict", "Share of the drop"], rows)))
+            rows.append([place, agent, c, v["verdict"], "-" if v["verdict"] == L.NOTHING else READ[place, c[0]], "; ".join("%s: %s" % (a, r(s["share"], s["range"], 2)) for a, s in v["shares"].items()) or "-"])
+    out.append(("The causes, by plan.md's marks", lines + table(["Place", "Agent", "Cause", "By the mark", "How to read it", "Share of the drop"], rows)))
     for place, what in PLACES.items():
         lines = [what + ".", ""]
         sets = {a: g for (a, mark, p), g in got.items() if mark == "80M" and p == place}
@@ -90,37 +93,43 @@ def reading(got, human):
     both = lambda f: "%s / %s" % (f(one), f(two))
     share = lambda g, a: [s for c in g["causes"].values() for x, s in c["shares"].items() if x == a][0]
     gave = lambda a: both(lambda g: "%.0f%%" % (100 * share(g, a)["share"]))
-    left = [share(g, L.REST) for g in (one, two)]
     ships = lambda g, a: "%.0f%%" % (100 * g["data"]["arms"][a]["lost"].mean())
     levels = second["after"]["levels"]["strong"]
-    early = [g["after"]["lost before the moment"] for g in (one, two)]
+    early = both(lambda g: "%d of %d" % tuple(g["after"]["lost before the moment"]))
     marks = [got["four-seed2", m, "boss"]["arms"] for m in ("20M", "40M", "80M")]
     rate = lambda ns: "%d ships in %.0f s" % (sum(human[n][0] for n in ns), sum(human[n][1] for n in ns))
-    moved = [100 * g["data"]["looks"][:, :, 0].mean() for g in (one, two)]
-    rows = [["Agent plays on with the weak shot", both(lambda g: life(g, "weak"))], ["It suddenly gets the strong shot", both(lambda g: life(g, "strong"))],
-            ["Strong shot, but the bullets stay slow", both(lambda g: life(g, "strong, slow bullets"))], ["Strong shot, but it does only the weak damage", both(lambda g: life(g, "strong, weak's damage"))],
+    apart = both(lambda g: "%.1f s (%.1f to %.1f)" % (g["after"]["same damage and bullets, look apart"][0], *g["after"]["same damage and bullets, look apart"][1]))
+    seen = lambda a, i: both(lambda g: "%.1f" % g["after"]["on screen"][a][i])
+    had = lambda g: ", ".join("%d at level %d" % (v["games"], n) for n, v in g["after"]["level before the change"].items())
+    zero, earned = (one["after"]["level before the change"][n] for n in (0, 2))
+    of = lambda v, a: "%.0f s (%.0f to %.0f)" % (v["arms"][a][0], *v["arms"][a][1])
+    tough, mixed, slow = "strong, tougher enemies", "weak, strong's damage", "strong, slow bullets"
+    rows = [["Shot set to weak (level 0)", both(lambda g: life(g, "weak"))], ["Shot set to strong (level 3)", both(lambda g: life(g, "strong"))],
+            ["Strong shot, but the bullets stay slow", both(lambda g: life(g, slow))], ["Strong shot, but it does only the weak damage", both(lambda g: life(g, "strong, weak's damage"))],
             ["Strong shot, slow bullets and weak damage (only the look is left)", both(lambda g: life(g, L.REST))]]
     causes = [
-        ["A. More damage, so the boss changes form sooner", "**Yes for seed 2, open for seed 1** by the marks. A real part of it in both", "Undone alone it gives back %s of the lost time; done alone to the weak ship it costs %s" % (gave("strong, weak's damage"), gave("weak, strong's damage")), "**No** by the mark for seed 2, but a weak test"],
-        ["B. The unfamiliar look", "**No**", "With only the look left, %s of the lost time is still missing (ranges %s)" % (gave(L.REST), " / ".join("%.0f to %.0f%%" % tuple(100 * x for x in s["range"]) for s in left)), "**Open**: no arm"],
-        ["C. The suddenness", "**No**", "The ship with only the look left got it just as suddenly and lives on. The planned arm (strong from the boss's entrance) can't show it: %s of its ships were lost before the moment" % " / ".join("%d of %d" % tuple(e) for e in early), "Nothing is sudden there"],
-        ["D. The game makes enemy bullets faster", "**Open for seed 1, no for seed 2** by the marks (\"no\" means less than half). A real part of it in both", "Undone alone it gives back %s; done alone to the weak ship it costs %s" % (gave("strong, slow bullets"), gave("weak, fast bullets")), "**Open**: only level 3 has it there, and no arm tests it"],
+        ["A. More damage, so the boss changes form sooner", "**Yes for seed 2, open for seed 1** by the marks. A real part of it in both", "Undone alone it gives back %s of the lost time; done alone to the weak ship it costs at least %s (that arm brings only part of the harder fight)" % (gave("strong, weak's damage"), gave(mixed)), "**Open**: \"no\" by the mark, on mean life. Tougher enemies do bring seed 2's lost ships from %s to %s (weak: %s)" % (ships(second, "strong"), ships(second, tough), ships(second, "weak"))],
+        ["B. The unfamiliar look", "**Open.** Small in the weak fight; in the harder fight not separated", "In the weak fight %s of the lost time is still missing with only the look left. In the harder fight see below" % gave(L.REST), "**Open**: no arm"],
+        ["C. The suddenness", "**Not shown** by the planned arm", "Its ships had the strong shot from the boss's entrance, and %s were lost before their time was counted, so \"no\" was nearly certain in advance. For seed 1 it isn't the only cause: see its earned shots below" % early, "Nothing is sudden there"],
+        ["D. The game makes enemy bullets faster", "**Open for seed 1, no for seed 2** by the marks (\"no\" means less than half). A real part of it in both", "Undone alone it gives back %s; done alone to the weak ship it costs %s" % (gave(slow), gave("weak, fast bullets")), "**Open**: only level 3 has it there, and no arm tests it"],
     ]
-    tough = "strong, tougher enemies"
-    out = ["**At the boss it is mainly the game that gets harder, not the unfamiliar look.** With a strong shot the boss is worn down faster and goes on to its harder forms sooner, and the game itself makes every enemy bullet 0.5 pixels a frame faster. Either one alone is enough to lose the ship much sooner, so undoing only one helps little. Undoing both gives nearly all the time back.", ""]
-    out += table(["At the first boss", "Mean life of the ship, seed 1 / seed 2"], rows) + [""]
+    out = ["**At the boss a strong shot makes the fight itself harder, and that costs the ship.** The boss is worn down faster and goes on to its harder forms sooner, and the game makes nearly every enemy bullet 0.5 pixels a frame faster. Either one alone costs much time, so undoing only one gives little back, except the damage for seed 2. Undoing both gives nearly all of it back. **Still open:** whether the strong ship's unfamiliar look makes the harder fight worse.", ""]
+    out += table(["At the first boss", "Mean life of the first ship, seed 1 / seed 2"], rows) + ["", "Only the first ship was tested, not the second.", ""]
     out += table(["Possible cause", "At the boss", "Its number there, seed 1 / seed 2", "Before the boss"], causes) + [""]
-    out += ["**Before the boss it stays open.** Seed 1 loses no more ships there with the strong shot (%s against %s). Seed 2 does: %s against %s. With tougher enemies it is still %s. With no fire at all the two shots differ little (%s against %s), so it seems to need the firing. The strong ship also collects power-ups and is at level 3 for %.0f%% of the time, where bullets are faster; %d of its %d lost ships were lost there. The other %d are still more than the weak game's %d, so faster bullets can hardly be all of it." % (ships(first, "strong"), ships(first, "weak"), ships(second, "strong"), ships(second, "weak"), ships(second, tough), ships(second, "strong, no fire"), ships(second, "weak, no fire"), 100 * levels["time"][3], levels["lost"][3], sum(levels["lost"]), sum(levels["lost"][:3]), int(second["data"]["arms"]["weak"]["lost"].sum())), ""]
-    out += ["**In training (seed 2, boss):** with the weak shot the life goes from %s at 20M to %s at 40M and %s at 80M; with the strong one it stays at %s, %s and %s. The agent learned the weak fight and not the strong one. That fits too little practice with a strong shot at the boss, but this experiment doesn't show how much practice it had." % (*("%.0f s" % m["weak"]["mean"] for m in marks), *("%.0f s" % m["strong"]["mean"] for m in marks)), ""]
-    out += ["**The look does change the choices** (the action chances move by %.0f and %.0f points of %%), but at the boss that costs less than half of the lost time in both agents, and probably little." % tuple(moved), ""]
-    out += ["**Zoey's own ships at this boss, as Marion (a description, not a test):** levels 0 and 1: %s; levels 2 and 3: %s. She doesn't lose ships sooner with the strong shot, but the numbers are small and a ship that plays well also keeps its level." % (rate((0, 1)), rate((2, 3))), ""]
-    out += ["**For the next training run:**", "", "- Log seconds played and ships lost by shot level (0, 1, 2, 3) and by place (before the boss, at it), and the level each ship was given.", "- Log how much of the practice at the boss is at level 2 or 3: too little would explain why only the weak fight was learned.", "- Vary the level at which ships start at the boss. If practice is what's missing, the life at level 3 should rise from the 9 to 10 s here.", "- Judge it with the same pairs as here. The strong fight is harder by itself, so equal lives at both levels are not the goal.", "- For seed 2 before the boss: compare level 2 held (no level 3) with level 0, and log what hits the ship."]
+    out += ["**Why the look is open.** Two arms have the strong damage and slow bullets and should differ only in the look: the weak ship among them lives %s longer. Either the look costs much in the harder fight, or the weak ship's fight never became as hard. The second is at least partly so: a boss part that should be gone keeps 1 health until a shot hits it, and 10 to 15 s after the change the weak ship there has %s enemies and %s bullets on screen, the strong one %s and %s. These games can't separate the two." % (apart, seen(mixed, 1), seen(mixed, 0), seen(slow, 1), seen(slow, 0)), ""]
+    out += ["**The cheap test that would.** Let an unhittable strong ship bring the boss to its second form, keep that moment, and go on from it with slow bullets and the same damage in two arms, level 0 and level 3. Only the look differs then, inside the harder fight. For the same games about an hour of computing, 20 minutes with three processes (estimated from this run), and the arm has to be written first.", ""]
+    out += ["**The shot the ships had before the change.** Seed 1: %s. Seed 2: %s. So for most of seed 1's games \"weak\" took a stronger shot away, and in %d the \"strong\" ship was at level 2 already. In those %d, the stored test games, which went on at the level they had earned, last %s, against %s with the shot set to weak and %s with it set to strong (one play a game). In the first review's own replays, which aren't part of this run, they last 14.8 s (12.2 to 17.8). So an earned strong shot goes with a shorter life too. In seed 1's %d games at level 0: weak %s, strong %s, and both undone only %s, so there undoing both does not give the time back. That is too few games to rest on." % (had(one), had(two), earned["games"], earned["games"], of(earned, "the stored game, own level"), of(earned, "weak"), of(earned, "strong"), zero["games"], of(zero, "weak"), of(zero, "strong"), of(zero, L.REST)), ""]
+    out += ["**Before the boss it stays open.** Seed 1 loses no more ships there with the strong shot (%s against %s). Seed 2 does: %s against %s. With no fire at all the two shots differ little (%s against %s), so it seems to need the firing. The strong ship also collects power-ups and is at level 3 for %.0f%% of the time, where bullets are faster; %d of its %d lost ships were lost there. The other %d are still more than the weak game's %d, so faster bullets can hardly be all of it." % (ships(first, "strong"), ships(first, "weak"), ships(second, "strong"), ships(second, "weak"), ships(second, "strong, no fire"), ships(second, "weak, no fire"), 100 * levels["time"][3], levels["lost"][3], sum(levels["lost"]), sum(levels["lost"][:3]), int(second["data"]["arms"]["weak"]["lost"].sum())), ""]
+    out += ["**In training (seed 2 only, boss):** with the weak shot the life goes from %s at 20M to %s at 40M and %s at 80M; with the strong one it stays at %s, %s and %s. It got better at the weak fight and not at the strong one. Seed 2 nearly always reaches the boss with a weak shot in these test games, which fits too little practice. Seed 1 often arrives at level 2 and does badly there all the same, so practice may not be the whole answer. How much practice either had in training was not measured." % (*("%.0f s" % m["weak"]["mean"] for m in marks), *("%.0f s" % m["strong"]["mean"] for m in marks)), ""]
+    out += ["**What this doesn't say:** whether power-ups are worth taking. It is about one boss, the first ship and two agents, and about time, not points.", ""]
+    out += ["**Zoey's own ships at this boss, as Marion (a description, not a test):** levels 0 and 1: %s; levels 2 and 3: %s. The numbers are small, and a ship that plays well also keeps its level." % (rate((0, 1)), rate((2, 3))), ""]
+    out += ["**For the next training run:**", "", "- Log seconds played and ships lost by shot level (0, 1, 2, 3) and by place (before the boss, at it), and the level each ship was given.", "- Log how much of the practice at the boss is at level 2 or 3.", "- Vary the level at which ships start at the boss. If practice is what's missing, the life at level 3 should rise from the 9 to 10 s here.", "- Judge it with the same pairs as here. The strong fight is harder by itself, so equal lives at both levels are not the goal.", "- Don't plan on the look being harmless, or on the damage being about half: neither is shown.", "- For seed 2 before the boss: compare level 2 held (no level 3) with level 0, and log what hits the ship."]
     return [("The answer", out)]
 
 
 def after(got):
     """What was looked at after the games."""
-    lines, rows = ["No marks; means with 95% ranges over whole games.", ""], []
+    lines, rows, before = ["No marks; means with 95% ranges over whole games.", ""], [], []
     for (agent, mark, place), g in got.items():
         a = g["after"]
         if not a:
@@ -130,5 +139,7 @@ def after(got):
             lines.append("- %s, boss: weak lives %s s longer than the strong ship with both undone. Slowing the bullets adds %s s once the damage is undone; undoing the damage adds %s s once the bullets are slow." % (agent, r(*a["weak less both undone"]), r(*a["bullets undone too"]), r(*a["damage undone too"])))
         else:
             lines += ["- %s, start: lost ships a game more than weak, %s: %s." % (agent, k, r(*v, 2)) for k, v in a["ships"].items()]
+        for n, v in a.get("level before the change", {}).items():
+            before += [[agent, n, v["games"], k, r(*x)] for k, x in v["arms"].items()]
         rows += [[place, agent, k, *("%.0f%%" % (100 * x) for x in v["time"]), " / ".join(map(str, v["lost"]))] for k, v in a["levels"].items()]
-    return [("Looked at after the games", lines + ["", "The level as the ship went on (it collects power-ups, and level 3 runs out):", ""] + table(["Place", "Agent", "Arm", "Time at level 0", "1", "2", "3", "Ships lost at level 0 / 1 / 2 / 3"], rows))]
+    return [("Looked at after the games", lines + ["", "The level as the ship went on (it collects power-ups, and level 3 runs out):", ""] + table(["Place", "Agent", "Arm", "Time at level 0", "1", "2", "3", "Ships lost at level 0 / 1 / 2 / 3"], rows) + ["", "At the boss, by the level the ship had just before the change. Few games in most rows. The stored games are one play each.", ""] + table(["Agent", "Level before", "Games", "Arm", "Mean s"], before))]
