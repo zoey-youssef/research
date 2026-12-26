@@ -1,43 +1,212 @@
 ---
 id: 2026-12-26-power-habit
-title: <one line>
-claims: [<paper id>#C<n>, <paper id>#C<n>]
-assumptions: [<paper id>#A<n>, <paper id>#A<n>]
+title: power-habit - which change makes a Gunbird agent pick up power-ups and keep its shot strong?
+claims: []
+assumptions: []
 status: proposed
-gpu: <yes | no>
-budget_wall_min: <minutes, all runs>
-budget_downloads_mb: <MB>
-ci_smoke: <true | false>
-uses_lib: [gthrun]
+gpu: yes
+budget_wall_min: 2300
+budget_downloads_mb: 0
+ci_smoke: true
+uses_lib: [gthrl, gthrun]
 approved:
 ---
 
-# <title>
+# power-habit - which change makes a Gunbird agent pick up power-ups and keep its shot strong?
+
+**In short**
+
+- **Question:** the colour agents leave many power-ups (P) and mostly fight with a weak shot. Which change to their training makes them keep it strong, without playing worse?
+- **Three changes, each tried alone,** by two new agents from scratch:
+  1. **levels:** in training, half of the new ships start with a stronger shot, so the agent gets to know it.
+  2. **points:** scoring pays by how many points it was, not a fixed bit per scoring step.
+  3. **free-critic:** the part of the network that predicts reward may correct itself faster.
+- **Compared with** the two colour agents of the frame rate you pick. They are trained already, so nothing is trained twice.
+- **Length:** 40M game frames per agent. A change that shows nothing at 20M frames is stopped there. The one that passes at 40M goes on to 80M.
+- **Time on your PC:** at most 9.3 hours with 4 frames, 19 hours with 2, to the end of all three. The stretch to 80M adds 3.1 or 6.4 hours.
+- **What a pass means:** a lead, not a finding. With two agents each, luck alone brings a false winner in about one of three tries.
+- **To decide:** is the plan all right, and 2 or 4 frames? Nothing trains before that.
 
 ## Hypothesis
 
-<What we expect and why, in a few lines, citing the claims.>
+**I expect `levels` to help most, `points` a little, and `free-critic` hardly.** I'd give `levels` about 40% to pass, `points` 20%, `free-critic` 10%.
+
+- **The strong shot is worth more than the agent knows.** With a level-2 shot from a game's first step, one control earned 1.04 more reward and the other 0.11, but their own prediction rose by only 0.03. They have hardly met a strong shot, so they can't value it.
+- **A strong shot is also harder to live with.** With it, the first ship at the boss was lost after a median of 8 s instead of 35 s. The first probes of another experiment, not reviewed yet, say that the game itself answers it: from level 2 on, enemy bullets fly faster.
+  - So an agent that leaves a P may be partly right. `levels` gives practice with the faster bullets, which no arm of ours has had much of.
+- **Points alone pay little:** about 0.2 more reward for a strong shot than today's rule.
+- **The critic's limit** was lifted once before. Those agents took more power-ups, but mostly in one run of three, and they fought with a weaker shot at the boss.
+
+No paper's claim is under test, and the knowledge base has none on whether random starting strength helps a critic.
 
 ## Premises
 
-<!-- What the plan takes as given, one per line. Each premise links the claim it rests on, as a
-claim link, or says why we hold it without one, as a prior in parentheses. Format:
-docs/experiments.md, "Premises". -->
-
-- P1: <a statement the plan takes as given, with its claim link or its prior>
+- P1: The two 4-frame controls differ widely with the same settings: they took 68% and 17% of the power-ups before the boss at 80M frames (prior: measured on their 100 stored test games each)
+- P2: Few runs mislead: even two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: so two agents a change give a lead only)
+- P3: With 3 runs, the usual intervals are too narrow [[agarwal2021deep#C6]] (prior: so this plan gives every run's own number and no interval over runs)
+- P4: Starting from other states than the game's beginning gave nothing on one hard game when the starts weren't moved step by step [[salimans2018learning#C5]] (prior: those starts were places along a demonstration; ours is the normal start with another shot, so it speaks only weakly against `levels`)
+- P5: Clipping the critic's error hurt at every threshold tried on simulated robots [[andrychowicz2021matters#C16]] (prior: no pictures there, and our own test of it was inconclusive)
+- P6: Paying the real size of rewards changes what an agent does [[vanhasselt2016magnitude#C11]] (prior: another algorithm; `points` pays the logarithm, with a limit)
+- P7: With a reward that only stands in for the goal, more training can make the real result worse [[pan2022effects#C2]] (prior: so survival and distance are judged beside the shot)
+- P8: A discount drops most of what happens more than about 1/(1 - discount) steps later [[schulman2016generalized#C6]] (prior: about 67 s here, so a P taken early in stage 1 is mostly judged by the reward before the boss)
+- P9: A new ship starts with shot level 0, a P adds 1, and level 3 falls back to 2 after 900 frames of firing (prior: read from the game's memory and checked in the harness)
+- P10: Loading a saved state by itself changes how some games end, 29 of 100 (prior: measured; so in the paired tests both sides load one)
 
 ## Success criteria
 
-- <paper id>#C<n>: supports if <metric> <comparison>; contradicts if <metric> <comparison>; otherwise inconclusive.
-- tolerance <metric>: <number, or number%>
+No claim is tested, so there are no verdict lines. The marks are fixed now, knowing the 4-frame controls' numbers below but nothing of any new agent. They advise; Zoey decides.
+
+**The main measure is the mean shot level before the boss,** 0 to 3, over the time a ship is in play. The share of power-ups taken stands beside it. It alone is shaky, because how many appear depends on how the agent plays: 296 for one control and 166 for the other at 40M frames.
+
+**Every comparison is at the same frames,** on 100 normal test games per agent, on the same 100 seeds.
+
+### At 20M frames: stop or go on
+
+A change is **stopped** if one of these holds:
+
+- **No sign of it:** neither of its two agents has a higher mean shot level than the better control has at 20M frames.
+- **Playing badly:** both of its agents have a mean distance under 1,750 (random play: 1,532).
+
+A change without any effect is stopped here about half of the time. A useful one that needs longer can be stopped too: that is the price of the hours saved. If the test games aren't there, nothing is stopped.
+
+### At 40M frames: did it work?
+
+| Reading | Mark | What I would propose |
+|---|---|---|
+| **Pass** | Both agents have a mean shot level at least 0.3 above the better control's, and both take a larger share of the power-ups before the boss. **And** they don't play worse (below) | On to 80M frames, and then two more seeds of it and of the control |
+| **Stronger, but worse play** | The shot marks hold, the play marks don't | Stop. The paired tests say what the strong shot costs |
+| **No pass** | Anything else | Stop |
+
+**Not worse** means both of these:
+
+- the two agents' mean of ships lost a minute in stage 1 is at most 10% above the controls' mean;
+- their mean distance isn't below the lower control's.
+
+**If more than one passes,** the one with the higher mean shot level goes on first. Putting changes together is a later question.
+
+### What a pass can't say
+
+- **Luck:** a change that does nothing still has both its agents above both controls in 1 of 6 tries. With three such changes, at least one does so in 34%. The 0.3 makes that rarer, but the two controls themselves lie farther apart than 0.3.
+- So a pass allows more training and more seeds. **It isn't a finding.**
+
+### Tolerances
+
+Nothing is reproduced by a second training. What can be run again are the checks, which are exact.
+
+- tolerance control_differences: 0
+- tolerance points_term_differences: 0
 
 ## Method
 
-<Inputs, parameters, seeds, repetitions, what is measured and how. How the setup meets each
-listed assumption, or which one it breaks on purpose and why. The correctness checks in
-src/checks/ (SymPy, gradient checks, Hypothesis, Z3; Lean only if asked for here). Domain-repo
-code needed, if any. Anything vendored, with its URL, commit and license.>
+### The arms
+
+| | Control | levels | points | free-critic |
+|---|---|---|---|---|
+| Start of a new ship, in training only | Level 0 | **Half: level 1, 2 or 3, equally likely.** Half: level 0 | Level 0 | Level 0 |
+| Pay for scoring | 0.1 per scoring step | The same | **0.1 x log2(1 + points/400), at most 0.5 a step** | The same |
+| Limit on the critic's change per update | On | On | On | **Off** |
+| Seeds | 1 and 2 | 1 and 2 | 1 and 2 | 1 and 2 |
+
+- **Everything else is the control's:** network, pictures, frame rate, learning rate line to 80M frames, randomness bonus, rest of the reward. The code is a copy of the colour runs' code.
+- **levels:** counts for the ship a game begins with and for every new ship after a loss, in every stage. The level is written into the game on the ship's first moment in play. Level 3 gets its normal 900 frames. A given level isn't counted as a pickup.
+- **points:** the term `log` of 2026-12-26-points-pay, unchanged, with 400 frozen. As now, at most 10 reward while the stage stands still.
+- **Test games are always normal,** for every arm.
+
+### What each arm still doesn't pay for
+
+| Arm | Not paid |
+|---|---|
+| levels | Nothing new is paid: picking up a P and a strong shot earn only what follows from them |
+| points | Same, except that more points pay more. **I don't expect it to pay for a strong shot at the boss:** waiting until the boss leaves pays the same 10 as killing it, and carries less risk |
+| free-critic | Nothing new is paid. It only learns the worth of things faster |
+
+### Order
+
+```mermaid
+flowchart LR
+    A[Review, speed test,<br/>Zoey's yes and 2 or 4] --> B[levels<br/>to 20M]
+    B --> C{Sign?}
+    C -->|yes| D[to 40M]
+    C -->|no| E[next change]
+    D --> E
+    E --> F[points, then free-critic,<br/>the same way]
+    F --> G{Passed at 40M?}
+    G -->|yes| H[to 80M]
+    G -->|no| I[Read-out]
+    H --> I
+```
+
+- **One pair at a time,** the likeliest first: `levels`, `points`, `free-critic`.
+- **The 20M check runs by itself.** The Mac plays the games and tells the PC to stop a pair. Training goes on meanwhile, so a stop comes some 20 to 40 minutes after 20M frames.
+- **At 40M a pair stops** and the next begins. Zoey says what goes on to 80M.
+
+### What is measured
+
+- **100 normal games** per agent at 20M and 40M frames, and at 80M if it goes there. The controls' games at 20M and 40M are played again with the same recording.
+  - Shot level before the boss, at its entrance, at the boss and through stage 1; share of power-ups taken, also those a lost ship leaves.
+  - Ships lost a minute, distance, games past stage 1, bombs.
+- **Per ship:** its shot level over time, how it got it (picked up, or given in training), and seconds until it was lost, before and at the boss.
+  - The boss's form and health are recorded as far as research-exp-strong-shot finds them readable. An earlier search found no number for the boss's health.
+- **Paired tests** for every arm and both controls at 20M and 40M frames: the same 100 seeds with level 2 and with level 0 from the first step.
+  - Compared: the discounted reward that really came, what the critic predicted, and seconds to the first lost ship.
+  - **For `levels` this is the test of its reason:** the prediction should come nearer to the reward, and the strong ship should live longer than the controls' does.
+- **In training:** all that the colour runs log, and for `levels` the given and the picked-up levels apart.
+- Paired tests and per-ship numbers explain. They don't decide anything here.
+
+### The controls so far (4 frames)
+
+100 games each, played for this plan on 2026-12-26.
+
+| | 20M, seed 1 | 20M, seed 2 | 40M, seed 1 | 40M, seed 2 |
+|---|---|---|---|---|
+| **Mean shot level before the boss** | 0.87 | 0.43 | 0.88 | 0.36 |
+| Shot level at the boss's entrance | 1.00 | 0.59 | 0.74 | 0.68 |
+| Power-ups taken before the boss | 205 of 276 (74%) | 70 of 136 (51%) | 205 of 296 (69%) | 97 of 166 (58%) |
+| Ships lost a minute in stage 1 | 2.02 | 1.90 | 1.66 | 1.55 |
+| Mean distance | 2,037 | 2,040 | 2,021 | 2,217 |
+| Games past stage 1 | 0 | 0 | 0 | 0 |
+
+With 4 frames, a pass at 40M frames therefore needs a mean shot level of at least 1.18 in both agents, over 69% of the power-ups taken, at most 1.77 ships lost a minute in stage 1, and a mean distance of at least 2,021.
+
+The 2-frame controls' numbers at 20M and 40M frames are played before the first arm starts. The marks are the same.
+
+### Checks before any training
+
+Each can fail, and each is tried with a planted fault.
+
+- The control's settings in this code give the same numbers as the colour code: same rewards, weights and curves, bit for bit.
+- `levels` changes the level only in training, for half of the ships, also after a pause and restart; and nothing but the level.
+- The `points` pay equals the reviewed offline one on stored games.
+- The 20M rule stops a planted bad arm and lets a good one go on, and a stop reaches the trainer.
+- Every arm trains, pauses, dies, and goes on in the smoke.
+
+**On the PC, under 15 minutes:** each arm's pair at the picked frame rate, for speed, memory and a kill and restart on the card. The network is the colour runs' own, so I expect their 2.8 GB of card memory per agent. New is only the writing of the level, whose cost on Windows isn't known.
+
+### Changed from the outline I was given
+
+- **levels goes first.** It is the only change aimed at what the paired tests showed: the agent doesn't know what a strong shot is worth.
+- **Shot level, not the share taken, is the main measure,** for the reason above.
+- **The paired tests come at 20M and 40M for all,** not only at the end.
+
+### Left out
+
+- **Paying a kill more than waiting the boss out.** It would pay for a strong shot at the boss most directly. That is Zoey's open question, so it isn't added.
+- Paying for pickups (Zoey: no), a longer look ahead, and two changes at once.
 
 ## Budget
 
-<How the wall-clock and download numbers were estimated, and why the GPU is or isn't needed.>
+| | 4 frames | 2 frames |
+|---|---|---|
+| Speed of a pair, measured in the colour runs | 1,800 decisions/s | 1,750 decisions/s |
+| One pair to 20M / 40M frames | 1.55 h / 3.1 h | 3.2 h / 6.4 h |
+| All three to 40M | 9.3 h | 19 h |
+| All three stopped at 20M | about 6 h | about 11 h |
+| The one that passes, to 80M | 3.1 h | 6.4 h |
+| **Most, in all** | **12.4 h** | **25.6 h** |
+| Speed test on the PC | 15 min | 15 min |
+| Test games on the Mac, beside the training | about 7 h | about 14 h |
+
+- **The budget of 2,300 minutes** covers the longer case with half as much again. With 4 frames, 1,150 is enough.
+- **The card is needed:** training on the processor would take weeks.
+- **Downloads:** none. **Disk:** under 2 GB on the PC, under 1 GB on the Mac.
+- **No reproduction run:** it would be a new sample at the full price.
