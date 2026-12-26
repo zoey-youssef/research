@@ -63,6 +63,30 @@ Also reported, without a mark: `strong, no fire` against `weak, no fire`; how fa
 
 **Corrected after the games (10:55).** The "no" for D before the boss was wrong: a ship that starts at level 2 collects power-ups and is at level 3 for part of the time, where bullets are faster. D before the boss is open. No mark was changed.
 
+## The look test
+
+Added on 2026-12-26 at 11:50, after the results and their first review, and written before any scored game of it. The arms above couldn't tell whether the strong ship's look costs life in the harder fight.
+
+**The harder moments.** From each game's moment of the change an unhittable strong ship with slow bullets fights on. Two moments are kept: **one part left** (of the boss's first three parts; the bullets pile up from there) and **second form** (its parts have appeared).
+
+**The arms,** from the same moment with the same seeds: `weak look` (level 0) and `strong look` (level 3), both with slow bullets; and `weak look, fast bullets`, to show that the test finds an effect that is known. In every arm the boss's parts get their full health back after every 2 frames, so the damage is the same (none) and the fight stays where it is. No ship can be hit in the first second. Life counts up to 60 s.
+
+**Number:** the 37 (seed 1) and 40 (seed 2) boss games above, 3 draws each, every draw with its own way to the moments. **Cost** is 1 less the mean life of `strong look` over that of `weak look`; ranges as above. The gap to explain was 43% (seed 1) and 50% (seed 2).
+
+**Marks,** each agent by itself, at **one part left**:
+
+- **the look costs much:** a cost of at least 25% with a range above 0;
+- **it doesn't:** the range lies below 25%;
+- **open:** anything else.
+
+**The second form** is judged one way only. Trials showed that the game fires up to 15% more bullets there at levels 2 and 3, which slowing doesn't undo (8 to 11% of the bullets have no partner, and the 2% limit of the other checks fails; at one part left it is 0%). That can only hurt the strong look, so a range below 25% says "it doesn't", and anything else is open.
+
+Cause B at the boss becomes **no** for an agent if both moments say "it doesn't", **yes** if one part left says "costs much", and stays **open** otherwise.
+
+**What it can't show:** the strong look has been there since the change, while the weak look is new at the moment, so a cost of any sudden change falls on the weak look and could hide some of the strong one's.
+
+**Seed 1 at level 0.** Its 5 games that came to the boss at level 0 got little back when damage and bullets were undone. New seeds 1100 to 1299 are played, and each that is at level 0 at the change gets `weak`, `strong` and `strong, slow bullets, weak's damage`, 3 draws. The mark is cause B's above, on the new games alone; with about 10 games "open" is likely.
+
 ## Budget
 
 180 minutes in all, writing included. A decision takes about 6 ms, so the arms take about 60 minutes of play on up to three processes. No GPU and no downloads.
