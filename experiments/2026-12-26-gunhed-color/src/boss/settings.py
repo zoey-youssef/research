@@ -48,7 +48,7 @@ class Arm:
 
 FOUR = Arm("four", 4, 0.999, 0.95, 128, 4)
 TWO = Arm("two", 2, 0.999**0.5, 0.975, 256, 4)
-"""The colour runs' two arms, unchanged. The training has one of them: the frame rate that Zoey picked."""
+"""The color runs' two arms, unchanged. The training has one of them: the frame rate that Zoey picked."""
 ARMS = {a.name: a for a in (FOUR, TWO)}
 OF_EVERY = {a.every: a.name for a in (FOUR, TWO)}
 

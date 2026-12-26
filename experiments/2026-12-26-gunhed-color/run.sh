@@ -7,10 +7,10 @@
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
-#   --stage look           (the default) the checks on the real game, on the Mac: this is what is reproduced.
-#   --stage measure --every <4|2>    the speed test on TheaterPC: under 15 minutes, a pair of each arm, two side by side.
+#   --stage look           (the default) the checks on the real game, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
+#   --stage measure --every <4|2>    the speed test on TheaterPC: under 15 minutes, the pair side by side.
 #   --stage train --every <4|2> --exploratory --gates-clear     the training there. It asks for a speed test of this very code that passed.
-#   --stage games --every <4|2> --controls <the colour runs' copied state> [--trained <copied state>]    the test games on the Mac, of every snapshot that is due and not played yet, and the plan's marks.
+#   --stage games --every <4|2> [--trained <copied state>]    the test games on the Mac, of every snapshot that is due and not played yet, with and without looking, and the plan's marks.
 # While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
@@ -89,9 +89,9 @@ PY="$(venv_python "$VENV")"
 # 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
 #     runs/gthrl/, and a .pth puts it on this venv's path.
 SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-rm -f "$SITE/power-habit-harness.pth"
+rm -f "$SITE/gunhed-color-harness.pth"
 bash "$REPO/lib/gthrl/check.sh" --setup
-native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/power-habit-harness.pth"
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/gunhed-color-harness.pth"
 
 # One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
 # guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
