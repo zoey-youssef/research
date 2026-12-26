@@ -416,7 +416,9 @@ def ticking(new):
     # What the session is told to run, as it is told.
     note = asked.split("If it worked, run: ")[1].split("<the new version>")[0]
     subprocess.run(["sh", "-c", note + "7-a"], check=True)
-    assert subprocess.run(["sh", "-c", note + "7-a"]).returncode == 1 and subprocess.run(["sh", "-c", note + "done"]).returncode == 1  # the version that was there, and none
+    for version, code, says in (("7-a", 0, "nothing changed. You are done"), ("done", 1, "no version: 'done'")):  # the version that was there, and none: it ends, or knows what to do
+        p = subprocess.run(["sh", "-c", note + version], capture_output=True, text=True)
+        assert p.returncode == code and says in p.stdout, (version, p)
     fail = asked.split("If it still fails, run: ")[1].split("'<")[0]
     subprocess.run(["sh", "-c", fail + "'no; good'"], check=True)
     assert [(ok, what) for _, ok, what in a.c.publishes()] == [(True, "7-a"), (False, "the session gave no new version: 7-a"), (False, "the session gave no new version: done"), (False, "no; good")]

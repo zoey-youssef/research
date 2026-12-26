@@ -268,9 +268,12 @@ class Chain:
     def published(self, version):
         """The session's own word, checked only for its form and for being new: the live page can be read by a Claude session alone (plan.md, "The page")."""
         last = [w for _, ok, w in self.publishes() if ok][-1:] or [self.c["version"]]
-        good = re.fullmatch(r"\d+-[0-9a-f]+", version) is not None and version != last[0]
+        form = re.fullmatch(r"\d+-[0-9a-f]+", version) is not None
+        good = form and version != last[0]
         self.note(good, version if good else "the session gave no new version: " + version)
-        return 0 if good else 1
+        # An unchanged page keeps its version. That is no fault of the session's, but not noted as an update either: whether the page stands still is for the alarm to say.
+        print("Noted. You are done: end now." if good else "Noted: the page still has the version it had, so nothing changed. You are done: end now." if form else "This is no version: %r. Run the command once more with the version alone, such as %s." % (version, last[0]))
+        return 0 if form else 1
 
     def sessions(self):
         out = subprocess.run([self.c.get("claude", "claude"), "agents", "--json"], capture_output=True, text=True, timeout=60, check=True).stdout
@@ -294,7 +297,7 @@ class Chain:
             "1. Load the tool with ToolSearch: select:mcp__claude-artifacts__publish_files,mcp__claude-artifacts__get_artifact. "
             "2. Call publish_files with slug %s, base_version %s, mode patch, and these files: %s. Don't send index.html, a title or an icon. "
             "3. If it worked, run: %s published <the new version>. "
-            "4. On a conflict, take the live version from get_artifact and try once more. If it still fails, run: %s failed '<the error in one line, without quotes>'. Then end; message nobody."
+            "4. On a conflict, take the live version from get_artifact and try once more. If it still fails, run: %s failed '<the error in one line, without quotes>'. Then end. Ask nothing and message nobody, also when a command fails: nobody reads it."
             % (self.c["slug"], version, json.dumps([{"as": f, "path": self.at("page", f)} for f in files]), me, me))
         p = subprocess.run([claude, "--agent", "helper", "--model", "haiku", "--permission-mode", "auto", "-n", SESSION, "--bg", text], capture_output=True, text=True, timeout=120, cwd=self.c["dir"])
         if p.returncode:
@@ -502,6 +505,7 @@ def main(argv):
         if what == "published":
             return chain.published(" ".join(rest))
         chain.note(False, " ".join(rest))
+        print("Noted. You are done: end now.")
         return 0
     if what not in ("start", "stop", "tick", "stale", "copy", "along", "publish", "data"):
         raise SystemExit("not a command: %s" % what)
