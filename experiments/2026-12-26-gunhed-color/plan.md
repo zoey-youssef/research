@@ -17,7 +17,7 @@ approved:
 **In short**
 
 - **Question:** everything so far was tuned on one game, Gunbird. Do the same settings, with one reward rule changed, also teach an agent Gunhed, a PC Engine shooter?
-- **What trains:** two new agents (seeds 1 and 2), one pair, to 40M game frames. About 3.1 hours on your PC at a decision every 4 frames, 6.4 at every 2. It starts after `power-habit`, at the frame rate you pick for that.
+- **What trains:** two new agents (seeds 1 and 2), one pair, to 40M game frames. They decide every 4 frames, as you picked on 2026-12-26: about 3.1 hours on your PC. It starts after `power-habit`.
 - **The changed rule:** distance and scoring pay only from the furthest point reached in this game on. In Gunhed a lost ship usually goes back to the start of its section, and today's reward would pay that stretch again. Gunbird never sets a ship back, so nothing changes there.
 - **What is read:** how far into the game the agents get (past the first mini-boss, at Area 1's boss, past it), and from the training curves whether they learn at all.
 - **Three possible answers at 40M frames:** they get past the first mini-boss; they learn, but don't get past it; they don't learn.
