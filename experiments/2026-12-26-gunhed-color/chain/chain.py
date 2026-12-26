@@ -6,12 +6,12 @@
 - `tick`: what the first watch runs every 3 minutes. It looks at every link, sends an alarm for each that has gone quiet, and starts what is due as processes of their own:
   `copy` every 10 min, `along` when a snapshot whose games are due is here and not played, or its last start was cut off (a note may be missing), `publish` every hour. The last two only when the config has them. It always exits 1, so its watch never ends.
 - `stale`: the second watch. Exits 0, which sends its message, when `tick` itself hasn't come to its end for 20 min.
-- `copy`: takes the word to the PC that an arm is stopped by the plan's mark (`boss.games`' drops), brings the logs and the new snapshots, a snapshot's note last, and builds the page's data if there is a page.
+- `copy`: takes the word to the PC that the pair is stopped by the plan's mark (`boss.games`' drops), brings the logs and the new snapshots, a snapshot's note last, and builds the page's data if there is a page.
 - `along`: runs the config's command, which plays the test games.
 - `publish`: starts a short Claude session that publishes the files that are ready and ends. It calls `published <version>` or `failed <why>`, which note the time.
 
 The config, outside the repo: {"dir": this chain's own folder, "host", "remote": the run's state folder on it, "job": the launcher's job id (a newer training job is found by itself), "leave": [runs that stay stopped: no reminders], "launch": [argv of launch.py's status], "watch": watch.py's path,
-"version": the page's when the chain starts, "notify", "along": [argv] or null, "games": the Mac's games folder, "slug": the page's or null, "scale": "full-4" or "full-2", "controls": the colour runs' copied state folder, which is only read, or null, "awake": [argv], only for the test}. An alarm is a watch of its own that is done at once: its text is the message."""
+"version": the page's when the chain starts, "notify", "along": [argv] or null, "games": the Mac's games folder, "slug": the page's or null, "scale": "full-4" or "full-2", "awake": [argv], only for the test}. An alarm is a watch of its own that is done at once: its text is the message."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src"))
 sys.dont_write_bytecode = True
 
-from boss import settings  # noqa: E402
+from boss import reading, settings  # noqa: E402
 
 MIN = 60.0
 COPY_EVERY, PUBLISH_EVERY, TRY_AGAIN = 10 * MIN, 60 * MIN, 30 * MIN
@@ -53,13 +53,13 @@ RANDOM_OVER, RANDOM_LOW, RANDOM_GONE, ACTION_MOST, BACK_BY = 2_000_000, 1.2, 1.0
 """Randomness, as means over so many frames: the entropy of move and shot under the second is an early word; under the third, or one action in more than half of the decisions, it counts as the
 plan's "collapse of randomness". An alarm that is on is over only once the value is back by so much: near a limit it would come and go with every copy."""
 LEAST_GB = 4.0
-SESSION, SESSION_MOST = "power-habit-page", 15 * MIN
+SESSION, SESSION_MOST = "gunhed-color-page", 15 * MIN
 SHARED = ("status.json", "alarms.jsonl", "pauses.jsonl", "course.json", "course.jsonl", "probe.npy")
-TRAINS = re.compile(r"\d{8}T\d{6}Z-power-habit-train-")
+TRAINS = re.compile(r"\d{8}T\d{6}Z-gunhed-color-train-")
 GOING = ("queued", "running", "incoming")
 """The launcher's words for a job that hasn't ended."""
 OF_RUN = ("feed.jsonl", "resumes.jsonl", "deaths.jsonl", "halted.json")
-TASK = "research-exp-power-habit"
+TASK = "research-exp-gunhed-color"
 DROP_LATE = 45 * MIN
 """The PC may know this late of an arm that the plan's mark has stopped."""
 
@@ -271,11 +271,10 @@ class Chain:
         folder = os.path.join(self.c["games"], "measured")
         return {f[:-5] for f in os.listdir(folder) if f.endswith(".json")} if os.path.isdir(folder) else set()
 
-    def unpaired(self):
-        """The snapshots here whose normal games are played and whose paired tests aren't."""
-        folder = os.path.join(self.c["games"], "paired")
-        have = {f[:-5] for f in os.listdir(folder)} if os.path.isdir(folder) else set()
-        return set(self.here()) & self.measured() - have
+    def unlooked(self):
+        """The snapshots here whose normal games are played and whose games without looking aren't all."""
+        have = lambda kind: {f[:-5] for f in os.listdir(os.path.join(self.c["games"], kind)) if f.endswith(".json")} if os.path.isdir(os.path.join(self.c["games"], kind)) else set()  # noqa: E731
+        return (set(self.here()) & self.measured()) - (have("shuffled") & have("displaced"))
 
     def along(self):
         return subprocess.run(self.c["along"], stdin=subprocess.DEVNULL).returncode
@@ -283,22 +282,11 @@ class Chain:
     # The page's data.
 
     def data(self):
-        """``page/data.json`` and ``page/<video>``: all that the page reads. No machine's names, folders or messages in it."""
+        """``page/data.json``: all that the page reads. No machine's names, folders or messages in it, and no video: those are for Zoey's chat only."""
         from page_data import build
 
         os.makedirs(self.at("page"), exist_ok=True)
-        videos = os.path.join(self.c["games"], "videos")
-        for name in sorted(os.listdir(videos)) if os.path.isdir(videos) else []:
-            if name.endswith(".mp4") and not name.endswith(".part.mp4") and not os.path.exists(self.at("page", name)):
-                shutil.copy(os.path.join(videos, name), self.at("page", name + ".tmp"))
-                os.replace(self.at("page", name + ".tmp"), self.at("page", name))
         write(self.at("page", "data.json"), build(self))
-
-    def ready(self):
-        """The files that the next publishing takes: the data, and the videos that aren't on the page yet."""
-        done = set(read(self.at("published-files.json"), []))
-        videos = [f for f in sorted(os.listdir(self.at("page"))) if f.endswith(".mp4") and f not in done]
-        return ["data.json", *videos[:12]]
 
     def publishes(self):
         """[(when, True or False, the version or what went wrong)] of the short sessions' notes."""
@@ -307,8 +295,6 @@ class Chain:
     def note(self, ok, what):
         with open(self.at("published.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps({"t": self.now(), "ok": ok, "what": what[:300]}) + "\n")
-        if ok:
-            write(self.at("published-files.json"), sorted({*read(self.at("published-files.json"), []), *read(self.at("publishing.json"), [])}))
 
     def published(self, version):
         """The session's own word, checked only for its form and for being new: the live page can be read by a Claude session alone (plan.md, "The page")."""
@@ -334,8 +320,7 @@ class Chain:
             for verb in ("stop", "rm"):
                 subprocess.run([claude, verb, s["id"]], capture_output=True, timeout=60)
         good = [w for _, ok, w in self.publishes() if ok]
-        version, files = good[-1] if good else self.c["version"], self.ready()
-        write(self.at("publishing.json"), files)
+        version, files = good[-1] if good else self.c["version"], ["data.json"]
         me = "python3 %s %s" % (os.path.abspath(__file__), self.config)
         text = (
             "Publish files that are already built, and nothing else. Read no numbers from them and change no file. "
@@ -374,6 +359,7 @@ class Chain:
         for r in status.get("runs", []) if not over else []:
             if r["running"]:
                 out.update(self.randomness(r["run"]))
+                out.update(self.hiding(r["run"]))
         # The scheduler's "done", exit 0, also counts the runs that it has given up.
         job, short = read(self.at("job.json")), [r for r in status.get("runs", []) if not r["done"] and not (r["halted"] and r["run"] in self.c.get("leave", []))]
         halted = [r for r in short if r["halted"]]  # one that was then told to stop where it is, is at its end
@@ -415,6 +401,13 @@ class Chain:
         if free < LEAST_GB:
             out["mac-disk"] = "The Mac has only %.1f GB free: nothing new is copied or played." % free
         return out
+
+    def hiding(self, run):
+        """{key: text} when a run spends too much of its play at a mini-boss (plan.md, "What is measured"). Only a message: nothing stops for it."""
+        key, share = "hides-" + run, reading.share_at_mini(rows(self.at("trained", "runs", run, "feed.jsonl")))
+        if share is None or share <= reading.SHARE - (BACK_BY if key in read(self.at("raised.json"), {}) else 0):
+            return {}
+        return {key: "%s may be hiding: over its last 2M frames it spent %.0f%% of its play at a mini-boss (limit: a third). The run goes on; the plan leaves it to Zoey what to do." % (run, 100 * share)}
 
     def randomness(self, run):
         """{key: text} when a run's policy settles too early. Only a message: nothing stops for it."""
@@ -470,7 +463,7 @@ class Chain:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text + "\n")
-        p = subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "An alarm of the power-up training (%s). Its text is the result." % TASK, "cmd", "cat '%s'" % path], capture_output=True, text=True, timeout=30)
+        p = subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "An alarm of the Gunhed training (%s). Its text is the result." % TASK, "cmd", "cat '%s'" % path], capture_output=True, text=True, timeout=30)
         self.log("alarm %s: %s%s" % (key, text.replace("\n", " | "), "" if p.returncode == 0 else " (NOT SENT: %s)" % (p.stderr or p.stdout).strip()[-200:]))
         return p.returncode == 0
 
@@ -498,7 +491,7 @@ class Chain:
         if self.free() >= LEAST_GB:
             if self.due("copy", COPY_EVERY):
                 self.spawn("copy")
-            if self.c.get("along") and (set(self.here()) - self.measured() or self.unpaired() or (self.job("along") or {}).get("failed")) and self.due("along", 0, TRY_AGAIN):
+            if self.c.get("along") and (set(self.here()) - self.measured() or self.unlooked() or (self.job("along") or {}).get("failed")) and self.due("along", 0, TRY_AGAIN):
                 self.spawn("along")
         if self.c.get("slug") and os.path.exists(self.at("page", "data.json")) and not read(self.at("page-fails.json")) and self.due("publish", PUBLISH_EVERY):
             self.spawn("publish")
@@ -509,7 +502,7 @@ class Chain:
         t = max(read(self.at(f), {"t": 0})["t"] for f in ("tick.json", "started.json"))
         if self.now() - t <= NO_TICK:
             return 1
-        print("The power-up training's chain on the Mac hasn't come to its end for %.0f min: nothing is copied, played or watched. See chain.log in its folder, then add the watch again (chain.py start)." % ((self.now() - t) / MIN))
+        print("The Gunhed training's chain on the Mac hasn't come to its end for %.0f min: nothing is copied, played or watched. See chain.log in its folder, then add the watch again (chain.py start)." % ((self.now() - t) / MIN))
         return 0
 
     def watcher(self):
@@ -526,7 +519,7 @@ class Chain:
         self.awake()
         for name, command in self.watches().items():
             subprocess.run([*self.watcher(), "remove", name], capture_output=True)
-            subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "The power-up training's chain on the Mac (%s)" % TASK, "cmd", command], check=True)
+            subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "The Gunhed training's chain on the Mac (%s)" % TASK, "cmd", command], check=True)
         return 0
 
     def stop(self):
