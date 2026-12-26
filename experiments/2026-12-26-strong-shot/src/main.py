@@ -32,6 +32,9 @@ DEVIATIONS = [
     "plan.md said at 09:20 that faster bullets can't matter before the boss. That was wrong: the strong ship collects power-ups there and reaches level 3. No arm tests it, so D before the boss is open.",
     "The rig's check that weak with fast bullets has the strong shot's bullets failed under two earlier measures (a count of bullets, then the largest distance). The third passes: at most 2% of the bullets on screen may have no partner within 2 pixels (it gives 1.1%, and unchanged games 90%). plan.md says only \"within 2 pixels\".",
     "After the first review, without new games: the look and the suddenness are read as open and not shown, though the marks say no; the ships' levels before the change are shown. plan.md's marks are as they were.",
+    "The look test was added after the first review, at the supervisor's request, with marks committed before its scored games and its analysis committed before their lives were looked at (its rig check had shown a few lives on seeds that aren't scored). Its main moment is one part left instead of the second form that was first proposed.",
+    "The look test's marks say that the look costs much for seed 1. It is read as open all the same, because the test turned out too blunt: its own control, faster bullets, isn't clearly seen either.",
+    "Two of seed 1's games never have exactly one part left at the end of a decision, so 35 of its 37 count at that moment.",
     "The reading and \"Looked at after the games\" were written after the results were seen. They have no marks.",
     "Of four-seed1 only a few games at 20M and 40M reach the moment at the boss with the first ship, so those rows say little.",
 ]
@@ -105,14 +108,14 @@ def main():
         here = os.path.join(folder, "%s-80M-look" % agent)
         lives.complete(here, 40, pool.FEWER.get((agent, "80M", "boss")))
         life, seen = lives.look_lives(here)
-        looks[agent] = {**lives.look_test(life), "seen": seen}
+        looks[agent] = {**lives.look_test(life), "seen": seen, "after": lives.look_after(life)}
     here = os.path.join(folder, "four-seed1-80M-level0")
     lives.complete(here, 200, seeds=200)
     d = lives.load(here)
     if len(d["games"]) and set(d["level"]) != {0}:
         raise ValueError("a new game isn't at level 0")
     zero = lives.judge({a: v["life"] for a, v in d["arms"].items()}, {"B": lives.CAUSES["B. The look of a strong ship and its shot"]})
-    run.write(verdicts={}, metrics={**report.metrics(got), **report.look_metrics(looks, zero)}, seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.reading(got, report.zoey(run.exp_dir)) + report.look_section(looks, zero) + report.sections(got) + report.after(got), extra={"answers": report.plain(got), "look test": looks, "seed 1 at level 0": zero})
+    run.write(verdicts={}, metrics={**report.metrics(got), **report.look_metrics(looks, zero)}, seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.reading(got, report.zoey(run.exp_dir), looks, zero) + report.look_section(looks, zero) + report.sections(got) + report.after(got), extra={"answers": report.plain(got), "look test": looks, "seed 1 at level 0": zero})
     without_folders(os.path.join(run.exp_dir, "results.json"))
 
 

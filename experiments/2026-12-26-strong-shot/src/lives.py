@@ -203,3 +203,19 @@ def look_test(lives):
         out[when] = {"arms": {a: [float(np.nanmean(per["%s: %s" % (when, a)])), spread(np.nanmean(per["%s: %s" % (when, a)][again(len(c_all))], 1))] for c_all in [per[when + ": weak look"]] for a in ("weak look", "strong look", "weak look, fast bullets")}, "costs": got, "says": OPEN if when == SECOND and says == "costs much" else says}
     out["B at the boss"] = YES if out[MAIN]["says"] == "costs much" else NO if out[MAIN]["says"] == out[SECOND]["says"] == "it doesn't" else OPEN
     return out
+
+
+def look_after(lives):
+    """Looked at after the look test, without marks: seconds that the weak look lives longer than another arm (mean, range over games), and the share of ships lost within 3 seconds."""
+    out = {}
+    for when in (MAIN, SECOND):
+        per = {}
+        for arm in ("weak look", "strong look", "weak look, fast bullets"):
+            v = lives["%s: %s" % (when, arm)]
+            v = v[~np.isnan(v).all(1)]
+            per[arm] = np.nanmean(v, 1)
+            out["%s: %s" % (when, arm)] = float((v[~np.isnan(v)] <= 3).mean())
+        for arm in ("strong look", "weak look, fast bullets"):
+            d = per["weak look"] - per[arm]
+            out["%s: weak look less %s" % (when, arm)] = [float(d.mean()), spread(d[again(len(d))].mean(1))]
+    return out
