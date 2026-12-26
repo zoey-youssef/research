@@ -11,6 +11,8 @@ import psutil
 from gthrun import memguard
 from gthrun import results as RES
 
+from scoring import game as G
+
 from . import alone, context, progress, scheduler, settings
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
@@ -67,12 +69,12 @@ def _schedule(d, ctx, log, beat_fn, **how):
 
 def machine(d, harness):
     """What a run stands on besides the committed code: {name: its hash}. ``harness``: `main.harness_commit`'s."""
-    data, spec = d["spec"]["data_dir"], d["spec"]
+    data, spec, about = d["spec"]["data_dir"], d["spec"], G.GAMES[d["spec"]["game"]]
     files = [os.path.join(at, f) for at, _, fs in os.walk(data) for f in fs]  # the cores and their system files
-    if not any("fbneo" in os.path.basename(p) for p in files):
-        raise SystemExit("%s has no FBNeo core" % data)
+    if not any(about.core in os.path.basename(p) for p in files):
+        raise SystemExit("%s has no %s core" % (data, about.core))
     return {
-        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, "rom": progress.sha256(os.path.join(spec["rom_dir"], spec["game"] + ".zip")), "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
+        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, "rom": progress.sha256(os.path.join(spec["rom_dir"], about.rom)), "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
     }
 
 
@@ -122,6 +124,13 @@ def side_by_side(ctx, names, looks):
     return {"decisions_per_s": round(decisions, 1), "frames_per_s": round(frames, 1), "seconds": round(end - begin, 1), "gpu_gb": peak("gpu_gb"), "ram_gb": peak("private_gb")}
 
 
+def uncounted(about, feed):
+    """[what the training of a game should have paid or logged by now and didn't], of the rows of a run's feed.jsonl: the pay and the memory's reading, seen in the training itself."""
+    count = lambda which: sum(v for r in feed for k, v in r["counted"].items() if k == which or which.endswith(":") and k.startswith(which))  # noqa: E731
+    wanted = ["scroll", "scored-steps", "lost", "over", *(["scroll_again"] if about.set_back else []), *(["weapon_frames:"] if "weapon" in about.columns else [])]
+    return [k for k in wanted if not count(k)] + [k for k in ("truth", *(["truth_covered"] if about.set_back else [])) if not sum(r[k][0] for r in feed)]
+
+
 def verdict(sched, outcome, why, dies=None):
     """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 40M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
     whose trainer was killed, which must have gone on from its checkpoint."""
@@ -138,6 +147,7 @@ def verdict(sched, outcome, why, dies=None):
             continue
         peaks = [r["gpu_peak_bytes"] for n in names for r in progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))]
         arms[arm] = {**got, "hours": round(len(names) * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
+    about = ctx.spec.about
     for name, (arm, _) in ctx.runs.items():
         rd = ctx.run_dir(name)
         read = lambda f, rd=rd: progress.read_jsonl(os.path.join(rd, f)) if os.path.exists(os.path.join(rd, f)) else []  # noqa: E731
@@ -153,6 +163,9 @@ def verdict(sched, outcome, why, dies=None):
         times = [x for x in read("times.jsonl") if x.get("kind") == "iteration"]
         if not times or ctx.d["device"] == "cuda" and not any(x.get("gpu") for x in times):
             bad.append("%s: its time log is missing, or has no GPU times" % name)
+        unseen = uncounted(about, read("feed.jsonl"))
+        if unseen:
+            bad.append("%s: never counted while it trained: %s" % (name, ", ".join(unseen)))
         resumes = [(x["cause"], x["exact"]) for x in read("resumes.jsonl")]
         if name == dies and resumes != [("kill", True)]:
             bad.append("%s was killed, and didn't go on from its checkpoint as it was: %s" % (name, resumes))
@@ -167,7 +180,7 @@ def verdict(sched, outcome, why, dies=None):
 def context_dict(args, state, scale, deadline=None):
     """`context.Context`'s dict."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "spec": dict(game="gunbird", protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "spec": dict(game=settings.GAME, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "hooks": {}}
 
 
 def clean(exp_dir):
@@ -177,9 +190,9 @@ def clean(exp_dir):
         raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
 
 
-DIES = ("levels%d-seed1", 12)
-"""In the speed test this run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. One of the arm whose environments have a random state of their own, and
-early: the other run of its pair goes on meanwhile, and enough must be left of it to train side by side."""
+DIES = 12
+"""In the speed test the first run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. Early: the other run goes on meanwhile, and enough must be left of
+it to train side by side."""
 
 
 def measure(args, exp_dir, runs, harness, began):
@@ -187,14 +200,14 @@ def measure(args, exp_dir, runs, harness, began):
     result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
     work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
     clean(exp_dir)
-    dies = DIES[0] % args.every
+    dies = settings.SCALES["measure-%d" % args.every].names[0]
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
     slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
-    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % (dies, DIES[1]): 1}}
+    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % (dies, DIES): 1}}
     now = machine(d, harness)
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()

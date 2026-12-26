@@ -154,7 +154,7 @@ def goes_on(device, quick):
     On the CPU to the bit. The card's kernels may round otherwise from one learner to the next, so there within 1e-4."""
     found = []
     with tempfile.TemporaryDirectory() as tmp:
-        for arm in (settings.FOUR, settings.TWO, settings.ARMS["free2"]):
+        for arm in (settings.FOUR, settings.TWO):
             batch, per = ENVS * STEPS, ENVS * STEPS * arm.every
             for at in ((1,) if arm is settings.FOUR else (FALL + 1,)) if quick else (1, FALL + 1):
                 path, stays, loaded = os.path.join(tmp, "%s-%d.pt" % (arm.name, at)), [], []

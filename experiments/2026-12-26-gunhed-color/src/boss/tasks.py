@@ -25,6 +25,12 @@ def out_of_memory(e):
     return torch_out_of_memory(e)
 
 
+def film(job):
+    from . import film as F
+
+    return F.make(job)
+
+
 def game(job):
     from . import play
 

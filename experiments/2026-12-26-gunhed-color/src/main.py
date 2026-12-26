@@ -28,7 +28,7 @@ REPO = os.path.dirname(_LIB)
 RUNS = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
 SEEDS = [0]  # the games' own are in boss.look
 DEVICE = "cpu"
-EXPECTED_WALL_S = 3 * 60  # of `look`, which is what is reproduced
+EXPECTED_WALL_S = 5 * 60  # of `look`, which is what is reproduced
 NO_CHECKS_WHY = "src/checks/ has some"
 
 
@@ -82,11 +82,11 @@ REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage
 
 def write_look(run, found, checks):
     """The results of `look`."""
-    control, paid = found["control"], found["points"].values()
+    control, stored, played = found["control"], found["stored"], [x for arm in found["gunhed"].values() for x in arm.values()]
+    add = lambda k: sum(x[k] for x in played)  # noqa: E731
     metrics = {
-        "control_differences": RES.metric(control["differences"], "values", control["games"]), "points_term_differences": RES.metric(sum(x["different"] for x in paid), "steps", sum(x["steps"] for x in paid)),
-        **{"%s_ships_given_a_level" % arm: RES.metric(sum(x["given"][1:]) / max(1, x["ships"]), "share", x["ships"]) for arm, x in found["levels"].items()},
-        "test_games_levels_written": RES.metric(sum(x["writes"] for x in found["tests"].values()), "writes", sum(x["new"] for x in found["tests"].values())),
+        "gunbird_reward_differences": RES.metric(control["differences"] + stored["different"], "values", control["games"] + stored["credits"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
+        "reward_step_differences": RES.metric(add("different"), "steps", add("steps")), "entry_differences": RES.metric(add("read_otherwise"), "reads", add("steps")),
     }
     res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"look": found}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
     put_first(os.path.join(run.out_dir, "results.md"), ["The checks on the real game pass, and nothing has trained yet." if found["passed"] else "The checks on the real game don't pass: %s." % "; ".join(found["why"])])
@@ -126,11 +126,11 @@ def training(args, began):
 
 def main():
     began = time.time()
-    p = entry.parser("Three changes to the colour agents' training, two agents each (run.sh's header lists the modes).")
+    p = entry.parser("The Gunbird colour setup on Gunhed, two agents (run.sh's header lists the modes).")
     p.add_argument("--stage", choices=["look", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
-    p.add_argument("--controls", help="the copied state folder of the colour runs, which are only read (games)")
+    p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
     p.add_argument("--rom-dir", help="the ROMs' folder")
@@ -157,7 +157,7 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "controls") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
+    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
@@ -184,7 +184,8 @@ def main():
         boss_smoke.run(run)
         found = boss_smoke.LOOKED
     else:
-        found = look.run(env.Spec.of("gunbird", settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)))
+        gunhed, gunbird = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in (settings.GAME, "gunbird"))
+        found = look.run(gunhed, gunbird, stored=sorted(args.stored))
     write_look(run, found, checks)
     sys.exit(0 if found["passed"] else settings.LOOK_EXIT)
 

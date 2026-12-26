@@ -1,4 +1,4 @@
-"""The smoke, on the made-up game of `boss.toy` on the CPU: every arm trains in its turn, are stopped, killed and paused in every way that can happen and brought back each time, go on past
+"""The smoke, on the made-up game of `boss.toy` that does as Gunhed does, on the CPU: both frame rates train in their turn, are stopped, killed and paused in every way that can happen and brought back each time, go on past
 the check-in with a change of course, and the speed test's verdict is given on them. The scheduler, the trainers and the environments' processes are the real ones. From 2026-12-24-long-run."""
 
 from __future__ import annotations
@@ -13,18 +13,16 @@ import time
 
 import psutil
 
-from . import alone, context, control, course, env, games, progress, scheduler, settings, shots, stage, strength
+from . import alone, blind, context, control, course, games, progress, scheduler, settings, stage
 
 STUBS = [
-    "`boss.toy` stands in for the emulator and the ROM: that the levels, the points and the control's settings do on Gunbird what they do here shows only in `--stage look` (the Mac).",
+    "`boss.toy` stands in for the emulator and the ROM: that Gunhed is read and paid right, and Gunbird as before, shows only in `--stage look` (the Mac).",
     "CUDA: the encoder's own kernels at 12 channels, the recorded rollouts, the GPU's memory limits and times, and the save and load of its random state run only in `--stage measure` (its device check first).",
     "Running out of GPU memory is an exception raised on purpose, the memory guard's trip a limit of one byte, and the full disk a made-up number.",
     "Windows: signals, renames onto open files, the priority classes, the launcher and the two buttons' .cmd files differ there. A trainer's kill is tried by `--stage measure`.",
 ]
-LOOKED = {
-    "passed": True, "why": [], "control": {"differences": 0, "games": 1, "decisions": 1}, "points": {"points4": {"steps": 1, "scoring": 1, "different": 0, "farthest": 0.0}, "points2": {"steps": 1, "scoring": 1, "different": 0, "farthest": 0.0}},
-    "levels": {"levels4": {"ships": 4, "given": [1, 1, 1, 1], "wrong": 0}}, "tests": {"levels4": {"new": 1, "not_0": 0, "writes": 0, "given": 0}},
-}
+_GAMES = {"games": 1, "steps": 1, "covered": 1, "paid_there": 0, "different": 0, "stops": 1, "over": 0, "most": 1, "lost": 1, "new_ground": 1.0, "read_otherwise": 0, "first": []}
+LOOKED = {"passed": True, "why": [], "control": {"differences": 0, "games": 1, "decisions": 1}, "stored": {"credits": 1, "steps": 1, "different": 0, "paid": 1.0}, "gunhed": {"four": {"random": _GAMES, "still": _GAMES}}, "alike": {"differences": 0}}
 """Stands in for `look.run`'s, to write results from."""
 
 
@@ -65,10 +63,10 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "rest", "drops", "controls"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
-    d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
+    d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
     four1, four2, two1, two2 = sc.names
     per = sc.frames(settings.FOUR)
     need(per == sc.frames(settings.TWO) == 64 and sc.check == 10 * per, "the smoke's iterations")
@@ -137,9 +135,8 @@ def run(run):
     need(order[-1].endswith("1408") and [x for x in order if x.endswith("1280")][:2] == ["%s started, to frame 1280" % n for n in (four2, two2)][:2], "the turns: %s" % order[-6:])
     progress.write_json(path, {**d, "state": os.path.join(work, "waits")})
     need(stage.run_main("--scenario", path, timeout=4) is None and not psutil.Process().children(recursive=True), "what takes too long isn't ended")
-    rest(scenario, d, work)
     dropped(d, os.path.join(work, "drops"), run.invocations.beat)
-    tested(d, os.path.join(work, "controls"), state, os.path.join(work, "games"))
+    tested(d, state, os.path.join(work, "games"))
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
@@ -156,7 +153,7 @@ def asserts(s, iterations):
         need([r["global_step"] * arm.every for r in rows] == [r["frames"] for r in rows], "%s: its decisions" % name)
         want = [settings.RATE + (settings.RATE_THEN - settings.RATE) * min(1, k / 10) for k in range(n)]
         need(all(abs(r["lr"] - w) < 1e-12 for r, w in zip(rows, want)) and all(r["ent_coef"] == 0.01 for r in rows[:12]), "%s: its rates" % name)
-        marks = [m for m in (192, 320) if m <= 64 * n] + [640 * k for k in range(1, n // 10 + 1)]
+        marks = [m for m in sc.early if m <= 64 * n] + [640 * k for k in range(1, n // 10 + 1)]
         have = sorted(int(f[:-5]) for f in os.listdir(os.path.join(rd, "snapshots")) if f.endswith(".json"))
         need(have == marks, "%s: snapshots at %s, not %s" % (name, have, marks))
         for m in marks:
@@ -168,7 +165,7 @@ def asserts(s, iterations):
         frames = sum(v for r in feed for k, v in r["counted"].items() if k in ("frames_before", "frames_at", "frames_after"))
         need(0 < frames <= 64 * n and any(r["counted"].get("presses_before") for r in feed), "%s: frames of play %s of %d" % (name, frames, 64 * n))
         logged = {k for r in feed for k in r["counted"]}
-        need((shots.NEW in logged) == (arm.given > 0) and (env.BY_POINTS in logged) == arm.points and any(k.startswith("life_frames:") for k in logged) == (arm.given > 0) and any(k.startswith("ship_frames:own") for k in logged), "%s: its arm's own counts: %s" % (name, sorted(logged)))
+        need(all(any(k.startswith(w) for k in logged) for w in ("ship_frames:own", "weapon_frames:", "frames_mini", "scroll_again")), "%s: its counts: %s" % (name, sorted(logged)))
         resumes = rows_of(s.ctx.state, name, "resumes.jsonl")
         need(all(r["exact"] in (True, None) for r in resumes), "%s: a load that wasn't exact" % name)
         times = [r for r in rows_of(s.ctx.state, name, "times.jsonl") if r.get("kind") == "iteration"]
@@ -179,23 +176,15 @@ def asserts(s, iterations):
     return out
 
 
-def rest(scenario, d, work):
-    """The arms that the scenarios above leave out, and the colour runs' two, whose snapshots the test games need: each trains to its end, before the learning rate has fallen."""
-    for name, scale in (("rest", "smoke-rest"), ("controls", "smoke-controls")):
-        s = scenario("the other arms" if name == "rest" else "the controls' settings", scheduler.DONE, d={**d, "scale": scale, "state": os.path.join(work, name)}, hooks=(settings.SCALES[scale].names[0] + "-die-3",))
-        asserts(s, dict.fromkeys(s.ctx.runs, 5))
-        need(len(rows_of(s.ctx.state, s.ctx.scale.names[0], "resumes.jsonl")) == 1, "the killed trainer didn't go on")
-
-
 def dropped(d, state, beat):
-    """The Mac's word stops an arm while it trains: both its runs save and leave, the next arm trains, and a scheduler started again leaves the stopped one alone. These runs wouldn't come to their end in the
+    """The Mac's word stops a pair while it trains: both its runs save and leave, the next pair trains, and a scheduler started again leaves the stopped one alone. These runs wouldn't come to their end in the
     smoke's time."""
     d, names = {**d, "scale": "smoke-drop", "state": state}, settings.SCALES["smoke-drop"].names
     os.makedirs(os.path.join(state, "drops"))
 
     def word():
         end = time.time() + 180
-        for arm in ("levels4", "points4"):
+        for arm in ("four", "two"):
             while not all(len(rows_of(state, n)) >= 4 for n in names if n.startswith(arm)):
                 if time.time() > end:
                     return
@@ -216,71 +205,70 @@ def dropped(d, state, beat):
     need(outcome == scheduler.DONE and at == {n: s.reached(n) for n in names}, "a stopped arm was started again")
     status = progress.read_json(os.path.join(state, "status.json"))
     need(all(r["done"] and r["dropped"]["mark"] == "192" for r in status["runs"]), status)
-    print("smoke: two arms stopped by the Mac's word, at %s frames" % sorted(at.values()), flush=True)
+    print("smoke: two pairs stopped by the Mac's word, at %s frames" % sorted(at.values()), flush=True)
 
 
-def tested(d, controls, trained, state):
+def tested(d, trained, state):
     """The test games of the snapshots the runs left: those due and no others, by real workers; one that dies is tried again, one that always does stops it, and the next start plays only what is missing;
-    then the paired tests, the readings and the word for the PC."""
-    ofs, log = [context.Context({**d, "scale": "smoke-controls", "state": controls}), context.Context({**d, "state": trained})], lambda _: None
+    then the games without looking, the readings and the word for the PC."""
+    of, log = context.Context({**d, "state": trained}), lambda _: None
     make = lambda *hooks: context.Context({**d, "state": state, "hooks": dict.fromkeys(hooks, 1)})  # noqa: E731
-    calm = lambda _: None  # noqa: E731
-    due = {"%s-%s" % (n, m) for of in ofs for n in of.runs for m in of.scale.tested(n, max(r["frames"] for r in rows_of(of.state, n)))}
-    need(len(due) == 8 + 14 and "levels4-seed2-1280" in due and "levels4-seed1-1280" not in due, due)
+    calm, each = lambda _: None, {games.MEASURED: 2, blind.SHUFFLED: 3, blind.DISPLACED: 3}
+    due = {"%s-%s" % (n, m) for n in of.runs for m in of.scale.tested(n, max(r["frames"] for r in rows_of(of.state, n)))}
+    need(len(due) == 18 and "two-seed2-1280" in due and "four-seed1-1280" not in due, due)
     for free, memory in ((3.9, 1.0), (500.0, 4.1)):
         try:
-            games.catch_up(make(), ofs, log=log, each=2, guard=lambda f, a=free, b=memory: games.look(f, lambda _: a, lambda: b))
+            games.catch_up(make(), of, log=log, each=each, guard=lambda f, a=free, b=memory: games.look(f, lambda _: a, lambda: b))
         except games.Stop:
             continue
         raise AssertionError("the games went on past a limit: %s" % ((free, memory),))
-    first, second = "four-seed1-192-1000", "four-seed1-192-1001"
+    first, second = "four-seed1-128-1000", "four-seed1-128-1001"
     try:
-        games.catch_up(make("always-worker-dies-" + second), ofs, log=log, each=2, guard=calm)
+        games.catch_up(make("always-worker-dies-" + second), of, log=log, each=each, guard=calm)
     except games.Stop as e:
         need("1 games failed" in str(e), e)
     else:
         raise AssertionError("a game that always fails was passed over")
-    kept = os.path.join(state, "games", "four-seed1-192", "1000.json")
+    kept = os.path.join(state, "games", "four-seed1-128", "1000.json")
     was = os.stat(kept).st_mtime_ns
-    # While the first paired games are played, a normal set becomes due again: it goes first.
-    normal, again = os.path.join(state, games.MEASURED, "points2-seed2-640.json"), []
+    # While the first games without looking are played, a normal set becomes due again: it goes first.
+    normal, again = os.path.join(state, games.MEASURED, "two-seed2-640.json"), []
 
     def once(_):
-        if not again and os.path.isdir(os.path.join(state, "games", "four-seed1-192-same")):
+        if not again and os.path.isdir(os.path.join(state, "games", "four-seed1-128-shuffled")):
             again.append(os.remove(normal))
 
-    done = games.catch_up(make("worker-dies-" + second), ofs, log=log, each=2, guard=once)
-    paired = sorted(n + k for n in due for k in ("-same", "-strong"))
-    need(sorted(done[:22]) == sorted(due) and done[22] == "points2-seed2-640" and sorted(done[23:]) == paired and os.path.exists(os.path.join(state, "hooks", "worker-dies-" + second)), "played %s" % done)
-    need(os.stat(kept).st_mtime_ns == was and games.catch_up(make(), ofs, log=log, each=2, guard=calm) == [], "what was there was played again (%s)" % first)
+    done = games.catch_up(make("worker-dies-" + second), of, log=log, each=each, guard=once)
+    blinds = sorted(n + "-" + k for n in due for k in (blind.SHUFFLED, blind.DISPLACED))
+    need(sorted(done[:18]) == sorted(due) and done[18] == "two-seed2-640" and sorted(done[19:]) == blinds and os.path.exists(os.path.join(state, "hooks", "worker-dies-" + second)), "played %s" % done)
+    need(os.stat(kept).st_mtime_ns == was and games.catch_up(make(), of, log=log, each=each, guard=calm) == [], "what was there was played again (%s)" % first)
     for name in due:
         got = progress.read_json(os.path.join(state, "measured", name + ".json"))
-        each = [progress.read_json(os.path.join(state, "games", name, "%d.json" % s)) for s in (1000, 1001)]
-        need(got["games"] == 2 and got["minutes_in_play"] > 0 and got["ships"] == sum(g["terms"]["ships_before"] + g["terms"]["ships_at"] + g["terms"]["ships_after"] for g in each), got)
-        need(all(g["truncated"] or g["terms"]["over"] == 1 and got["ships"] > 0 for g in each) and not any(":given:" in k for g in each for k in g["terms"]), each)
-        need(got["strength"]["level_before"] is not None and got["strength"]["ps"]["before"]["appeared"] > 0 and got["lives"], got["strength"])
+        each_game = [progress.read_json(os.path.join(state, "games", name, "%d.json" % s)) for s in (1000, 1001)]
+        need(got["games"] == 2 and got["minutes_in_play"] > 0 and got["ships"] == sum(g["terms"]["ships_before"] + g["terms"]["ships_at"] + g["terms"]["ships_after"] for g in each_game), got)
+        need(all(g["truncated"] or g["terms"]["over"] == 1 and got["ships"] > 0 for g in each_game) and got["distance"] == sum(g["terms"]["scroll"] for g in each_game) / 2 > 0, each_game)
+        need(got["strength"]["level_before"] is not None and got["strength"]["ps"]["before"]["appeared"] > 0 and got["lives"] and got["weapons"], got["strength"])
         ships = progress.read_json(os.path.join(state, "ships", name + ".json"))
         need(set(ships) == {"1000", "1001"} and all(x and x[0]["from"] == 0 for x in ships.values()), ships)
-        pair = progress.read_json(os.path.join(state, "paired", name + ".json"))
-        need(pair["reward"]["n"] == 2, pair)
-        same, strong = (strength.load(os.path.join(state, "games", name + k)) for k in ("-same", "-strong"))
-        need(all(same[s].power[0] == 0 and strong[s].power[0] == 2 and same[s].changed[0] == strong[s].changed[0] == 1 for s in same), "%s: the levels of the paired games" % name)
-    # The readings: both arms at both marks that they share with their controls; and what a stop would send.
-    read = {f[:-5]: progress.read_json(os.path.join(state, "read", f)) for f in os.listdir(os.path.join(state, "read"))}
-    need(set(read) == {"levels4-192", "levels4-320", "points2-192", "points2-320"} and all(("stop" in x) == k.endswith("192") for k, x in read.items()), read)
-    drops = os.listdir(os.path.join(state, "drops")) if os.path.isdir(os.path.join(state, "drops")) else []
-    need(sorted(drops) == sorted(x["arm"] + ".json" for x in read.values() if x.get("stop")), drops)
+        for kind in (blind.SHUFFLED, blind.DISPLACED):
+            other = progress.read_json(os.path.join(state, kind, name + ".json"))
+            need(other["games"] == 3 and other["distance"] > 0 and other["snapshot_id"] == got["snapshot_id"], other)
+    need(any(progress.read_json(os.path.join(state, "measured", n + ".json"))["reached_mini"] for n in due), "no game came to the mini-boss")
+    # The readings of both pairs at their three marks, and what a stop would send.
+    listed = lambda what: {f[:-5]: progress.read_json(os.path.join(state, what, f)) for f in (os.listdir(os.path.join(state, what)) if os.path.isdir(os.path.join(state, what)) else [])}  # noqa: E731
+    read, stop, drops = map(listed, ("read", "stop", "drops"))
+    need(set(read) == {"%s-%d" % (a, m) for a in ("four", "two") for m in (128, 192, 320)} and all(x["decides"] == k.endswith("320") for k, x in read.items()), read)
+    need(set(stop) == {"four", "two"} and all(x["mark"] == "192" for x in stop.values()) and set(drops) == {k for k, x in stop.items() if x["stop"]}, (stop, drops))
     path = os.path.join(state, games.TOLD)
     told = progress.read_jsonl(path)
     os.remove(path)
     progress.append(path, *told[:-1])  # stopped between the last summary and its note
-    need(games.catch_up(make(), ofs, log=log, each=2, guard=calm) == [] and [r["text"] for r in progress.read_jsonl(path)] == [r["text"] for r in told] and len(told) == 22 + 22 + 4, "a lost note didn't come, or one came twice: %d" % len(told))
+    need(games.catch_up(make(), of, log=log, each=each, guard=calm) == [] and [r["text"] for r in progress.read_jsonl(path)] == [r["text"] for r in told] and len(told) == 18 + 2 + 6, "a lost note didn't come, or one came twice: %d" % len(told))
     # A snapshot that doesn't give its own outputs is refused.
-    of = ofs[1]
-    side = context.sidecar(of.run_dir("points2-seed2"), "640")
+    side = context.sidecar(of.run_dir("two-seed2"), "640")
     import torch
 
-    path = os.path.join(of.run_dir("points2-seed2"), "snapshots", side["file"])
+    path = os.path.join(of.run_dir("two-seed2"), "snapshots", side["file"])
     shutil.copy(path, path + ".good")
     from gthrun import resume
 
@@ -289,16 +277,16 @@ def tested(d, controls, trained, state):
     ck["policy"][key] = ck["policy"][key] + 1.0
     resume.save_ckpt(path, ck)
     os.remove(normal)
-    shutil.rmtree(os.path.join(state, "games", "points2-seed2-640"))
+    shutil.rmtree(os.path.join(state, "games", "two-seed2-640"))
     try:
-        games.catch_up(make(), ofs, log=log, each=2, guard=calm)
+        games.catch_up(make(), of, log=log, each=each, guard=calm)
     except games.Stop as e:
         need("reference outputs" in str(e), e)
     else:
         raise AssertionError("a snapshot with other weights was played")
     finally:
         os.replace(path + ".good", path)
-    print("smoke: the test games: %d snapshots three times over, a worker that dies, the limits, the readings, and a snapshot with other weights" % len(due), flush=True)
+    print("smoke: the test games: %d snapshots with their pictures and twice without, a worker that dies, the limits, the readings, and a snapshot with other weights" % len(due), flush=True)
 
 
 ORPHAN = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"
@@ -309,7 +297,7 @@ def two(d, state, beat):
     d, path = {**d, "state": state}, state + ".json"
     os.makedirs(state)
     with open(os.path.join(state, course.FILE), "w", encoding="utf-8") as f:
-        json.dump({"changes": [], "until": {n: 640 if n.startswith("levels") else 0 for n in settings.SMOKE.names}}, f)
+        json.dump({"changes": [], "until": {n: 640 if n.startswith("four") else 0 for n in settings.SMOKE.names}}, f)
     progress.write_json(path, d)
     pid = int(subprocess.run([sys.executable, "-c", ORPHAN, sys.executable, "-I", "-B", "-u", "-X", "utf8", stage.MAIN, "--scenario", path], capture_output=True, text=True, check=True).stdout)
     old, runs = psutil.Process(pid), settings.SMOKE.names[:2]
@@ -373,9 +361,20 @@ def measured(scenario, d, state):
     os.remove(s.ctx.path("memory.jsonl"))
     progress.append(s.ctx.path("memory.jsonl"), *({"t": t, "gpu_gb": g, "private_gb": 2 * g} for t, g in ((8.0, 3.0), (50.0, 7.0), (105.0, 4.0))))
     words = lambda: " ".join(stage.verdict(s, scheduler.DONE, "", dies)["why"])  # noqa: E731
+    # Nor does a game end in each of them: such a run must fail the test, and then an end is written into its feed.
+    short = [n for n in settings.SMOKE.names if stage.uncounted(s.ctx.spec.about, rows_of(state, n, "feed.jsonl"))]
+    need(all(set(stage.uncounted(s.ctx.spec.about, rows_of(state, n, "feed.jsonl"))) <= {"lost", "over", "scroll_again", "truth", "truth_covered"} for n in short), "what a training of 640 frames never counts: %s" % short)
+    need(all("%s: never counted" % n in words() for n in short), words())
+    for name in short:
+        path = os.path.join(s.ctx.run_dir(name), "feed.jsonl")
+        rows = progress.read_jsonl(path)
+        rows[-1]["counted"].update(lost=3, over=1, scroll_again=8)
+        rows[-1].update(truth=[2.0] * 5, truth_covered=[1.0] * 5)
+        os.remove(path)
+        progress.append(path, *rows)
     good = stage.verdict(s, scheduler.DONE, "", dies)
-    need(good["passed"] and set(good["arms"]) == {"levels4", "points2"}, good)
-    for arm, decisions, gpu in (("levels4", 32, 3.0), ("points2", 64, 4.0)):
+    need(good["passed"] and set(good["arms"]) == {"four", "two"}, good)
+    for arm, decisions, gpu in (("four", 32, 3.0), ("two", 64, 4.0)):
         x = good["arms"][arm]
         need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(80e6 / 128 / 3600, 2)), (arm, x))
     need("killed" in " ".join(stage.verdict(s, scheduler.DONE, "", settings.SMOKE.names[1])["why"]), "a run that wasn't killed passed for one")
@@ -386,6 +385,16 @@ def measured(scenario, d, state):
             progress.append(os.path.join(rd, name), *progress.read_jsonl(os.path.join(rd, name + ".away"))[:-1])
         need(word in words(), "passed without %s" % name)
         os.replace(os.path.join(rd, name + ".away"), os.path.join(rd, name))
+    path = os.path.join(rd, "feed.jsonl")  # a training in which something is never counted
+    feed = progress.read_jsonl(path)
+    for gone in ("scroll", "scored-steps", "scroll_again", "lost", "over", "weapon_frames:", "truth", "truth_covered"):
+        os.remove(path)
+        progress.append(path, *({**r, "counted": {k: 0 if k == gone or gone.endswith(":") and k.startswith(gone) else v for k, v in r["counted"].items()}, **({gone: [0.0] * 5} if gone in r else {})} for r in feed))
+        need("never counted while it trained: %s" % gone in words(), "passed without %s: %s" % (gone, words()))
+    os.remove(path)
+    need("never counted" in words(), "passed without a feed")
+    progress.append(path, *feed)
+    need(not words(), words())
     s.ctx.d["device"] = "cuda"
     for peak in (None, settings.GPU_STOP_GB + 0.1):
         s.gpu_peak = peak

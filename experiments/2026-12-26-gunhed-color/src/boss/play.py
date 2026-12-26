@@ -10,11 +10,12 @@ from gthrl.evaluate import play_game
 from gthrun import resume
 
 from scoring import game as G
-from scoring import steps
 
-from . import env, meters, model, pay, reward, settings, shots, trace
+from . import blind, env, meters, model, pay, reward, settings, trace
 
-KEPT = (*meters.NAMES, "clears", "kills", "over")
+KEPT = (*meters.NAMES, "clears", "over", "scroll", "scroll_again", "scored-steps", "scored_again", "unpaid")
+SPLIT = ("ship_", "weapon_")
+"""Counts whose names begin like this are kept too: one for every level, weapon and part."""
 _loaded = {"key": None}
 
 
@@ -33,60 +34,71 @@ def policy_of(job):
 
 
 class Watched(env.Training):
-    """The training's own environment, so everything is counted as it is there, which also keeps the scorer's table: a row per `settings.UNIT` in both arms, as the 4-frame steps of every run before.
+    """The training's own environment, so everything is counted as it is there. ``trace``: a `trace.Trace`, or None; ``values``: the critic's, a number per decision so far, which the player appends to."""
 
-    A new ship is never given a level here, whatever the arm. ``start``: None for a normal game; for the paired tests the shot level that the game's first ship is set to, once, after the first 4 frames in
-    which it plays: 0 (what it has, so only the savestate is loaded) or another. ``trace``: a `trace.Trace`; ``values``: the critic's, a number per decision so far, which the player appends to."""
-
-    def __init__(self, *a, start=None, trace=None, values=()):
+    def __init__(self, *a, trace=None, values=()):
         super().__init__(*a)
-        self.start, self.trace, self.values = start, trace, values
+        self.trace, self.values = trace, values
 
     def step(self, action):
         self.action = int(action)
+        if self.trace is not None:
+            self.trace.decisions.append(self.action)
         return super().step(action)
 
     def begin(self, row, word):
         super().begin(row, word)
-        script = sum(n for _, n in self.unwrapped.config.reset_inputs or [])  # the scorer's tables don't count the game's reset script
-        self.rows, self.frames, self.total = [row], [self.frame - script], dict.fromkeys(KEPT, 0)
-        self.set = self.start is None
+        self.total = dict.fromkeys(KEPT, 0)
 
     def counted(self, row, word, frames):
         before, paid = dict(self.terms), self.paid
         super().counted(row, word, frames)
         for k, v in self.terms.items():
-            if k in KEPT or k.startswith("ship_"):
+            if k in KEPT or k.startswith(SPLIT):
                 self.total[k] = self.total.get(k, 0) + v - before.get(k, 0)
-        self.rows.append(row)
-        self.frames.append(frames)
-        now = self.meters.row
-        change = not self.set and now["state"] == shots.PLAYS and now["lives"] > 0
-        if change:
-            self.set = True
-            shots.write(self.unwrapped._core, self.about, self.start)
-            self.meters.row.update(shots.fields(self.start))
-            self.ships.new(self.start)
-        # The value is from the first decision of these 4 frames: what the critic expected before them.
-        self.trace.add(self.unwrapped.memory(G.SYSTEM_RAM), reward=self.paid - paid, value=self.values[-(settings.UNIT // (self.held * settings.PIECE)) :][0], action=self.action, changed=int(change))
+        if self.trace is not None:
+            # The value is from the first decision of these 4 frames: what the critic expected before them.
+            self.trace.add(self.unwrapped.memory(G.SYSTEM_RAM), reward=self.paid - paid, value=self.values[-(settings.UNIT // (self.held * settings.PIECE)) :][0], action=self.action)
 
-    def progress(self, ended):
-        table = steps.Table(self.about.columns, self.rows, self.frames, [0] * len(self.rows), self.rows[0])
-        return steps.progress(table, steps.Credit(0, len(table) - 1, ended, True), steps.clock(table))
+
+def watched(spec, arm, **how):
+    return Watched(env.base(spec), spec.about, settings.ARMS[arm], reward.weights(), env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES), **how)
+
+
+def found(e, job, arm, out, t0):
+    """A game's totals. ``distance``: the frames of new ground."""
+    last = e.counter.row
+    return {
+        "seed": int(job["seed"]), "return": out["return"], "decisions": out["length"], "frames": e.frame - e.began, "truncated": out["truncated"], "distance": e.total["scroll"], "best": e.counter.ground.best, "score": int(last["score"]),
+        "stage": int(last["stage"]), "terms": e.total, "arm": arm, "snapshot_id": job["snapshot_id"], "seconds": time.time() - t0,
+    }
 
 
 def play(job):
-    """Plays one full game as the policy was trained, its actions drawn by chance: {"spec", "picture_hwc", "mask", "snapshot", "snapshot_id", "probe", "seed", "start": `Watched`'s, "trace": the file to
-    keep the rows in, "die": a hook of the smoke}."""
+    """Plays one full game: {"spec", "picture_hwc", "mask", "snapshot", "snapshot_id", "probe", "seed", "arm", "blind": None for the policy as it was trained, its actions drawn by chance, or one of
+    `blind`'s, "own": the folder of its normal games and their seeds, "trace": the file to keep the rows in, "die": a hook of the smoke}."""
     t0 = time.time()
-    policy, arm, gap = policy_of(job)
     if job["die"] == "always" or job["die"] and not os.path.exists(job["die"]):
         if job["die"] != "always":
             open(job["die"], "w").close()
         os._exit(9)
     spec = job["spec"]
-    values, kept, forward = [], trace.Trace(spec.game), policy.forward
-    e = Watched(env.base(spec), spec.about, settings.ARMS[arm], reward.weights(), env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES), start=job["start"], trace=kept, values=values)
+    if job["blind"]:
+        e, buttons = watched(spec, job["arm"]), blind.player(job["blind"], blind.decisions(*job["own"], job["snapshot_id"]), int(job["seed"]))
+        try:
+            e.reset(seed=int(job["seed"]))
+            out = {"return": 0.0, "length": 0, "truncated": False}
+            for action in buttons:
+                _, paid, over, out["truncated"], _ = e.step(action)
+                out["return"] += paid
+                out["length"] += 1
+                if over or out["truncated"]:
+                    return found(e, job, job["arm"], out, t0)
+        finally:
+            e.close()
+    policy, arm, gap = policy_of(job)
+    values, kept, forward = [], trace.Trace(spec.about), policy.forward
+    e = watched(spec, arm, trace=kept, values=values)
 
     def valued(*args, **kw):
         out = forward(*args, **kw)
@@ -97,11 +109,7 @@ def play(job):
     try:
         out = play_game(policy, e, game=0, frame_stack=settings.ARMS[arm].stack, life_loss_ends_episode=False, greedy=False, seed=int(job["seed"]))
         kept.save(job["trace"])
-        last = dict(zip(spec.about.columns, e.rows[-1]))
-        return {
-            "seed": out["seed"], "return": out["return"], "decisions": out["length"], "frames": e.frame - e.began, "truncated": out["truncated"], **e.progress(not out["truncated"]), "score": int(last["score"]), "stage": int(last["stage"]),
-            "terms": e.total, "start": job["start"], "arm": arm, "snapshot_id": job["snapshot_id"], "load_gap": gap, "seconds": time.time() - t0,
-        }
+        return {**found(e, job, arm, out, t0), "load_gap": gap}
     finally:
         del policy.forward
         e.close()

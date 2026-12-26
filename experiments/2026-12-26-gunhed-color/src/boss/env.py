@@ -9,20 +9,15 @@ import functools
 import gymnasium as gym
 import numpy as np
 
-import terms
-from hold import versions
 from scoring import game as G
 
 from . import pay, reward, settings, shots
 from .meters import PARTS, Meters
 
-BY_POINTS = "scored-thousandths"
-"""The log's count of what `terms.LOG` paid for scoring: `gthrl.readouts` keeps whole numbers only. The pay itself isn't rounded."""
-
 
 @dataclasses.dataclass(frozen=True)
 class Spec:
-    """``game``: "gunbird" or "toy". ``protocol``: `settings.PROTOCOL`'s items, sorted."""
+    """``game``: a name of `scoring.game.GAMES`. ``protocol``: `settings.PROTOCOL`'s items, sorted."""
 
     game: str
     protocol: tuple
@@ -44,10 +39,10 @@ class Spec:
 
 def base(spec, record=None):
     """One emulator environment under the protocol, a piece per step, without a reward."""
-    if spec.game == "toy":
+    if spec.about.backend == "toy":
         from . import toy
 
-        return toy.Env(spec.settings)
+        return toy.Env(spec.settings, back=spec.about.set_back)
     from gtharness.rewards import no_reward
     from gthrl import envs
 
@@ -56,7 +51,7 @@ def base(spec, record=None):
 
 def holds(spec, slot):
     """bool per action: whether it holds the button of ``slot``."""
-    if spec.game == "toy":
+    if spec.about.backend == "toy":
         from . import toy
 
         return np.arange(toy.Env.n_actions) & (1 if slot == settings.SHOT_SLOT else 2) > 0
@@ -67,9 +62,19 @@ def holds(spec, slot):
     return np.array([bool(config.decode(a)[1] >> bit & 1) for a in range(config.n_actions)])
 
 
+def shot_alone(spec):
+    """The action that holds the shot and nothing else."""
+    if spec.about.backend == "toy":
+        return 1
+    from gthrl import envs
+
+    config = envs.game_config(spec.game)
+    return next(a for a in range(config.n_actions) if config.decode(a) == (0, 1 << config.slots.index(settings.SHOT_SLOT)))
+
+
 def allowed(spec):
     """bool per action: whether the policy may take it."""
-    if spec.game == "toy":
+    if spec.about.backend == "toy":
         from . import toy
 
         return tuple([True] * toy.Env.n_actions)
@@ -127,71 +132,45 @@ class Pieces(gym.Wrapper):
 
 
 class Training(Pieces):
-    """Pays ``weight`` on `reward.Counter`'s counts. They go into ``info["reward_terms"]`` with `Meters`' and `shots.Ships`', which nothing is paid for. In an arm with ``points`` scoring pays
-    by `terms.LOG` instead, and today's scoring steps are only counted. ``given``: the share of new ships that get a shot level (`shots.Giver`); 0 in every test game."""
+    """Pays ``weight`` on `reward.Counter`'s counts. They go into ``info["reward_terms"]`` with `Meters`' and `shots.Ships`', which nothing is paid for."""
 
-    def __init__(self, env, about, arm, weight, shot, bomb, rules, given=0.0):
+    def __init__(self, env, about, arm, weight, shot, bomb, rules):
         super().__init__(env, about, arm)
-        self.by_points = arm.points
-        self.weight = {**weight, versions.SCORED: 0.0} if arm.points else weight
+        self.weight = weight
         self.counter, self.meters, self.ships = reward.Counter(about, rules), Meters(about, shot, bomb), shots.Ships(about)
-        self.giver = shots.Giver(about, given) if given else None
 
     def begin(self, row, word):
         self.counter.begin(row, word)
         self.meters.begin(row)
         self.ships.begin(row)
-        if self.giver:
-            self.giver.begin(row)
-        self.scoring = terms.Counter(terms.LOG, settings.POINTS_M)
         self.terms, self.paid = {}, 0.0
 
     def decided(self, action):
         self.meters.decided(action)
 
     def counted(self, row, word, frames):
-        score = self.counter.row["score"]
         count = self.counter.step(row, word, frames)
         self.paid += reward.pay(self.weight, count)
-        if self.by_points:
-            now = self.counter.row
-            scored = self.scoring.step(now["score"] - score, playing=now["playing"], lives=now["lives"], hold=self.counter.hold)
-            self.paid += scored
-            count[BY_POINTS] = round(1000 * scored)
         for k, v in {**count, **self.meters.step(row, frames), **self.ships.step(row, frames, PARTS[self.meters.part])}.items():
             self.terms[k] = self.terms.get(k, 0) + v
-        if self.giver:
-            self.give(row)
-
-    def give(self, row):
-        """The level of a ship that has just begun to play. What compares rows is told of it: a given level is no P picked up."""
-        level = self.giver.step(row, self.unwrapped._core)
-        if level is None:
-            return
-        self.terms[shots.NEW] = self.terms.get(shots.NEW, 0) + 1
-        self.ships.new(level)
-        if level:
-            self.meters.row.update(shots.fields(level))
-            self.terms[shots.GIVEN % level] = self.terms.get(shots.GIVEN % level, 0) + 1
 
     def reset(self, *, seed=None, options=None):
-        if self.giver and seed is not None:
-            self.giver.seeded(seed)
         obs, info = super().reset(seed=seed, options=options)
-        info["reward_terms"] = {}
+        info["reward_terms"], info["covered"] = {}, 0
         return obs, info
 
     def step(self, action):
         obs, _, terminated, truncated, info = super().step(action)
         info["reward_terms"] = self.terms  # {} after a decision that ends inside a unit
+        info["covered"] = int(self.counter.ground.covered)  # for the critic's error only (`boss.learner`)
         paid, self.terms, self.paid = self.paid, {}, 0.0
         return obs, paid, terminated, truncated, info
 
 
 def make_training(spec, arm):
-    """``arm``: its name. The only place that lets ships be given a level."""
+    """``arm``: its name."""
     arm = settings.ARMS[arm]
-    return Training(base(spec), spec.about, arm, reward.weights(), holds(spec, settings.SHOT_SLOT), holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES), arm.given)
+    return Training(base(spec), spec.about, arm, reward.weights(), holds(spec, settings.SHOT_SLOT), holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES))
 
 
 def training_groups(spec, scale, arm):

@@ -3,6 +3,7 @@
 import numpy as np
 
 KIND = "reference, planted fault"
+GAME = "toy-back"
 WHAT = "the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms"
 
 
@@ -13,7 +14,7 @@ def stacks(arm, seed, blocks):
 
     from boss import env, settings
 
-    spec, a = env.Spec.of("toy", settings.TOY_PROTOCOL), settings.ARMS[arm]
+    spec, a = env.Spec.of(GAME, settings.TOY_PROTOCOL), settings.ARMS[arm]
     e, alone, rng = env.make_training(spec, arm), env.base(spec), np.random.default_rng(seed)
     h, w, c = e.observation_space.shape
     stack, new = FrameStack(1, a.stack, (h, w, c), torch.device("cpu")), lambda obs, first: stack.push(torch.from_numpy(np.array(obs)).permute(2, 0, 1)[None], torch.tensor([first])).numpy()[0].copy()  # noqa: E731
@@ -37,7 +38,7 @@ def ends(seed):
     """[(the frame since the start at which the emulator says that a random game is over, {arm: the frame at which its environment ends it})]: one game with a button per 4 frames."""
     from boss import env, settings
 
-    spec, out = env.Spec.of("toy", settings.TOY_PROTOCOL), {}
+    spec, out = env.Spec.of(GAME, settings.TOY_PROTOCOL), {}
     for name in ("alone", *settings.ARMS):
         rng, e, over, played = np.random.default_rng(seed), env.base(spec) if name == "alone" else env.make_training(spec, name), False, 0
         _, info = e.reset(seed=seed)
@@ -56,7 +57,7 @@ def ends(seed):
 def run(smoke):
     from boss import env, same, settings
 
-    spec = env.Spec.of("toy", settings.TOY_PROTOCOL)
+    spec = env.Spec.of(GAME, settings.TOY_PROTOCOL)
     got = same.play(spec, range(4 if smoke else 12), 600)
     assert not got["differences"] and got["ended"] >= 4 and got["paid"] > 0, got
     planted = same.play(spec, [0], 200, wrong_at=20)

@@ -18,22 +18,37 @@ LEAVES_AFTER = 330
 """Frames a boss stays."""
 _UP, _ENDED = slice(32, 34), slice(34, 36)
 START_SEED = 5
+MINI_AT, MINI_HEALTH = 120, 160
+"""Of the game with ``back``: a boss half-way in every stage, which has to be shot and never leaves."""
 
 
 class Core(T.ToyCore):
-    """A ship nobody steers isn't hit: a reset's wait would cost one nearly every time."""
+    """A ship nobody steers isn't hit: a reset's wait would cost one nearly every time. ``back``: the game does as Gunhed does (`scoring.game.TOY_BACK`): it has a mini-boss, and once a ship is lost the
+    next one begins at the stage's start."""
+
+    def __init__(self, *, back=False, **kw):
+        super().__init__(**kw)
+        self.back = back
 
     def _chance(self, one_in):
         return super()._chance(one_in) and not self._idle
 
     def _frame(self, mask):
         self._idle = not mask
-        scene = self["scene"]
+        scene, at, dead = self["scene"], self["at"], self["dead"]
         super()._frame(mask)
+        if self.back:
+            if self["scene"] and not scene and self["at"] == MINI_AT:  # the mini-boss is shot: the stage goes on
+                self["scene"], self["playing"], self["boss"] = 0, 1, 0
+                return
+            if dead == 1 and not self["dead"] and self["lives"]:
+                self["at"], self["scroll"], self["boss"] = 0, 0, 0
+            elif self["at"] == MINI_AT != at:
+                self["boss"], self["boss_health"] = 1, MINI_HEALTH
         up = int.from_bytes(self.ram[_UP], "little")
         if self["scene"] and not scene:
             self["score"], up = self["score"] + stops.KILL_POINTS, 0
-        elif self["boss"] and not self["scene"] and self["lives"]:
+        elif self["boss"] and not self["scene"] and self["lives"] and self["at"] == T.BOSS_AT:
             up += 1
             if up >= LEAVES_AFTER:
                 self["playing"], self["scene"], up = 0, T.SCENE, 0
@@ -86,12 +101,12 @@ class Env(gym.Env):
     config = types.SimpleNamespace(ram_names=["lives", "stage", "score", "playing"], reset_inputs=[])
     credits = 1
 
-    def __init__(self, protocol):
+    def __init__(self, protocol, back=False):
         self.p = protocol
         self.frameskip = protocol["frameskip"]
         self.observation_space = gym.spaces.Box(0, 255, (*protocol["obs_size"], 1 if protocol["grayscale"] else 3), np.uint8)
         self.action_space = gym.spaces.Discrete(self.n_actions)
-        self._core = Core(audio=False, seed=START_SEED)
+        self._core = Core(back=back, audio=False, seed=START_SEED)
         self._start = self._core.serialize()
         self._rng, self.recordings = np.random.default_rng(0), []
 

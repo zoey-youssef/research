@@ -51,8 +51,16 @@ class Learner(OverlapTrainer):
 
     def _reset_envs(self):
         seed = super()._reset_envs()
-        self.truth = truth.Truth(self.n, self.cfg.gamma, [False] * self.n)
+        self.truth = truth.Truth(self.n, self.cfg.gamma)
+        self.covered, self.now_covered = np.zeros((self.cfg.num_steps, self.n), dtype=bool), np.zeros(self.n, dtype=bool)
         return seed
+
+    def _store(self, g, step, obs, reward, terminated, truncated, infos):
+        """Also keeps whether each step's observation was of ground already covered, where nothing pays (`boss.ground`): only to log the critic's error there apart."""
+        sl = self.envs.slices[g]
+        self.covered[step, sl] = self.now_covered[sl]
+        self.now_covered[sl] = infos.get("covered", 0)
+        return super()._store(g, step, obs, reward, terminated, truncated, infos)
 
     def _loss(self, b, mb, envs):
         if self.bomb is None:
@@ -81,7 +89,7 @@ class Learner(OverlapTrainer):
         # Before the update: the critic as it was while these steps were played.
         with self.times.span("details"):
             rewards, ret, values, dones = (x.cpu().numpy() for x in (self.rewards, returns, self.values, self.dones))
-            seen = {**critic_error(rewards, ret, values, dones, AROUND // self.every), "truth": self.truth.add(rewards, values, dones)["full"]}
+            seen = {**critic_error(rewards, ret, values, dones, AROUND // self.every), **self.truth.add(rewards, values, dones, self.covered)}
             if self.norms_every and self.iteration % self.norms_every == 0:
                 seen.update(self._shares(advantages, returns))
         self.seen = []

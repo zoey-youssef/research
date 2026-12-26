@@ -34,14 +34,6 @@ class Arm:
     lam: float
     steps: int
     minibatches: int
-    points: bool = False
-    """Scoring pays by its points (`terms.LOG`, at `POINTS_M`) and not by the step."""
-    given: float = 0.0
-    """The share of new ships that begin with a shot level of `GIVEN`, in training only (`boss.shots`)."""
-    clip_critic: bool = True
-    """PPO's limit on how far a value may move in an update."""
-    control: str = None
-    """The colour runs' arm that this one is compared with; None for those themselves."""
 
     @property
     def held(self):
@@ -56,14 +48,9 @@ class Arm:
 
 FOUR = Arm("four", 4, 0.999, 0.95, 128, 4)
 TWO = Arm("two", 2, 0.999**0.5, 0.975, 256, 4)
-"""The colour runs' two arms, unchanged: the controls. None of them is trained here but in the checks."""
-CHANGES = {"levels": {"given": 0.5}, "points": {"points": True}, "free": {"clip_critic": False}}
-"""What each arm of plan.md changes, in the order in which they train ("free" is free-critic)."""
-POINTS_M = 400.0
-"""The points of a typical scoring step in Gunbird, frozen (2026-12-26-points-pay)."""
-GIVEN = (1, 2, 3)
-"""The levels that are given, each as likely."""
-ARMS = {a.name: a for c in (FOUR, TWO) for a in (c, *(dataclasses.replace(c, name="%s%d" % (n, c.every), control=c.name, **what) for n, what in CHANGES.items()))}
+"""The colour runs' two arms, unchanged. The training has one of them: the frame rate that Zoey picked."""
+ARMS = {a.name: a for a in (FOUR, TWO)}
+OF_EVERY = {a.every: a.name for a in (FOUR, TWO)}
 
 RATE, RATE_THEN = 2.5e-4, 1e-4
 """The learning rate falls on a straight line from the first at the start to the second at `Scale.check` frames, and stays there."""
@@ -76,6 +63,9 @@ PROTOCOL = dict(
     max_episode_frames=288_000, later_episodes="reload", credits=1,
 )
 """One and the same in both arms; `Arm.every` says over how many pieces a button is held."""
+TEST_FRAMES = 36_000
+"""A test game ends after so many frames, 10 minutes: a ship that hides at a mini-boss could otherwise play for 80."""
+GAME = "gunhed"
 TOY_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=2400)
 SHOT_SLOT, BOMB_SLOT = "shot", "bomb"
 
@@ -129,6 +119,8 @@ class Scale:
     """Frames at which every run stops, unless the course names it."""
     tests: tuple
     """The marks whose snapshots play the test games; so does every multiple of `check`."""
+    stop: int
+    """The one of them at which the pair can be stopped (`boss.reading.early`). Those before it are looks."""
 
     def steps(self, arm):
         return arm.steps // self.steps_over
@@ -162,36 +154,34 @@ def mark_name(frames):
     return "%dM" % (frames // M) if frames % M == 0 else "%d" % frames
 
 
-def pairs(every, names=tuple(CHANGES)):
-    """The runs of the arms ``names`` at a decision every so many frames: two seeds of each, one arm after the other."""
-    return tuple(("%s%d" % (n, every), seed) for n in names for seed in (1, 2))
+def pair(every):
+    """The two runs at a decision every so many frames."""
+    return tuple((OF_EVERY[every], seed) for seed in (1, 2))
 
 
 FULL = Scale(
-    runs=pairs(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(20 * M, 40 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(20 * M, 40 * M),
+    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M, 40 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(10 * M, 20 * M, 40 * M), stop=20 * M,
 )
 MEASURED = 30 * 8192
 MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
 """The speed test: 30 iterations of each run."""
 SMOKE = Scale(
-    runs=(("levels4", 1), ("levels4", 2), ("points2", 1), ("points2", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
-    trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(192, 320),
+    runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(128, 192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
+    trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(128, 192, 320), stop=192,
 )
 SCALES = {
-    **{"full-%d" % e: dataclasses.replace(FULL, runs=pairs(e)) for e in (4, 2)}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pairs(e)) for e in (4, 2)},
-    "controls-4": dataclasses.replace(FULL, runs=(("four", 1), ("four", 2))), "controls-2": dataclasses.replace(FULL, runs=(("two", 1), ("two", 2))),
-    "smoke": SMOKE, "smoke-rest": dataclasses.replace(SMOKE, runs=(("levels2", 1), ("free2", 1), ("points4", 1), ("free4", 1)), ends_at=320), "smoke-controls": dataclasses.replace(SMOKE, runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), ends_at=320),
-    "smoke-drop": dataclasses.replace(SMOKE, runs=(("levels4", 1), ("levels4", 2), ("points4", 1), ("points4", 2)), check=64 * 5000, ends_at=64 * 5000),
+    **{"full-%d" % e: dataclasses.replace(FULL, runs=pair(e)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
+    "smoke": SMOKE, "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
-"""By name: the runs of plan.md at 4 or 2 frames, the speed test of either, the colour runs whose games are played again here, and the smoke's. ``smoke-rest`` stops before the learning rate has fallen, as the full runs do."""
+"""By name: the pair at 4 or 2 frames, the speed test of either, and the smoke's."""
 
 
 def ppo_config(scale, arm):
     from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig
 
     return PPOConfig(**{
-        **CLEANRL_ATARI_PPO, "num_steps": scale.steps(arm), "num_minibatches": arm.minibatches // scale.minibatches_over, "learning_rate": RATE, "ent_coef": ENTROPY, "gamma": arm.gamma, "gae_lambda": arm.lam, "clip_vloss": arm.clip_critic,
+        **CLEANRL_ATARI_PPO, "num_steps": scale.steps(arm), "num_minibatches": arm.minibatches // scale.minibatches_over, "learning_rate": RATE, "ent_coef": ENTROPY, "gamma": arm.gamma, "gae_lambda": arm.lam, "clip_vloss": True,
         "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": arm.stack,
     })
 

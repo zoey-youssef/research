@@ -1,5 +1,6 @@
 """The course of the runs (`boss.course`), and who trains next."""
 
+import dataclasses
 import json
 import os
 import subprocess
@@ -62,10 +63,10 @@ def run(smoke):
         os.remove(os.path.join(state, course.FILE))
 
         # Whose turn it is: one arm's pair after the other, each to 40M frames, half way down the line of the learning rate.
-        names = settings.FULL.names
-        assert names == ["levels4-seed1", "levels4-seed2", "points4-seed1", "points4-seed2", "free4-seed1", "free4-seed2"] and settings.SCALES["full-2"].names[0] == "levels2-seed1", names
+        scale = dataclasses.replace(settings.FULL, runs=tuple((x, k) for x in ("one", "two", "three") for k in (1, 2)))
+        names = scale.names
         a, b, c, d, e, f = names
-        ctx = types.SimpleNamespace(state=state, scale=settings.FULL, runs={settings.run_name(*r): r for r in settings.FULL.runs}, run_dir=lambda n: os.path.join(state, "runs", n), path=lambda *p: os.path.join(state, *p))
+        ctx = types.SimpleNamespace(state=state, scale=scale, runs={settings.run_name(*r): r for r in scale.runs}, run_dir=lambda n: os.path.join(state, "runs", n), path=lambda *p: os.path.join(state, *p))
         s = scheduler.Scheduler.__new__(scheduler.Scheduler)
         s.ctx, s.trainers = ctx, types.SimpleNamespace(running={})
         turns = lambda: [(n, u // M) for n, u in s.next_up()]  # noqa: E731
