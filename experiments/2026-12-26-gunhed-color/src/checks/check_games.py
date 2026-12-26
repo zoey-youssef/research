@@ -4,8 +4,10 @@ import os
 import tempfile
 import types
 
+import numpy as np
+
 KIND = "hand-worked"
-WHAT = "ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again"
+WHAT = "ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point"
 
 
 def videos(games, progress, settings):
@@ -36,6 +38,28 @@ def videos(games, progress, settings):
         one, two = ("four-seed1-20M.mp4", 1002, 300), ("four-seed2-40M.mp4", 1002, 300)
         assert asked == [one, two, one] and "no video: RuntimeError: broken" in said[0], (asked, said)
     return 2
+
+
+def places():
+    """A game of 3 ships by hand: lost at the third place, after a set-back at the second, and on new ground behind both; one that is cut off with its last ship alive; and Gunbird, which has no place."""
+    from boss import strength
+    from powerups import analyze
+    from powerups.layout import COLUMNS
+    from scoring import game as G
+
+    def game(rows, about=G.TOY_BACK):
+        base = {"playing": 1, "plays": 1, "lives": 3}
+        return analyze.Game(about, np.array([[{**base, **r}.get(c, 0) for c in COLUMNS] for r in rows], float), np.zeros((0, 5), int))
+
+    at = lambda place, lives=3, **k: {"place": 1_000_000 + place, "lives": lives, **k}  # noqa: E731
+    gone = lambda place, lives: at(place, lives, plays=0)  # noqa: E731
+    three = [at(0), at(4), at(8), at(8), gone(8, 2), at(0, 2), at(4, 2), gone(4, 1), at(0, 1), at(8, 1), at(12, 1), at(16, 1, boss=1), at(20, 1), gone(20, 0)]  # the place under the fight isn't new ground that counts
+    g, cut = game(three), game(three[:7])
+    assert strength.lost_at(g) == [8, 4, 16] and strength.way(g)[1][-1] == 16 and strength.lost_at(cut) == [8], (strength.lost_at(g), strength.way(g), strength.lost_at(cut))
+    assert strength.lost_at(game([at(0)] * 3)) == [] and strength.lost_at(game(three, G.GUNBIRD)) == []
+    got = strength.summary({"a": g, "b": cut, "c": game([at(0)] * 3)})["lost_at"]
+    assert abs(got - (28 / 3 + 8) / 2) < 1e-9 and strength.summary({"c": game([at(0)] * 3)})["lost_at"] is None, got
+    return 3
 
 
 def run(smoke):
@@ -75,5 +99,6 @@ def run(smoke):
         progress.write_json(ctx.path("measured", "four-seed2-10M.json"), {"snapshot_id": "an older one"})
         assert due() == normal[1:], due()
     n = videos(games, progress, settings)
+    lost = places()
     assert games.number(None) == "none"
-    return "the sums, 3 snapshots in order, and without looking only when asked for, %d videos" % n
+    return "the sums, 3 snapshots in order, and without looking only when asked for, %d videos, the places of %d lost ships" % (n, lost)

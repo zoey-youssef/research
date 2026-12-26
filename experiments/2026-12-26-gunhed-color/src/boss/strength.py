@@ -40,6 +40,20 @@ def ships(g):
     return out
 
 
+def way(g):
+    """(per row, the furthest place so far; the frames of new ground up to then) of a game that sets a ship back: the last number is how far the game got, as `boss.games`' distance."""
+    best = np.maximum.accumulate(np.where(g.playing > 0, g.place, 0))
+    return best, 4 * np.cumsum((np.diff(best, prepend=best[:1]) > 0) & (g.boss == 0))
+
+
+def lost_at(g):
+    """[where each lost ship was, in the frames of new ground at which the game first came to that place]. A ship that is still there when the game is cut off isn't lost."""
+    if not g.about.set_back:
+        return []
+    best, far = way(g)
+    return [int(far[np.searchsorted(best, g.place[max(i for i in range(hit) if g.ship[i])])]) for hit in g.hits if g.ship[:hit].any()]
+
+
 def median(waits):
     """The median of [(how long, whether it ended by itself)], in which the others lasted at least so long (Kaplan-Meier); None when over half of what can be known lasted longer than anything seen."""
     left = 1.0
@@ -87,14 +101,17 @@ def bombs(games):
 
 
 def summary(games):
-    """The shot and the bombs in the normal test games, in the first stage. ``ps``: the items that make the shot stronger, by where they appeared."""
+    """The shot and the bombs in the normal test games, in the first stage. ``ps``: the items that make the shot stronger, by where they appeared.
+    ``lost_at``: the mean place of a game's lost ships, and of that the mean over the games that lost one."""
     games = list(games.values())
     ps = {}
     for key in ("before", "at"):
         found = [i.how for g in games for i in g.items if i.kind in g.about.items.strong and g.stage[i.start] == 0 and (g.at[i.start] if key == "at" else g.entrance is None or i.start < g.entrance)]
         ps[key] = {"appeared": len(found), "taken": found.count("picked"), "left": found.count("left")}
     entrance = [int(g.power[g.entrance]) for g in games if g.entrance is not None]
+    lost = [float(np.mean(x)) for x in map(lost_at, games) if x]
     return {
+        "lost_at": float(np.mean(lost)) if lost else None,
         "level_before": level(games, lambda g: first(g) & ((np.arange(g.n) < g.entrance) if g.entrance is not None else True)), "level_at": level(games, lambda g: first(g) & g.at), "level_stage1": level(games, first),
         "level_entrance": float(np.mean(entrance)) if entrance else None, "bombs": bombs(games), "entrances": len(entrance), "share_taken": ps["before"]["taken"] / ps["before"]["appeared"] if ps["before"]["appeared"] else None,
         "ps": ps,

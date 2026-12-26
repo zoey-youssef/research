@@ -77,7 +77,7 @@ def tested(s):
     return {
         "mark": s["mark"], "x": s["frames"], "games": s["games"], "ships": short(rate), "band": None if rate is None else [short(rate * max(0, 1 - wide)), short(rate * (1 + wide))], "ships1": short(s["stage1_ships_per_min"]), "boss": {p: short(s["by"][p]["ships_per_min"]) for p in ("before", "at")},
         "distance": round(s["distance"]), "score": round(s["score"]), "past1": s["past_stage1"], "bombs": short(s["bombs_per_game"]), "level": short(st["level_before"]), "level_in": short(st["level_entrance"]), "level1": short(st["level_stage1"]), "level_at": short(st["level_at"]), "share": short(st["share_taken"]), "of": st["ps"]["before"]["appeared"],
-        "bomb": {k: short(st["bombs"]["pressed_" + k]) for k in ("usable", "waiting", "none")}, "first_bomb_s": short(st["bombs"]["first_kept_s"]), "again": round(s["distance_again"]), "reached": s["reached_mini"], "past": s["past_mini"], "at_boss": s["reached_boss"], "hidden": short(s["share_mini"]), "cut": s["truncated"], "in_place": short(s["in_place"] / s["games"]),
+        "bomb": {k: short(st["bombs"]["pressed_" + k]) for k in ("usable", "waiting", "none")}, "first_bomb_s": short(st["bombs"]["first_kept_s"]), "again": round(s["distance_again"]), "lost_at": short(st["lost_at"]), "reached": s["reached_mini"], "past": s["past_mini"], "at_boss": s["reached_boss"], "hidden": short(s["share_mini"]), "cut": s["truncated"], "in_place": short(s["in_place"] / s["games"]),
         "weapons": shares({w: sum(s["weapons"].get(str(w), {}).values()) for w in WEAPONS}), "life": {p: lives(s["lives"].get(p, {})) for p in ("before", "at")},
     }
 

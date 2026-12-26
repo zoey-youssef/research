@@ -13,7 +13,7 @@ import time
 
 import psutil
 
-from . import alone, blind, context, control, course, games, progress, reading, scheduler, settings, stage
+from . import alone, blind, context, control, course, games, progress, reading, scheduler, settings, stage, strength
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: that Gunhed is read and paid right, and Gunbird as before, shows only in `--stage look` (the Mac).",
@@ -271,6 +271,8 @@ def tested(d, trained, state):
         need(got["games"] == 2 and got["minutes_in_play"] > 0 and got["ships"] == sum(g["terms"]["ships_before"] + g["terms"]["ships_at"] + g["terms"]["ships_after"] for g in each_game), got)
         need(all(g["truncated"] or g["terms"]["over"] == 1 and got["ships"] > 0 for g in each_game) and got["distance"] == sum(g["terms"]["scroll"] for g in each_game) / 2 > 0, each_game)
         need(got["strength"]["level_before"] is not None and got["strength"]["ps"]["before"]["appeared"] > 0 and got["lives"] and got["weapons"], got["strength"])
+        far = {k: int(strength.way(g)[1][-1]) for k, g in strength.load(os.path.join(state, "games", name), of.spec.about).items()}
+        need(all(0 <= g["distance"] - far[str(g["seed"])] <= settings.UNIT for g in each_game) and 0 < got["strength"]["lost_at"] <= max(far.values()), (got["strength"]["lost_at"], far, each_game))
         ships = progress.read_json(os.path.join(state, "ships", name + ".json"))
         need(set(ships) == {"1000", "1001"} and all(x and x[0]["from"] == 0 for x in ships.values()), ships)
         for kind in (blind.SHUFFLED, blind.DISPLACED) if name in unseen else ():

@@ -175,7 +175,7 @@ Nothing is reproduced by a second training. What can be run again are the checks
 - **100 normal games** per agent at 10M, 20M and 40M frames, on the Mac beside the training.
   - **A test game ends after 36,000 frames, 10 minutes.** Otherwise one agent hiding at the mini-boss could keep the Mac busy for days. How many games were cut is shown. Training games keep the limit of 288,000.
 - **Every graph of the `power-habit` page stays:** shot level, power-ups taken, ships lost, distance, bombs, critic, randomness, pay by part. Shot level goes from 0 to 6 here, and "before the boss" means before the first mini-boss. Some power-ups are picked up before they ever show, so the share taken is rough.
-- **New graphs:** games past the first mini-boss, at Area 1's boss and past it, return, new ground, weapon number and level, distance paid and not paid, ships that came back in place, the critic's error on new and on covered ground.
+- **New graphs:** games past the first mini-boss, at Area 1's boss and past it, return, new ground (the farthest point of a game) with the mean place of the lost ships beside it, weapon number and level, distance paid and not paid, ships that came back in place, the critic's error on new and on covered ground.
 - **Hiding is watched from the start:** the share of play spent at a mini-boss, in training and in the test games, and the games cut off at the limit. **An alarm comes when an agent spends over a third of its training play there, over the last 2M frames.** Nothing stops for it: Zoey decides.
 - **Random play and the still ship are lines** in the graphs of return, score, new ground and ships lost a minute.
 - **Videos** of the median game of each agent at 20M and 40M frames, for Zoey's chat only.
@@ -193,7 +193,7 @@ Each can fail, and each is tried with a planted fault.
 - Every reading on both sides of its marks. The still ship reads "learns, but doesn't get past it".
 - The runs train, pause, die and go on in the smoke.
 
-**On the PC, about 15 minutes:** the pair's speed and memory, and a kill and restart on the card. The emulator core is known to work on Windows. That the PC has the game's file is still to be checked.
+**On the PC, about 15 minutes:** the pair's speed and memory, and a kill and restart on the card. The emulator core is known to work on Windows, and the PC has the game's file, with the right SHA-1 (checked on 2026-12-26).
 
 ### Before it can start
 

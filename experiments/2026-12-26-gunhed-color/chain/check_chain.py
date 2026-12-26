@@ -367,7 +367,7 @@ def page(a):
     """The page's data over the copied logs and two summaries of test games, by hand."""
     summed = {"run": RUNS[0], "snapshot_id": "one", "mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "distance_again": 700.2, "score": 1, "past_stage1": 3, "reached_boss": 4, "bombs_per_game": 4.0,
         "reached_mini": 60, "past_mini": 5, "share_mini": 0.4, "truncated": 11, "in_place": 50, "weapons": {"0": {"1": 300}, "3": {"5": 100}},
-        "strength": {"level_before": 1.25, "level_entrance": None, "level_stage1": 0.5, "level_at": 0.1, "share_taken": 0.25, "bombs": {"pressed_usable": 0.1, "pressed_waiting": 0.6, "pressed_none": 0.55, "first_kept_s": None}, "ps": {"before": {"appeared": 40}}},
+        "strength": {"lost_at": 1200.6, "level_before": 1.25, "level_entrance": None, "level_stage1": 0.5, "level_at": 0.1, "share_taken": 0.25, "bombs": {"pressed_usable": 0.1, "pressed_waiting": 0.6, "pressed_none": 0.55, "first_kept_s": None}, "ps": {"before": {"appeared": 40}}},
         "lives": {"before": {"2": {"frames": round(300 * page_data.FPS), "lost": 10}, "0": {"frames": round(100 * page_data.FPS), "lost": 5}, "3": {"frames": 900, "lost": 4}}}}
     put(a.p("games", "measured", "four-seed1-20M.json"), summed)
     put(a.p("games", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
@@ -385,7 +385,7 @@ def page(a):
     assert abs(p["explained_new"] - 0.95) < 1e-9 and abs(p["explained_covered"] - 0.85) < 1e-9, p
     s = one["tests"][0]
     assert (s["ships"], s["distance"], s["past1"], s["boss"], s["level"], s["level_in"], s["share"], s["of"], s["level_at"], s["bomb"], s["first_bomb_s"], s["life"]) == (2.0, 1900, 3, {"before": 1.2, "at": None}, 1.25, None, 0.25, 40, 0.1, {"usable": 0.1, "waiting": 0.6, "none": 0.55}, None, {"before": [[0, 20.0, 5], [2, 30.0, 10]], "at": []}) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
-    assert (s["again"], s["at_boss"], s["reached"], s["past"], s["hidden"], s["cut"], s["in_place"], s["weapons"]) == (700, 4, 60, 5, 0.4, 11, 0.5, [0.75, 0, 0, 0.25]), s
+    assert (s["lost_at"], s["again"], s["at_boss"], s["reached"], s["past"], s["hidden"], s["cut"], s["in_place"], s["weapons"]) == (1201.0, 700, 4, 60, 5, 0.4, 11, 0.5, [0.75, 0, 0, 0.25]), s
     assert (data["random"]["return"], data["still"]["distance"], data["learns"], data["bar"], data["early"], data["check"]) == (21.3, 7297, 28, 3000, 20 * M, 40 * M), data
     with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
         text = f.read()
