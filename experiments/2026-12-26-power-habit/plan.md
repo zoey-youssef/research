@@ -32,7 +32,7 @@ approved:
 **I expect `levels` to help most, `points` a little, and `free-critic` hardly.** I'd give `levels` about 40% to pass, `points` 20%, `free-critic` 10%.
 
 - **The strong shot is worth more than the agent knows.** With a level-2 shot from a game's first step, one control earned 1.04 more reward and the other 0.11, but their own prediction rose by only 0.03. They have hardly met a strong shot, so they can't value it.
-- **A strong shot is also harder to live with.** With it, the first ship at the boss was lost after a median of 8 s instead of 35 s. The first probes of another experiment, not reviewed yet, say that the game itself answers it: from level 2 on, enemy bullets fly faster.
+- **A strong shot is also harder to live with.** In stored paired games, seed 2's first ship at the boss was mostly lost 21 to 35 s after the boss's entrance with a strong shot, against 48 to 74 s with the weak one (18 pairs). Seed 1 shows no clear difference (9 pairs). The first probes of another experiment, not reviewed yet, say that the game itself answers it: from level 2 on, enemy bullets fly faster.
   - So an agent that leaves a P may be partly right. `levels` gives practice with the faster bullets, which no arm of ours has had much of.
 - **Points alone pay little:** about 0.2 more reward for a strong shot than today's rule.
 - **The critic's limit** was lifted once before. Those agents took more power-ups, but mostly in one run of three, and they fought with a weaker shot at the boss.
