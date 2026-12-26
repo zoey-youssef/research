@@ -45,11 +45,20 @@ def without_folders(path):
         f.write(re.sub(r'"-e file://[^"]*"', '"-e <the harness checkout of lib/gthrl/check.sh>"', text))
 
 
+def hard(python, where, folder):
+    """Plays the look test's missing games, two processes at a time. Raises if one fails."""
+    jobs = [(a, "look", str(k), "2") for a in pool.AGENTS for k in range(2)] + [("four-seed1", "level0", str(k), "2") for k in range(2)]
+    for i in range(0, len(jobs), 2):
+        on = [subprocess.Popen([python, "-B", "-X", "utf8", os.path.join(_SRC, "hard.py"), where, folder, *j]) for j in jobs[i : i + 2]]
+        if any([p.wait() for p in on]):
+            raise RuntimeError("the look test failed: %s" % (jobs[i : i + 2],))
+
+
 def rig_checks(where, python):
     """Runs `rigcheck` for each agent; its lines for results.md. Raises if one fails."""
     out = []
-    for agent in pool.AGENTS:
-        got = subprocess.run([python, "-B", "-X", "utf8", os.path.join(_SRC, "rigcheck.py"), where, agent], capture_output=True, text=True)
+    for agent, script in [(a, s) for a in pool.AGENTS for s in (["rigcheck.py", where, a], ["hard.py", where, "-", a, "check", "0", "1"])]:
+        got = subprocess.run([python, "-B", "-X", "utf8", os.path.join(_SRC, script[0]), *script[1:]], capture_output=True, text=True)
         lines = [x for x in got.stdout.splitlines() if x.startswith(("ok", "FAIL"))]
         print("\n".join(lines), flush=True)
         if got.returncode or not lines:
@@ -76,6 +85,8 @@ def main():
     folder = os.path.abspath(args.games) if args.games else os.path.join(run.work, "games")
     if not args.games and pool.main(python, where, folder, []):
         raise RuntimeError("some games are missing: see %s" % os.path.join(folder, "log.txt"))
+    if not args.games:
+        hard(python, where, folder)
     got = {}
     for mark, place, _, games, draws in pool.SETS:
         for agent in pool.AGENTS:
@@ -89,7 +100,19 @@ def main():
             if mark == "80M" and place == "boss":
                 more["level before the change"] = lives.before_change(d, lives.as_stored(os.path.join(folders["color"]["traces"], agent, "as-played"), d["games"], WAIT, LIFE_S))
             got[agent, mark, place] = {"after": more, **lives.judge({a: v["life"] for a, v in d["arms"].items()}, lives.START if place == "start" else None), "data": d}
-    run.write(verdicts={}, metrics=report.metrics(got), seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.reading(got, report.zoey(run.exp_dir)) + report.sections(got) + report.after(got), extra={"answers": report.plain(got)})
+    looks = {}
+    for agent in pool.AGENTS:
+        here = os.path.join(folder, "%s-80M-look" % agent)
+        lives.complete(here, 40, pool.FEWER.get((agent, "80M", "boss")))
+        life, seen = lives.look_lives(here)
+        looks[agent] = {**lives.look_test(life), "seen": seen}
+    here = os.path.join(folder, "four-seed1-80M-level0")
+    lives.complete(here, 200, seeds=200)
+    d = lives.load(here)
+    if len(d["games"]) and set(d["level"]) != {0}:
+        raise ValueError("a new game isn't at level 0")
+    zero = lives.judge({a: v["life"] for a, v in d["arms"].items()}, {"B": lives.CAUSES["B. The look of a strong ship and its shot"]})
+    run.write(verdicts={}, metrics={**report.metrics(got), **report.look_metrics(looks, zero)}, seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.reading(got, report.zoey(run.exp_dir)) + report.look_section(looks, zero) + report.sections(got) + report.after(got), extra={"answers": report.plain(got), "look test": looks, "seed 1 at level 0": zero})
     without_folders(os.path.join(run.exp_dir, "results.json"))
 
 

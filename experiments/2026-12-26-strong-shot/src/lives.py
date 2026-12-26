@@ -22,6 +22,22 @@ REST = "strong, slow bullets, weak's damage"
 """Of this arm the part that it doesn't give back counts."""
 
 
+def look_lives(folder):
+    """{"<moment>: <arm>": [games, draws] seconds, NaN where the moment never came}, and per arm [bullets, enemies, level] over the first 10 seconds."""
+    life, seen = {}, {}
+    for f in sorted((f for f in os.listdir(folder) if f.endswith(".npz")), key=lambda f: int(f[:-4])):
+        with np.load(os.path.join(folder, f)) as z:
+            at, mine = [[str(c) for c in z["columns"]].index(x) for x in ("balls", "enemies", "power")], {}
+            for k in z.files:
+                if k.endswith("|end"):
+                    mine.setdefault(k.split("|")[1], []).append(z[k][0] * STEP_S)
+                elif k.endswith("|rows"):
+                    seen.setdefault(k.split("|")[1], []).append(z[k][: max(1, int(z[k[:-4] + "end"][0]))][:148, at])
+        for a, v in mine.items():
+            life.setdefault(a, []).append(v)
+    return {a: np.array(v, float) for a, v in life.items()}, {a: [float(x) for x in np.concatenate(v).mean(0)] for a, v in seen.items()}
+
+
 def load(folder):
     """{"games": [seed], "arms": {arm: {"life" [games, draws] in seconds, "lost"}}, "looks" [games, 8, 2], "path" {name: [games, 5]}, "level" [games]}."""
     files = sorted((f for f in os.listdir(folder) if f.endswith(".npz")), key=lambda f: int(f[:-4]))
@@ -160,4 +176,30 @@ def after(folder, arms):
                         lost[a] = lost.get(a, 0) + np.bincount(level[-1:], minlength=4)
     for a in time:
         out["levels"][a] = {"time": [float(x) for x in time[a] / time[a].sum()], "lost": [int(x) for x in lost.get(a, np.zeros(4))]}
+    return out
+
+
+MUCH = 0.25
+MAIN, SECOND = "one part left", "second form"
+"""plan.md, "The look test"."""
+
+
+def cost(strong, weak):
+    """1 less the mean life of ``strong`` over that of ``weak`` ([games], NaN where the moment never came), with its range over games."""
+    ok = ~(np.isnan(strong) | np.isnan(weak))
+    strong, weak = strong[ok], weak[ok]
+    pick = again(len(weak))
+    return {"cost": float(1 - strong.mean() / weak.mean()), "range": spread(1 - strong[pick].mean(1) / weak[pick].mean(1)), "games": int(ok.sum())}
+
+
+def look_test(lives):
+    """``lives``: {"<moment>: <arm>": [games, draws] seconds}. Returns the costs and what plan.md's marks say of cause B at the boss."""
+    out, per = {}, {a: np.array([x[~np.isnan(x)].mean() if (~np.isnan(x)).any() else np.nan for x in v]) for a, v in lives.items()}
+    for when in (MAIN, SECOND):
+        got = {arm: cost(per["%s: %s" % (when, arm)], per[when + ": weak look"]) for arm in ("strong look", "weak look, fast bullets")}
+        c = got["strong look"]
+        low, high = c["range"]
+        says = "costs much" if c["cost"] >= MUCH and low > 0 else "it doesn't" if high < MUCH else OPEN
+        out[when] = {"arms": {a: [float(np.nanmean(per["%s: %s" % (when, a)])), spread(np.nanmean(per["%s: %s" % (when, a)][again(len(c_all))], 1))] for c_all in [per[when + ": weak look"]] for a in ("weak look", "strong look", "weak look, fast bullets")}, "costs": got, "says": OPEN if when == SECOND and says == "costs much" else says}
+    out["B at the boss"] = YES if out[MAIN]["says"] == "costs much" else NO if out[MAIN]["says"] == out[SECOND]["says"] == "it doesn't" else OPEN
     return out

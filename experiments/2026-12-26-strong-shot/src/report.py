@@ -143,3 +143,29 @@ def after(got):
             before += [[agent, n, v["games"], k, r(*x)] for k, x in v["arms"].items()]
         rows += [[place, agent, k, *("%.0f%%" % (100 * x) for x in v["time"]), " / ".join(map(str, v["lost"]))] for k, v in a["levels"].items()]
     return [("Looked at after the games", lines + ["", "The level as the ship went on (it collects power-ups, and level 3 runs out):", ""] + table(["Place", "Agent", "Arm", "Time at level 0", "1", "2", "3", "Ships lost at level 0 / 1 / 2 / 3"], rows) + ["", "At the boss, by the level the ship had just before the change. Few games in most rows. The stored games are one play each.", ""] + table(["Agent", "Level before", "Games", "Arm", "Mean s"], before))]
+
+
+def look_metrics(looks, zero):
+    out = {}
+    for agent, v in looks.items():
+        for when in (L.MAIN, L.SECOND):
+            for arm, c in v[when]["costs"].items():
+                out["cost[%s; %s; %s]" % (agent, when, arm)] = RES.metric(c["cost"], "share of the weak look's life", c["games"], (*c["range"], 0.95))
+            for arm, (mean, ends) in v[when]["arms"].items():
+                out["life[%s; %s; %s]" % (agent, when, arm)] = RES.metric(mean, "s", v[when]["costs"]["strong look"]["games"], (*ends, 0.95))
+    for a, v in zero["arms"].items():
+        out["life[four-seed1; new games at level 0; %s]" % a] = RES.metric(v["mean"], "s", zero["games"], (*v["range"], 0.95))
+    return out
+
+
+def look_section(looks, zero):
+    pct = lambda c: "%.0f%% (%.0f to %.0f)" % (100 * c["cost"], 100 * c["range"][0], 100 * c["range"][1])
+    rows = [[when, agent, v[when]["costs"]["strong look"]["games"], *(r(*v[when]["arms"][a]) for a in ("weak look", "strong look", "weak look, fast bullets")), pct(v[when]["costs"]["strong look"]), pct(v[when]["costs"]["weak look, fast bullets"]), "**%s**" % v[when]["says"]] for when in (L.MAIN, L.SECOND) for agent, v in looks.items()]
+    lines = ["Two looks go on from the same moment in the harder fight, with slow bullets and the boss's health held (plan.md, \"The look test\", written after the results above and before these games). Lives are mean seconds.", ""]
+    lines += table(["Moment", "Agent", "Games", "Weak look", "Strong look", "Weak look, fast bullets", "Cost of the strong look", "Cost of fast bullets (known to be real)", "By the mark, the strong look"], rows)
+    lines += ["", "Cause B at the boss by these marks: " + "; ".join("%s **%s**" % (a, v["B at the boss"]) for a, v in looks.items()) + ".", ""]
+    seen = [[when, agent, a, *("%.1f" % x for x in v["seen"]["%s: %s" % (when, a)])] for when in (L.MAIN, L.SECOND) for agent, v in looks.items() for a in ("weak look", "strong look")]
+    lines += ["What each look met in its first 10 seconds, while it lived:", ""] + table(["Moment", "Agent", "Arm", "Bullets on screen", "Enemies", "Shot level"], seen)
+    b = zero["causes"]["B"]
+    lines += ["", "**Seed 1 at level 0:** %d new games of 200 seeds came to the boss so. Mean life: %s. The drop is %s s; of it %s is still missing with damage and bullets undone: **%s** by cause B's mark." % (zero["games"], ", ".join("%s %s" % (a, r(v["mean"], v["range"])) for a, v in zero["arms"].items()), r(zero["drop"], zero["drop_range"]), "; ".join(r(s["share"], s["range"], 2) for s in b["shares"].values()) or "-", b["verdict"])]
+    return [("The look test", lines)]
