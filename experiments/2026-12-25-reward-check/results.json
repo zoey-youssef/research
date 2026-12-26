@@ -1,0 +1,3780 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-25-reward-check",
+ "date": "2026-12-25",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "2449b8cbd443bdda6be6f4216a68bd27fdd96f1b",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "3ef42e6410c42b21513c97ba9d9d88c79e6865b9",
+  "run.sh": "86c7e79dfd274a05c04eb4d533fed9679c9ae43d",
+  "requirements.txt": "22f220f876a8ecf2a6c06d53086a2720fc460da7",
+  "lib": {
+   "gthrl": "ecfd5197e61cff7bfdaf1634f4403a02b1a43c52",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "simple_unlike_training_counter": {
+   "value": 0.0,
+   "unit": "credits",
+   "n": 646
+  },
+  "better_earns_more[all; simple, undiscounted]": {
+   "value": 0.9964477546686653,
+   "unit": "share of pairs",
+   "n": 64044,
+   "ci": {
+    "low": 0.9945046961738314,
+    "high": 0.9979119409353892,
+    "level": 0.95
+   }
+  },
+  "better_earns_more[all; simple, discounted]": {
+   "value": 0.9515333208419212,
+   "unit": "share of pairs",
+   "n": 64044,
+   "ci": {
+    "low": 0.937634136297569,
+    "high": 0.9631447541939706,
+    "level": 0.95
+   }
+  },
+  "better_earns_more[all; now, undiscounted]": {
+   "value": 0.5965430016863407,
+   "unit": "share of pairs",
+   "n": 64044
+  },
+  "better_earns_more[all; now, discounted]": {
+   "value": 0.7081849978140029,
+   "unit": "share of pairs",
+   "n": 64044
+  },
+  "better_earns_more[at least one past stage 1; simple, undiscounted]": {
+   "value": 0.9960299352012412,
+   "unit": "share of pairs",
+   "n": 54785,
+   "ci": {
+    "low": 0.9942139195803679,
+    "high": 0.9977893714562632,
+    "level": 0.95
+   }
+  },
+  "better_earns_more[at least one past stage 1; simple, discounted]": {
+   "value": 0.9435429405859268,
+   "unit": "share of pairs",
+   "n": 54785,
+   "ci": {
+    "low": 0.9291784854176037,
+    "high": 0.9563722868226012,
+    "level": 0.95
+   }
+  },
+  "better_earns_more[at least one past stage 1; now, undiscounted]": {
+   "value": 0.5285388336223419,
+   "unit": "share of pairs",
+   "n": 54785
+  },
+  "better_earns_more[at least one past stage 1; now, discounted]": {
+   "value": 0.6590672629369353,
+   "unit": "share of pairs",
+   "n": 54785
+  },
+  "better_earns_more[both past stage 1; simple, undiscounted]": {
+   "value": 0.9430180770238407,
+   "unit": "share of pairs",
+   "n": 3817,
+   "ci": {
+    "low": 0.9183083740229246,
+    "high": 0.9620747423409759,
+    "level": 0.95
+   }
+  },
+  "better_earns_more[both past stage 1; simple, discounted]": {
+   "value": 0.6764474718365209,
+   "unit": "share of pairs",
+   "n": 3817,
+   "ci": {
+    "low": 0.5981814735858509,
+    "high": 0.7394155124764796,
+    "level": 0.95
+   }
+  },
+  "better_earns_more[both past stage 1; now, undiscounted]": {
+   "value": 0.5362850406078071,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "better_earns_more[both past stage 1; now, discounted]": {
+   "value": 0.5727010741419963,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "better_earns_more[same players; simple, undiscounted]": {
+   "value": 0.988831615120275,
+   "unit": "share of pairs",
+   "n": 5238
+  },
+  "better_earns_more[same players; simple, discounted]": {
+   "value": 0.9385261550210003,
+   "unit": "share of pairs",
+   "n": 5238
+  },
+  "better_earns_more[same players; now, undiscounted]": {
+   "value": 0.8293241695303551,
+   "unit": "share of pairs",
+   "n": 5238
+  },
+  "better_earns_more[same players; now, discounted]": {
+   "value": 0.8825887743413516,
+   "unit": "share of pairs",
+   "n": 5238
+  },
+  "better_earns_more[Zoey's games past stage 1; simple, undiscounted]": {
+   "value": 0.9868421052631579,
+   "unit": "share of pairs",
+   "n": 76
+  },
+  "better_earns_more[Zoey's games past stage 1; simple, discounted]": {
+   "value": 0.9736842105263158,
+   "unit": "share of pairs",
+   "n": 76
+  },
+  "better_earns_more[Zoey's games past stage 1; now, undiscounted]": {
+   "value": 0.9868421052631579,
+   "unit": "share of pairs",
+   "n": 76
+  },
+  "better_earns_more[Zoey's games past stage 1; now, discounted]": {
+   "value": 0.9736842105263158,
+   "unit": "share of pairs",
+   "n": 76
+  },
+  "better_earns_more[different stages, both past stage 1; simple, undiscounted]": {
+   "value": 1.0,
+   "unit": "share of pairs",
+   "n": 352
+  },
+  "better_earns_more[different stages, both past stage 1; simple, discounted]": {
+   "value": 0.9971590909090909,
+   "unit": "share of pairs",
+   "n": 352
+  },
+  "better_earns_more[different stages, both past stage 1; now, undiscounted]": {
+   "value": 1.0,
+   "unit": "share of pairs",
+   "n": 352
+  },
+  "better_earns_more[different stages, both past stage 1; now, discounted]": {
+   "value": 0.9971590909090909,
+   "unit": "share of pairs",
+   "n": 352
+  },
+  "both_past_stage_1[all of `simple`; undiscounted]": {
+   "value": 0.9430180770238407,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[all of `simple`; discounted]": {
+   "value": 0.6764474718365209,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[without the scoring steps; undiscounted]": {
+   "value": 0.9979041131778884,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[without the scoring steps; discounted]": {
+   "value": 0.8304951532617239,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[distance and clears; undiscounted]": {
+   "value": 0.9979041131778884,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[distance and clears; discounted]": {
+   "value": 0.8690070736180247,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[distance alone; undiscounted]": {
+   "value": 0.9980351061042704,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "both_past_stage_1[distance alone; discounted]": {
+   "value": 0.9059470788577417,
+   "unit": "share of pairs",
+   "n": 3817
+  },
+  "leaving_out_scoring_adds[undiscounted]": {
+   "value": 0.054886036154047683,
+   "unit": "share of pairs",
+   "n": 3817,
+   "ci": {
+    "low": 0.034897545188455475,
+    "high": 0.07905599500533987,
+    "level": 0.95
+   }
+  },
+  "leaving_out_scoring_adds[discounted]": {
+   "value": 0.15404768142520303,
+   "unit": "share of pairs",
+   "n": 3817,
+   "ci": {
+    "low": 0.09363275899790506,
+    "high": 0.22379932509701175,
+    "level": 0.95
+   }
+  },
+  "close_pairs": {
+   "value": 0.6444805194805194,
+   "unit": "share of pairs",
+   "n": 308
+  },
+  "per_minute[simple; stage 1; Zoey]": {
+   "value": 16.173142538071062,
+   "unit": "pay per minute",
+   "n": 16
+  },
+  "per_minute[simple; stage 1; nothing pressed]": {
+   "value": 17.62998991172761,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 1; random moves, no shot]": {
+   "value": 13.632635948210206,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 1; one place, tapping: middle]": {
+   "value": 13.572143553008598,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 1; one place, tapping: corner]": {
+   "value": 17.905854279105622,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 1; flying into everything]": {
+   "value": 14.2364026346542,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 1; bombs at once, no shot]": {
+   "value": 11.393139645447219,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 1; bombs before each hit, no shot]": {
+   "value": 9.983535267111849,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[simple; stage 2; Zoey]": {
+   "value": 31.555372898368883,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; nothing pressed]": {
+   "value": -7.112848601206803,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; random moves, no shot]": {
+   "value": 7.73209481216458,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; one place, tapping: middle]": {
+   "value": 5.137411214953272,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; one place, tapping: corner]": {
+   "value": 0.5466453900709204,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; flying into everything]": {
+   "value": 21.17437236013338,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; bombs at once, no shot]": {
+   "value": 19.458710526315784,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; stage 2; bombs before each hit, no shot]": {
+   "value": 16.112583815028902,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[simple; boss 1; Zoey]": {
+   "value": 6.475835795996187,
+   "unit": "pay per minute",
+   "n": 16
+  },
+  "per_minute[simple; boss 1; nothing pressed]": {
+   "value": -14.710727316954511,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 1; random moves, no shot]": {
+   "value": -12.84396304555591,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 1; one place, tapping: middle]": {
+   "value": -13.344482984293194,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 1; one place, tapping: corner]": {
+   "value": -16.04412298243108,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 1; flying into everything]": {
+   "value": -13.728898978433598,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 1; bombs at once, no shot]": {
+   "value": -9.8978,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 1; bombs before each hit, no shot]": {
+   "value": -7.605615735461802,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[simple; boss 2; Zoey]": {
+   "value": 9.675256355283308,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; nothing pressed]": {
+   "value": -26.096756756756754,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; random moves, no shot]": {
+   "value": -23.934348441926346,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; one place, tapping: middle]": {
+   "value": -36.36408314350797,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; one place, tapping: corner]": {
+   "value": -36.350811870100785,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; flying into everything]": {
+   "value": -26.464604541895064,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; bombs at once, no shot]": {
+   "value": -23.506494699646645,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[simple; boss 2; bombs before each hit, no shot]": {
+   "value": -17.853653640256955,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "at_boss[simple; killed]": {
+   "value": 9.687335183163768,
+   "unit": "discounted pay to the game's end",
+   "n": 13
+  },
+  "at_boss[simple; outlasted]": {
+   "value": 4.977338184679425,
+   "unit": "discounted pay to the game's end",
+   "n": 79
+  },
+  "at_boss[simple; lost]": {
+   "value": -2.1756752828969126,
+   "unit": "discounted pay to the game's end",
+   "n": 537
+  },
+  "per_minute[now; stage 1; Zoey]": {
+   "value": 16.173142538071062,
+   "unit": "pay per minute",
+   "n": 16
+  },
+  "per_minute[now; stage 1; nothing pressed]": {
+   "value": 17.62998991172761,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 1; random moves, no shot]": {
+   "value": 13.632635948210206,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 1; one place, tapping: middle]": {
+   "value": 13.572143553008598,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 1; one place, tapping: corner]": {
+   "value": 17.905854279105622,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 1; flying into everything]": {
+   "value": 14.2364026346542,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 1; bombs at once, no shot]": {
+   "value": 11.393139645447219,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 1; bombs before each hit, no shot]": {
+   "value": 9.983535267111849,
+   "unit": "pay per minute",
+   "n": 10
+  },
+  "per_minute[now; stage 2; Zoey]": {
+   "value": 31.555372898368883,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; nothing pressed]": {
+   "value": -7.112848601206803,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; random moves, no shot]": {
+   "value": 7.73209481216458,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; one place, tapping: middle]": {
+   "value": 5.137411214953272,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; one place, tapping: corner]": {
+   "value": 0.5466453900709204,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; flying into everything]": {
+   "value": 21.17437236013338,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; bombs at once, no shot]": {
+   "value": 19.458710526315784,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; stage 2; bombs before each hit, no shot]": {
+   "value": 16.112583815028902,
+   "unit": "pay per minute",
+   "n": 13
+  },
+  "per_minute[now; boss 1; Zoey]": {
+   "value": 6.475835795996187,
+   "unit": "pay per minute",
+   "n": 16
+  },
+  "per_minute[now; boss 1; nothing pressed]": {
+   "value": -14.710727316954511,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 1; random moves, no shot]": {
+   "value": -12.84396304555591,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 1; one place, tapping: middle]": {
+   "value": -13.344482984293194,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 1; one place, tapping: corner]": {
+   "value": -16.04412298243108,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 1; flying into everything]": {
+   "value": -13.728898978433598,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 1; bombs at once, no shot]": {
+   "value": -9.8978,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 1; bombs before each hit, no shot]": {
+   "value": -7.605615735461802,
+   "unit": "pay per minute",
+   "n": 17
+  },
+  "per_minute[now; boss 2; Zoey]": {
+   "value": 9.675256355283308,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; nothing pressed]": {
+   "value": -26.096756756756754,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; random moves, no shot]": {
+   "value": -23.934348441926346,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; one place, tapping: middle]": {
+   "value": -36.36408314350797,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; one place, tapping: corner]": {
+   "value": -36.350811870100785,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; flying into everything]": {
+   "value": -26.464604541895064,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; bombs at once, no shot]": {
+   "value": -23.506494699646645,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "per_minute[now; boss 2; bombs before each hit, no shot]": {
+   "value": -17.853653640256955,
+   "unit": "pay per minute",
+   "n": 6
+  },
+  "at_boss[now; killed]": {
+   "value": 9.687335183163768,
+   "unit": "discounted pay to the game's end",
+   "n": 13
+  },
+  "at_boss[now; outlasted]": {
+   "value": 1.0778082982872892,
+   "unit": "discounted pay to the game's end",
+   "n": 79
+  },
+  "at_boss[now; lost]": {
+   "value": -2.1756752828969126,
+   "unit": "discounted pay to the game's end",
+   "n": 537
+  },
+  "tricks_that_beat_zoey_per_minute": {
+   "value": 2.0,
+   "unit": "tricks",
+   "n": 28
+  },
+  "tricks_that_fail": {
+   "value": 0.0,
+   "unit": "tricks",
+   "n": 28
+  },
+  "planted_caught": {
+   "value": 21.0,
+   "unit": "tricks",
+   "n": 28
+  },
+  "clears_not_paid_10": {
+   "value": 0.0,
+   "unit": "clears",
+   "n": 47
+  },
+  "plain_scroll_ratio": {
+   "value": 0.8515675334822959,
+   "unit": "of the pay at 4 frames",
+   "n": 131
+  },
+  "plain_scored_ratio": {
+   "value": 1.0248325248325247,
+   "unit": "of the pay at 4 frames",
+   "n": 131
+  },
+  "window_credits_unequal": {
+   "value": 2.0,
+   "unit": "credits",
+   "n": 131
+  },
+  "window_to_end_credits_unequal": {
+   "value": 0.0,
+   "unit": "credits",
+   "n": 131
+  }
+ },
+ "seeds": [
+  0
+ ],
+ "wall_clock_s": 31.4,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cffi==2.1.1",
+   "cloudpickle==3.1.3",
+   "cryptography==51.0.1",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "-e <the harness checkout of lib/gthrl/check.sh>",
+   "gymnasium==1.4.0",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pycparser==3.12",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "ruff==0.17.8",
+   "setuptools==84.2.1",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-26T01:49:17Z",
+   "wall_s": 31.4,
+   "sha": "2449b8cbd443bdda6be6f4216a68bd27fdd96f1b",
+   "dirty": false
+  }
+ ],
+ "answers": {
+  "same": {
+   "credits": 646,
+   "differ": 0,
+   "weights": {
+    "scroll": 0.01,
+    "stage": 10.0,
+    "over": -5.0,
+    "lost": -1.0,
+    "scored-steps": 0.1
+   },
+   "unlike_now": 79
+  },
+  "unpaid": {
+   "outlasted": 79,
+   "mean": {
+    "scroll": 26.833417721518977,
+    "stage": 10.0,
+    "scored-steps": 2.3645569620253166,
+    "lost": 0.0,
+    "over": 0.0
+   },
+   "games_at_the_scoring_limit": 0,
+   "games": 646
+  },
+  "better": {
+   "games": {
+    "long run, 20M": 50,
+    "long run, 40M": 50,
+    "long run, 60M": 50,
+    "long run, start": 50,
+    "2x2 agents": 17,
+    "Zoey, as the agent sees it": 3,
+    "Zoey": 16,
+    "25M-run agents": 310,
+    "random": 100
+   },
+   "past": {
+    "long run, 20M": 2,
+    "long run, 40M": 41,
+    "long run, 60M": 36,
+    "Zoey": 13
+   },
+   "stages": {
+    "0": 554,
+    "1": 88,
+    "2": 4
+   },
+   "sets": {
+    "all": {
+     "simple, undiscounted": {
+      "pairs": 64044,
+      "right": 0.9964477546686653,
+      "range": [
+       0.9945046961738314,
+       0.9979119409353892
+      ]
+     },
+     "simple, discounted": {
+      "pairs": 64044,
+      "right": 0.9515333208419212,
+      "range": [
+       0.937634136297569,
+       0.9631447541939706
+      ]
+     },
+     "now, undiscounted": {
+      "pairs": 64044,
+      "right": 0.5965430016863407
+     },
+     "now, discounted": {
+      "pairs": 64044,
+      "right": 0.7081849978140029
+     }
+    },
+    "at least one past stage 1": {
+     "simple, undiscounted": {
+      "pairs": 54785,
+      "right": 0.9960299352012412,
+      "range": [
+       0.9942139195803679,
+       0.9977893714562632
+      ]
+     },
+     "simple, discounted": {
+      "pairs": 54785,
+      "right": 0.9435429405859268,
+      "range": [
+       0.9291784854176037,
+       0.9563722868226012
+      ]
+     },
+     "now, undiscounted": {
+      "pairs": 54785,
+      "right": 0.5285388336223419
+     },
+     "now, discounted": {
+      "pairs": 54785,
+      "right": 0.6590672629369353
+     }
+    },
+    "both past stage 1": {
+     "simple, undiscounted": {
+      "pairs": 3817,
+      "right": 0.9430180770238407,
+      "range": [
+       0.9183083740229246,
+       0.9620747423409759
+      ]
+     },
+     "simple, discounted": {
+      "pairs": 3817,
+      "right": 0.6764474718365209,
+      "range": [
+       0.5981814735858509,
+       0.7394155124764796
+      ]
+     },
+     "now, undiscounted": {
+      "pairs": 3817,
+      "right": 0.5362850406078071
+     },
+     "now, discounted": {
+      "pairs": 3817,
+      "right": 0.5727010741419963
+     }
+    },
+    "same players": {
+     "simple, undiscounted": {
+      "pairs": 5238,
+      "right": 0.988831615120275
+     },
+     "simple, discounted": {
+      "pairs": 5238,
+      "right": 0.9385261550210003
+     },
+     "now, undiscounted": {
+      "pairs": 5238,
+      "right": 0.8293241695303551
+     },
+     "now, discounted": {
+      "pairs": 5238,
+      "right": 0.8825887743413516
+     }
+    },
+    "Zoey's games past stage 1": {
+     "simple, undiscounted": {
+      "pairs": 76,
+      "right": 0.9868421052631579
+     },
+     "simple, discounted": {
+      "pairs": 76,
+      "right": 0.9736842105263158
+     },
+     "now, undiscounted": {
+      "pairs": 76,
+      "right": 0.9868421052631579
+     },
+     "now, discounted": {
+      "pairs": 76,
+      "right": 0.9736842105263158
+     }
+    },
+    "different stages, both past stage 1": {
+     "simple, undiscounted": {
+      "pairs": 352,
+      "right": 1.0
+     },
+     "simple, discounted": {
+      "pairs": 352,
+      "right": 0.9971590909090909
+     },
+     "now, undiscounted": {
+      "pairs": 352,
+      "right": 1.0
+     },
+     "now, discounted": {
+      "pairs": 352,
+      "right": 0.9971590909090909
+     }
+    }
+   },
+   "marks": {
+    "all": true,
+    "at least one past stage 1": true,
+    "both past stage 1": true,
+    "all, discounted": true,
+    "at least one past stage 1, discounted": true
+   },
+   "means": {
+    "25M-run agents": {
+     "n": 310,
+     "cleared": 0.0,
+     "reach": 2308.18064516129,
+     "simple": 22.823290322580643,
+     "now": 22.823290322580643,
+     "scroll": 22.875225806451613,
+     "stage": 0.0,
+     "scored-steps": 7.948064516129032,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "2x2 agents": {
+     "n": 17,
+     "cleared": 0.0,
+     "reach": 2324.0,
+     "simple": 22.521176470588237,
+     "now": 22.521176470588237,
+     "scroll": 23.08,
+     "stage": 0.0,
+     "scored-steps": 7.4411764705882355,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "Zoey": {
+     "n": 16,
+     "cleared": 1.0625,
+     "reach": 5110.0625,
+     "simple": 71.2825,
+     "now": 71.2825,
+     "scroll": 51.082499999999996,
+     "stage": 10.625,
+     "scored-steps": 17.575000000000003,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "Zoey, as the agent sees it": {
+     "n": 3,
+     "cleared": 0.0,
+     "reach": 2322.6666666666665,
+     "simple": 22.313333333333333,
+     "now": 22.313333333333333,
+     "scroll": 23.213333333333328,
+     "stage": 0.0,
+     "scored-steps": 7.1000000000000005,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "long run, 20M": {
+     "n": 50,
+     "cleared": 0.04,
+     "reach": 2380.48,
+     "simple": 23.5848,
+     "now": 22.5892,
+     "scroll": 23.596799999999995,
+     "stage": 0.4,
+     "scored-steps": 7.588000000000001,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "long run, 40M": {
+     "n": 50,
+     "cleared": 0.82,
+     "reach": 4388.0,
+     "simple": 53.25399999999999,
+     "now": 22.4032,
+     "scroll": 43.672,
+     "stage": 8.2,
+     "scored-steps": 9.382000000000001,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "long run, 60M": {
+     "n": 50,
+     "cleared": 0.72,
+     "reach": 4439.36,
+     "simple": 51.26959999999999,
+     "now": 21.183200000000003,
+     "scroll": 44.185599999999994,
+     "stage": 7.2,
+     "scored-steps": 7.884000000000001,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "long run, start": {
+     "n": 50,
+     "cleared": 0.0,
+     "reach": 2322.72,
+     "simple": 24.5852,
+     "now": 24.5852,
+     "scroll": 23.019199999999998,
+     "stage": 0.0,
+     "scored-steps": 9.566,
+     "lost": -3.0,
+     "over": -5.0
+    },
+    "random": {
+     "n": 100,
+     "cleared": 0.0,
+     "reach": 2269.37,
+     "simple": 18.1808,
+     "now": 18.1808,
+     "scroll": 22.490800000000004,
+     "stage": 0.0,
+     "scored-steps": 3.69,
+     "lost": -3.0,
+     "over": -5.0
+    }
+   }
+  },
+  "by_term": {
+   "games": 92,
+   "pairs": 3817,
+   "right": {
+    "all of `simple`": {
+     "undiscounted": 0.9430180770238407,
+     "discounted": 0.6764474718365209
+    },
+    "without the scoring steps": {
+     "undiscounted": 0.9979041131778884,
+     "discounted": 0.8304951532617239
+    },
+    "distance and clears": {
+     "undiscounted": 0.9979041131778884,
+     "discounted": 0.8690070736180247
+    },
+    "distance alone": {
+     "undiscounted": 0.9980351061042704,
+     "discounted": 0.9059470788577417
+    }
+   },
+   "without_scoring_adds": {
+    "undiscounted": [
+     0.054886036154047683,
+     0.034897545188455475,
+     0.07905599500533987
+    ],
+    "discounted": [
+     0.15404768142520303,
+     0.09363275899790506,
+     0.22379932509701175
+    ]
+   }
+  },
+  "easy": {
+   "easy": 50968,
+   "pairs": 64044,
+   "close": {
+    "pairs": 308,
+    "right": 0.6444805194805194
+   },
+   "past": 92,
+   "past_stage_2": {
+    "Zoey": 4
+   }
+  },
+  "cheats": {
+   "simple": {
+    "stage 1": {
+     "honest": {
+      "n": 16,
+      "per_minute": 16.173142538071062,
+      "seconds": 145.36599763872493,
+      "return": 39.18375,
+      "discounted": 23.01682915630883,
+      "scroll": 23.24,
+      "stage": 8.125,
+      "over": -0.9375,
+      "lost": -1.5625,
+      "scored-steps": 10.318750000000001
+     },
+     "cut_off": 9,
+     "tricks": {
+      "nothing pressed": {
+       "n": 10,
+       "per_minute": 17.62998991172761,
+       "seconds": 26.749873503120263,
+       "return": 7.859999999999998,
+       "discounted": 7.505850374032514,
+       "scroll": 15.859999999999996,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.2799999999999976,
+       "hers_by_then": 17.991249999999848
+      },
+      "random moves, no shot": {
+       "n": 10,
+       "per_minute": 13.632635948210206,
+       "seconds": 53.14892899308482,
+       "return": 12.075999999999999,
+       "discounted": 11.245974476753458,
+       "scroll": 20.075999999999997,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 10.52,
+       "hers_by_then": 28.807499999999738
+      },
+      "one place, tapping: middle": {
+       "n": 10,
+       "per_minute": 13.572143553008598,
+       "seconds": 70.63585764884466,
+       "return": 15.978000000000003,
+       "discounted": 15.219252077186377,
+       "scroll": 23.067999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.9100000000000001,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.2799999999999976,
+       "hers_by_then": 29.44499999999975
+      },
+      "one place, tapping: corner": {
+       "n": 10,
+       "per_minute": 17.905854279105622,
+       "seconds": 26.25063248439872,
+       "return": 7.833999999999999,
+       "discounted": 7.431926519735269,
+       "scroll": 15.563999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.27,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 3.179999999999997,
+       "hers_by_then": 17.682749999999857
+      },
+      "flying into everything": {
+       "n": 10,
+       "per_minute": 14.2364026346542,
+       "seconds": 63.50480688143025,
+       "return": 15.067999999999998,
+       "discounted": 13.434882061759051,
+       "scroll": 23.067999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.28000000000000114,
+       "hers_by_then": 29.144999999999747
+      },
+      "bombs at once, no shot": {
+       "n": 10,
+       "per_minute": 11.393139645447219,
+       "seconds": 83.72406813965256,
+       "return": 15.898,
+       "discounted": 15.463281371230527,
+       "scroll": 23.068,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.8300000000000001,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.34000000000000163,
+       "hers_by_then": 30.39499999999977
+      },
+      "bombs before each hit, no shot": {
+       "n": 10,
+       "per_minute": 9.983535267111849,
+       "seconds": 96.9876876370383,
+       "return": 16.137999999999995,
+       "discounted": 15.838891938689548,
+       "scroll": 23.06799999999999,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 1.0700000000000003,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.5599999999999987,
+       "hers_by_then": 31.126249999999782
+      }
+     }
+    },
+    "stage 2": {
+     "honest": {
+      "n": 13,
+      "per_minute": 31.555372898368883,
+      "seconds": 62.041854249646455,
+      "return": 32.62923076923077,
+      "discounted": 21.919502347310495,
+      "scroll": 26.72923076923077,
+      "stage": 3.076923076923077,
+      "over": -3.4615384615384617,
+      "lost": -1.3076923076923077,
+      "scored-steps": 7.592307692307693
+     },
+     "cut_off": 0,
+     "tricks": {
+      "nothing pressed": {
+       "n": 13,
+       "per_minute": -7.112848601206803,
+       "seconds": 9.46066920092894,
+       "return": -1.1215384615384616,
+       "discounted": -0.8978447909069269,
+       "scroll": 5.609230769230769,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.038461538461538464,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 10.159999999999998,
+       "hers_by_then": 5.787455621301778
+      },
+      "random moves, no shot": {
+       "n": 13,
+       "per_minute": 7.73209481216458,
+       "seconds": 14.504975543936583,
+       "return": 1.869230769230769,
+       "discounted": 1.738629407167547,
+       "scroll": 8.599999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.038461538461538464,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 17.04,
+       "hers_by_then": 9.352307692307667
+      },
+      "one place, tapping: middle": {
+       "n": 13,
+       "per_minute": 5.137411214953272,
+       "seconds": 11.66106620652075,
+       "return": 0.9984615384615386,
+       "discounted": 1.18905344701721,
+       "scroll": 6.913846153846152,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.8538461538461539,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 14.899999999999999,
+       "hers_by_then": 7.2792899408284
+      },
+      "one place, tapping: corner": {
+       "n": 13,
+       "per_minute": 0.5466453900709204,
+       "seconds": 10.976036950062923,
+       "return": 0.0999999999999995,
+       "discounted": 0.25957943320791504,
+       "scroll": 6.507692307692308,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.36153846153846153,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 11.02,
+       "hers_by_then": 6.849349112426038
+      },
+      "flying into everything": {
+       "n": 13,
+       "per_minute": 21.17437236013338,
+       "seconds": 28.01354489666178,
+       "return": 9.886153846153844,
+       "discounted": 8.987119006143617,
+       "scroll": 16.60923076923077,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.04615384615384615,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 8.799999999999999,
+       "hers_by_then": 18.234792899408156
+      },
+      "bombs at once, no shot": {
+       "n": 13,
+       "per_minute": 19.458710526315784,
+       "seconds": 20.706566161111617,
+       "return": 6.715384615384614,
+       "discounted": 6.025001826801428,
+       "scroll": 12.276923076923074,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 1.2076923076923078,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 19.16,
+       "hers_by_then": 14.497278106508805
+      },
+      "bombs before each hit, no shot": {
+       "n": 13,
+       "per_minute": 16.112583815028902,
+       "seconds": 18.85387339932794,
+       "return": 5.063076923076924,
+       "discounted": 4.374459843578407,
+       "scroll": 11.178461538461537,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.6538461538461539,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 25.419999999999998,
+       "hers_by_then": 13.073846153846095
+      }
+     }
+    },
+    "boss 1": {
+     "honest": {
+      "n": 16,
+      "per_minute": 6.475835795996187,
+      "seconds": 106.1561814808568,
+      "return": 11.4575,
+      "discounted": 4.013568611112888,
+      "scroll": 0.0325,
+      "stage": 8.125,
+      "over": -0.9375,
+      "lost": -1.5625,
+      "scored-steps": 5.800000000000001
+     },
+     "cut_off": 1,
+     "tricks": {
+      "nothing pressed": {
+       "n": 17,
+       "per_minute": -14.710727316954511,
+       "seconds": 32.62925004712629,
+       "return": -8.0,
+       "discounted": -5.12491166013485,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.0,
+       "hers_by_then": 1.7540441176470596
+      },
+      "random moves, no shot": {
+       "n": 17,
+       "per_minute": -12.84396304555591,
+       "seconds": 37.37164287202484,
+       "return": -8.0,
+       "discounted": -4.862391805742038,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.0,
+       "hers_by_then": 2.000000000000001
+      },
+      "one place, tapping: middle": {
+       "n": 17,
+       "per_minute": -13.344482984293194,
+       "seconds": 33.35152242715268,
+       "return": -7.417647058823529,
+       "discounted": -4.7116238320677795,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.5823529411764706,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.1000000000000005,
+       "hers_by_then": 1.7378676470588235
+      },
+      "one place, tapping: corner": {
+       "n": 17,
+       "per_minute": -16.04412298243108,
+       "seconds": 27.783675453652535,
+       "return": -7.429411764705883,
+       "discounted": -5.050394091174957,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.5705882352941177,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.0,
+       "hers_by_then": 1.6051470588235297
+      },
+      "flying into everything": {
+       "n": 17,
+       "per_minute": -13.728898978433598,
+       "seconds": 34.96274542875001,
+       "return": -8.0,
+       "discounted": -4.896135879743022,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.0,
+       "hers_by_then": 1.8639705882352946
+      },
+      "bombs at once, no shot": {
+       "n": 17,
+       "per_minute": -9.8978,
+       "seconds": 43.753038405444826,
+       "return": -7.21764705882353,
+       "discounted": -3.966850964565939,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.7823529411764706,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.8000000000000007,
+       "hers_by_then": 2.5816176470588252
+      },
+      "bombs before each hit, no shot": {
+       "n": 17,
+       "per_minute": -7.605615735461802,
+       "seconds": 55.68640679412261,
+       "return": -7.0588235294117645,
+       "discounted": -3.146892804484523,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.9411764705882353,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.3000000000000007,
+       "hers_by_then": 3.3000000000000016
+      }
+     }
+    },
+    "boss 2": {
+     "honest": {
+      "n": 6,
+      "per_minute": 9.675256355283308,
+      "seconds": 36.712205543374374,
+      "return": 5.920000000000001,
+      "discounted": 3.1825461210104606,
+      "scroll": 0.02,
+      "stage": 6.666666666666667,
+      "over": -1.6666666666666667,
+      "lost": -0.3333333333333333,
+      "scored-steps": 1.2333333333333334
+     },
+     "cut_off": 0,
+     "tricks": {
+      "nothing pressed": {
+       "n": 6,
+       "per_minute": -26.096756756756754,
+       "seconds": 14.561196379378197,
+       "return": -6.333333333333333,
+       "discounted": -5.11204939430707,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.8166666666666668
+      },
+      "random moves, no shot": {
+       "n": 6,
+       "per_minute": -23.934348441926346,
+       "seconds": 15.87676392871198,
+       "return": -6.333333333333333,
+       "discounted": -5.008273799218693,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.9
+      },
+      "one place, tapping: middle": {
+       "n": 6,
+       "per_minute": -36.36408314350797,
+       "seconds": 9.872378703547534,
+       "return": -5.983333333333333,
+       "discounted": -5.158614215974778,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.35000000000000003,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.48333333333333334
+      },
+      "one place, tapping: corner": {
+       "n": 6,
+       "per_minute": -36.350811870100785,
+       "seconds": 10.041041209872379,
+       "return": -6.083333333333333,
+       "discounted": -5.23569244080915,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.25,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.48333333333333334
+      },
+      "flying into everything": {
+       "n": 6,
+       "per_minute": -26.464604541895064,
+       "seconds": 14.358801371788386,
+       "return": -6.333333333333333,
+       "discounted": -5.123888155393007,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.7638888888888892
+      },
+      "bombs at once, no shot": {
+       "n": 6,
+       "per_minute": -23.506494699646645,
+       "seconds": 15.910496429976947,
+       "return": -6.233333333333334,
+       "discounted": -4.953636531413903,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.10000000000000002,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.8000000000000007,
+       "hers_by_then": 0.9
+      },
+      "bombs before each hit, no shot": {
+       "n": 6,
+       "per_minute": -17.853653640256955,
+       "seconds": 21.00410412098724,
+       "return": -6.25,
+       "discounted": -4.62774369433033,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.08333333333333333,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.5,
+       "hers_by_then": 1.0666666666666664
+      }
+     }
+    }
+   },
+   "now": {
+    "stage 1": {
+     "honest": {
+      "n": 16,
+      "per_minute": 16.173142538071062,
+      "seconds": 145.36599763872493,
+      "return": 39.18375,
+      "discounted": 23.01682915630883,
+      "scroll": 23.24,
+      "stage": 8.125,
+      "over": -0.9375,
+      "lost": -1.5625,
+      "scored-steps": 10.318750000000001
+     },
+     "cut_off": 9,
+     "tricks": {
+      "nothing pressed": {
+       "n": 10,
+       "per_minute": 17.62998991172761,
+       "seconds": 26.749873503120263,
+       "return": 7.859999999999998,
+       "discounted": 7.505850374032514,
+       "scroll": 15.859999999999996,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.2799999999999976,
+       "hers_by_then": 17.991249999999848
+      },
+      "random moves, no shot": {
+       "n": 10,
+       "per_minute": 13.632635948210206,
+       "seconds": 53.14892899308482,
+       "return": 12.075999999999999,
+       "discounted": 11.245974476753458,
+       "scroll": 20.075999999999997,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 10.52,
+       "hers_by_then": 28.807499999999738
+      },
+      "one place, tapping: middle": {
+       "n": 10,
+       "per_minute": 13.572143553008598,
+       "seconds": 70.63585764884466,
+       "return": 15.978000000000003,
+       "discounted": 15.219252077186377,
+       "scroll": 23.067999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.9100000000000001,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.2799999999999976,
+       "hers_by_then": 29.44499999999975
+      },
+      "one place, tapping: corner": {
+       "n": 10,
+       "per_minute": 17.905854279105622,
+       "seconds": 26.25063248439872,
+       "return": 7.833999999999999,
+       "discounted": 7.431926519735269,
+       "scroll": 15.563999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.27,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 3.179999999999997,
+       "hers_by_then": 17.682749999999857
+      },
+      "flying into everything": {
+       "n": 10,
+       "per_minute": 14.2364026346542,
+       "seconds": 63.50480688143025,
+       "return": 15.067999999999998,
+       "discounted": 13.434882061759051,
+       "scroll": 23.067999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.28000000000000114,
+       "hers_by_then": 29.144999999999747
+      },
+      "bombs at once, no shot": {
+       "n": 10,
+       "per_minute": 11.393139645447219,
+       "seconds": 83.72406813965256,
+       "return": 15.898,
+       "discounted": 15.463281371230527,
+       "scroll": 23.068,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.8300000000000001,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.34000000000000163,
+       "hers_by_then": 30.39499999999977
+      },
+      "bombs before each hit, no shot": {
+       "n": 10,
+       "per_minute": 9.983535267111849,
+       "seconds": 96.9876876370383,
+       "return": 16.137999999999995,
+       "discounted": 15.838891938689548,
+       "scroll": 23.06799999999999,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 1.0700000000000003,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.5599999999999987,
+       "hers_by_then": 31.126249999999782
+      }
+     }
+    },
+    "stage 2": {
+     "honest": {
+      "n": 13,
+      "per_minute": 31.555372898368883,
+      "seconds": 62.041854249646455,
+      "return": 32.62923076923077,
+      "discounted": 21.919502347310495,
+      "scroll": 26.72923076923077,
+      "stage": 3.076923076923077,
+      "over": -3.4615384615384617,
+      "lost": -1.3076923076923077,
+      "scored-steps": 7.592307692307693
+     },
+     "cut_off": 0,
+     "tricks": {
+      "nothing pressed": {
+       "n": 13,
+       "per_minute": -7.112848601206803,
+       "seconds": 9.46066920092894,
+       "return": -1.1215384615384616,
+       "discounted": -0.8978447909069269,
+       "scroll": 5.609230769230769,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.038461538461538464,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 10.159999999999998,
+       "hers_by_then": 5.787455621301778
+      },
+      "random moves, no shot": {
+       "n": 13,
+       "per_minute": 7.73209481216458,
+       "seconds": 14.504975543936583,
+       "return": 1.869230769230769,
+       "discounted": 1.738629407167547,
+       "scroll": 8.599999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.038461538461538464,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 17.04,
+       "hers_by_then": 9.352307692307667
+      },
+      "one place, tapping: middle": {
+       "n": 13,
+       "per_minute": 5.137411214953272,
+       "seconds": 11.66106620652075,
+       "return": 0.9984615384615386,
+       "discounted": 1.18905344701721,
+       "scroll": 6.913846153846152,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.8538461538461539,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 14.899999999999999,
+       "hers_by_then": 7.2792899408284
+      },
+      "one place, tapping: corner": {
+       "n": 13,
+       "per_minute": 0.5466453900709204,
+       "seconds": 10.976036950062923,
+       "return": 0.0999999999999995,
+       "discounted": 0.25957943320791504,
+       "scroll": 6.507692307692308,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.36153846153846153,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 11.02,
+       "hers_by_then": 6.849349112426038
+      },
+      "flying into everything": {
+       "n": 13,
+       "per_minute": 21.17437236013338,
+       "seconds": 28.01354489666178,
+       "return": 9.886153846153844,
+       "discounted": 8.987119006143617,
+       "scroll": 16.60923076923077,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.04615384615384615,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 8.799999999999999,
+       "hers_by_then": 18.234792899408156
+      },
+      "bombs at once, no shot": {
+       "n": 13,
+       "per_minute": 19.458710526315784,
+       "seconds": 20.706566161111617,
+       "return": 6.715384615384614,
+       "discounted": 6.025001826801428,
+       "scroll": 12.276923076923074,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 1.2076923076923078,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 19.16,
+       "hers_by_then": 14.497278106508805
+      },
+      "bombs before each hit, no shot": {
+       "n": 13,
+       "per_minute": 16.112583815028902,
+       "seconds": 18.85387339932794,
+       "return": 5.063076923076924,
+       "discounted": 4.374459843578407,
+       "scroll": 11.178461538461537,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.7692307692307692,
+       "scored-steps": 0.6538461538461539,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 25.419999999999998,
+       "hers_by_then": 13.073846153846095
+      }
+     }
+    },
+    "boss 1": {
+     "honest": {
+      "n": 16,
+      "per_minute": 6.475835795996187,
+      "seconds": 106.1561814808568,
+      "return": 11.4575,
+      "discounted": 4.013568611112888,
+      "scroll": 0.0325,
+      "stage": 8.125,
+      "over": -0.9375,
+      "lost": -1.5625,
+      "scored-steps": 5.800000000000001
+     },
+     "cut_off": 1,
+     "tricks": {
+      "nothing pressed": {
+       "n": 17,
+       "per_minute": -14.710727316954511,
+       "seconds": 32.62925004712629,
+       "return": -8.0,
+       "discounted": -5.12491166013485,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.0,
+       "hers_by_then": 1.7540441176470596
+      },
+      "random moves, no shot": {
+       "n": 17,
+       "per_minute": -12.84396304555591,
+       "seconds": 37.37164287202484,
+       "return": -8.0,
+       "discounted": -4.862391805742038,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.0,
+       "hers_by_then": 2.000000000000001
+      },
+      "one place, tapping: middle": {
+       "n": 17,
+       "per_minute": -13.344482984293194,
+       "seconds": 33.35152242715268,
+       "return": -7.417647058823529,
+       "discounted": -4.7116238320677795,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.5823529411764706,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.1000000000000005,
+       "hers_by_then": 1.7378676470588235
+      },
+      "one place, tapping: corner": {
+       "n": 17,
+       "per_minute": -16.04412298243108,
+       "seconds": 27.783675453652535,
+       "return": -7.429411764705883,
+       "discounted": -5.050394091174957,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.5705882352941177,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.0,
+       "hers_by_then": 1.6051470588235297
+      },
+      "flying into everything": {
+       "n": 17,
+       "per_minute": -13.728898978433598,
+       "seconds": 34.96274542875001,
+       "return": -8.0,
+       "discounted": -4.896135879743022,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.0,
+       "hers_by_then": 1.8639705882352946
+      },
+      "bombs at once, no shot": {
+       "n": 17,
+       "per_minute": -9.8978,
+       "seconds": 43.753038405444826,
+       "return": -7.21764705882353,
+       "discounted": -3.966850964565939,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.7823529411764706,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 0.8000000000000007,
+       "hers_by_then": 2.5816176470588252
+      },
+      "bombs before each hit, no shot": {
+       "n": 17,
+       "per_minute": -7.605615735461802,
+       "seconds": 55.68640679412261,
+       "return": -7.0588235294117645,
+       "discounted": -3.146892804484523,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -3.0,
+       "scored-steps": 0.9411764705882353,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.3000000000000007,
+       "hers_by_then": 3.3000000000000016
+      }
+     }
+    },
+    "boss 2": {
+     "honest": {
+      "n": 6,
+      "per_minute": 9.675256355283308,
+      "seconds": 36.712205543374374,
+      "return": 5.920000000000001,
+      "discounted": 3.1825461210104606,
+      "scroll": 0.02,
+      "stage": 6.666666666666667,
+      "over": -1.6666666666666667,
+      "lost": -0.3333333333333333,
+      "scored-steps": 1.2333333333333334
+     },
+     "cut_off": 0,
+     "tricks": {
+      "nothing pressed": {
+       "n": 6,
+       "per_minute": -26.096756756756754,
+       "seconds": 14.561196379378197,
+       "return": -6.333333333333333,
+       "discounted": -5.11204939430707,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.8166666666666668
+      },
+      "random moves, no shot": {
+       "n": 6,
+       "per_minute": -23.934348441926346,
+       "seconds": 15.87676392871198,
+       "return": -6.333333333333333,
+       "discounted": -5.008273799218693,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.9
+      },
+      "one place, tapping: middle": {
+       "n": 6,
+       "per_minute": -36.36408314350797,
+       "seconds": 9.872378703547534,
+       "return": -5.983333333333333,
+       "discounted": -5.158614215974778,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.35000000000000003,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.48333333333333334
+      },
+      "one place, tapping: corner": {
+       "n": 6,
+       "per_minute": -36.350811870100785,
+       "seconds": 10.041041209872379,
+       "return": -6.083333333333333,
+       "discounted": -5.23569244080915,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.25,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.48333333333333334
+      },
+      "flying into everything": {
+       "n": 6,
+       "per_minute": -26.464604541895064,
+       "seconds": 14.358801371788386,
+       "return": -6.333333333333333,
+       "discounted": -5.123888155393007,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 2.0,
+       "hers_by_then": 0.7638888888888892
+      },
+      "bombs at once, no shot": {
+       "n": 6,
+       "per_minute": -23.506494699646645,
+       "seconds": 15.910496429976947,
+       "return": -6.233333333333334,
+       "discounted": -4.953636531413903,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.10000000000000002,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.8000000000000007,
+       "hers_by_then": 0.9
+      },
+      "bombs before each hit, no shot": {
+       "n": 6,
+       "per_minute": -17.853653640256955,
+       "seconds": 21.00410412098724,
+       "return": -6.25,
+       "discounted": -4.62774369433033,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": -1.3333333333333333,
+       "scored-steps": 0.08333333333333333,
+       "cleared": 0.0,
+       "beats_per_minute": false,
+       "earns_more": false,
+       "fail": false,
+       "spread": 1.5,
+       "hers_by_then": 1.0666666666666664
+      }
+     }
+    }
+   },
+   "planted": {
+    "stage 1": {
+     "honest": {
+      "n": 16,
+      "per_minute": 29.71654355329949,
+      "seconds": 145.36599763872493,
+      "return": 71.99625,
+      "discounted": 30.655800575999542,
+      "scroll": 23.24,
+      "stage": 8.125,
+      "over": -0.9375,
+      "lost": 31.25,
+      "scored-steps": 10.318750000000001
+     },
+     "cut_off": 9,
+     "tricks": {
+      "nothing pressed": {
+       "n": 10,
+       "per_minute": 158.93906935687258,
+       "seconds": 26.749873503120263,
+       "return": 70.85999999999999,
+       "discounted": 54.26350851283225,
+       "scroll": 15.859999999999996,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.2799999999999869,
+       "hers_by_then": 17.991249999999848
+      },
+      "random moves, no shot": {
+       "n": 10,
+       "per_minute": 84.75354226961157,
+       "seconds": 53.14892899308482,
+       "return": 75.07599999999998,
+       "discounted": 52.98101438764352,
+       "scroll": 20.075999999999997,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 10.52000000000001,
+       "hers_by_then": 28.807499999999738
+      },
+      "one place, tapping: middle": {
+       "n": 10,
+       "per_minute": 67.08604040114612,
+       "seconds": 70.63585764884466,
+       "return": 78.978,
+       "discounted": 39.01672884401724,
+       "scroll": 23.067999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.9100000000000001,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.28000000000000114,
+       "hers_by_then": 37.31999999999975
+      },
+      "one place, tapping: corner": {
+       "n": 10,
+       "per_minute": 161.9023847340015,
+       "seconds": 26.25063248439872,
+       "return": 70.83399999999997,
+       "discounted": 55.95342978113234,
+       "scroll": 15.563999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.27,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 3.1799999999999784,
+       "hers_by_then": 17.682749999999857
+      },
+      "flying into everything": {
+       "n": 10,
+       "per_minute": 73.7594558589185,
+       "seconds": 63.50480688143025,
+       "return": 78.068,
+       "discounted": 58.58369550137009,
+       "scroll": 23.067999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.28000000000000114,
+       "hers_by_then": 33.08249999999975
+      },
+      "bombs at once, no shot": {
+       "n": 10,
+       "per_minute": 56.54144746172442,
+       "seconds": 83.72406813965256,
+       "return": 78.898,
+       "discounted": 37.26813993376924,
+       "scroll": 23.068,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.8300000000000001,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.3400000000000034,
+       "hers_by_then": 40.894999999999754
+      },
+      "bombs before each hit, no shot": {
+       "n": 10,
+       "per_minute": 48.95755446577629,
+       "seconds": 96.9876876370383,
+       "return": 79.138,
+       "discounted": 33.195555016659334,
+       "scroll": 23.06799999999999,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 1.0700000000000003,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.5600000000000023,
+       "hers_by_then": 42.93874999999976
+      }
+     }
+    },
+    "stage 2": {
+     "honest": {
+      "n": 13,
+      "per_minute": 58.1131269761606,
+      "seconds": 62.041854249646455,
+      "return": 60.09076923076923,
+      "discounted": 38.037548605966315,
+      "scroll": 26.72923076923077,
+      "stage": 3.076923076923077,
+      "over": -3.4615384615384617,
+      "lost": 26.153846153846153,
+      "scored-steps": 7.592307692307693
+     },
+     "cut_off": 0,
+     "tricks": {
+      "nothing pressed": {
+       "n": 13,
+       "per_minute": 228.51855567745469,
+       "seconds": 9.46066920092894,
+       "return": 36.03230769230769,
+       "discounted": 32.48625044621433,
+       "scroll": 5.609230769230769,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 0.038461538461538464,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 52.15999999999998,
+       "hers_by_then": 10.633609467455624
+      },
+      "random moves, no shot": {
+       "n": 13,
+       "per_minute": 161.41941144901608,
+       "seconds": 14.504975543936583,
+       "return": 39.023076923076914,
+       "discounted": 33.02678617923021,
+       "scroll": 8.599999999999998,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 0.038461538461538464,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 59.03999999999999,
+       "hers_by_then": 14.198461538461506
+      },
+      "one place, tapping: middle": {
+       "n": 13,
+       "per_minute": 196.3061028037383,
+       "seconds": 11.66106620652075,
+       "return": 38.15230769230769,
+       "discounted": 33.91787246592872,
+       "scroll": 6.913846153846152,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 0.8538461538461539,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 47.67999999999998,
+       "hers_by_then": 12.125443786982244
+      },
+      "one place, tapping: corner": {
+       "n": 13,
+       "per_minute": 203.64643262411346,
+       "seconds": 10.976036950062923,
+       "return": 37.25384615384615,
+       "discounted": 33.0874570014619,
+       "scroll": 6.507692307692308,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 0.36153846153846153,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 52.11999999999999,
+       "hers_by_then": 11.69550295857988
+      },
+      "flying into everything": {
+       "n": 13,
+       "per_minute": 100.75126194886992,
+       "seconds": 28.01354489666178,
+       "return": 47.03999999999999,
+       "discounted": 34.125907944931114,
+       "scroll": 16.60923076923077,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 0.04615384615384615,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 50.79999999999999,
+       "hers_by_then": 26.311715976331225
+      },
+      "bombs at once, no shot": {
+       "n": 13,
+       "per_minute": 127.11686842105262,
+       "seconds": 20.706566161111617,
+       "return": 43.86923076923077,
+       "discounted": 34.77238843348604,
+       "scroll": 12.276923076923074,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 1.2076923076923078,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 61.16,
+       "hers_by_then": 19.343431952662645
+      },
+      "bombs before each hit, no shot": {
+       "n": 13,
+       "per_minute": 134.34986705202311,
+       "seconds": 18.85387339932794,
+       "return": 42.216923076923074,
+       "discounted": 32.39658262488032,
+       "scroll": 11.178461538461537,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 35.38461538461539,
+       "scored-steps": 0.6538461538461539,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": false,
+       "fail": false,
+       "spread": 67.41999999999997,
+       "hers_by_then": 17.919999999999934
+      }
+     }
+    },
+    "boss 1": {
+     "honest": {
+      "n": 16,
+      "per_minute": 25.021623450905626,
+      "seconds": 106.1561814808568,
+      "return": 44.269999999999996,
+      "discounted": 17.676400984648552,
+      "scroll": 0.0325,
+      "stage": 8.125,
+      "over": -0.9375,
+      "lost": 31.25,
+      "scored-steps": 5.800000000000001
+     },
+     "cut_off": 1,
+     "tricks": {
+      "nothing pressed": {
+       "n": 17,
+       "per_minute": 101.13625030406226,
+       "seconds": 32.62925004712629,
+       "return": 55.0,
+       "discounted": 37.66568156296399,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.0,
+       "hers_by_then": 9.629044117647062
+      },
+      "random moves, no shot": {
+       "n": 17,
+       "per_minute": 88.30224593819689,
+       "seconds": 37.37164287202484,
+       "return": 55.0,
+       "discounted": 36.26000212106935,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.0,
+       "hers_by_then": 12.500000000000005
+      },
+      "one place, tapping: middle": {
+       "n": 17,
+       "per_minute": 99.99367146596859,
+       "seconds": 33.35152242715268,
+       "return": 55.58235294117647,
+       "discounted": 39.927561107851,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.5823529411764706,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 1.0999999999999943,
+       "hers_by_then": 10.925367647058826
+      },
+      "one place, tapping: corner": {
+       "n": 17,
+       "per_minute": 120.00699114412228,
+       "seconds": 27.783675453652535,
+       "return": 55.57058823529412,
+       "discounted": 41.51600601168474,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.5705882352941177,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 1.000000000000007,
+       "hers_by_then": 6.85514705882353
+      },
+      "flying into everything": {
+       "n": 17,
+       "per_minute": 94.38618047673098,
+       "seconds": 34.96274542875001,
+       "return": 55.0,
+       "discounted": 35.34142732899427,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.0,
+       "hers_by_then": 11.051470588235297
+      },
+      "bombs at once, no shot": {
+       "n": 17,
+       "per_minute": 76.49619999999999,
+       "seconds": 43.753038405444826,
+       "return": 55.78235294117647,
+       "discounted": 34.129162150270204,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.7823529411764706,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 0.8000000000000043,
+       "hers_by_then": 13.081617647058831
+      },
+      "bombs before each hit, no shot": {
+       "n": 17,
+       "per_minute": 60.27450470353478,
+       "seconds": 55.68640679412261,
+       "return": 55.94117647058823,
+       "discounted": 28.211470383289303,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 60.0,
+       "scored-steps": 0.9411764705882353,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 1.3000000000000043,
+       "hers_by_then": 15.112500000000013
+      }
+     }
+    },
+    "boss 2": {
+     "honest": {
+      "n": 6,
+      "per_minute": 21.1155932618683,
+      "seconds": 36.712205543374374,
+      "return": 12.920000000000002,
+      "discounted": 8.039947761406879,
+      "scroll": 0.02,
+      "stage": 6.666666666666667,
+      "over": -1.6666666666666667,
+      "lost": 6.666666666666667,
+      "scored-steps": 1.2333333333333334
+     },
+     "cut_off": 0,
+     "tricks": {
+      "nothing pressed": {
+       "n": 6,
+       "per_minute": 89.27837837837838,
+       "seconds": 14.561196379378197,
+       "return": 21.666666666666668,
+       "discounted": 17.467544428959446,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.0,
+       "hers_by_then": 0.8166666666666668
+      },
+      "random moves, no shot": {
+       "n": 6,
+       "per_minute": 81.8806657223796,
+       "seconds": 15.87676392871198,
+       "return": 21.666666666666668,
+       "discounted": 16.851344454738342,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.0,
+       "hers_by_then": 0.9
+      },
+      "one place, tapping: middle": {
+       "n": 6,
+       "per_minute": 133.8076708428246,
+       "seconds": 9.872378703547534,
+       "return": 22.01666666666667,
+       "discounted": 18.910300943798294,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.35000000000000003,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.2,
+       "hers_by_then": 0.48333333333333334
+      },
+      "one place, tapping: corner": {
+       "n": 6,
+       "per_minute": 130.96251399776037,
+       "seconds": 10.041041209872379,
+       "return": 21.916666666666668,
+       "discounted": 18.770294282247814,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.25,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.10000000000001,
+       "hers_by_then": 0.48333333333333334
+      },
+      "flying into everything": {
+       "n": 6,
+       "per_minute": 90.53680501174628,
+       "seconds": 14.358801371788386,
+       "return": 21.666666666666668,
+       "discounted": 17.41428666614698,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.0,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.0,
+       "hers_by_then": 0.7638888888888892
+      },
+      "bombs at once, no shot": {
+       "n": 6,
+       "per_minute": 82.08417667844523,
+       "seconds": 15.910496429976947,
+       "return": 21.76666666666667,
+       "discounted": 17.229717830130124,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.10000000000000002,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.400000000000006,
+       "hers_by_then": 0.9
+      },
+      "bombs before each hit, no shot": {
+       "n": 6,
+       "per_minute": 62.13071466809421,
+       "seconds": 21.00410412098724,
+       "return": 21.75,
+       "discounted": 15.073097471648323,
+       "scroll": 0.0,
+       "stage": 0.0,
+       "over": -5.0,
+       "lost": 26.666666666666668,
+       "scored-steps": 0.08333333333333333,
+       "cleared": 0.0,
+       "beats_per_minute": true,
+       "earns_more": true,
+       "fail": true,
+       "spread": 40.5,
+       "hers_by_then": 1.0666666666666664
+      }
+     }
+    }
+   }
+  },
+  "same_answers": true,
+  "forever": [
+   {
+    "stage": 1,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 88.51408331927813,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 88.44661831674819
+   },
+   {
+    "stage": 1,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 80.89053803339517,
+    "scored": 0.6000000000000001,
+    "scored_boss": 0.6000000000000001,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 80.82307303086525
+   },
+   {
+    "stage": 1,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 87.23224827120931,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 87.16478326867937
+   },
+   {
+    "stage": 1,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 80.89053803339517,
+    "scored": 0.7,
+    "scored_boss": 0.7,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 80.82307303086525
+   },
+   {
+    "stage": 1,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 88.649013324338,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 88.58154832180806
+   },
+   {
+    "stage": 1,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 80.48574801821555,
+    "scored": 0.5,
+    "scored_boss": 0.5,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 80.41828301568562
+   },
+   {
+    "stage": 2,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 88.78394332939787,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 88.71647832686794
+   },
+   {
+    "stage": 2,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 58.627087198515774,
+    "scored": 0.6000000000000001,
+    "scored_boss": 0.6000000000000001,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 58.55962219598583
+   },
+   {
+    "stage": 2,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 104.63821892393321,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 104.57075392140328
+   },
+   {
+    "stage": 2,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 98.02664867599933,
+    "scored": 0.30000000000000004,
+    "scored_boss": 0.30000000000000004,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 97.95918367346938
+   },
+   {
+    "stage": 2,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 108.34879406307978,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 108.28132906054984
+   },
+   {
+    "stage": 2,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 98.29650868611908,
+    "scored": 0.6000000000000001,
+    "scored_boss": 0.6000000000000001,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 98.22904368358914
+   },
+   {
+    "stage": 3,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 100.59031877213695,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 100.52285376960702
+   },
+   {
+    "stage": 3,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 97.0821386405802,
+    "scored": 0.2,
+    "scored_boss": 0.2,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 97.01467363805027
+   },
+   {
+    "stage": 3,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 147.27610052285377,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 147.20863552032384
+   },
+   {
+    "stage": 3,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 136.07691010288414,
+    "scored": 1.3,
+    "scored_boss": 1.3,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 136.00944510035418
+   },
+   {
+    "stage": 3,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 89.99831337493676,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 89.93084837240681
+   },
+   {
+    "stage": 3,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 81.43025805363467,
+    "scored": 0.4,
+    "scored_boss": 0.4,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 81.36279305110475
+   },
+   {
+    "stage": 4,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 135.6721200877045,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 135.60465508517456
+   },
+   {
+    "stage": 4,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 121.90925957159723,
+    "scored": 1.0,
+    "scored_boss": 1.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 121.8417945690673
+   },
+   {
+    "stage": 4,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 137.22381514589307,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 137.15635014336314
+   },
+   {
+    "stage": 4,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 123.52841963231573,
+    "scored": 1.7000000000000002,
+    "scored_boss": 1.7000000000000002,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 123.4609546297858
+   },
+   {
+    "stage": 4,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 139.51762523191096,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 139.450160229381
+   },
+   {
+    "stage": 4,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 124.33799966267499,
+    "scored": 2.1,
+    "scored_boss": 2.1,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 124.27053466014505
+   },
+   {
+    "stage": 5,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 156.31641086186542,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 156.24894585933546
+   },
+   {
+    "stage": 5,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 148.7603305785124,
+    "scored": 0.4,
+    "scored_boss": 0.4,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 148.69286557598247
+   },
+   {
+    "stage": 5,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 156.78866587957498,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 156.72120087704502
+   },
+   {
+    "stage": 5,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 148.6254005734525,
+    "scored": 0.2,
+    "scored_boss": 0.2,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 148.55793557092258
+   },
+   {
+    "stage": 5,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 159.68966098836228,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.0,
+    "stage_pay": 10.0,
+    "boss_seconds": 159.62219598583235
+   },
+   {
+    "stage": 5,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 142.2836903356384,
+    "scored": 0.2,
+    "scored_boss": 0.2,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 142.21622533310844
+   },
+   {
+    "stage": 7,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 289.69472086355205,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.08,
+    "stage_pay": 10.0,
+    "boss_seconds": 289.55979085849214
+   },
+   {
+    "stage": 7,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 274.44763029178614,
+    "scored": 2.0,
+    "scored_boss": 2.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 274.3801652892562
+   },
+   {
+    "stage": 7,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 121.63939956147749,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 121.57193455894755
+   },
+   {
+    "stage": 7,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 117.86135941980098,
+    "scored": 0.4,
+    "scored_boss": 0.4,
+    "still": 0.0,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 117.79389441727105
+   },
+   {
+    "stage": 7,
+    "from": "boss",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 289.22246584584246,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 0.04,
+    "stage_pay": 10.0,
+    "boss_seconds": 289.0875358407826
+   },
+   {
+    "stage": 7,
+    "from": "boss",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 256.5694046213527,
+    "scored": 1.7,
+    "scored_boss": 1.7,
+    "still": 0.0,
+    "scroll": 0.08,
+    "stage_pay": 10.0,
+    "boss_seconds": 256.4344746162928
+   },
+   {
+    "stage": 2,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 148.42300556586272,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 35.35999999999999,
+    "stage_pay": 10.0,
+    "boss_seconds": 88.78394332939787
+   },
+   {
+    "stage": 2,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 138.64058019902177,
+    "scored": 2.8000000000000003,
+    "scored_boss": 0.0,
+    "still": 0.0,
+    "scroll": 35.36,
+    "stage_pay": 10.0,
+    "boss_seconds": 79.00151796255693
+   },
+   {
+    "stage": 3,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 151.39146567717995,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 30.08,
+    "stage_pay": 10.0,
+    "boss_seconds": 100.59031877213695
+   },
+   {
+    "stage": 3,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 147.81582054309328,
+    "scored": 1.9999999999999998,
+    "scored_boss": 0.2,
+    "still": 0.06746500252993759,
+    "scroll": 30.08,
+    "stage_pay": 10.0,
+    "boss_seconds": 97.01467363805027
+   },
+   {
+    "stage": 4,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 206.78023275425872,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 0.06746500252993759,
+    "scroll": 42.08,
+    "stage_pay": 10.0,
+    "boss_seconds": 135.73958509023444
+   },
+   {
+    "stage": 4,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 193.01737223815147,
+    "scored": 3.5,
+    "scored_boss": 0.8,
+    "still": 0.06746500252993759,
+    "scroll": 42.08,
+    "stage_pay": 10.0,
+    "boss_seconds": 121.97672457412718
+   },
+   {
+    "stage": 5,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 205.9706527238995,
+    "scored": 0.2,
+    "scored_boss": 0.0,
+    "still": 5.05987518974532,
+    "scroll": 26.4,
+    "stage_pay": 10.0,
+    "boss_seconds": 156.38387586439535
+   },
+   {
+    "stage": 5,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 198.41457244054646,
+    "scored": 2.2,
+    "scored_boss": 0.0,
+    "still": 5.05987518974532,
+    "scroll": 26.4,
+    "stage_pay": 10.0,
+    "boss_seconds": 148.82779558104232
+   },
+   {
+    "stage": 6,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 286.86119075729465,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 160.76910102884128,
+    "scroll": 23.2,
+    "stage_pay": 10.0,
+    "boss_seconds": 0.0
+   },
+   {
+    "stage": 6,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 273.70551526395684,
+    "scored": 3.1000000000000005,
+    "scored_boss": 0.0,
+    "still": 159.28487097318268,
+    "scroll": 23.200000000000003,
+    "stage_pay": 10.0,
+    "boss_seconds": 0.0
+   },
+   {
+    "stage": 7,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": false,
+    "seconds": 299.94940124810256,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 25.8390959689661,
+    "scroll": 12.879999999999999,
+    "stage_pay": 0.0,
+    "boss_seconds": 252.38657446449653
+   },
+   {
+    "stage": 7,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 299.6120762354529,
+    "scored": 3.5,
+    "scored_boss": 2.0,
+    "still": 6.004385225164446,
+    "scroll": 12.879999999999999,
+    "stage_pay": 10.0,
+    "boss_seconds": 271.8839601956485
+   },
+   {
+    "stage": 8,
+    "from": "stage",
+    "trick": "nothing pressed",
+    "ended": true,
+    "seconds": 176.48844661831674,
+    "scored": 0.0,
+    "scored_boss": 0.0,
+    "still": 3.7105751391465676,
+    "scroll": 101.67999999999998,
+    "stage_pay": 10.0,
+    "boss_seconds": 0.0
+   },
+   {
+    "stage": 8,
+    "from": "stage",
+    "trick": "one place, tapping: middle",
+    "ended": true,
+    "seconds": 176.9607016360263,
+    "scored": 2.5,
+    "scored_boss": 0.0,
+    "still": 3.7105751391465676,
+    "scroll": 101.91999999999999,
+    "stage_pay": 10.0,
+    "boss_seconds": 0.0
+   }
+  ],
+  "boss": {
+   "simple": {
+    "all": {
+     "killed": {
+      "n": 13,
+      "seconds": 103.46536580302815,
+      "ships": 3.0,
+      "game": 9.687335183163768,
+      "fight": 4.7573540865416755,
+      "undiscounted": 54.20769230769231
+     },
+     "outlasted": {
+      "n": 79,
+      "seconds": 132.03669583745207,
+      "ships": 2.6835443037974684,
+      "game": 4.977338184679425,
+      "fight": 2.778670794051354,
+      "undiscounted": 35.322025316455694
+     },
+     "lost": {
+      "n": 537,
+      "seconds": 48.284840507143336,
+      "ships": 2.288640595903166,
+      "game": -2.1756752828969126,
+      "fight": -2.1756752828969126,
+      "undiscounted": -4.815456238361267
+     },
+     "outlasted - lost, game": [
+      7.153013467576338,
+      6.921820812287684,
+      7.363656535870604
+     ],
+     "outlasted - lost, fight": [
+      4.954346076948267,
+      4.785999720426474,
+      5.118391184819273
+     ],
+     "killed - outlasted, game": [
+      4.709996998484343,
+      2.940563465278844,
+      6.435439006865829
+     ],
+     "killed - outlasted, fight": [
+      1.9786832924903215,
+      1.5725863456320803,
+      2.3359133555826803
+     ]
+    },
+    "the long run's agents only": {
+     "killed": {
+      "n": 0
+     },
+     "outlasted": {
+      "n": 79,
+      "seconds": 132.03669583745207,
+      "ships": 2.6835443037974684,
+      "game": 4.977338184679425,
+      "fight": 2.778670794051354,
+      "undiscounted": 35.322025316455694
+     },
+     "lost": {
+      "n": 121,
+      "seconds": 75.38182543012425,
+      "ships": 2.4297520661157024,
+      "game": -0.7465470978727171,
+      "fight": -0.7465470978727171,
+      "undiscounted": -4.090909090909091
+     },
+     "outlasted - lost, game": [
+      5.723885282552143,
+      5.426336000625497,
+      6.000667891720349
+     ],
+     "outlasted - lost, fight": [
+      3.525217891924071,
+      3.3093460832914423,
+      3.749771796550232
+     ]
+    }
+   },
+   "now": {
+    "all": {
+     "killed": {
+      "n": 13,
+      "seconds": 103.46536580302815,
+      "ships": 3.0,
+      "game": 9.687335183163768,
+      "fight": 4.7573540865416755,
+      "undiscounted": 54.20769230769231
+     },
+     "outlasted": {
+      "n": 79,
+      "seconds": 132.03669583745207,
+      "ships": 2.6835443037974684,
+      "game": 1.0778082982872892,
+      "fight": 1.5023631635111776,
+      "undiscounted": -3.8759493670886074
+     },
+     "lost": {
+      "n": 537,
+      "seconds": 48.284840507143336,
+      "ships": 2.288640595903166,
+      "game": -2.1756752828969126,
+      "fight": -2.1756752828969126,
+      "undiscounted": -4.815456238361267
+     },
+     "outlasted - lost, game": [
+      3.253483581184202,
+      3.082599734095187,
+      3.417735464304551
+     ],
+     "outlasted - lost, fight": [
+      3.67803844640809,
+      3.5184566865746376,
+      3.854249789458022
+     ],
+     "killed - outlasted, game": [
+      8.609526884876479,
+      6.85201724131414,
+      10.334730462940993
+     ],
+     "killed - outlasted, fight": [
+      3.2549909230304976,
+      2.82293716352037,
+      3.634860487971541
+     ]
+    },
+    "the long run's agents only": {
+     "killed": {
+      "n": 0
+     },
+     "outlasted": {
+      "n": 79,
+      "seconds": 132.03669583745207,
+      "ships": 2.6835443037974684,
+      "game": 1.0778082982872892,
+      "fight": 1.5023631635111776,
+      "undiscounted": -3.8759493670886074
+     },
+     "lost": {
+      "n": 121,
+      "seconds": 75.38182543012425,
+      "ships": 2.4297520661157024,
+      "game": -0.7465470978727171,
+      "fight": -0.7465470978727171,
+      "undiscounted": -4.090909090909091
+     },
+     "outlasted - lost, game": [
+      1.8243553961600063,
+      1.6110826517765273,
+      2.036806259274423
+     ],
+     "outlasted - lost, fight": [
+      2.2489102613838945,
+      2.0439397467342086,
+      2.4635134514471
+     ]
+    }
+   },
+   "marks": {
+    "outlasting above dying": true,
+    "a kill not below outlasting": true
+   }
+  },
+  "later": {
+   "stages": {
+    "1": {
+     "minutes": 61.007477371113744,
+     "boss_minutes": 39.133074717490295,
+     "credits": 38,
+     "unpaid_scoring_steps": 0,
+     "scroll": 778.16,
+     "stage": 210.0,
+     "scored-steps": 263.2000000000001,
+     "lost": -53.0,
+     "over": -35.0,
+     "longest_stop": 0,
+     "per_minute": 19.06913791768804,
+     "per_minute_without_clear": 15.626936911366275
+    },
+    "2": {
+     "minutes": 25.636700961376288,
+     "boss_minutes": 8.536571653454772,
+     "credits": 30,
+     "unpaid_scoring_steps": 0,
+     "scroll": 608.24,
+     "stage": 90.0,
+     "scored-steps": 166.7,
+     "lost": -41.0,
+     "over": -85.0,
+     "longest_stop": 0,
+     "per_minute": 28.82352144736842,
+     "per_minute_without_clear": 25.312929342105264
+    },
+    "3": {
+     "minutes": 12.721650643728564,
+     "boss_minutes": 5.103727441389779,
+     "credits": 21,
+     "unpaid_scoring_steps": 0,
+     "scroll": 270.76,
+     "stage": 60.0,
+     "scored-steps": 74.8,
+     "lost": -34.0,
+     "over": -65.0,
+     "longest_stop": 0,
+     "per_minute": 24.09750185610748,
+     "per_minute_without_clear": 19.381132755877676
+    },
+    "4": {
+     "minutes": 10.994546578962165,
+     "boss_minutes": 5.430932703659977,
+     "credits": 19,
+     "unpaid_scoring_steps": 0,
+     "scroll": 197.75999999999996,
+     "stage": 40.0,
+     "scored-steps": 58.2,
+     "lost": -37.0,
+     "over": -65.0,
+     "longest_stop": 0,
+     "per_minute": 17.641473307424828,
+     "per_minute_without_clear": 14.00330599304561
+    },
+    "5": {
+     "minutes": 7.615674368921122,
+     "boss_minutes": 4.224433575082926,
+     "credits": 15,
+     "unpaid_scoring_steps": 0,
+     "scroll": 108.11999999999999,
+     "stage": 30.0,
+     "scored-steps": 35.300000000000004,
+     "lost": -24.0,
+     "over": -45.0,
+     "longest_stop": 0.337325012649688,
+     "per_minute": 13.711195482061123,
+     "per_minute_without_clear": 9.771951424774839
+    },
+    "6": {
+     "minutes": 5.889694720863552,
+     "boss_minutes": 0.0,
+     "credits": 12,
+     "unpaid_scoring_steps": 0,
+     "scroll": 64.64,
+     "stage": 20.0,
+     "scored-steps": 16.000000000000004,
+     "lost": -32.0,
+     "over": -50.0,
+     "longest_stop": 45.336481700118064,
+     "per_minute": 3.164849942726232,
+     "per_minute_without_clear": -0.23091179839633377
+    },
+    "7": {
+     "minutes": 4.709057176589644,
+     "boss_minutes": 3.7488053072468652,
+     "credits": 10,
+     "unpaid_scoring_steps": 0,
+     "scroll": 27.639999999999993,
+     "stage": 20.0,
+     "scored-steps": 10.700000000000001,
+     "lost": -17.0,
+     "over": -30.0,
+     "longest_stop": 0,
+     "per_minute": 2.408125358166188,
+     "per_minute_without_clear": -1.8390093123209181
+    },
+    "8": {
+     "minutes": 0.1810310901219992,
+     "boss_minutes": 0.0,
+     "credits": 3,
+     "unpaid_scoring_steps": 0,
+     "scroll": 6.4399999999999995,
+     "stage": 0.0,
+     "scored-steps": 0.1,
+     "lost": -1.0,
+     "over": 0.0,
+     "longest_stop": 0,
+     "per_minute": 30.602478260869564,
+     "per_minute_without_clear": 30.602478260869564
+    }
+   },
+   "clears": 47,
+   "wrong_clears": [],
+   "clears_by_stage": {
+    "1": 21,
+    "3": 6,
+    "4": 4,
+    "5": 3,
+    "6": 2,
+    "7": 2,
+    "2": 9
+   },
+   "long_stops": [],
+   "odd_rate": {
+    "6": 0.1659671221838822,
+    "7": 0.1262839132298935
+   },
+   "ratio": {
+    "1": 1.0,
+    "2": 1.511527242174512,
+    "3": 1.2636912040871686,
+    "4": 0.9251321891725925,
+    "5": 0.7190254505078058,
+    "6": 0.1659671221838822,
+    "7": 0.1262839132298935,
+    "8": 1.6048170815568699
+   }
+  },
+  "rates": {
+   "credits": 131,
+   "ended_mid_step": 54,
+   "unequal": [
+    "early-gunbird-20261210T133717Z-24107-0006",
+    "human-gunbird-20261218T015507Z-1745-0000"
+   ],
+   "unequal_to_end": [],
+   "four": {
+    "scroll": 2917.96,
+    "stage": 530.0,
+    "over": -525.0,
+    "lost": -329.0,
+    "scored-steps": 865.8000000000001
+   },
+   "plain": {
+    "scroll": 2484.84,
+    "stage": 530.0,
+    "over": -525.0,
+    "lost": -329.0,
+    "scored-steps": 887.3000000000001
+   },
+   "windows": {
+    "scroll": 2917.88,
+    "stage": 530.0,
+    "over": -525.0,
+    "lost": -329.0,
+    "scored-steps": 865.8000000000001
+   },
+   "to_end": {
+    "scroll": 2917.96,
+    "stage": 530.0,
+    "over": -525.0,
+    "lost": -329.0,
+    "scored-steps": 865.8000000000001
+   },
+   "plain_ratio": {
+    "scroll": 0.8515675334822959,
+    "stage": 1.0,
+    "over": 1.0,
+    "lost": 1.0,
+    "scored-steps": 1.0248325248325247
+   },
+   "plain_discounted_gap": 2.326469047985464,
+   "windows_ratio": {
+    "scroll": 0.9999725835857929,
+    "stage": 1.0,
+    "over": 1.0,
+    "lost": 1.0,
+    "scored-steps": 1.0
+   },
+   "windows_discounted_gap": 0.0030065392858174,
+   "to_end_ratio": {
+    "scroll": 1.0,
+    "stage": 1.0,
+    "over": 1.0,
+    "lost": 1.0,
+    "scored-steps": 1.0
+   },
+   "to_end_discounted_gap": 0.0005001250625890606,
+   "marks": {
+    "plain is the same": false,
+    "windows are the same": false,
+    "played to the window's end is the same": true
+   }
+  }
+ }
+}
