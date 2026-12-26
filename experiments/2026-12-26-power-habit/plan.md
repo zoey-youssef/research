@@ -24,18 +24,18 @@ approved: Zoey 2026-12-26
 - **Compared with** the two colour agents of the frame rate you pick. They are trained already, so nothing is trained twice.
 - **Length:** 40M game frames per agent. A change that shows nothing at 20M frames is stopped there. The one that passes at 40M goes on to 80M.
 - **Time on your PC:** at most 9.3 hours with 4 frames, 19 hours with 2, to the end of all three. The stretch to 80M adds 3.1 or 6.4 hours.
-- **What a pass means:** a lead, not a finding. With two agents each, luck alone brings a false winner in about one of three tries.
+- **What a pass means:** a lead, not a finding. With two agents each, luck alone brings a false pass in about 5 to 10% of tries, and a real but modest gain can easily be missed.
 - **To decide:** is the plan all right, and 2 or 4 frames? Nothing trains before that.
 
 ## Hypothesis
 
 **I expect `levels` to help most, `points` a little, and `free-critic` hardly.** I'd give `levels` about 40% to pass, `points` 20%, `free-critic` 10%.
 
-- **The strong shot is worth more than the agent knows.** With a level-2 shot from a game's first step, one control earned 1.04 more reward and the other 0.11, but their own prediction rose by only 0.03. They have hardly met a strong shot, so they can't value it.
-- **A strong shot is also harder to live with.** In stored paired games, seed 2's first ship at the boss was mostly lost 21 to 35 s after the boss's entrance with a strong shot, against 48 to 74 s with the weak one (18 pairs). Seed 1 shows no clear difference (9 pairs). The first probes of another experiment, not reviewed yet, say that the game itself answers it: from level 2 on, enemy bullets fly faster.
-  - So an agent that leaves a P may be partly right. `levels` gives practice with the faster bullets, which no arm of ours has had much of.
+- **The strong shot is worth more than the agent knows.** With a level-2 shot from a game's first step, one control earned 1.04 more reward and the other 0.11, but their own prediction hardly moved (+0.03 for the first, slightly down for the second). They have hardly met a strong shot, so they can't value it.
+- **A strong shot is also harder to live with.** In stored paired games, seed 2's first ship at the boss was mostly lost 21 to 35 s after the boss's entrance with a strong shot, against 48 to 74 s with the weak one (18 pairs). Seed 1 shows no clear difference (9 pairs). Another experiment's first probes, not reviewed yet, say that the game itself answers a strong shot with faster bullets: at the boss from level 2 on, before the boss only at level 3.
+  - So an agent that leaves a P may be partly right, where level 3 or the boss is near. `levels` gives practice with the faster bullets there, which no arm of ours has had much of.
 - **Points alone pay little:** about 0.2 more reward for a strong shot than today's rule.
-- **The critic's limit** was lifted once before. Those agents took more power-ups, but mostly in one run of three, and they fought with a weaker shot at the boss.
+- **The critic's limit** was lifted once before, for 20M frames. After a lost ship, those agents took more of the power-ups it left in all three runs. Of the other power-ups counted there, only one run of three took more. All three fought with a weaker shot at the boss.
 
 No paper's claim is under test, and the knowledge base has none on whether random starting strength helps a critic.
 
@@ -54,7 +54,7 @@ No paper's claim is under test, and the knowledge base has none on whether rando
 
 ## Success criteria
 
-No claim is tested, so there are no verdict lines. The marks are fixed now, knowing the 4-frame controls' numbers below but nothing of any new agent. They advise; Zoey decides.
+No claim is tested, so there are no verdict lines. The marks are fixed now, knowing the controls' numbers below but nothing of any new agent. They advise; Zoey decides.
 
 **The main measure is the mean shot level before the boss,** 0 to 3, over the time a ship is in play. The share of power-ups taken stands beside it. It alone is shaky, because how many appear depends on how the agent plays: 296 for one control and 166 for the other at 40M frames.
 
@@ -75,7 +75,7 @@ A change without any effect is stopped here about half of the time. A useful one
 |---|---|---|
 | **Pass** | Both agents have a mean shot level at least 0.3 above the better control's, and both take a larger share of the power-ups before the boss. **And** they don't play worse (below) | On to 80M frames, and then two more seeds of it and of the control |
 | **Stronger, but worse play** | The shot marks hold, the play marks don't | Stop. The paired tests say what the strong shot costs |
-| **No pass** | Anything else | Stop |
+| **No pass** | Anything else | Stop. It isn't evidence that the change does nothing |
 
 **Not worse** means both of these:
 
@@ -86,8 +86,17 @@ A change without any effect is stopped here about half of the time. A useful one
 
 ### What a pass can't say
 
-- **Luck:** a change that does nothing still has both its agents above both controls in 1 of 6 tries. With three such changes, at least one does so in 34%. The 0.3 makes that rarer, but the two controls themselves lie farther apart than 0.3.
+- **Luck:** a change that does nothing still has both its agents above both controls in 1 of 6 tries. With three such changes, at least one does so in 34%. The 0.3 makes that rarer: a false pass comes in about 5 to 10% over the three changes.
+- **A real gain is easily missed.** These are rough odds for the shot level alone. They come from a simulation in which agents trained alike spread by a standard deviation of 0.25 to 0.35 levels, which is an assumption:
+
+  | The change really adds | It meets the mark with 4 frames | With 2 frames |
+  |---|---|---|
+  | 0.5 levels | under 20% | 41 to 48% |
+  | 0.75 levels | 50 to 60% | 74 to 87% |
+  | 1 level | 80 to 92% | 93 to 99% |
+
 - So a pass allows more training and more seeds. **It isn't a finding.**
+- **The boss:** the main measure ends before it. A pass can come with a weak shot at the boss, so the shot level there stands beside the main measure in every read-out. Control 1 falls from 0.88 before the boss to 0.44 at it.
 
 ### Tolerances
 
@@ -108,7 +117,7 @@ Nothing is reproduced by a second training. What can be run again are the checks
 | Seeds | 1 and 2 | 1 and 2 | 1 and 2 | 1 and 2 |
 
 - **Everything else is the control's:** network, pictures, frame rate, learning rate line to 80M frames, randomness bonus, rest of the reward. The code is a copy of the colour runs' code.
-- **levels:** counts for the ship a game begins with and for every new ship after a loss, in every stage. The level is written into the game on the ship's first moment in play. Level 3 gets its normal 900 frames. A given level isn't counted as a pickup.
+- **levels:** counts for the ship a game begins with and for every new ship after a loss, in every stage. The level is written into the game on the ship's first moment in play. Level 3 gets its normal 900 frames. A given level isn't counted as a pickup. Every new ship of this arm, given a level or not, goes through a saved state once, which can drop one frame's repeated button.
 - **points:** the term `log` of 2026-12-26-points-pay, unchanged, with 400 frozen. As now, at most 10 reward while the stage stands still.
 - **Test games are always normal,** for every arm.
 
@@ -116,7 +125,7 @@ Nothing is reproduced by a second training. What can be run again are the checks
 
 | Arm | Not paid |
 |---|---|
-| levels | Nothing new is paid: picking up a P and a strong shot earn only what follows from them |
+| levels | Nothing new is paid: picking up a P and a strong shot earn only what follows from them. **It also works a little against picking up:** half of the ships are strong for nothing, so a P adds less and a lost ship costs less |
 | points | Same, except that more points pay more. **I don't expect it to pay for a strong shot at the boss:** waiting until the boss leaves pays the same 10 as killing it, and carries less risk |
 | free-critic | Nothing new is paid. It only learns the worth of things faster |
 
@@ -138,22 +147,27 @@ flowchart LR
 
 - **One pair at a time,** the likeliest first: `levels`, `points`, `free-critic`.
 - **The 20M check runs by itself.** The Mac plays the games and tells the PC to stop a pair. Training goes on meanwhile, so a stop comes some 20 to 40 minutes after 20M frames.
+- **If one of a pair's runs stops for a fault before 20M frames,** the pair can't be read and the other run would train on to 40M. The alarm says so at once. Then the run is started again, or the pair is ended by hand.
+- **Before the first pair starts,** the controls' games at 20M and 40M are played on the Mac (`--stage games` by hand), and the start waits until all four sets are there. Otherwise they would delay the first stop.
 - **At 40M a pair stops** and the next begins. Zoey says what goes on to 80M.
 
 ### What is measured
 
 - **100 normal games** per agent at 20M and 40M frames, and at 80M if it goes there. The controls' games at 20M and 40M are played again with the same recording.
-  - Shot level before the boss, at its entrance, at the boss and through stage 1; share of power-ups taken, also those a lost ship leaves.
+  - Shot level before the boss, at its entrance, at the boss (beside the main measure) and through stage 1; share of power-ups taken, also those a lost ship leaves.
   - Ships lost a minute, distance, games past stage 1, bombs.
 - **Per ship:** its shot level over time, how it got it (picked up, or given in training), and seconds until it was lost, before and at the boss.
   - The boss's form and health are recorded as far as research-exp-strong-shot finds them readable. An earlier search found no number for the boss's health.
 - **Paired tests** for every arm and both controls at 20M and 40M frames: the same 100 seeds with level 2 and with level 0 from the first step.
   - Compared: the discounted reward that really came, what the critic predicted, and seconds to the first lost ship.
   - **For `levels` this is the test of its reason:** the prediction should come nearer to the reward, and the strong ship should live longer than the controls' does.
-- **In training:** all that the colour runs log, and for `levels` the given and the picked-up levels apart.
+- **Bombs,** from the same games: how often the button is pressed when a bomb can go off, in the 2 seconds after one went off, and with none left; and how long a new ship keeps its first one. At 40M the controls press it on 24% and 15% of the decisions on which a bomb can go off with 4 frames, 56% and 41% with 2, and on about half with none left.
+- **In training:** all that the colour runs log, and for `levels` the given and the picked-up levels apart, also by the level a ship began with.
 - Paired tests and per-ship numbers explain. They don't decide anything here.
 
-### The controls so far (4 frames)
+### The controls so far
+
+**4 frames**
 
 100 games each, played for this plan on 2026-12-26.
 
@@ -161,6 +175,7 @@ flowchart LR
 |---|---|---|---|---|
 | **Mean shot level before the boss** | 0.87 | 0.43 | 0.88 | 0.36 |
 | Shot level at the boss's entrance | 1.00 | 0.59 | 0.74 | 0.68 |
+| Shot level at the boss | 0.70 | 0.36 | 0.44 | 0.50 |
 | Power-ups taken before the boss | 205 of 276 (74%) | 70 of 136 (51%) | 205 of 296 (69%) | 97 of 166 (58%) |
 | Ships lost a minute in stage 1 | 2.02 | 1.90 | 1.66 | 1.55 |
 | Mean distance | 2,037 | 2,040 | 2,021 | 2,217 |
@@ -168,7 +183,19 @@ flowchart LR
 
 With 4 frames, a pass at 40M frames therefore needs a mean shot level of at least 1.18 in both agents, over 69% of the power-ups taken, at most 1.77 ships lost a minute in stage 1, and a mean distance of at least 2,021.
 
-The 2-frame controls' numbers at 20M and 40M frames are played before the first arm starts. The marks are the same.
+**2 frames**
+
+| | 20M, seed 1 | 20M, seed 2 | 40M, seed 1 | 40M, seed 2 |
+|---|---|---|---|---|
+| **Mean shot level before the boss** | 0.04 | 0.32 | 0.22 | 0.37 |
+| Shot level at the boss's entrance | 0.29 | 0.74 | 0.56 | 0.75 |
+| Shot level at the boss | 0.19 | 0.62 | 0.38 | 0.50 |
+| Power-ups taken before the boss | 16 of 137 (12%) | 95 of 169 (56%) | 60 of 162 (37%) | 68 of 145 (47%) |
+| Ships lost a minute in stage 1 | 1.80 | 2.07 | 1.73 | 1.62 |
+| Mean distance | 2,142 | 1,986 | 2,019 | 1,812 |
+| Games past stage 1 | 0 | 0 | 0 | 0 |
+
+Measured against these alone, a pass at 40M frames needs a mean shot level of at least 0.67 in both agents, over 47% of the power-ups taken, at most 1.84 ships lost a minute in stage 1, and a mean distance of at least 1,812.
 
 ### Checks before any training
 
