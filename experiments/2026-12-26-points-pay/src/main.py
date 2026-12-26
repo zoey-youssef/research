@@ -1,12 +1,4 @@
-"""The entry point behind run.sh for the experiment in plan.md, scaffolded by
-`kb.py new experiment` (docs/experiments.md, "Starting an experiment").
-
-The frame comes from lib/gthrun (`gthrun.entry`): the options (`--smoke`, `--resume`,
-`--exploratory`, plus the experiment's own), the checks in src/checks/, seeding, the
-invocations ledger, provenance and the `inputs` fingerprint, the environment record, and
-results.json and results.md. Write the experiment in `measure` and `verdicts` (and modules of
-its own in src/), then set SCAFFOLD = False: until then only the smoke runs.
-"""
+"""The entry point behind run.sh for the experiment in plan.md: plays and replays what is missing, asks plan.md's questions and writes the results."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import os
@@ -17,47 +9,69 @@ if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
 _SRC = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
 
+import json  # noqa: E402
+import re  # noqa: E402
+import subprocess  # noqa: E402
+
 from gthrun import entry  # noqa: E402
-from gthrun import results as RES  # noqa: E402
 
-SCAFFOLD = True  # False once measure() and verdicts() implement plan.md
-SEEDS = [0]  # every seed the run uses (results.json `seeds`)
-DEVICE = "cpu"  # "cuda" or "mps" when plan.md says gpu: yes (results.json `env.gpu`)
-EXPECTED_WALL_S = 60  # the full run's wall clock, for results.md's Reproduce section
-# Why no correctness check applies, when src/checks/ has none (results.md `- none (<why>)`); a
-# full run without checks refuses while this is the placeholder.
-NO_CHECKS_WHY = "<why no correctness check applies>"
+import ask  # noqa: E402
+import others  # noqa: E402
+import report  # noqa: E402
+import seeker  # noqa: E402
+import work  # noqa: E402
 
-
-def measure(run, args):
-    """The experiment: returns the metrics by name, as results.json records them
-    (`RES.metric(value, unit, n, ci=None)`), named as plan.md's criteria name them. A smoke
-    (`run.smoke`) does the same work on a small, synthetic, CPU-only input. Scratch, caches and
-    checkpoints go under `run.work`."""
-    return {"scaffold_seeds": RES.metric(len(SEEDS), "1", len(SEEDS))}
+SEEDS = [0]
+"""Of the ranges' draws. The games' own seeds are in `first`, `seeker` and `others`."""
+EXPECTED_WALL_S = 3600
+FIRST_GAMES, LEVELS = 20, (0, 3)
+DEVIATIONS = []
 
 
-def verdicts(run, metrics):
-    """Each claim's verdict as plan.md's criterion maps the metrics:
-    {claim: {"verdict": "supports" | "contradicts" | "inconclusive", "evidence": "<metric> <value>, criterion <...>"}}."""
-    return {c: {"verdict": "inconclusive", "evidence": "the scaffold measures nothing yet"} for c in run.claims}
+def first_ship(where, where_path, folder):
+    """Plays the first ship's pairs (`first`), in the color agents' own environment."""
+    for level in LEVELS:
+        for agent in ask.AGENTS:
+            subprocess.run([where["color"]["python"], "-B", "-X", "utf8", os.path.join(_SRC, "first.py"), os.path.abspath(where_path), folder, agent, str(level), str(FIRST_GAMES)], check=True)
+
+
+def without_folders(path):
+    """`gthrun` lists an editable package with its folder on this machine; results.json is public."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(re.sub(r'"-e file://[^"]*"', '"-e <the harness checkout of lib/gthrl/check.sh>"', text))
 
 
 def main():
-    p = entry.parser("The experiment in plan.md (run.sh's header lists the modes).")
+    p = entry.parser("The points check in plan.md. The games, the ROM and the snapshots aren't in the repo: --where names their folders.")
+    p.add_argument("--where", help="a JSON file with the folders of the recordings, emulators, agents and stored games")
+    p.add_argument("--stored", action="store_true", help="play and replay nothing: ask the questions of the games that are already in the run's folder")
     args = p.parse_args()
-    if SCAFFOLD and not args.smoke:
-        sys.exit("src/main.py is still the scaffold: implement measure() and verdicts(), then set SCAFFOLD = False")
     run = entry.Run(__file__, args)
     checks = entry.run_checks(run)
-    if not checks:
-        if NO_CHECKS_WHY.startswith("<") and not run.smoke:
-            sys.exit("src/checks/ has no checks: add them, or say in NO_CHECKS_WHY why none applies")
-        checks = ["- none (%s)" % NO_CHECKS_WHY]
+    if run.smoke:  # the checks are the smoke: everything else needs the ROM and the recordings
+        run.write(verdicts={}, metrics={}, seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S)
+        return
+    with open(args.where, encoding="utf-8") as f:
+        where = json.load(f)
     entry.seed_all(SEEDS[0])
-    metrics = measure(run, args)
-    res = run.write(verdicts=verdicts(run, metrics), metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S)
-    print("%s: results in %s (%.1f s over %d invocation(s))" % (run.id, run.out_dir, res["wall_clock_s"], len(res["invocations"])))
+    at = lambda name: os.path.join(run.work, name)  # noqa: E731
+    m = ask.random_sets(where)[0]
+    steps = [(others.jobs(where, at("others")), others.play), (seeker.jobs(where, os.path.join(where["reward_check"], "replays"), at("seeker"), m), seeker.play)]
+    for jobs, play in steps:
+        for j in jobs:
+            os.makedirs(os.path.dirname(j["out"]), exist_ok=True)
+        if not args.stored and (missing := work.run_all(jobs, play)):
+            raise RuntimeError("%d games are missing" % missing)
+        work.require(jobs)
+    if not args.stored:
+        first_ship(where, args.where, at("first"))
+    a = ask.ask(where, run.work)
+    with open(at("answers.json"), "w", encoding="utf-8") as f:
+        json.dump(a, f, indent=1, default=float)
+    run.write(verdicts={}, metrics=report.metrics(a), seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, sections=report.sections(a), extra={"answers": json.loads(json.dumps(a, default=float))})
+    without_folders(os.path.join(run.exp_dir, "results.json"))
 
 
 if __name__ == "__main__":
