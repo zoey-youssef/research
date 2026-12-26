@@ -190,6 +190,8 @@ Marks: all: passed; at least one past stage 1: passed; both past stage 1: passed
 
 Who played, and what a game earns on average (the terms are `simple`'s):
 
+"Distance (frames)" is where a game's last ship was lost. The color-timing experiment's distance is the mean of the places where each ship was lost: the same 100 random games have 2,269 here and 1,532 there. (Added by hand; a rerun drops it.)
+
 | Players | Games | Past stage 1 | Stages cleared | Distance (frames) | `simple` | `now` | distance | clears | scoring | ships | game over |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 25M-run agents | 310 | 0 | 0.00 | 2308 | 22.8 | 22.8 | 22.9 | 0.0 | 7.9 | -3.0 | -5.0 |
