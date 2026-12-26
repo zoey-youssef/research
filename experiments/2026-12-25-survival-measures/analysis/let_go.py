@@ -34,6 +34,12 @@ MINUTES = 86
 SMALL = [c for c in G.COLUMNS if c != "bomb"]
 
 
+def code_id():
+    """SHA-256 of this file. Kept in every game, so that games of two versions can't be mixed unseen (added after the first 1,600 games, which don't have it; they are 7d14d9cb's)."""
+    with open(os.path.realpath(__file__), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
 def released(config):
     """(per flat action the same move and buttons without the bomb, the RetroPad bit of the bomb)."""
     bit = 1 << config.slots.index("bomb")
@@ -106,7 +112,7 @@ def work_on(job):
     finally:
         env.close()
     os.makedirs(os.path.dirname(job["out"]), exist_ok=True)
-    np.savez_compressed(job["out"] + ".tmp.npz", **got, snapshot=sid, seconds=time.time() - t0)
+    np.savez_compressed(job["out"] + ".tmp.npz", **got, snapshot=sid, seconds=time.time() - t0, code=code_id())
     os.replace(job["out"] + ".tmp.npz", job["out"])
     return time.time() - t0
 
@@ -146,7 +152,7 @@ class Look:
     """Every game as soon as it is finished; a fault stops the run."""
 
     def __init__(self, work, joypad, config):
-        self.work, self.joypad, self.config, self.seen, self.first = work, joypad, config, {}, {}
+        self.work, self.joypad, self.config, self.seen, self.first, self.codes = work, joypad, config, {}, {}, set()
 
     def all(self, todo):
         for j in todo:
@@ -158,6 +164,9 @@ class Look:
             g = {k: z[k] for k in z.files}
         if g["truncated"] or len(g["chosen"]) != len(g["rows"]) - 1:
             raise AssertionError("%s was cut off" % job["out"])
+        self.codes.add(str(g["code"]) if "code" in g else "not kept")
+        if len(self.codes) > 1:
+            raise AssertionError("games of different versions of this file: %s" % sorted(self.codes))
         same_but_the_bomb(g["chosen"], g["given"], g["pads"], self.joypad, self.config.decode, self.config.slots)
         touched, with_power = R.no_bomb_dropped([g])
         if with_power:
@@ -292,7 +301,7 @@ def trial(args):
 
 
 def clean():
-    top = subprocess.run(["git", "-C", HERE, "status", "--porcelain", "--", HERE, os.path.join(HERE, "..", "src")], capture_output=True, text=True, check=True).stdout
+    top = subprocess.run(["git", "-C", HERE, "status", "--porcelain", "--", HERE, os.path.join(HERE, "..", "src"), ":(exclude)" + os.path.join(HERE, "let_go.json")], capture_output=True, text=True, check=True).stdout
     if top.strip():
         raise SystemExit("commit first: " + top)
 
@@ -344,7 +353,8 @@ def smoke(args):
         assert play_all(args, stand_in, minutes=0) == 3
         report(args)
         with open(args.to, encoding="utf-8") as f:
-            assert not json.load(f)["games"]
+            got = json.load(f)
+        assert not got["games"] and got["readings"]["C-seed1 60M"].startswith("none: 0 games"), got
         assert play_all(args, stand_in) == 0
         report(args)
         with open(args.to, encoding="utf-8") as f:
@@ -415,6 +425,7 @@ def report(args):
                 out["games"]["%s %s, %s, %s" % (agent, mark, usual, name)] = {"n": n, **plain, **{a: numbers(b) for a, b in d.items()}}
         for mark in ("40M", "60M", "80M"):
             if (R.NO_BOMB, mark) not in done or (R.NO_BOMB, "start") not in done or done[R.NO_BOMB, mark] != done[R.NO_BOMB, "start"]:
+                out["readings"]["%s %s" % (agent, mark)] = "none: %d games against the starting agent's %d" % (done.get((R.NO_BOMB, mark), 0), done.get((R.NO_BOMB, "start"), 0))
                 continue
             get = lambda kind, name, m=mark: draws[agent, m, kind, name]  # noqa: B023, E731
             free, start = get(R.FULL, "button let go"), get(R.FULL, "button let go", "start")
@@ -427,10 +438,8 @@ def report(args):
             out["readings"]["%s %s" % (agent, mark)], out["compared"]["%s %s" % (agent, mark)] = here, both
     firsts = list(look.first.values())
     git = lambda *a: subprocess.run(["git", "-C", HERE, *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
-    with open(__file__, "rb") as f:
-        code = hashlib.sha256(f.read()).hexdigest()
     out["checks"] = {"games checked": len(firsts), "steps on which the game got a bomb": 0, "games in which the agent never chose a bomb": sum(f is None for f in firsts), "bombs taken by touching an enemy": sum(look.seen.values()), "minutes of games": R.spent(own)}
-    out["code"] = {"let_go.py sha256": code, "commit": git("rev-parse", "HEAD")}
+    out["code"] = {"of the games": sorted(look.codes), "of the report": code_id(), "commit at the report": git("rev-parse", "HEAD")}
     with open(args.to, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1)
         f.write("\n")

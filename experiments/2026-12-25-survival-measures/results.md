@@ -4,50 +4,88 @@ Experiment `2026-12-25-survival-measures`, run on 2026-12-25 at research `dba15d
 
 ## In short
 
-- **The first boss: they dodge, and they have a favourite corner.** Balls come close about a quarter to a third as often as they would if the ship moved as it does with no ball near. The starting agents hardly do that. The ship also spends about 40% of the fight in the bottom right corner, and games of one snapshot follow similar routes.
+- **The first boss: they dodge, and they have a favourite corner.** Within 12 pixels, balls come 0.23 to 0.37 times as often as they would if the ship moved as it does with no ball near. The starting agents dodge much less: 0.82 and 0.85, or about 0.47 if a hit isn't counted as a close ball (measurement 2). The ship also spends about 40% of the fight in the bottom right corner, and games of one snapshot follow similar routes.
 - **They survive the boss, they don't kill it.** All 469 wins of the trained agents are the boss's time limit, after 120 to 139 seconds. None is a kill.
-- **They hardly use bombs there.** They arrive with none, and 89 to 95% of the fight passes with no bomb in hand and none dropped in the last 5 seconds.
+- **Without bombs far fewer games get past it: "Carried by bombs" by the plan's marks, for all six.** This is from the fair test, which lets go of the button and keeps everything else. The two agents differ in where they need them:
+  - **C-seed1 needs them above all on the way there.** It still gets past the boss in 12, 16 and 34 of 100 games, most of those without losing a ship there. At the boss it loses 0.6 to 0.8 ships a minute, against 0.4 to 0.7 with bombs.
+  - **GLR-seed3 needs them at the boss too.** It never gets past it without bombs, not even in the 66 games at 40M and 60M in which it arrived with all three ships.
 - **Stage 2: they got better at it, not worse.** From equal starts they lose 0.4 to 0.6 times as many ships per minute as the starting agents. At 80M about two thirds of their ships there go at stage 2's boss.
-- **The first games without bombs don't show whether they need bombs.** They left out every action with the bomb button, which also changed how the ship steers. They get no reading. A fair test, which only lets go of the button, was added to the plan afterwards.
 
 Ranges in brackets are 95%, from drawing whole games. Marked * : worked out after the run from the same games ([analysis/after_run.py](analysis/after_run.py), [after_run.json](analysis/after_run.json)), so not fixed in advance.
 
 ### 1. Full games, with and without bombs (100 each)
 
-| Agent | Past the boss, with bombs | of these, kills | Past it, bomb actions left out | Ships lost per minute at the boss, with bombs | the same, only with no bomb in play* |
-| --- | --- | --- | --- | --- | --- |
-| C-seed1 start | 0 | 0 | 0 | 2.9 | 3.6 (3.4 to 3.8) |
-| C-seed1 40M | 74 | 0 | 2 | 0.7 | 0.8 (0.7 to 0.9) |
-| C-seed1 60M | 69 | 0 | 1 | 0.5 | 0.5 (0.4 to 0.6) |
-| C-seed1 80M | 81 | 0 | 1 | 0.4 | 0.4 (0.3 to 0.5) |
-| GLR-seed3 start | 0 | 0 | 0 | 2.6 | 3.0 (2.8 to 3.2) |
-| GLR-seed3 40M | 83 | 0 | 0 | 0.8 | 0.7 (0.7 to 0.8) |
-| GLR-seed3 60M | 80 | 0 | 0 | 0.7 | 0.7 (0.6 to 0.8) |
-| GLR-seed3 80M | 82 | 0 | 0 | 0.6 | 0.6 (0.6 to 0.7) |
+"Without" is the fair test, added to the plan after the first results and before its games (plan.md, "Added after the results"): the agent chooses as always, its move and shot are kept, and only the bomb button is let go before the game gets it.
 
-**Why the games with the bomb actions left out can't be read as "they need bombs":**
+| Agent | Past the boss: with bombs | without | Ships lost per minute before the boss: with | without | at the boss: with | without | Reading by the plan |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C-seed1 start | 0 | 0 | 0.2 | 3.1 (2.8 to 3.3) | 2.9 | 2.8 (2.6 to 3.0) |  |
+| C-seed1 40M | 74 | 12 | 0.7 | 3.9 (3.5 to 4.3) | 0.7 | 0.8 (0.6 to 0.9) | Carried by bombs |
+| C-seed1 60M | 69 | 16 | 1.2 | 4.2 (3.8 to 4.7) | 0.5 | 0.6 (0.4 to 0.7) | Carried by bombs |
+| C-seed1 80M | 81 | 34 | 1.2 | 2.6 (2.3 to 2.8) | 0.4 | 0.6 (0.5 to 0.7) | Carried by bombs |
+| GLR-seed3 start | 0 | 0 | 0.3 | 3.6 (3.3 to 4.0) | 2.6 | 2.8 (2.5 to 3.2) |  |
+| GLR-seed3 40M | 83 | 0 | 0.3 | 1.2 (1.0 to 1.4) | 0.8 | 2.0 (1.9 to 2.1) | Carried by bombs |
+| GLR-seed3 60M | 80 | 0 | 0.7 | 1.9 (1.6 to 2.2) | 0.7 | 1.6 (1.5 to 1.7) | Carried by bombs |
+| GLR-seed3 80M | 82 | 0 | 0.9 | 3.8 (3.4 to 4.2) | 0.6 | 1.3 (1.2 to 1.5) | Carried by bombs |
 
-- The agents hold the bomb button down for 40 to 53% of the steps of the boss fight, with or without a bomb to drop. Their choice of the button is tied to their choice of the move*: at 40M, C-seed1 drifts up and left on the steps with the button, and down and right on those without.
-- The plan says that the button does nothing. The code, like the long run's, leaves out every action with the button and draws from the rest. That drops the moves that come with it. On the 32 frames stored with each snapshot, it changes the move that is chosen in at least 75% of the draws for C-seed1's trained snapshots and in 19% for GLR-seed3's*.
-- So these agents already fall apart before the boss: 2.2 to 5.0 ships lost per minute there, against 0.3 to 1.2 with bombs. At most 3 of 100 games reach the boss with all three ships for C-seed1, and at most 9 for GLR-seed3*.
-- A fair test keeps the move and only lets go of the button (plan.md, "Added after the results").
+- **C-seed1 at the boss:** without bombs it loses 1.1 to 1.3 times as many ships a minute there as with them, less than the 1.5 that counts as a difference. Of its 62 wins without bombs, 51 lose no ship at the boss (9 of 12, 14 of 16, 28 of 34).
+- **GLR-seed3 at the boss:** 2.2 to 2.6 times as many. That counts.
+- **On the way to the boss,** where they normally drop their bombs, both lose 2.2 to 5.9 times as many ships a minute as with them. So they come to the boss with fewer ships, and some games never get there.
+
+**The same games by how many ships they had when the boss came\*** (games past the boss of games that arrived):
+
+| Agent | 3 ships: with bombs | without | 2 ships: with | without | 1 ship: with | without |
+| --- | --- | --- | --- | --- | --- | --- |
+| C-seed1 40M | 50 of 60 | - | 24 of 37 | 5 of 23 | 0 of 3 | 7 of 39 |
+| C-seed1 60M | 33 of 38 | 1 of 1 | 30 of 43 | 6 of 17 | 6 of 19 | 9 of 37 |
+| C-seed1 80M | 29 of 34 | 2 of 3 | 46 of 57 | 17 of 40 | 6 of 9 | 15 of 49 |
+| GLR-seed3 40M | 74 of 79 | 0 of 39 | 9 of 20 | 0 of 49 | 0 of 1 | 0 of 10 |
+| GLR-seed3 60M | 54 of 59 | 0 of 27 | 26 of 37 | 0 of 32 | 0 of 4 | 0 of 36 |
+| GLR-seed3 80M | 40 of 46 | - | 42 of 51 | 0 of 16 | 0 of 3 | 0 of 53 |
+
+- With as many ships on arrival, GLR-seed3 still never gets past. C-seed1 does, but less often than with bombs when it has two ships.
+- With bombs, a new ship brings two new ones, and the agents soon use them. That help is gone here too.
+
+**With bombs, they are hardly used during the boss fight\*.** The agents arrive with none, and 89 to 95% of the fight passes with no bomb in hand and none dropped in the last 5 seconds. Ships lost per minute in that time alone: C-seed1 start 3.6 (3.4 to 3.8), C-seed1 40M 0.8 (0.7 to 0.9), C-seed1 60M 0.5 (0.4 to 0.6), C-seed1 80M 0.4 (0.3 to 0.5), GLR-seed3 start 3.0 (2.8 to 3.2), GLR-seed3 40M 0.7 (0.7 to 0.8), GLR-seed3 60M 0.7 (0.6 to 0.8), GLR-seed3 80M 0.6 (0.6 to 0.7).
+
+**The first games without bombs, called "bomb actions left out" from here on, get no reading.**
+
+- They left out every action with the bomb button and drew from the rest. The agents hold that button for 40 to 53% of the steps of the boss fight, bomb or no bomb, and their choice of it is tied to their choice of the move*: at 40M, C-seed1 drifts up and left on the steps with the button, and down and right on those without.
+- So the ship was also steered differently. On the 32 frames stored with each snapshot, it changes the chosen move in 75% of the draws on average for C-seed1's trained snapshots (63 to 85% by snapshot) and in 19% for GLR-seed3's (10 to 32%)*.
+- **What the difference makes:** C-seed1 got past the boss in 2, 1 and 1 of 100 of those games, against 12, 16 and 34 in the fair test. GLR-seed3 got past in none of either.
 
 ### 2. Where the ship sits in the boss fight (the 100 games with bombs)
 
-| Agent | Share of time in its best 48 x 48 square | Two games' ships apart at the same second (same snapshot) | Balls come close, against moving as without a ball | Reading by the plan |
-| --- | --- | --- | --- | --- |
-| C-seed1 start | 18% | 48 px | 0.82 (0.77 to 0.88) | Neither shown |
-| C-seed1 40M | 40% | 22 px (20 to 24) | 0.31 (0.28 to 0.34) | Both |
-| C-seed1 60M | 37% | 24 px (22 to 28) | 0.23 (0.20 to 0.26) | Dodging |
-| C-seed1 80M | 37% | 18 px (16 to 18) | 0.37 (0.34 to 0.40) | Both |
-| GLR-seed3 start | 18% | 42 px | 0.85 (0.79 to 0.92) | Neither shown |
-| GLR-seed3 40M | 42% | 20 px (18 to 22) | 0.23 (0.20 to 0.26) | Both |
-| GLR-seed3 60M | 42% | 22 px (20 to 24) | 0.25 (0.23 to 0.28) | Both |
-| GLR-seed3 80M | 39% | 24 px (22 to 26) | 0.30 (0.27 to 0.32) | Dodging |
+| Agent | Share of time in its best 48 x 48 square | Two games' ships apart at the same second (same snapshot) | Reading by the plan |
+| --- | --- | --- | --- |
+| C-seed1 start | 18% | 48 px | Neither shown |
+| C-seed1 40M | 40% | 22 px (20 to 24) | Both |
+| C-seed1 60M | 37% | 24 px (22 to 28) | Dodging |
+| C-seed1 80M | 37% | 18 px (16 to 18) | Both |
+| GLR-seed3 start | 18% | 42 px | Neither shown |
+| GLR-seed3 40M | 42% | 20 px (18 to 22) | Both |
+| GLR-seed3 60M | 42% | 22 px (20 to 24) | Both |
+| GLR-seed3 80M | 39% | 24 px (22 to 26) | Dodging |
 
+**How often a ball comes close, over how often it would have if the ship had moved as it does with no ball near.** Below 1 is dodging:
+
+| Agent | Within 12 px (the plan's), a hit counts as close | within 12 px, distance only* | Within 16 px, a hit counts as close* | within 16 px, distance only* |
+| --- | --- | --- | --- | --- |
+| C-seed1 start | 0.82 (0.77 to 0.88) | 0.47 (0.41 to 0.53) | 0.89 (0.84 to 0.93) | 0.71 (0.66 to 0.75) |
+| C-seed1 40M | 0.31 (0.28 to 0.34) | 0.22 (0.19 to 0.25) | 0.47 (0.44 to 0.50) | 0.43 (0.40 to 0.46) |
+| C-seed1 60M | 0.23 (0.20 to 0.26) | 0.18 (0.16 to 0.21) | 0.40 (0.38 to 0.43) | 0.38 (0.36 to 0.41) |
+| C-seed1 80M | 0.37 (0.34 to 0.40) | 0.32 (0.29 to 0.35) | 0.54 (0.51 to 0.56) | 0.51 (0.49 to 0.54) |
+| GLR-seed3 start | 0.85 (0.79 to 0.92) | 0.46 (0.40 to 0.52) | 0.88 (0.83 to 0.92) | 0.69 (0.64 to 0.74) |
+| GLR-seed3 40M | 0.23 (0.20 to 0.26) | 0.15 (0.13 to 0.18) | 0.47 (0.45 to 0.49) | 0.44 (0.42 to 0.46) |
+| GLR-seed3 60M | 0.25 (0.23 to 0.28) | 0.18 (0.16 to 0.21) | 0.51 (0.48 to 0.53) | 0.48 (0.46 to 0.51) |
+| GLR-seed3 80M | 0.30 (0.27 to 0.32) | 0.23 (0.20 to 0.26) | 0.57 (0.55 to 0.58) | 0.54 (0.52 to 0.56) |
+
+- **The rule about hits:** my measure counts every hit as a close ball, whatever the distance. The plan doesn't say so. A borrowed path can't be hit, so the rule makes the number larger. Without it the number is too small, since 12 px misses about half of the real hits and a path ends at its hit. The truth lies between the two.
+- **It decides the starting agents' reading.** With the rule they read "Neither shown", by the plan's words alone "Dodging". So they dodge too, but much less than the trained agents, which holds in all four columns.
+- **The size depends on the distance:** at 16 px the trained agents are at 0.38 to 0.57.
 - **"Both" and "Dodging" are the same picture here.** The mark for a route is 24 px. The two agents that miss it are at 24.5 px, and their ranges span the mark.
 - **The corner** (the square's middle is 192 across, 268 down) is the same for every trained agent. Over the whole fight the ship is 73 to 77 px from the boss across on average, and in line to hit it 37 to 43% of the time, against 51 to 59% for the starting agents. The corner misses the plan's mark for "one place" (50%).
-- **C-seed1's 32 clean games at 60M** all came to the boss with no bomb. They used the same corner and much the same route as its other 37 wins, but fewer balls came close: 0.16 (0.13 to 0.20) against 0.25 (0.21 to 0.28).
+- **C-seed1's 32 clean games at 60M** all came to the boss with no bomb. They used the same corner and much the same route as its other 37 wins, but fewer balls came within 12 px (hits counted): 0.16 (0.13 to 0.20) against 0.25 (0.21 to 0.28).
 - **GLR-seed3 has one spot it can't get through*:** 96, 100 and 97 of its 100 games lose a ship between 60 and 90 seconds into the fight. For C-seed1 it is 62, 39 and 43. That goes with GLR-seed3's 1 clean game in 300.
 
 ### 3. Stage 2 from equal starts (100 games each, 3 ships, 2 bombs)
@@ -66,11 +104,27 @@ Ranges in brackets are 95%, from drawing whole games. Marked * : worked out afte
 - **Why it looks worse than stage 1:** on the way to stage 2's boss, the 80M agents lose about as many ships per minute as on stage 1's way. At that boss they lose 3.5 to 3.7 a minute, against 0.4 to 0.6 at the first one. One game of 800 with bombs gets past it.
 - **What they arrive with isn't the reason for the rate.** In full games they come to stage 2 with 1.4 to 1.8 ships and hardly a bomb, and still lose fewer ships per minute there than from equal starts (0.7 to 0.8 times). Fewer ships do end the game sooner.
 - **Stage 1's way got worse** while the rest got better: from 0.2 to 1.2 ships per minute for C-seed1, and from 0.3 to 0.9 for GLR-seed3.
-- **No reading by the plan yet:** its rule for stage 2 compares games without bombs, so it needs the fair test too.
+
+**Without bombs, the button let go** (same places and seeds):
+
+| Agent | Ships lost per minute in stage 2: with bombs | without | on stage 1's way, without | Games that reach stage 2's boss: with | without | Reading by the plan |
+| --- | --- | --- | --- | --- | --- | --- |
+| C-seed1 start | 4.2 | 5.3 (5.1 to 5.4) | 3.1 | 23 | 0 |  |
+| C-seed1 40M | 2.5 | 3.1 (3.0 to 3.3) | 3.9 | 91 | 43 | Neither shown |
+| C-seed1 60M | 2.3 | 3.2 (3.0 to 3.4) | 4.2 | 97 | 46 | Neither shown |
+| C-seed1 80M | 2.0 | 2.6 (2.5 to 2.7) | 2.6 | 100 | 83 | Neither shown |
+| GLR-seed3 start | 4.5 | 5.9 (5.7 to 6.0) | 3.6 | 18 | 0 |  |
+| GLR-seed3 40M | 2.9 | 5.0 (4.6 to 5.5) | 1.2 | 65 | 13 | Stage 2 itself |
+| GLR-seed3 60M | 2.5 | 4.6 (4.3 to 4.9) | 1.9 | 91 | 9 | Stage 2 itself |
+| GLR-seed3 80M | 2.0 | 3.4 (3.2 to 3.6) | 3.8 | 95 | 42 | Neither shown |
+
+- **At 60M, where the plan reads it:** for GLR-seed3, stage 2 costs 2.4 times (2.0 to 3.0) as many ships per minute as stage 1's way, both without bombs: "Stage 2 itself". For C-seed1 it costs 0.8 times (0.7 to 0.9), so "Neither shown".
+- **At 80M** that is gone for GLR-seed3 too (0.9 times), mostly because its stage 1 way got worse without bombs.
+- **Bombs matter in stage 2 for GLR-seed3** by the plan's mark (1.7 to 1.8 times as many ships lost without them), and less for C-seed1 (1.3 to 1.4 times).
 
 ## What this can't show
 
-- **Whether they could do without bombs.** An agent whose bomb button is dead plays a game it never trained on, and here its steering was changed as well.
+- **How they would play if they had learned without bombs.** An agent whose bomb button is dead plays a game it never trained on. It sees bombs in hand on 40 to 97% of the steps that don't go off when it presses, which it hardly met in training. So some of the loss without bombs may be confusion, not need.
 - **A dodge from a well-learned route.** The balls follow the same pattern in every game, so ships that react to them end up in similar places. The measure of dodging says that the ship moves away from balls that are there, not that it would do so in a new pattern.
 - **Why the corner.** It may be safer, or just where dodging ends up. No game was started with the ship elsewhere.
 - **Training luck.** There are two runs. The ranges cover the luck of the games only.
@@ -423,10 +477,12 @@ No paper's claim was tested.
 
 ## Deviations from the plan
 
-- **Without bombs:** the plan says that the button does nothing. The code left out every action with the button and drew from the others, as the long run does. That also changes the moves ("In short", 1). It touches every number of the games called "bomb actions left out" below, and the readings of measurements 1 and 3 that rest on them. Those readings were taken out here. results.json, which is as the run wrote it, still has them under `readings`: `bombs` and `stage 2` there are void.
+- **Without bombs:** the plan says that the button does nothing. The code left out every action with the button and drew from the others, as the long run does. That also changes the moves ("In short", 1). It touches every number of the games called "bomb actions left out" in the tables above, and the readings of measurements 1 and 3 that rest on them. Those readings were taken out here. results.json, which is as the run wrote it, still has them under `readings`: `bombs` and `stage 2` there are void.
 - **80M was added** as the plan allows: its snapshots came before the games ended.
 - **After the run:** the columns marked * and the kills were worked out from the same stored games, after the results were seen. The kills agree with the long run's own files, which say "outlasted" for all 469 wins.
 - **The run was stopped once** for the long run's test games and went on 3 hours later with the same code. One worker of four played on while Zoey used the Mac.
+- **The fair test without bombs** was asked for after the results, written into the plan before its games, and played on 1,600 games in 36 minutes. It isn't in results.json. Its numbers are in [analysis/let_go.json](analysis/let_go.json).
+- **A hit counts as a close ball,** whatever the distance. The plan doesn't say so (measurement 2).
 
 ## Figures
 
@@ -438,7 +494,16 @@ No paper's claim was tested.
 ./run.sh
 ```
 
-Expected wall clock: about 2.5 h.
+The numbers marked * and the fair test come from two scripts beside it, with the run's own venv:
+
+```sh
+python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR analysis/after_run.json
+python analysis/let_go.py play <folders>; python analysis/let_go.py report <folders>
+```
+
+`GAMES_DIR` is `runs/<id>/games`; after_run.py also reads the fair test's games beside it. let_go.py's docstring lists its folders. Its games were played by the version in commit 7d14d9cb; the version here gives the same report from them.
+
+Expected wall clock: about 1.7 h for `run.sh`, 40 min for let_go.py.
 Tolerances (plan.md): none.
 A rerun reproduces when every criterion's verdict is unchanged and each toleranced metric is within its tolerance.
 

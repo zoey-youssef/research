@@ -1,6 +1,7 @@
 """What the plan didn't ask, from the run's stored games and the snapshots' stored outputs. Plays nothing.
 Usage: python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR OUT.json   (the run's runs/<id>/games; the folder with the snapshots and starting agents; the run's venv)"""
 import glob
+import hashlib
 import json
 import os
 import sys
@@ -13,6 +14,7 @@ from gthrl import envs  # noqa: E402
 from gthrun import resume  # noqa: E402
 from survival import count as C  # noqa: E402
 from survival import game as Gm  # noqa: E402
+from survival import place as P  # noqa: E402
 
 STEP_S = 4 / Gm.FPS
 KILL = 10000  # what a kill of the first boss pays; its time limit pays nothing (2026-12-21-boss-survival)
@@ -88,6 +90,48 @@ def of_agent(root, agent, mark):
     return out
 
 
+def closeness(root, agent, mark):
+    """How often a ball came close, over how often it would have if the ship had moved as without one (`place.out_of_the_way`): within 12 px, the plan's, and 16; with every hit counted as close, whatever
+    the distance, as in results.json, and without that rule. A borrowed path can't be hit, so the rule makes the number larger; without it real hits that end the path early are missed."""
+    fights = []
+    for i in range(100):
+        with np.load(os.path.join(root, "full", "%s-%s" % (agent, mark), "%03d.npz" % i)) as z:
+            f = P.of_game(z["rows"], z["balls"], z["boss"], i % 4)
+        if f is not None:
+            fights.append(f)
+    w, usual, out = C.draws(len(fights)), P.CLOSE, {}
+    hits, by = 0, {12: 0, 16: 0, 24: 0}
+    for f in fights:
+        for t in np.flatnonzero(f["hit"]):
+            d = min([float(np.hypot(*(b - f["xy"][k]).T).min()) for k in range(max(0, t - 2), t + 1) for b in [f["balls"][k]] if len(b)], default=np.inf)
+            hits += 1
+            for k in by:
+                by[k] += d <= k
+    try:
+        for name, some in (("hits count as close", fights), ("distance only", [{**f, "hit": np.zeros_like(f["hit"])} for f in fights])):
+            for P.CLOSE in (12.0, 16.0):
+                got = P.out_of_the_way(some)
+                r = C.ratio(w @ got[:, 1], w @ got[:, 2])
+                out["%s, %d px" % (name, P.CLOSE)] = [float(r[0]), *C.bounds(r)]
+    finally:
+        P.CLOSE = usual
+    return {"ratio": out, "hits": hits, "hits with a ball within that many px in the last 3 steps": by}
+
+
+def by_ships(root, agent, mark, let_go):
+    """Of the full games that come to the boss with 1, 2 or 3 ships: [how many, how many get past it, ships lost there, minutes there, mean power on arrival]."""
+    out = {k: [0, 0, 0, 0.0, 0.0] for k in ("1", "2", "3")}
+    for _, c, g in games(os.path.join(root, "..", "let-go", "games") if let_go else root, "full-nobomb" if let_go else "full", agent, mark):
+        if g["at_boss"]:
+            b = C.fight(c)[0]
+            for i, v in enumerate((1, g["past"], g["boss"]["lost"], g["boss"]["minutes"], int(c["power"][b]))):
+                out[str(int(c["lives"][b]))][i] += v
+    for v in out.values():
+        v[1] = int(v[1])
+        v[4] = v[4] / v[0] if v[0] else None
+    return out
+
+
 def of_snapshots(folder):
     """On the frames each snapshot's outputs were stored for: the chance of an action with the bomb, and how much the choice of the move changes when those are left out."""
     config = envs.game_config("gunbird")
@@ -107,6 +151,11 @@ def of_snapshots(folder):
 if __name__ == "__main__":
     root, folder, to = sys.argv[1:]
     out = {"agents": {"%s %s" % (a, m): of_agent(root, a, m) for a in ("C-seed1", "GLR-seed3") for m in ("start", "40M", "60M", "80M")}, "snapshots": of_snapshots(folder)}
+    for k, v in out["agents"].items():
+        v["close_balls"] = closeness(root, *k.split())
+        v["by_ships_at_the_boss"] = {"with bombs": by_ships(root, *k.split(), False), "button let go": by_ships(root, *k.split(), True)}
+    with open(__file__, "rb") as f:
+        out["after_run.py sha256"] = hashlib.sha256(f.read()).hexdigest()
     with open(to, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1)
         f.write("\n")
