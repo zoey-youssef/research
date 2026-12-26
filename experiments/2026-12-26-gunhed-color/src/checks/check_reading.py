@@ -8,13 +8,13 @@ import types
 import numpy as np
 
 KIND = "hand-worked, planted fault"
-WHAT = "the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; hiding, in the test games and in training; a pair is read only once both agents and both of their versions that don't look are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand"
+WHAT = "the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; the return of the training games before a snapshot; hiding, in the test games and in training; a pair is read only at the end, once both agents' games are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand"
 
 M = 1_000_000
 
 
 def found(distance, *, past=0, reached=0, share=0.05, cut=0, games=100):
-    return {"games": games, "distance": distance, "past_mini": past, "reached_mini": reached, "share_mini": share, "truncated": cut}
+    return {"games": games, "distance": distance, "past_mini": past, "reached_mini": reached, "share_mini": share, "truncated": cut, "reached_boss": 0, "past_stage1": 0}
 
 
 def marks():
@@ -23,30 +23,38 @@ def marks():
     stop = lambda a, b, every=4: r.early([found(a), found(b)], every)["stop"]  # noqa: E731
     assert stop(2452, 2359) and stop(2999.9, 100) and not stop(2999, 3000) and not stop(3250, 3250), "the 20M stop at 4 frames"
     assert stop(3047, 3047, 2) and stop(3599, 3599, 2) and not stop(3600, 0, 2), "the 20M stop at 2 frames"
-    # (each agent, the best new ground of its two versions that don't look), the reading.
+    # (games past the mini-boss, return) of each agent, the frames of a decision, the reading.
     x = found
     cases = [
-        ((x(9000, past=10), 8900), (x(8000, past=30), 7900), r.GETS_PAST), ((x(9000, past=10), 8000), (x(8000, past=9), 7000), r.SEES), ((x(3000), 2500), (x(5000), 4500), r.SEES), ((x(3000), 2501), (x(5000), 4500), r.MIXED),
-        ((x(3000), 2501), (x(7297), 7297), r.BETTER), ((x(2999), 100), (x(2000), 2000), r.NONE), ((x(2999), 100), (x(3000), 100), r.MIXED), ((x(9000, past=10), 8900), (x(2000), 2000), r.MIXED),
+        ((10, 90), (30, 80), 4, r.GETS_PAST), ((10, 90), (9, 80), 4, r.LEARNS_ONLY), ((0, 28), (0, 28), 4, r.LEARNS_ONLY), ((0, 28), (0, 27.9), 4, r.MIXED), ((0, 27.9), (9, 10), 4, r.NONE),
+        ((0, 37), (0, 37), 2, r.LEARNS_ONLY), ((0, 36.9), (0, 28), 2, r.NONE), ((10, 27), (0, 27), 4, r.MIXED), ((10, 90), (0, 20), 4, r.MIXED),
     ]
-    for (a, m), (b, n), want in cases:
-        got = r.late([a, b], [[found(m), found(m - 50)], [found(n - 50), found(n)]], 4)
-        assert got["reading"] == want, (a, b, want, got)
-    # The still ship: only the mark for random play. Its two versions that don't look do what it does.
-    still = r.late([x(7297, reached=74, share=0.07)] * 2, [[found(7297)] * 2] * 2, 4)
-    assert still["reading"] == r.BETTER and not any(still["hides"] + still["under_still"]) and r.late([x(7296)] * 2, [[found(100)] * 2] * 2, 4)["under_still"] == [True, True], still
+    cases += [((10, None), (50, 90), 4, r.GETS_PAST), ((10, None), (50, None), 2, r.GETS_PAST), ((9, None), (50, 90), 4, r.UNKNOWN), ((0, 20), (0, None), 4, r.UNKNOWN)]  # no training game ended
+    for (a, m), (b, n), every, want in cases:
+        got = r.late([x(5000, past=a), x(5000, past=b)], [m, n], every)
+        assert got["reading"] == want, (a, m, b, n, want, got)
+    assert all(r.RANDOMS[e]["return"] < r.LEARNS[e] < r.STILL["return"] and r.RANDOMS[e]["distance"] < r.RANDOM[e] < r.STILL["distance"] for e in (4, 2)), "a mark isn't between random play and the still ship"
+    # The still ship learns nothing and has a good return: it is over the mark, never past the mini-boss, and doesn't count as hiding.
+    still = r.late([x(7297, reached=74, share=0.07)] * 2, [r.STILL["return"]] * 2, 4)
+    assert still["reading"] == r.LEARNS_ONLY and not any(still["hides"] + still["past"]), still
+    # The return: of the games that ended in the 2M frames up to the snapshot, each game counted once.
+    rows = [{"frames": f * M, "games": {"games": n, "return": s}} for f, n, s in ((37, 50, 5000), (38, 5, 500), (39, 1, 10), (40, 3, 90), (41, 9, 9000))]
+    none = {"return": None, "games": 0, "before": None}
+    assert r.returned(rows, 40 * M) == {"return": 25, "games": 4, "before": None} and r.returned([], 1) == none == r.returned([{"frames": 5, "games": {"games": 0, "return": 0}}], 5), r.returned(rows, 40 * M)
+    assert r.returned(rows[:2] + [{"frames": 39 * M, "games": {"games": 0, "return": 0}}], 40 * M) == {**none, "before": {"return": 100, "games": 5, "frames": 38 * M}}, "the last games that did end aren't named"
+    assert r.late([x(7800, reached=90, share=0.9)] * 2, [None, None], 4)["hides"] == [True, True], "hiding is lost with the return"
     for k, want in ((dict(reached=50, share=0.34), True), (dict(reached=50, cut=10), True), (dict(reached=49, share=0.9), False), (dict(reached=90, share=0.33, cut=9), False), (dict(reached=90, past=10, share=0.9), False), (dict(reached=25, share=0.9, games=50), True)):
         assert r.hides(found(7800, **k)) == want, k
-    for bad in (lambda: r.early([found(1)], 4), lambda: r.early([found(1), None], 4), lambda: r.late([found(1)] * 2, [[found(1)], [found(1)] * 2], 4)):
+    for bad in (lambda: r.early([found(1)], 4), lambda: r.early([found(1), None], 4), lambda: r.late([found(1), None], [1.0, 1.0], 4), lambda: r.late([found(1)] * 2, [1.0], 4)):
         try:
             bad()
         except ValueError:
             continue
-        raise AssertionError("read without two agents and both of their versions that don't look")
+        raise AssertionError("read without two agents and their returns")
     # The alarm in training: over the last 2M frames only.
     feed = lambda *shares: [{"frames": (k + 1) * 500_000, "counted": {"frames_before": 1000 * (1 - s), "frames_at": 1000 * s, "frames_mini": 1000 * s}} for k, s in enumerate(shares)]  # noqa: E731
     assert r.share_at_mini(feed(1, 1, 1)) is None and abs(r.share_at_mini(feed(1, 1, 0, 0, 0.5, 0.5)) - 0.25) < 1e-9 and abs(r.share_at_mini(feed(0, 0, 0.4, 0.4, 0.4, 0.4)) - 0.4) < 1e-9
-    return len(cases) + 20
+    return len(cases) + 27
 
 
 def way():
@@ -57,12 +65,13 @@ def way():
         at = lambda *p: os.path.join(folder, *p)  # noqa: E731
         both = dataclasses.replace(settings.FULL, runs=settings.pair(4) + settings.pair(2))
         ctx, said = types.SimpleNamespace(path=at, scale=both), []
+        of = types.SimpleNamespace(run_dir=lambda n: at("trained", n))
 
-        def put(run, mark, distance, kind="measured", snapshot=None):
+        def put(run, mark, distance, past=0):
             arm, seed = run.rsplit("-seed", 1)
-            more = {"strength": {"level_before": 1.0, "ps": {"before": {"taken": 1, "appeared": 2}}}, "ships_per_min": 2.0, "bombs_per_game": 1.0}
-            progress.write_json(at(kind, "%s-%s.json" % (run, mark)), {**found(distance), **more, "t": len(said), "run": run, "arm": arm, "seed": int(seed), "mark": mark, "frames": int(mark[:-1]) * M, "snapshot_id": snapshot or run + mark})
-            games.settle(ctx, said.append)
+            more = {"strength": {"level_before": 1.0, "ps": {"before": {"taken": 1, "appeared": 2}}}, "ships_per_min": 2.0, "bombs_per_game": 1.0, "score": 100}
+            progress.write_json(at("measured", "%s-%s.json" % (run, mark)), {**found(distance, past=past), **more, "t": len(said), "run": run, "arm": arm, "seed": int(seed), "mark": mark, "frames": int(mark[:-1]) * M, "snapshot_id": run + mark})
+            games.settle(ctx, of, said.append)
 
         put("four-seed1", "10M", 100)
         put("four-seed2", "10M", 100)
@@ -72,17 +81,23 @@ def way():
         put("two-seed1", "20M", 3700)
         put("two-seed2", "20M", 3000)
         assert os.listdir(at("drops")) == ["four.json"] and sorted(os.listdir(at("stop"))) == ["four.json", "two.json"] and not os.path.exists(at("read")), os.listdir(at("stop"))
-        for run in ("two-seed1", "two-seed2"):
-            put(run, "40M", 5000)
-            put(run, "40M", 4000, "shuffled")
-            put(run, "40M", 4100, "displaced", None if run == "two-seed1" else "of an older snapshot")
-        assert not os.path.exists(at("read")), "read with the games of another snapshot"
-        put("two-seed2", "40M", 4100, "displaced")
-        got = progress.read_json(at("read", "two-40M.json"))
-        assert got["reading"] == "plays by what it sees" and got["decides"] and os.listdir(at("drops")) == ["four.json"], got
+        for run, frames, back in (("two-seed1", 40, 40), ("two-seed2", 40, 50), ("four-seed1", 30, 60)):
+            os.makedirs(at("trained", run))
+            progress.append(at("trained", run, "feed.jsonl"), {"frames": frames * M, "games": {"games": 2, "return": 2 * back}})
+        put("two-seed1", "40M", 5000)
+        assert not os.path.exists(at("read")), "read without both agents"
+        put("two-seed2", "40M", 5000)
+        # A pair for which no training game ended in time, for one agent not even before: it is read all the same, at once, and the note says what is missing.
+        put("four-seed1", "40M", 9000, past=50)
+        put("four-seed2", "40M", 9000, past=50)
+        got, other = (progress.read_json(at("read", a + "-40M.json")) for a in ("two", "four"))
+        assert got["reading"] == "learns, but doesn't get past the mini-boss" and [r["return"] for r in got["returned"]] == [40, 50] and os.listdir(at("drops")) == ["four.json"], got
+        assert other["reading"] == "gets past the mini-boss" and other["learns"] == [None, None], other
         told = progress.read_jsonl(at("told.jsonl"))
-        games.settle(ctx, said.append)
-        assert len(told) == 8 + 2 + 1 == len(progress.read_jsonl(at("told.jsonl"))) and sum("it stops here" in x["text"] for x in told) == 1 and sum("not a finding" in x["text"] for x in told) == 1, told
+        text = next(x["text"] for x in told if x["key"].startswith("read four"))
+        assert text.count("unknown, as no training game ended in its last 2M frames") == 2 and "the last 2 to end, by frame 30,000,000, had a mean return of 60.0" in text and "nor any before" in text and "50 of 100" in text, text
+        games.settle(ctx, of, said.append)
+        assert len(told) == 10 + 2 + 2 == len(progress.read_jsonl(at("told.jsonl"))) and sum("it stops here" in x["text"] for x in told) == 1 and sum("not a finding" in x["text"] for x in told) == 2, told
 
         # The scheduler: the runs of the dropped pair are at their end, wherever they are; the next pair gets their places.
         runs = {settings.run_name(*r): r for r in both.runs}

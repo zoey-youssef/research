@@ -5,7 +5,7 @@ import tempfile
 import types
 
 KIND = "hand-worked"
-WHAT = "ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again"
+WHAT = "ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again"
 
 
 def videos(games, progress, settings):
@@ -51,8 +51,12 @@ def run(smoke):
 
     # The mini-boss: one of three games comes there and hides until it is cut off, one gets past it.
     at = lambda **k: {"terms": {**game(1, 1)["terms"], **k}}  # noqa: E731
-    got = games.summary([game(1, 1), {**game(1, 1), **at(minis_reached=1, frames_mini=1800), "truncated": True, "distance": 400}, {**game(1, 1), **at(minis_reached=1, minis_passed=1, frames_mini=360, scroll_again=30), "distance": 1000}], 60)
+    got = games.summary([game(1, 1), {**game(1, 1), **at(minis_reached=1, frames_mini=1800), "truncated": True, "distance": 400}, {**game(1, 1), **at(minis_reached=1, minis_passed=1, bosses_reached=1, frames_mini=360, scroll_again=30), "distance": 1000}], 60)
     assert (got["reached_mini"], got["past_mini"], got["truncated"], got["share_mini"], got["distance"], got["distance_median"], got["distance_again"]) == (2, 1, 1, 0.2, 500, 400, 10), got
+
+    # Area 1's boss: one game stands at it, one gets past it, one never comes there.
+    got = games.summary([game(1, 1), {**game(1, 1), **at(bosses_reached=1)}, {**game(1, 1), **at(bosses_reached=2), "stage": 1}], 60)
+    assert (got["reached_boss"], got["past_stage1"]) == (2, 1), got
 
     M = 1_000_000
     full = settings.SCALES["full-4"]
@@ -66,10 +70,10 @@ def run(smoke):
         ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, "games", *p))
         due = lambda *a: [games.name_of(run, mark, kind) for kind, run, mark, _, _ in games.waiting(ctx, of, *a)]  # noqa: E731
         normal = ["four-seed1-10M", "four-seed2-10M", "four-seed1-20M"]
-        assert due() == normal + [n + k for n in normal for k in ("-shuffled", "-displaced")] and due((games.MEASURED,)) == normal, due()
+        assert due() == normal and due("20M") == normal + ["four-seed1-20M-shuffled", "four-seed1-20M-displaced"], due("20M")
         progress.write_json(ctx.path("measured", "four-seed1-10M.json"), {"snapshot_id": "four-seed110M"})
         progress.write_json(ctx.path("measured", "four-seed2-10M.json"), {"snapshot_id": "an older one"})
-        assert due((games.MEASURED,)) == normal[1:], due()
+        assert due() == normal[1:], due()
     n = videos(games, progress, settings)
     assert games.number(None) == "none"
-    return "the sums, 3 snapshots and 9 sets of games in order, %d videos" % n
+    return "the sums, 3 snapshots in order, and without looking only when asked for, %d videos" % n

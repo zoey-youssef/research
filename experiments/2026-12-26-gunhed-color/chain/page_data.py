@@ -64,30 +64,22 @@ def curve(feed, every):
         )
         if n:
             terms = lambda k, part=part: sum(r["games"]["terms"].get(k, 0) for r in part)  # noqa: E731
-            row.update(length_s=short(ended("length") * every / n / FPS), score=round(ended("score") / n), bombs=per(terms("bombs_used"), n), got=per(terms("got_p") + terms("got_b"), n), cleared=per(terms("stage"), n), pay={p: short(w * terms(k) / n) for p, (k, w) in PAY.items()},
+            row.update(length_s=short(ended("length") * every / n / FPS), score=round(ended("score") / n), returned=short(ended("return") / n), bombs=per(terms("bombs_used"), n), got=per(terms("got_p") + terms("got_b"), n), cleared=per(terms("stage"), n), pay={p: short(w * terms(k) / n) for p, (k, w) in PAY.items()},
                        paid=short(terms("scroll") / n), unpaid=short(terms("scroll_again") / n), in_place=short(terms("in_place") / n), reached=short(terms("minis_reached") / n), passed=short(terms("minis_passed") / n))
         out.append(row)
     return out
 
 
-def tested(s, unseen):
-    """A snapshot's test games. ``unseen``: the mean new ground of its versions that don't look, those that are played. ``band``: what luck alone can do to the ships lost a minute, taken as counted events."""
+def tested(s):
+    """A snapshot's test games. ``band``: what luck alone can do to the ships lost a minute, taken as counted events."""
     st = s["strength"]
     rate, wide = s["ships_per_min"], 1.96 / max(1, s["ships"]) ** 0.5
     return {
         "mark": s["mark"], "x": s["frames"], "games": s["games"], "ships": short(rate), "band": None if rate is None else [short(rate * max(0, 1 - wide)), short(rate * (1 + wide))], "ships1": short(s["stage1_ships_per_min"]), "boss": {p: short(s["by"][p]["ships_per_min"]) for p in ("before", "at")},
         "distance": round(s["distance"]), "score": round(s["score"]), "past1": s["past_stage1"], "bombs": short(s["bombs_per_game"]), "level": short(st["level_before"]), "level_in": short(st["level_entrance"]), "level1": short(st["level_stage1"]), "level_at": short(st["level_at"]), "share": short(st["share_taken"]), "of": st["ps"]["before"]["appeared"],
-        "bomb": {k: short(st["bombs"]["pressed_" + k]) for k in ("usable", "waiting", "none")}, "first_bomb_s": short(st["bombs"]["first_kept_s"]), "again": round(s["distance_again"]), "unseen": unseen, "reached": s["reached_mini"], "past": s["past_mini"], "hidden": short(s["share_mini"]), "cut": s["truncated"], "in_place": short(s["in_place"] / s["games"]),
+        "bomb": {k: short(st["bombs"]["pressed_" + k]) for k in ("usable", "waiting", "none")}, "first_bomb_s": short(st["bombs"]["first_kept_s"]), "again": round(s["distance_again"]), "reached": s["reached_mini"], "past": s["past_mini"], "at_boss": s["reached_boss"], "hidden": short(s["share_mini"]), "cut": s["truncated"], "in_place": short(s["in_place"] / s["games"]),
         "weapons": shares({w: sum(s["weapons"].get(str(w), {}).values()) for w in WEAPONS}), "life": {p: lives(s["lives"].get(p, {})) for p in ("before", "at")},
     }
-
-
-def unseen(chain, s):
-    """{kind: the mean new ground} of the same snapshot's versions that don't look."""
-    from chain import read
-
-    got = {k: read(os.path.join(chain.c["games"], k, "%s-%s.json" % (s["run"], s["mark"]))) for k in ("shuffled", "displaced")}
-    return {k: round(x["distance"]) for k, x in got.items() if x and x["snapshot_id"] == s["snapshot_id"]}
 
 
 def lives(by):
@@ -119,10 +111,10 @@ def build(chain):
         lost, halted = rows(chain.at("trained", "runs", run, "deaths.jsonl")), now.get("halted")
         runs[run] = {
             "every": every, "seed": seed, "frames": now.get("frames") or 0, "dropped": bool(now.get("dropped")), "until": now.get("until"), "t": now.get("t"), "sps": now.get("sps") and round(now["sps"] * every), "running": bool(now.get("running")), "done": bool(now.get("done")),
-            "stopped": bool(halted), "deaths": len(lost), "curve": curve(rows(chain.at("trained", "runs", run, "feed.jsonl")), every), "tests": [tested(s, unseen(chain, s)) for s in sorted(filter(None, found), key=lambda s: s["frames"])],
+            "stopped": bool(halted), "deaths": len(lost), "curve": curve(rows(chain.at("trained", "runs", run, "feed.jsonl")), every), "tests": [tested(s) for s in sorted(filter(None, found), key=lambda s: s["frames"])],
         }
     every = settings.ARMS[chain.scale.runs[0][0]].every
     return {
-        "built": round(chain.now()), "status_t": status.get("t"), "stage": status.get("stage"), "paused": bool(status.get("paused")), "check": chain.scale.ends_at, "early": chain.scale.stop, "random": reading.RANDOMS[every], "still": reading.STILL, "bar": reading.RANDOM[every], "worked_min": status.get("worked_min"), "card_gb": short(status.get("gpu_gb"), 3),
+        "built": round(chain.now()), "status_t": status.get("t"), "stage": status.get("stage"), "paused": bool(status.get("paused")), "check": chain.scale.ends_at, "early": chain.scale.stop, "random": reading.RANDOMS[every], "still": reading.STILL, "learns": reading.LEARNS[every], "bar": reading.RANDOM[every], "worked_min": status.get("worked_min"), "card_gb": short(status.get("gpu_gb"), 3),
         "pauses": pauses(rows(chain.at("trained", "pauses.jsonl"))), "told": [{"t": round(r["t"]), "text": r["text"]} for r in rows(os.path.join(chain.c["games"], "told.jsonl"))], "runs": runs,
     }

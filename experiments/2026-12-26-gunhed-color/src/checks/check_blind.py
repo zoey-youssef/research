@@ -14,7 +14,7 @@ def answers(seed, n):
 
 
 def run(smoke):
-    from boss import blind, reading
+    from boss import blind
 
     rng = np.random.default_rng(0)
     own = {s: 10 * s + rng.choice(5, size=400 + 10 * s, p=(0.5, 0.2, 0.2, 0.1, 0.0)) for s in range(6)}  # the tens say from which game a button is
@@ -52,8 +52,8 @@ def run(smoke):
         press = {s: np.where(np.random.default_rng([1, s]).random(4000) < sees, answers(s, 4000), np.random.default_rng([2, s]).choice(4, size=4000, p=(0.1, 0.7, 0.1, 0.1))) for s in range(n)}
         real = [far(s, press[s]) for s in range(n)]
         own = {s: press[s][: k] for s, (_, k) in enumerate(real)}
-        x = {"games": n, "distance": np.mean([d for d, _ in real]), "past_mini": 0}
+        x = {"games": n, "distance": np.mean([d for d, _ in real])}
         others = [{"distance": np.mean([far(s, blind.player(how, own, s))[0] for s in range(n)])} for how in (blind.SHUFFLED, blind.DISPLACED)]
-        found[name] = (reading.marks(x, others, 4)["sees"], round(x["distance"]), [round(o["distance"]) for o in others])
+        found[name] = (blind.sees(x, others), round(x["distance"]), [round(o["distance"]) for o in others])
     assert found["looks"][0] and not found["habit"][0], found
     return "new ground with and without looking: %s and %s for the one that looks, %s and %s for the one that doesn't" % (*found["looks"][1:], *found["habit"][1:])

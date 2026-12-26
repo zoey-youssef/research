@@ -365,13 +365,11 @@ def copying(new):
 
 def page(a):
     """The page's data over the copied logs and two summaries of test games, by hand."""
-    summed = {"run": RUNS[0], "snapshot_id": "one", "mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "distance_again": 700.2, "score": 1, "past_stage1": 3, "bombs_per_game": 4.0,
+    summed = {"run": RUNS[0], "snapshot_id": "one", "mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "distance_again": 700.2, "score": 1, "past_stage1": 3, "reached_boss": 4, "bombs_per_game": 4.0,
         "reached_mini": 60, "past_mini": 5, "share_mini": 0.4, "truncated": 11, "in_place": 50, "weapons": {"0": {"1": 300}, "3": {"5": 100}},
         "strength": {"level_before": 1.25, "level_entrance": None, "level_stage1": 0.5, "level_at": 0.1, "share_taken": 0.25, "bombs": {"pressed_usable": 0.1, "pressed_waiting": 0.6, "pressed_none": 0.55, "first_kept_s": None}, "ps": {"before": {"appeared": 40}}},
         "lives": {"before": {"2": {"frames": round(300 * page_data.FPS), "lost": 10}, "0": {"frames": round(100 * page_data.FPS), "lost": 5}, "3": {"frames": 900, "lost": 4}}}}
     put(a.p("games", "measured", "four-seed1-20M.json"), summed)
-    put(a.p("games", "shuffled", "four-seed1-20M.json"), {"snapshot_id": "one", "distance": 1500.4})
-    put(a.p("games", "displaced", "four-seed1-20M.json"), {"snapshot_id": "another", "distance": 1})  # of a snapshot that isn't there any more
     put(a.p("games", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
     put(a.p("games", "videos", "four-seed1-20M.mp4"), {})
     a.c.data()
@@ -382,13 +380,13 @@ def page(a):
     assert 0 < len(curve) <= page_data.POINTS and curve[-1]["x"] == 499 and not other["curve"] and (one["seed"], other["seed"], one["every"]) == (1, 2, 4) and (one["running"], other["running"]) == (True, True), one
     p = curve[0]
     assert abs(p["ships"] - 2) < 0.01 and abs(p["presses"]["before"] - 2) < 0.01 and p["presses"]["at"] is None and p["sps"] == 400 and abs(p["explained"] - 0.9) < 1e-9, p
-    assert abs(p["length_s"] - 800 / page_data.FPS) < 0.01 and p["score"] == 1000 and p["bombs"] == 2.5 and p["pay"]["distance"] == 15 and p["pay"]["lost ships"] == -3, p
+    assert abs(p["length_s"] - 800 / page_data.FPS) < 0.01 and p["score"] == 1000 and p["returned"] == 14.5 and p["bombs"] == 2.5 and p["pay"]["distance"] == 15 and p["pay"]["lost ships"] == -3, p
     assert p["level"] == 1.5 and abs(p["hidden"] - 0.5) < 1e-3 and p["weapons"] == [0.5, 0, 0.5, 0] and (p["paid"], p["unpaid"], p["in_place"], p["reached"], p["passed"]) == (1500, 250, 0.5, 1, 0.5), p
     assert abs(p["explained_new"] - 0.95) < 1e-9 and abs(p["explained_covered"] - 0.85) < 1e-9, p
     s = one["tests"][0]
     assert (s["ships"], s["distance"], s["past1"], s["boss"], s["level"], s["level_in"], s["share"], s["of"], s["level_at"], s["bomb"], s["first_bomb_s"], s["life"]) == (2.0, 1900, 3, {"before": 1.2, "at": None}, 1.25, None, 0.25, 40, 0.1, {"usable": 0.1, "waiting": 0.6, "none": 0.55}, None, {"before": [[0, 20.0, 5], [2, 30.0, 10]], "at": []}) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
-    assert (s["again"], s["unseen"], s["reached"], s["past"], s["hidden"], s["cut"], s["in_place"], s["weapons"]) == (700, {"shuffled": 1500}, 60, 5, 0.4, 11, 0.5, [0.75, 0, 0, 0.25]), s
-    assert (data["random"], data["still"], data["early"], data["check"]) == (2452, 7297, 20 * M, 40 * M), data
+    assert (s["again"], s["at_boss"], s["reached"], s["past"], s["hidden"], s["cut"], s["in_place"], s["weapons"]) == (700, 4, 60, 5, 0.4, 11, 0.5, [0.75, 0, 0, 0.25]), s
+    assert (data["random"]["return"], data["still"]["distance"], data["learns"], data["bar"], data["early"], data["check"]) == (21.3, 7297, 28, 3000, 20 * M, 40 * M), data
     with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
         text = f.read()
     assert not any(x in text for x in ("/", "\\\\", "pc", "ssh")), "the page's data names a folder or a machine"
@@ -398,7 +396,7 @@ def page(a):
 def feed(k):
     minute = round(60 * page_data.FPS)
     counted = {"frames_before": minute, "frames_stage1": minute, "ships_before": 2, "ships_stage1": 2, "presses_before": 120, "ship_frames:own:0:before": 100, "ship_frames:own:3:before": 100, "frames_mini": minute // 2, "weapon_frames:0:0": 100, "weapon_frames:2:3": 100}
-    return {"iteration": k, "of": 50, "frames": k, "t": 1000 + k, "lr": 1e-4, "sps": 100, "entropy_move_shot": 2.0, "counted": counted, "truth": [100.0, 0.0, 6400.0, 0.0, 640.0], "truth_covered": [50.0, 0.0, 3200.0, 0.0, 480.0], "games": {"games": 2, "length": 400, "score": 2000, "terms": {"scroll": 3000, "lost": 6, "bombs_used": 5, "scroll_again": 500, "in_place": 1, "minis_reached": 2, "minis_passed": 1}}}
+    return {"iteration": k, "of": 50, "frames": k, "t": 1000 + k, "lr": 1e-4, "sps": 100, "entropy_move_shot": 2.0, "counted": counted, "truth": [100.0, 0.0, 6400.0, 0.0, 640.0], "truth_covered": [50.0, 0.0, 3200.0, 0.0, 480.0], "games": {"games": 2, "return": 29.0, "length": 400, "score": 2000, "terms": {"scroll": 3000, "lost": 6, "bombs_used": 5, "scroll_again": 500, "in_place": 1, "minis_reached": 2, "minis_passed": 1}}}
 
 
 def ticking(new):
@@ -408,8 +406,7 @@ def ticking(new):
     a.snapshots(RUNS[0], ("20M",))
     put(a.p("pc", "alarms.jsonl"), [{"t": 1, "text": "the first"}], lines=True)
     games = a.p("games", "measured", "four-seed1-20M.json")
-    played = [a.p("games", kind, "four-seed1-20M.json") for kind in ("measured", "shuffled", "displaced")]
-    script(a.p("along.sh"), "sleep 3\n%s\necho '{\"t\": 1, \"text\": \"2.10 ships lost a minute\"}' >> '%s'\n" % ("\n".join("mkdir -p '%s'; echo '{}' > '%s'" % (os.path.dirname(x), x) for x in played), a.p("games", "told.jsonl")))
+    script(a.p("along.sh"), "sleep 3\n%s\necho '{\"t\": 1, \"text\": \"2.10 ships lost a minute\"}' >> '%s'\n" % ("mkdir -p '%s'; echo '{}' > '%s'" % (os.path.dirname(games), games), a.p("games", "told.jsonl")))
     a.c.now = time.time
     a.c.start()
     watcher, keeper = a.c.watcher(), a.c.keeper()
@@ -474,11 +471,6 @@ def ticking(new):
         a.c.awake, a.c.spawn, began = lambda: None, lambda name: began.append(name), []
         a.c.tick()
         assert ("along" in began) == starts and not set(a.c.here()) - a.c.measured(), (code, began)
-        if not starts:  # games without looking are missing
-            os.rename(a.p("games", "displaced"), a.p("games", "away"))
-            a.c.tick()
-            assert "along" in began, began
-            os.rename(a.p("games", "away"), a.p("games", "displaced"))
         del a.c.awake, a.c.spawn
     # The dead man's watch: quiet while the ticks come, one message when they don't.
     assert "hasn't come to its end" not in turn()

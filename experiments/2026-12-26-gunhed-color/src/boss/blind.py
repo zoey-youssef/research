@@ -1,4 +1,4 @@
-"""An agent that plays without looking (plan.md, "Playing without looking"): the buttons it pressed in its own normal test games, but not in answer to the picture. No network runs. How far it gets like
+"""An agent that plays without looking (plan.md, "Kept as a tool"; only when it is asked for): the buttons it pressed in its own normal test games, but not in answer to the picture. No network runs. How far it gets like
 this is what its habits are worth, and what it gets further with the pictures is what it does by what it sees."""
 
 from __future__ import annotations
@@ -9,6 +9,8 @@ import numpy as np
 
 SHUFFLED, DISPLACED = "shuffled", "displaced"
 """Every decision drawn by chance, as often as the agent chose it; or its buttons from another of its games, in their order, from a random moment on, and from another one again once that is over."""
+FURTHER = 500
+"""Frames of new ground that an agent must get further with the pictures than in both ways without them, to count as one that looks."""
 _read = {"key": None}
 
 
@@ -21,6 +23,13 @@ def decisions(folder, seeds, key):
                 found[s] = d["decisions"]
         _read.update(key=key, found=found)
     return _read["found"]
+
+
+def sees(x, others):
+    """``x``: the summary of an agent's normal games, ``others``: those of its two versions that don't look."""
+    if len(others) != 2:
+        raise ValueError("two versions that don't look are needed")
+    return x["distance"] >= FURTHER + max(o["distance"] for o in others)
 
 
 def player(how, own, seed):

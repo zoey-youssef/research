@@ -13,7 +13,7 @@ import time
 
 import psutil
 
-from . import alone, blind, context, control, course, games, progress, scheduler, settings, stage
+from . import alone, blind, context, control, course, games, progress, reading, scheduler, settings, stage
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: that Gunhed is read and paid right, and Gunbird as before, shows only in `--stage look` (the Mac).",
@@ -208,9 +208,29 @@ def dropped(d, state, beat):
     print("smoke: two pairs stopped by the Mac's word, at %s frames" % sorted(at.values()), flush=True)
 
 
+def end_games(of, returns):
+    """The smoke's runs are too short for a game to end in each: writes into the trainers' own feeds that games ended before the last mark, or that none did. ``returns``: {run: their mean return, or None}."""
+    for name, back in returns.items():
+        path, rows = os.path.join(of.run_dir(name), "feed.jsonl"), rows_of(of.state, name, "feed.jsonl")
+        need(any(r["frames"] <= of.scale.tests[-1] for r in rows), "%s has no feed before the last mark" % name)
+        for r in rows:
+            r["games"].update({"games": 0, "return": 0.0} if back is None else {"games": 2, "return": 2 * back})
+        progress.write_text(path, "".join(json.dumps(r) + "\n" for r in rows))
+
+
+def readings(state, returns):
+    """Both pairs' readings at the last mark, from the feeds that `end_games` wrote, and their notes."""
+    for arm in ("four", "two"):
+        got, backs = progress.read_json(os.path.join(state, "read", arm + "-320.json")), [b for n, b in returns.items() if n.startswith(arm)]
+        need([r["return"] for r in got["returned"]] == backs and got["learns"] == [b if b is None else b >= reading.LEARNS[settings.ARMS[arm].every] for b in backs], got)
+        need(got["reading"] in ((reading.GETS_PAST,) if all(got["past"]) else (reading.UNKNOWN,) if None in backs else (reading.LEARNS_ONLY,)), got)
+        text = [r["text"] for r in progress.read_jsonl(os.path.join(state, games.TOLD)) if r["key"].startswith("read %s-320 " % arm)]
+        need(len(text) == 1 and got["reading"] in text[0] and ("is unknown, as no training game" in text[0]) == (None in backs), text)
+
+
 def tested(d, trained, state):
     """The test games of the snapshots the runs left: those due and no others, by real workers; one that dies is tried again, one that always does stops it, and the next start plays only what is missing;
-    then the games without looking, the readings and the word for the PC."""
+    then those of one mark without looking, as asked for, the readings and the word for the PC."""
     of, log = context.Context({**d, "state": trained}), lambda _: None
     make = lambda *hooks: context.Context({**d, "state": state, "hooks": dict.fromkeys(hooks, 1)})  # noqa: E731
     calm, each = lambda _: None, {games.MEASURED: 2, blind.SHUFFLED: 3, blind.DISPLACED: 3}
@@ -222,6 +242,8 @@ def tested(d, trained, state):
         except games.Stop:
             continue
         raise AssertionError("the games went on past a limit: %s" % ((free, memory),))
+    returns = {"four-seed1": 90.0, "four-seed2": 100.0, "two-seed1": 90.0, "two-seed2": None}
+    end_games(of, returns)
     first, second = "four-seed1-128-1000", "four-seed1-128-1001"
     try:
         games.catch_up(make("always-worker-dies-" + second), of, log=log, each=each, guard=calm)
@@ -231,15 +253,16 @@ def tested(d, trained, state):
         raise AssertionError("a game that always fails was passed over")
     kept = os.path.join(state, "games", "four-seed1-128", "1000.json")
     was = os.stat(kept).st_mtime_ns
-    # While the first games without looking are played, a normal set becomes due again: it goes first.
+    # Asked for one mark without looking: while its first games are played, a normal set becomes due again: it goes first.
     normal, again = os.path.join(state, games.MEASURED, "two-seed2-640.json"), []
 
     def once(_):
-        if not again and os.path.isdir(os.path.join(state, "games", "four-seed1-128-shuffled")):
+        if not again and os.path.isdir(os.path.join(state, "games", "four-seed1-320-shuffled")):
             again.append(os.remove(normal))
 
-    done = games.catch_up(make("worker-dies-" + second), of, log=log, each=each, guard=once)
-    blinds = sorted(n + "-" + k for n in due for k in (blind.SHUFFLED, blind.DISPLACED))
+    done = games.catch_up(make("worker-dies-" + second), of, log=log, each=each, guard=once, unseen="320")
+    unseen = [n for n in due if n.endswith("-320")]
+    blinds = sorted(n + "-" + k for n in unseen for k in (blind.SHUFFLED, blind.DISPLACED))
     need(sorted(done[:18]) == sorted(due) and done[18] == "two-seed2-640" and sorted(done[19:]) == blinds and os.path.exists(os.path.join(state, "hooks", "worker-dies-" + second)), "played %s" % done)
     need(os.stat(kept).st_mtime_ns == was and games.catch_up(make(), of, log=log, each=each, guard=calm) == [], "what was there was played again (%s)" % first)
     for name in due:
@@ -250,20 +273,22 @@ def tested(d, trained, state):
         need(got["strength"]["level_before"] is not None and got["strength"]["ps"]["before"]["appeared"] > 0 and got["lives"] and got["weapons"], got["strength"])
         ships = progress.read_json(os.path.join(state, "ships", name + ".json"))
         need(set(ships) == {"1000", "1001"} and all(x and x[0]["from"] == 0 for x in ships.values()), ships)
-        for kind in (blind.SHUFFLED, blind.DISPLACED):
+        for kind in (blind.SHUFFLED, blind.DISPLACED) if name in unseen else ():
             other = progress.read_json(os.path.join(state, kind, name + ".json"))
             need(other["games"] == 3 and other["distance"] > 0 and other["snapshot_id"] == got["snapshot_id"], other)
     need(any(progress.read_json(os.path.join(state, "measured", n + ".json"))["reached_mini"] for n in due), "no game came to the mini-boss")
-    # The readings of both pairs at their three marks, and what a stop would send.
+    need(len(games.compared(make(), "320")) == len(unseen) == 4 and not games.compared(make(), "128"), unseen)
+    # The readings of both pairs at the last mark, one of them without a return, and what a stop would send.
     listed = lambda what: {f[:-5]: progress.read_json(os.path.join(state, what, f)) for f in (os.listdir(os.path.join(state, what)) if os.path.isdir(os.path.join(state, what)) else [])}  # noqa: E731
     read, stop, drops = map(listed, ("read", "stop", "drops"))
-    need(set(read) == {"%s-%d" % (a, m) for a in ("four", "two") for m in (128, 192, 320)} and all(x["decides"] == k.endswith("320") for k, x in read.items()), read)
+    need(set(read) == {"four-320", "two-320"}, read)
+    readings(state, returns)
     need(set(stop) == {"four", "two"} and all(x["mark"] == "192" for x in stop.values()) and set(drops) == {k for k, x in stop.items() if x["stop"]}, (stop, drops))
     path = os.path.join(state, games.TOLD)
     told = progress.read_jsonl(path)
     os.remove(path)
     progress.append(path, *told[:-1])  # stopped between the last summary and its note
-    need(games.catch_up(make(), of, log=log, each=each, guard=calm) == [] and [r["text"] for r in progress.read_jsonl(path)] == [r["text"] for r in told] and len(told) == 18 + 2 + 6, "a lost note didn't come, or one came twice: %d" % len(told))
+    need(games.catch_up(make(), of, log=log, each=each, guard=calm) == [] and [r["text"] for r in progress.read_jsonl(path)] == [r["text"] for r in told] and len(told) == 18 + 2 + 2, "a lost note didn't come, or one came twice: %d" % len(told))
     # A snapshot that doesn't give its own outputs is refused.
     side = context.sidecar(of.run_dir("two-seed2"), "640")
     import torch
@@ -286,7 +311,7 @@ def tested(d, trained, state):
         raise AssertionError("a snapshot with other weights was played")
     finally:
         os.replace(path + ".good", path)
-    print("smoke: the test games: %d snapshots with their pictures and twice without, a worker that dies, the limits, the readings, and a snapshot with other weights" % len(due), flush=True)
+    print("smoke: the test games: %d snapshots, one mark's also without looking, a worker that dies, the limits, both pairs' readings, one agent's return missing, and a snapshot with other weights" % len(due), flush=True)
 
 
 ORPHAN = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"

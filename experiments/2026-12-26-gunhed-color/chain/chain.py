@@ -271,11 +271,6 @@ class Chain:
         folder = os.path.join(self.c["games"], "measured")
         return {f[:-5] for f in os.listdir(folder) if f.endswith(".json")} if os.path.isdir(folder) else set()
 
-    def unlooked(self):
-        """The snapshots here whose normal games are played and whose games without looking aren't all."""
-        have = lambda kind: {f[:-5] for f in os.listdir(os.path.join(self.c["games"], kind)) if f.endswith(".json")} if os.path.isdir(os.path.join(self.c["games"], kind)) else set()  # noqa: E731
-        return (set(self.here()) & self.measured()) - (have("shuffled") & have("displaced"))
-
     def along(self):
         return subprocess.run(self.c["along"], stdin=subprocess.DEVNULL).returncode
 
@@ -491,7 +486,7 @@ class Chain:
         if self.free() >= LEAST_GB:
             if self.due("copy", COPY_EVERY):
                 self.spawn("copy")
-            if self.c.get("along") and (set(self.here()) - self.measured() or self.unlooked() or (self.job("along") or {}).get("failed")) and self.due("along", 0, TRY_AGAIN):
+            if self.c.get("along") and (set(self.here()) - self.measured() or (self.job("along") or {}).get("failed")) and self.due("along", 0, TRY_AGAIN):
                 self.spawn("along")
         if self.c.get("slug") and os.path.exists(self.at("page", "data.json")) and not read(self.at("page-fails.json")) and self.due("publish", PUBLISH_EVERY):
             self.spawn("publish")

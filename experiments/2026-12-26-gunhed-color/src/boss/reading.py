@@ -4,18 +4,20 @@ and the scheduler there stops the pair. Standard library only."""
 from __future__ import annotations
 
 RANDOM = {4: 3000, 2: 3600}
-"""{frames per decision: the mean new ground that random play doesn't reach}."""
-FURTHER = 500
-"""Frames of new ground that an agent must get further than both of its versions that don't look."""
+"""{frames per decision: the mean new ground that random play doesn't reach}: the stop's mark."""
+LEARNS = {4: 28, 2: 37}
+"""{frames per decision: the mean return of a training game that random play doesn't reach}: 3.0 and 3.3 standard errors of 100 games above its own."""
 PAST = 10
 """Of 100 games, those that must get past the first mini-boss."""
-STILL, RANDOMS = 7297, {4: 2452, 2: 3047}
-"""New ground of the ship that never moves and holds the shot, and of random play: they stand beside every reading."""
+STILL = {"return": 79.9, "score": 80_560, "distance": 7297, "ships": 1.00}
+RANDOMS = {4: {"return": 21.3, "score": 11_110, "distance": 2452, "ships": 2.35}, 2: {"return": 28.7, "score": 15_916, "distance": 3047, "ships": 1.88}}
+"""Means a game, and ships lost a minute, of the ship that never moves and holds the shot, and of random play: 100 games each. Lines in the graphs."""
 REACHED, CUT, SHARE = 50, 10, 1 / 3
 """Hiding: an agent reaches the mini-boss in so many of 100 games, and has so many cut off at the limit or spends more than this share of its play there."""
 WINDOW = 2_000_000
-"""Frames of training over which the alarm looks at that share."""
-GETS_PAST, SEES, BETTER, NONE, MIXED = "gets past the mini-boss", "plays by what it sees", "better than random play, no sign that it looks", "no better than random play", "mixed"
+"""Frames of training over which the alarm looks at that share, and `returned` at the return. A feed has a line every 50 iterations, so it is about so many."""
+GETS_PAST, LEARNS_ONLY, NONE, MIXED = "gets past the mini-boss", "learns, but doesn't get past the mini-boss", "doesn't learn", "mixed"
+UNKNOWN = "not both get past the mini-boss, and whether both learn is unknown"
 
 
 def two(found):
@@ -35,19 +37,25 @@ def early(pair, every):
     return {"stop": stop, "why": "%s mean new ground reaches %s frames (%s), which random play doesn't" % ("neither agent's" if stop else "an agent's", format(bar, ","), " and ".join(format(round(x), ",") for x in far))}
 
 
-def marks(x, blind, every):
-    """{mark: whether one agent meets it}. ``blind``: the summaries of its two versions that don't look."""
-    if len(blind) != 2:
-        raise ValueError("two versions that don't look are needed")
-    return {"past": of_100(x, "past_mini") >= PAST, "random": x["distance"] >= RANDOM[every], "sees": x["distance"] >= FURTHER + max(b["distance"] for b in blind)}
+def returned(feed, frames):
+    """{"return": the mean return of the training games that ended in the `WINDOW` frames before ``frames``, or None when none did, "games": how many, "before": None, or then the last games that did end:
+    {"return", "games", "frames": by which frame}}, from the rows of a run's feed.jsonl."""
+    ended = [(r["frames"], r["games"]["games"], r["games"]["return"]) for r in feed if r["frames"] <= frames and r["games"]["games"]]
+    rows = [r for r in ended if r[0] > frames - WINDOW]
+    n = sum(r[1] for r in rows)
+    before = {"return": ended[-1][2] / ended[-1][1], "games": ended[-1][1], "frames": ended[-1][0]} if ended and not rows else None
+    return {"return": sum(r[2] for r in rows) / n if n else None, "games": n, "before": before}
 
 
-def late(pair, blinds, every):
-    """At the end: {"reading": the first that fits both agents, "marks": [each agent's], "hides": [whether each hides at the mini-boss], "under_still": [whether each is worse than holding the shot]}."""
+def late(pair, returns, every):
+    """At the end: {"reading": what fits both agents, "past", "learns": whether each agent meets the mark, "hides": whether each hides at the mini-boss}. ``returns``: the mean return of each. One that
+    is None leaves open whether that agent learns, and nothing else."""
     two(pair)
-    met = [marks(x, b, every) for x, b in zip(pair, blinds)]
-    rows = (GETS_PAST, lambda m: m["past"]), (SEES, lambda m: m["random"] and m["sees"]), (BETTER, lambda m: m["random"] and not m["sees"]), (NONE, lambda m: not m["random"])
-    return {"reading": next((name for name, fits in rows if all(map(fits, met))), MIXED), "marks": met, "hides": list(map(hides, pair)), "under_still": [x["distance"] < STILL for x in pair]}
+    if len(returns) != 2:
+        raise ValueError("two agents are needed")
+    past, learns = [of_100(x, "past_mini") >= PAST for x in pair], [None if r is None else r >= LEARNS[every] for r in returns]
+    reading = GETS_PAST if all(past) else UNKNOWN if None in learns else LEARNS_ONLY if all(learns) else NONE if not any(past + learns) else MIXED
+    return {"reading": reading, "past": past, "learns": learns, "hides": list(map(hides, pair))}
 
 
 def hides(x):

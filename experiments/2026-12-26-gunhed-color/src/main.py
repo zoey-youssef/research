@@ -130,6 +130,7 @@ def main():
     p.add_argument("--stage", choices=["look", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
+    p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
@@ -139,6 +140,8 @@ def main():
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
+    if args.without_looking and (args.stage != "games" or args.without_looking not in ("10M", "20M", "40M")):
+        p.error("--without-looking is for --stage games, with 10M, 20M or 40M")
     if args.trainer:
         from boss import trainer
 
