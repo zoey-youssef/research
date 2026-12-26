@@ -169,6 +169,7 @@ flowchart LR
   - Ships lost a minute, distance, games past stage 1, bombs.
 - **Per ship:** its shot level over time, how it got it (picked up, or given in training), and seconds until it was lost, before and at the boss.
   - The boss's form and health are recorded as far as research-exp-strong-shot finds them readable. An earlier search found no number for the boss's health.
+- **Networks kept beside those,** at 5, 10, 15, 25, 30 and 35M frames, about 10 MB each. Added on 2026-12-26 after the approval, because what happens in between can't be recovered later. They have no mark, play no test games here, stop nothing and change nothing in the training.
 - **Paired tests** for every arm and both controls at 20M and 40M frames: the same 100 seeds with level 2 and with level 0 from the first step.
   - Compared: the discounted reward that really came, what the critic predicted, and seconds to the first lost ship.
   - **For `levels` this is the test of its reason:** the prediction should come nearer to the reward, and the strong ship should live longer than the controls' does.

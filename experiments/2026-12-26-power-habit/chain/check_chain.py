@@ -333,11 +333,12 @@ def copying(new):
     put(a.p("pc", "runs", RUNS[0], "feed.jsonl"), [feed(k) for k in range(500)], lines=True)
     with open(a.p("pc", "runs", RUNS[0], "feed.jsonl"), "a", encoding="utf-8") as f:
         f.write('{"iteration": 9')  # cut off
-    a.snapshots(RUNS[0], ("20M",))
+    a.snapshots(RUNS[0], ("5M", "20M"))
     a.snapshots(RUNS[1], ("20M",))
     os.remove(a.p("pc", "runs", RUNS[1], "snapshots", "20M.pt"))
     a.c.copy()
     assert set(a.c.here()) == {"levels4-seed1-20M"} and a.c.sidecar(RUNS[1], "20M") is None, "a note without its snapshot counts as one"
+    assert a.c.sidecar(RUNS[0], "5M") and a.c.tested(RUNS[0]) == ["20M"], "a network that is only kept isn't copied, or its games are due"
     snap = lambda *p: open(os.path.join(*p, "runs", RUNS[0], "snapshots", "20M.pt"), "rb").read()  # noqa: E731
     assert snap(a.p("pc")) == snap(a.c.at("trained")) and len(C.rows(a.c.at("trained", "runs", RUNS[0], "feed.jsonl"))) == 500
     page(a)

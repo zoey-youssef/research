@@ -114,7 +114,7 @@ class Scale:
     check: int
     """Frames: the first pair makes room here, the learning rate has fallen, and every snapshot and turn after it is a multiple of it."""
     early: tuple
-    """Snapshots before it."""
+    """Snapshots before it. Only those that `tests` names play test games; the others are just kept."""
     probe_n: int
     checkpoint_every: int
     """In iterations, as the next two."""
@@ -168,14 +168,14 @@ def pairs(every, names=tuple(CHANGES)):
 
 
 FULL = Scale(
-    runs=pairs(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(20 * M, 40 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    runs=pairs(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(k * M for k in (5, 10, 15, 20, 25, 30, 35, 40)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
     trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(20 * M, 40 * M),
 )
 MEASURED = 30 * 8192
 MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
 """The speed test: 30 iterations of each run."""
 SMOKE = Scale(
-    runs=(("levels4", 1), ("levels4", 2), ("points2", 1), ("points2", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
+    runs=(("levels4", 1), ("levels4", 2), ("points2", 1), ("points2", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(128, 192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
     trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(192, 320),
 )
 SCALES = {

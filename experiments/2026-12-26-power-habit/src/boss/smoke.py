@@ -156,7 +156,7 @@ def asserts(s, iterations):
         need([r["global_step"] * arm.every for r in rows] == [r["frames"] for r in rows], "%s: its decisions" % name)
         want = [settings.RATE + (settings.RATE_THEN - settings.RATE) * min(1, k / 10) for k in range(n)]
         need(all(abs(r["lr"] - w) < 1e-12 for r, w in zip(rows, want)) and all(r["ent_coef"] == 0.01 for r in rows[:12]), "%s: its rates" % name)
-        marks = [m for m in (192, 320) if m <= 64 * n] + [640 * k for k in range(1, n // 10 + 1)]
+        marks = [m for m in (128, 192, 320) if m <= 64 * n] + [640 * k for k in range(1, n // 10 + 1)]
         have = sorted(int(f[:-5]) for f in os.listdir(os.path.join(rd, "snapshots")) if f.endswith(".json"))
         need(have == marks, "%s: snapshots at %s, not %s" % (name, have, marks))
         for m in marks:

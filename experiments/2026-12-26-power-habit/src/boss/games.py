@@ -57,7 +57,7 @@ def waiting(ctx, ofs, kinds=tuple(KINDS)):
                 for kind in kinds:
                     done = ctx.path(kind, "%s-%s.json" % (run, mark))
                     if not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
-                        out.append(((kind != MEASURED, side["frames"] // of.scale.early[0], n, run, list(KINDS).index(kind)), (kind, of, run, mark, side, path)))
+                        out.append(((kind != MEASURED, side["frames"] // of.scale.tests[0], n, run, list(KINDS).index(kind)), (kind, of, run, mark, side, path)))
     return [x for _, x in sorted(out, key=lambda x: x[0])]
 
 
