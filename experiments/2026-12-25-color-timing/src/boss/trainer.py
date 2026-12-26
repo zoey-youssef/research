@@ -205,7 +205,7 @@ class Run:
                     p.kill()
                 except psutil.Error:
                     pass
-        if self.ctx.fire("%s-gpu-memory-%d" % (self.name, at)):
+        if "%s-always-gpu-memory-%d" % (self.name, at) in self.ctx.hooks or self.ctx.fire("%s-gpu-memory-%d" % (self.name, at)):
             raise torch.OutOfMemoryError("smoke hook")
 
 

@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "measure", "waits", "games"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -106,7 +106,10 @@ def run(run):
     progress.write_json(path, {**d, "hooks": {four1 + "-die-3": 1, four1 + "-kill-all-7": 1}})
     need(stage.run_main("--scenario", path) != 0 and os.path.exists(os.path.join(state, "hooks", four1 + "-kill-all-7")), "everything wasn't killed")
     print("smoke: a trainer killed, then everything: killed", flush=True)
-    s = scenario("the card and the user pause it, a weight isn't finite, the disk is full", scheduler.DONE, hooks=("trip", four1 + "-between-10", two1 + "-gpu-memory-3", two2 + "-pause-5", two1 + "-nan-7"), paused=("memory", "card", control.USER))
+    s = scenario("a trainer is out of the card's memory, the user pauses it, a weight isn't finite, the disk is full", scheduler.DONE, hooks=("trip", four1 + "-between-10", two1 + "-gpu-memory-3", two2 + "-pause-5", two1 + "-nan-7"), paused=("memory", control.USER))
+    out = [x for x in progress.read_jsonl(os.path.join(state, "alarms.jsonl")) if "out of GPU memory" in x["text"]]
+    need([(x["kind"], x["run"]) for x in out] == [("death", two1)] and "it starts again" in out[0]["text"], "out of the card's memory: %s" % out)
+    need([x["exit_code"] for x in progress.read_jsonl(os.path.join(state, "runs", two1, "deaths.jsonl"))].count(settings.GPU_MEMORY_EXIT) == 1, "it isn't in the record of deaths")
     need(os.path.exists(os.path.join(state, "hooks", four1 + "-between-10")) and not s.halted(four1), "no kill between a run's last two files, or it didn't get over it")
     need(s.finished(four1) and s.finished(four2) and s.finished(two2) and not s.finished(two1), "the other runs didn't go on")
     halted(two1, "not finite")
@@ -140,6 +143,7 @@ def run(run):
     need(stage.run_main("--scenario", path, timeout=4) is None and not psutil.Process().children(recursive=True), "what takes too long isn't ended")
     tested(d, state, os.path.join(work, "games"))
     two(d, os.path.join(work, "two"), run.invocations.beat)
+    starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
     print("smoke: what it stands in for\n" + "\n".join("  - " + x for x in STUBS), flush=True)
 
@@ -266,6 +270,27 @@ def two(d, state, beat):
     need(any(rows_of(state, n, "resumes.jsonl") for n in runs), "neither run was still training: nothing was tried")
     need(not os.path.exists(os.path.join(state, stage.HOLDER)), "the scheduler's file is still there")
     print("smoke: a second scheduler ends the first, whose trainers save and leave", flush=True)
+
+
+def starved(scenario, d, state):
+    """A trainer that is out of the card's memory every time, at iteration 7: it goes on from its checkpoint (iteration 6), stops for good at the last of `settings.DEATHS`, and the run beside it gets
+    to its end. In the speed test the first one ends the test."""
+    d, hook = {**d, "state": state}, settings.SMOKE.names[0] + "-always-gpu-memory-7"
+    (bad, good), idle = settings.SMOKE.names[:2], settings.SMOKE.names[2:]
+    for at in (state, state + "-measure"):
+        os.makedirs(at)
+        with open(os.path.join(at, course.FILE), "w", encoding="utf-8") as f:
+            json.dump({"changes": [], "until": {bad: 640, good: 640, **dict.fromkeys(idle, 0)}}, f)
+    s = scenario("a trainer is out of the card's memory again and again", scheduler.DONE, d=d, hooks=(hook,))
+    need(s.finished(good) and not s.halted(good) and not os.path.exists(s.file(good, "deaths.jsonl")), "the other run didn't go on")
+    asserts(s, {good: 10})
+    halt, deaths, resumes = s.halted(bad), rows_of(state, bad, "deaths.jsonl"), rows_of(state, bad, "resumes.jsonl")
+    need(halt and halt["why"] == "died again and again", "%s didn't stop: %s" % (bad, halt))
+    need([(x["exit_code"], x["checkpoint"]) for x in deaths] == [(settings.GPU_MEMORY_EXIT, 6)] * settings.DEATHS, deaths)
+    need([(x["iteration"], x["exact"]) for x in resumes] == [(6, True)] * (settings.DEATHS - 1), resumes)
+    alarms = [(x["kind"], x["run"]) for x in progress.read_jsonl(s.ctx.path("alarms.jsonl"))]
+    need(alarms == [("death", bad)] * settings.DEATHS + [("halted", bad)], alarms)
+    scenario("a speed test out of the card's memory", "card", d={**d, "state": state + "-measure"}, hooks=(hook,), deadline=time.time() + 600)
 
 
 def measured(scenario, d, state):

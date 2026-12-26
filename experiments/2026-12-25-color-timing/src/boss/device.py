@@ -138,7 +138,7 @@ def in_parts(device):
 
 def same_kernels(device):
     """The fused kernels against PyTorch's own at 12 channels, on one batch. Both are within 3e-6 of float64 in every layer once float64 takes their ReLU and pooling decisions; what is left here are single
-    near-ties that fall the other way (at most 4e-4 on nine batches of an RTX 3080)."""
+    near-ties that fall the other way (about 4e-4 at most on nine batches of an RTX 3080)."""
     ours, theirs = (make(device, 5, lambda row: None, kernels=k, measure=False) for k in ("fused", "torch"))
     b = rollout(ours)
     mb = torch.arange(2 * PART, device=device)

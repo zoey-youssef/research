@@ -205,14 +205,14 @@ class Scheduler:
             self.log("%s saved and left" % name)
         elif code == memguard.NONFINITE_EXIT:
             self.halt(name, "not finite", "a loss or a weight is no longer finite; the last good checkpoint is kept")
-        elif code == settings.GPU_MEMORY_EXIT:
-            self.fault("card", "%s ran out of GPU memory" % name)
+        elif code == settings.GPU_MEMORY_EXIT and self.ctx.d["deadline"]:
+            self.fault("card", "%s ran out of GPU memory" % name)  # the speed test has its answer
         else:
             path = self.file(name, "checkpoint.json")
             at = progress.read_json(path)["iteration"] if os.path.exists(path) else 0
             record_death(self.ctx.run_dir(name), {"exit_code": code, "checkpoint": at})
             n = in_a_row(progress.read_jsonl(self.file(name, "deaths.jsonl")))
-            self.alarm("death", "%s died (exit code %s), %d in a row at iteration %d; %s" % (name, code, n, at, "it starts again" if n < settings.DEATHS else "it stops"), name)
+            self.alarm("death", "%s %s (exit code %s), %d in a row at iteration %d; %s" % (name, "ran out of GPU memory" if code == settings.GPU_MEMORY_EXIT else "died", code, n, at, "it starts again" if n < settings.DEATHS else "it stops"), name)
             if n >= settings.DEATHS:
                 self.halt(name, "died again and again", "%d deaths in a row without a new checkpoint, the last with exit code %s" % (n, code))
 
