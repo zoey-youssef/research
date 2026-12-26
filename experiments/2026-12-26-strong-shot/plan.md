@@ -3,7 +3,7 @@ id: 2026-12-26-strong-shot
 title: strong-shot - why do the color agents lose their ship sooner when its shot is stronger?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 180
 budget_downloads_mb: 0
