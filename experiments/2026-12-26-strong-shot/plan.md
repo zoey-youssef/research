@@ -63,7 +63,7 @@ Also reported, without a mark: `strong, no fire` against `weak, no fire`; how fa
 
 **Corrected after the games (10:55).** The "no" for D before the boss was wrong: a ship that starts at level 2 collects power-ups and is at level 3 for part of the time, where bullets are faster. D before the boss is open. No mark was changed.
 
-## The look test
+### The look test
 
 Added on 2026-12-26 at 11:50, after the results and their first review, and written before any scored game of it. The arms above couldn't tell whether the strong ship's look costs life in the harder fight.
 
