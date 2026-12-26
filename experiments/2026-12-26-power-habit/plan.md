@@ -3,13 +3,13 @@ id: 2026-12-26-power-habit
 title: power-habit - which change makes a Gunbird agent pick up power-ups and keep its shot strong?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 2300
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-26
 ---
 
 # power-habit - which change makes a Gunbird agent pick up power-ups and keep its shot strong?
