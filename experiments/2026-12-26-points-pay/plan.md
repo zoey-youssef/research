@@ -3,7 +3,7 @@ id: 2026-12-26-points-pay
 title: points-pay - can a scoring reward pay for how much is scored, in any shooter, without making farming or dying worthwhile?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 120
 budget_downloads_mb: 0

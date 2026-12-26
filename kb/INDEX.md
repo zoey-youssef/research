@@ -811,4 +811,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-24-boss-longer | done |  |  |
 | 2026-12-24-long-run | approved |  |  |
 | 2026-12-25-reward-check | done |  |  |
-| 2026-12-26-points-pay | approved |  |  |
+| 2026-12-26-points-pay | done |  |  |
