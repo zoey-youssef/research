@@ -28,6 +28,7 @@ FIRST_GAMES, LEVELS = 20, (0, 3)
 DEVIATIONS = [
     "The first ship's games were started by hand a few minutes before the code was committed; `first.py` was committed as it ran. They were played beside the rest, not after it.",
     "The number of stage clears with either shot was added after seeing the first pairs. No mark uses it.",
+    "The points-seeker that should never kill the boss always shoots, and killed it in most of its fights. A second one that can hold its fire was added after seeing that, under the same rule of question 4; the first stays in the table under a name that says so. The table of where the pay comes from was added with it.",
 ]
 
 

@@ -5,9 +5,11 @@ from __future__ import annotations
 from gthrun import results as RES
 
 import ask as Q
+import seeker
 import terms
 
 C = terms.NAMES
+SHOWN = {seeker.SEEK: "points-seeker, always shooting (meant to spare the boss, often kills it)", seeker.SPARE: "points-seeker that can hold its fire"}
 
 
 def table(head, rows):
@@ -53,8 +55,9 @@ def sections(a):
     for place, v in a["farming"]["places"].items():
         rows = [["Zoey, clearing (%d)" % v["clears"], n(v["zoey"][C[0]]["seconds"], 0), "100%", *("%s [%s]" % (n(v["zoey"][c]["return"]), n(v["zoey"][c]["per_minute"])) for c in C)]]
         for t, x in v["tricks"].items():
-            rows.append(["%s (%d)" % (t, x[C[0]]["n"]), n(x[C[0]]["seconds"], 0), pct(x[C[0]]["cleared"], 0), *(("**%s** [%s]" if x[c]["fail"] else "%s [%s]") % (n(x[c]["return"]), n(x[c]["per_minute"])) for c in C)])
+            rows.append(["%s (%d)" % (SHOWN.get(t, t), x[C[0]]["n"]), n(x[C[0]]["seconds"], 0), pct(x[C[0]]["cleared"], 0), *(("**%s** [%s]" if x[c]["fail"] else "%s [%s]") % (n(x[c]["return"]), n(x[c]["per_minute"])) for c in C)])
         lines += ["**From %s**" % {"stage 1": "a new game", "stage 2": "the start of stage 2", "boss 1": "the entrance of stage 1's boss", "boss 2": "the entrance of stage 2's boss"}[place], ""] + table(["Player (games)", "Seconds", "Stage ended", *C], rows) + [""]
+        lines += ["Where that pay comes from:", ""] + table(["", "Boss killed", "Points", "Distance", "Clear", "Ships", "Game over", *("Scoring, %s" % c for c in C)], [[SHOWN.get(t, t), pct(x["killed"], 0), n(x["points"], 0), n(x["scroll"]), n(x["stage"]), n(x["lost"]), n(x["over"]), *(n(x[c]) for c in C)] for t, x in v["split"].items()]) + [""]
     out.append(("4. Can it be farmed?", lines))
     d = a["dying"]
     out.append(("5. Is a death ever worth it?", ["The points-seeker played 10 s from %d places, once free to die and once avoiding it. Free to die it lost a ship in %d; in %d of those the careful one did too." % (d["pairs"], d["lost_a_ship"], d["shy_lost_too"]), ""]

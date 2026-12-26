@@ -225,7 +225,8 @@ def farming(where, new, m, running):
         for g in done:
             if g["set"] == set_:
                 by[g["trick"]].append(_paid(g, m, running))
-        res = {"clears": len(clears), "zoey": {}, "tricks": {}}
+        split = lambda ps: {"seconds": float(np.mean([p.frames.sum() for p in ps]) / FPS), "killed": float(np.mean([((p.points >= seeker.KILL) & (p.table["boss"][p.credit.first : p.credit.last] > 0)).any() for p in ps])), "points": float(np.mean([p.points.sum() for p in ps])), **{t: float(np.mean([p.parts[t].sum() for p in ps])) for t in OTHER_TERMS}, **{c: float(np.mean([p.pay[c].sum() for p in ps])) for c in terms.NAMES}}  # noqa: E731
+        res = {"clears": len(clears), "zoey": {}, "tricks": {}, "split": {"Zoey, clearing": split(clears), **{t: split(by[t]) for t in (seeker.SEEK, seeker.SPARE)}}}
         for c in terms.NAMES:
             e = lambda ps: [{**judge.earned(p.whole(c), p.frames.sum()), "scoring": float(p.pay[c].sum())} for p in ps]  # noqa: E731, B023
             hers = e(clears)
