@@ -9,7 +9,9 @@ STRONGER = 0.3
 """Shot levels above the better control."""
 SHIPS = 1.10
 """At most so many times the controls' ships lost a minute in stage 1."""
-PASS, COSTLY, NONE = "pass", "stronger, but worse play", "no pass"
+LEVEL_LEAST, DISTANCE_LEAST = 1.18, 2021
+"""What a pass needs whatever the controls did: the bars that the 4-frame controls give. Those of the 2-frame controls lie lower."""
+PASS, COSTLY, PROMISING, NONE = "pass", "stronger, but worse play", "promising", "no pass"
 
 
 def two(found, what):
@@ -38,13 +40,16 @@ def early(arm, control):
 
 
 def late(arm, control):
-    """At 40M frames and after: {"reading": `PASS`, `COSTLY` or `NONE`, "marks": {mark: whether it holds}}."""
+    """At 40M frames and after: {"reading": `PASS`, `COSTLY`, `PROMISING` or `NONE`, "marks": {mark: whether it holds}}."""
     two(arm, "the arm")
     two(control, "the control")
     mean = lambda xs, k: sum(x[k] for x in xs) / 2  # noqa: E731
     marks = {
-        "level": min(map(level, arm)) >= max(map(level, control)) + STRONGER, "share": min(map(share, arm)) > max(map(share, control)),
-        "ships": mean(arm, "stage1_ships_per_min") <= SHIPS * mean(control, "stage1_ships_per_min"), "distance": mean(arm, "distance") >= min(x["distance"] for x in control),
+        "level": min(map(level, arm)) >= max(max(map(level, control)) + STRONGER, LEVEL_LEAST), "share": min(map(share, arm)) > max(map(share, control)),
+        "ships": mean(arm, "stage1_ships_per_min") <= SHIPS * mean(control, "stage1_ships_per_min"), "distance": mean(arm, "distance") >= DISTANCE_LEAST,
+        "control_distance": mean(arm, "distance") >= min(x["distance"] for x in control),
     }
     strong = marks["level"] and marks["share"]
-    return {"reading": PASS if strong and marks["ships"] and marks["distance"] else COSTLY if strong else NONE, "marks": marks}
+    play = marks["ships"] and marks["control_distance"]
+    above = min(map(level, arm)) > max(map(level, control))
+    return {"reading": PASS if strong and play and marks["distance"] else PROMISING if above and play else COSTLY if strong else NONE, "marks": marks}

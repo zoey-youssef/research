@@ -27,18 +27,23 @@ def marks():
     assert stop(found(None), found(0.0)), "an agent that never plays before the boss"
     good = lambda **k: found(1.25, 0.8, **k)  # noqa: E731
     cases = [
-        ((good(), good()), r.PASS), ((good(), found(1.15, 0.8)), r.NONE), ((good(), found(1.25, 0.7)), r.NONE), ((good(ships=1.5), good(ships=1.5)), r.PASS), ((good(ships=1.55), good(ships=1.55)), r.COSTLY),
+        ((good(), good()), r.PASS), ((good(), found(1.15, 0.8)), r.PROMISING), ((good(), found(1.25, 0.7)), r.PROMISING), ((good(), found(0.9, 0.8)), r.NONE), ((good(ships=1.55), found(1.15, 0.8, ships=1.55)), r.NONE), ((good(ships=1.5), good(ships=1.5)), r.PASS), ((good(ships=1.55), good(ships=1.55)), r.COSTLY),
         ((good(distance=2000), good(distance=2200)), r.PASS), ((good(distance=2000), good(distance=2190)), r.COSTLY), ((found(1.0, 0.8, distance=1000), good()), r.NONE),
     ]
     for arm, want in cases:
         assert r.late(list(arm), control)["reading"] == want, (arm, want, r.late(list(arm), control))
+    # Low controls, as those at 2 frames: the bars don't go below the 4-frame ones.
+    low = [found(0.3, 0.5, distance=1800), found(0.1, 0.4, distance=2000)]
+    for x, distance, want in ((1.18, 2021, r.PASS), (1.17, 2021, r.PROMISING), (1.18, 2020, r.PROMISING), (1.18, 1799, r.COSTLY), (0.65, 2021, r.PROMISING), (0.65, 1800, r.PROMISING), (0.65, 1799, r.NONE), (0.3, 2021, r.NONE)):
+        arm = [found(x, 0.8, distance=distance)] * 2
+        assert r.late(arm, low)["reading"] == want, (x, distance, r.late(arm, low))
     for a, c in (([good()], control), ([good(), good()], control[:1])):
         try:
             r.early(a, c)
         except ValueError:
             continue
         raise AssertionError("read without two agents of each")
-    return len(cases) + 6
+    return len(cases) + 14
 
 
 def way():
@@ -69,7 +74,7 @@ def way():
         assert progress.read_json(at("read", "points4-40M.json"))["reading"] == "no pass" and os.listdir(at("drops")) == ["levels4.json"], "only the first mark stops an arm"
         told = progress.read_jsonl(at("told.jsonl"))
         games.settle(ctx, said.append)
-        assert len(told) == 10 + 3 == len(progress.read_jsonl(at("told.jsonl"))) and sum("it stops here" in x["text"] for x in told) == 1 and sum("no finding" in x["text"] for x in told) == 1, [x["text"] for x in told]
+        assert len(told) == 10 + 3 == len(progress.read_jsonl(at("told.jsonl"))) and sum("it stops here" in x["text"] for x in told) == 1 and sum("neither is a finding" in x["text"] for x in told) == 1, [x["text"] for x in told]
 
         # The scheduler: the runs of the dropped arm are at their end, wherever they are; the next arm gets their places.
         runs = {settings.run_name(*r): r for r in settings.SCALES["full-4"].runs}

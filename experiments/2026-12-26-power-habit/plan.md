@@ -24,7 +24,9 @@ approved: Zoey 2026-12-26
 - **Compared with** the two colour agents of the frame rate you pick. They are trained already, so nothing is trained twice.
 - **Length:** 40M game frames per agent. A change that shows nothing at 20M frames is stopped there. The one that passes at 40M goes on to 80M.
 - **Time on your PC:** at most 9.3 hours with 4 frames, 19 hours with 2, to the end of all three. The stretch to 80M adds 3.1 or 6.4 hours.
-- **What a pass means:** a lead, not a finding. With two agents each, luck alone brings a false pass in about 5 to 10% of tries, and a real but modest gain can easily be missed.
+- **What a pass means:** a lead, not a finding. With two agents each, luck alone brings a false pass in about 5 to 10% of tries, a false "promising" in about one of three, and a real but modest gain is easily missed.
+- **Approved in two steps, both on 2026-12-26:** Zoey approved this plan first, and then the marks for 40M frames as they stand below, with the fixed bars and "promising". The answer to the second: "Those pass marks seem ok, I think that we shouldn't overindex on the results due to the quirks of gunbird".
+- **It says something about Gunbird only.** One known quirk: a strong shot makes the first boss harder. Every read-out says so.
 - **To decide:** is the plan all right, and 2 or 4 frames? Nothing trains before that.
 
 ## Hypothesis
@@ -73,14 +75,17 @@ A change without any effect is stopped here about half of the time. A useful one
 
 | Reading | Mark | What I would propose |
 |---|---|---|
-| **Pass** | Both agents have a mean shot level at least 0.3 above the better control's, and both take a larger share of the power-ups before the boss. **And** they don't play worse (below) | On to 80M frames, and then two more seeds of it and of the control |
+| **Pass** | Both agents have a mean shot level at least 0.3 above the better control's **and at least 1.18**, and both take a larger share of the power-ups before the boss. **And** they don't play worse (below), **and the average of their two mean distances is at least 2,021** | On to 80M frames, and then two more seeds of it and of the control |
+| **Promising** | Both agents have a higher mean shot level than the better control and they don't play worse (below), but it isn't a pass | Two more seeds of it, rather than stopping. They aren't in the budget below |
 | **Stronger, but worse play** | The shot marks hold, the play marks don't | Stop. The paired tests say what the strong shot costs |
 | **No pass** | Anything else | Stop. It isn't evidence that the change does nothing |
 
 **Not worse** means both of these:
 
 - the two agents' mean of ships lost a minute in stage 1 is at most 10% above the controls' mean;
-- their mean distance isn't below the lower control's.
+- the average of their two mean distances isn't below the lower control's.
+
+**1.18 and 2,021 are what the 4-frame controls ask of a pass.** They hold at both frame rates, because the 2-frame controls keep a weaker shot and get less far, and would ask for much less. Neither 2-frame control reaches 2,021, so with 2 frames a pass also means playing better than both. "Promising" doesn't ask for that.
 
 **If more than one passes,** the one with the higher mean shot level goes on first. Putting changes together is a later question.
 
@@ -89,12 +94,15 @@ A change without any effect is stopped here about half of the time. A useful one
 - **Luck:** a change that does nothing still has both its agents above both controls in 1 of 6 tries. With three such changes, at least one does so in 34%. The 0.3 makes that rarer: a false pass comes in about 5 to 10% over the three changes.
 - **A real gain is easily missed.** These are rough odds for the shot level alone. They come from a simulation in which agents trained alike spread by a standard deviation of 0.25 to 0.35 levels, which is an assumption:
 
-  | The change really adds | It meets the mark with 4 frames | With 2 frames |
+  | The change really adds | It meets the shot level's mark with 4 frames | With 2 frames |
   |---|---|---|
-  | 0.5 levels | under 20% | 41 to 48% |
-  | 0.75 levels | 50 to 60% | 74 to 87% |
-  | 1 level | 80 to 92% | 93 to 99% |
+  | 0.5 levels | under 20% | about 1% |
+  | 0.75 levels | 50 to 60% | about 10% |
+  | 1 level | 80 to 92% | 39 to 46% |
+  | 1.25 levels | over 95% | 72 to 86% |
 
+  With 2 frames it is harder because the controls start lower, at 0.22 and 0.37, and the 1.18 stays. The distance of 2,021 makes a pass rarer still there.
+- **"Promising" is easily luck.** By the shot level alone, at least one of three changes that do nothing reads so in about one of three tries. That is why it only asks for more seeds.
 - So a pass allows more training and more seeds. **It isn't a finding.**
 - **The boss:** the main measure ends before it. A pass can come with a weak shot at the boss, so the shot level there stands beside the main measure in every read-out. Control 1 falls from 0.88 before the boss to 0.44 at it.
 

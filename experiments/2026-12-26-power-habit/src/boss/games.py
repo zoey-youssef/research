@@ -218,8 +218,8 @@ def told_paired(p):
 def told_read(r):
     if "stop" in r:
         return "%s at %s frames, by the plan's marks: %s, because %s." % (r["arm"], r["mark"], "it stops here" if r["stop"] else "it goes on", r["why"])
-    words = {"level": "shot level", "share": "power-ups taken", "ships": "ships lost", "distance": "distance"}
-    return "%s at %s frames, by the plan's marks: %s (%s). A pass allows more training and more seeds; it is no finding." % (r["arm"], r["mark"], r["reading"], ", ".join("%s %s" % (words[k], "met" if v else "not met") for k, v in r["marks"].items()))
+    words = {"level": "shot level", "share": "power-ups taken", "ships": "ships lost", "control_distance": "distance as before", "distance": "distance of 2,021"}
+    return "%s at %s frames, by the plan's marks: %s (%s). A pass allows more training and more seeds, promising more seeds; neither is a finding, and no pass doesn't show that a change does nothing." % (r["arm"], r["mark"], r["reading"], ", ".join("%s %s" % (words[k], "met" if v else "not met") for k, v in r["marks"].items()))
 
 
 def main(args, state, inputs, log):
