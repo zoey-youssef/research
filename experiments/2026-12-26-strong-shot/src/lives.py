@@ -86,3 +86,33 @@ def judge(lives, causes=None):
         says = {g["says"] for g in got.values()}
         out["causes"][cause] = {"verdict": says.pop() if len(says) == 1 else OPEN, "shares": got}
     return out
+
+
+def after(folder, arms):
+    """What was looked at after the games, without marks: the difference of two arms' lives and lost ships (mean, range over games), and per arm the share of the time at each level and the ships lost at each."""
+    def gap(a, b, what="life"):
+        v = arms[a][what].mean(1) - arms[b][what].mean(1)
+        return float(v.mean()), spread(v[again(len(v))].mean(1))
+
+    out = {"no fire, weak less strong": gap("weak, no fire", "strong, no fire"), "levels": {}}
+    if REST in arms:
+        out["weak less both undone"] = gap("weak", REST)
+        out["bullets undone too"] = gap(REST, "strong, weak's damage")
+        out["damage undone too"] = gap(REST, "strong, slow bullets")
+        out["lost before the moment"] = [int((arms["strong early"]["life"] == 0).sum()), int(arms["strong early"]["life"].size)]
+    else:
+        out["ships"] = {a: gap(a, "weak", "lost") for a in arms if a != "weak"}
+    time, lost = {}, {}
+    for f in sorted(x for x in os.listdir(folder) if x.endswith(".npz")):
+        with np.load(os.path.join(folder, f)) as z:
+            power = [str(c) for c in z["columns"]].index("power")
+            for k in z.files:
+                if k.endswith("|rows"):
+                    a, n, gone = k.split("|")[1], int(z[k[:-4] + "end"][0]), z[k[:-4] + "end"][1]
+                    level = z[k][: max(1, n), power].astype(int)
+                    time[a] = time.get(a, 0) + np.bincount(level, minlength=4)
+                    if gone:
+                        lost[a] = lost.get(a, 0) + np.bincount(level[-1:], minlength=4)
+    for a in time:
+        out["levels"][a] = {"time": [float(x) for x in time[a] / time[a].sum()], "lost": [int(x) for x in lost.get(a, np.zeros(4))]}
+    return out

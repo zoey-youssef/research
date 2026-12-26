@@ -26,7 +26,10 @@ REPRODUCE = ["The full run needs `./run.sh --where <file.json>`, a file that nam
 DEVIATIONS = [
     "The brief asked for plan and run in one, so the code wasn't reviewed before the games were played.",
     "Before the boss the two bullet arms were replaced before any scored game there was played (plan.md, \"Changed before the games before the boss\").",
-    "The boss games were started from commit caabe928. The later commits add the arm before the boss and the analysis, and leave the boss arms as they were.",
+    "The boss games were started from commit caabe928. The later commits add the arm before the boss and the analysis, and leave the boss arms as they were: the first boss game of each agent, played again with the later code, is equal in every array.",
+    "plan.md said at 09:20 that faster bullets can't matter before the boss. That was wrong: the strong ship collects power-ups there and reaches level 3. No arm tests it, so D before the boss is open.",
+    "The reading and \"Looked at after the games\" were written after the results were seen. They have no marks.",
+    "Of four-seed1 only a few games at 20M and 40M reach the moment at the boss with the first ship, so those rows say little.",
 ]
 
 
@@ -75,8 +78,8 @@ def main():
             for a, v in d["arms"].items():
                 if v["life"].shape[1] != draws:
                     raise ValueError("%s %s %s %s: %s draws" % (agent, mark, place, a, v["life"].shape))
-            got[agent, mark, place] = {**lives.judge({a: v["life"] for a, v in d["arms"].items()}, lives.START if place == "start" else None), "data": d}
-    run.write(verdicts={}, metrics=report.metrics(got), seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.sections(got), extra={"answers": report.plain(got)})
+            got[agent, mark, place] = {"after": lives.after(os.path.join(folder, "%s-%s-%s" % (agent, mark, place)), d["arms"]) if mark == "80M" else {}, **lives.judge({a: v["life"] for a, v in d["arms"].items()}, lives.START if place == "start" else None), "data": d}
+    run.write(verdicts={}, metrics=report.metrics(got), seeds=SEEDS, device="cpu", checks=checks, expected_wall_s=EXPECTED_WALL_S, deviations=DEVIATIONS, reproduce_extra=REPRODUCE, sections=report.reading(got, report.zoey(run.exp_dir)) + report.sections(got) + report.after(got), extra={"answers": report.plain(got)})
     without_folders(os.path.join(run.exp_dir, "results.json"))
 
 
