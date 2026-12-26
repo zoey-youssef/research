@@ -34,8 +34,11 @@ approved: Zoey 2026-12-26
 **I expect `levels` to help most, `points` a little, and `free-critic` hardly.** I'd give `levels` about 40% to pass, `points` 20%, `free-critic` 10%.
 
 - **The strong shot is worth more than the agent knows.** With a level-2 shot from a game's first step, one control earned 1.04 more reward and the other 0.11, but their own prediction hardly moved (+0.03 for the first, slightly down for the second). They have hardly met a strong shot, so they can't value it.
-- **A strong shot is also harder to live with.** In stored paired games, seed 2's first ship at the boss was mostly lost 21 to 35 s after the boss's entrance with a strong shot, against 48 to 74 s with the weak one (18 pairs). Seed 1 shows no clear difference (9 pairs). Another experiment's first probes, not reviewed yet, say that the game itself answers a strong shot with faster bullets: at the boss from level 2 on, before the boss only at level 3.
-  - So an agent that leaves a P may be partly right, where level 3 or the boss is near. `levels` gives practice with the faster bullets there, which no arm of ours has had much of.
+- **A strong shot is also harder to live with.** The experiment `strong-shot`, reviewed once, put a strong or a weak shot on the first ship at the boss. That ship lived 10 and 9 s with the strong one, against 28 and 34 s with the weak one (seeds 1 and 2 with 4 frames, at 80M frames).
+  - **Why:** the boss moves on to its harder forms sooner, and its bullets are faster from level 2 on. Together the two explain nearly all of it. Before the boss, bullets are faster only at level 3.
+  - So an agent that leaves a P may be partly right, where level 3 or the boss is near. `levels` gives practice with a strong shot there.
+  - **Practice may not be the whole answer.** Too little of it fits seed 2 only. Seed 1 mostly reaches the boss at level 1 or 2 already, and still does badly there.
+  - **Not shown either way:** whether the ship's unfamiliar look matters, whether the sudden change does, and whether power-ups are worth taking at all.
 - **Points alone pay little:** about 0.2 more reward for a strong shot than today's rule.
 - **The critic's limit** was lifted once before, for 20M frames. After a lost ship, those agents took more of the power-ups it left in all three runs. Of the other power-ups counted there, only one run of three took more. All three fought with a weaker shot at the boss.
 
