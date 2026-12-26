@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gunbird in colour</title>
-<meta name="claude:search" content="Live progress of four reinforcement-learning agents that learn the arcade shooter Gunbird in full colour. Two choose a move every 4 frames and two every 2 frames. Shows ships lost a minute in test games, distance, the training's curves and what a game earns. Updated about hourly.">
+<meta name="claude:search" content="Training and result of four reinforcement-learning agents that learned the arcade shooter Gunbird in full colour. Two choose a move every 4 frames and two every 2 frames. Shows ships lost a minute in test games, distance, the training's curves and what a game earns. The training has ended.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#14476b);--soft:light-dark(#e8f4fb,#132338);--mute:light-dark(#4a5d73,#9fb2c7);--line:light-dark(#d5e3ee,#24384f);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--bad:light-dark(#b3261e,#ff8a80)}
@@ -32,7 +32,8 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 <header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
 <main class="w">
 <section><h2>Which kind loses fewer ships?</h2>
-<p>100 test games of each snapshot, on the same 100 seeds for all. Fewer ships a minute is better. The bands show what luck alone can do. At 80M frames, 2 frames wins if both of its runs lose at least 25% fewer than both others, and neither is behind both of them on mean distance.</p>
+<p>100 test games of each snapshot, on the same 100 seeds for all. Fewer ships a minute is better. The bands show what luck alone can do. At 80M frames, 2 frames wins if both of its runs lose at least 25% fewer than both others, and neither is behind both of them on mean distance, the mean place at which a game's ships were lost.</p>
+<p><b>Result at 80M frames: 4 frames is enough by those marks.</b> In two training runs of each kind, the 2-frame agents didn't lose fewer ships. Frames, seeds and test code were equal. But bonus, learning rate and clip came from earlier runs that all decided every 4 frames, and the game's sticky buttons swallow 6% of the short presses at 2 frames against 0.4% at 4. So it shows that 2 frames didn't help with settings made for 4, not that it can't help.</p>
 <div class="key" id="key"></div><div class="grid" id="tests"></div>
 <details><summary>The same as a table</summary><div class="tab" id="table"></div></details></section>
 <section id="toldbox"><h2>Results as they came</h2><div id="told"></div></section>
@@ -93,7 +94,7 @@ function show(d){
  test("Ships lost a minute in stage 1","an agent that dies early sees only the easy part",s=>s.ships1,n2);
  test("Ships lost a minute before the first boss","all of stage 1 up to it",s=>s.boss.before,n2);
  test("Ships lost a minute at the first boss","only games that got there count",s=>s.boss.at,n2);
- test("Mean distance","frames in which the stage scrolls; random play: 1,532",s=>s.distance,M);
+ test("Mean distance","where a game's ships were lost, in frames of scrolling; random play: 1,532",s=>s.distance,M);
  test("Past stage 1","share of the test games",s=>s.past1/s.games,pct);
  $("table").append(table(["Agent","Frames","Ships a minute","In stage 1","Before the boss","At the boss","Distance","Past stage 1","Score","Bombs a game"],R.flatMap(r=>r.tests.map(s=>[r.name,s.mark,n2(s.ships),n2(s.ships1),n2(s.boss.before),n2(s.boss.at),M(s.distance),`${s.past1} of ${s.games}`,M(s.score),n1(s.bombs)]))));
  if(d.told.length)for(const x of [...d.told].reverse()){const p=el("p");p.style.maxWidth="80ch";p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));$("told").append(p)}

@@ -3,7 +3,7 @@ id: 2026-12-25-color-timing
 title: color-timing - in full colour, does a Gunbird agent that decides every 2 frames beat one that decides every 4?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 2100
 budget_downloads_mb: 0
