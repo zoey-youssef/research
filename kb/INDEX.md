@@ -419,7 +419,7 @@ Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
-Notes: 15 (0 skimmed, 15 read, 0 verified)
+Notes: 16 (0 skimmed, 16 read, 0 verified)
 
 Area page: [areas/game-agents.md](areas/game-agents.md)
 
@@ -427,6 +427,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 - almeida2026jev (2026): Introducing System One Models & Jev
 - gallouedec2024jack (2024): Jack of All Trades, Master of Some, a Multi-Purpose Transformer Agent
+- kumar2026brawl (2026): Brawl Lab: From Imitation to Reinforcement Learning
 - li2026teams (2026): One Agent, Many Teams: Learning Pokémon VGC Doubles from Human Replays
 - lifshitz2023steve1 (2023): STEVE-1: A Generative Model for Text-to-Behavior in Minecraft
 - magne2026nitrogen (2026): NitroGen: An Open Foundation Model for Generalist Gaming Agents
