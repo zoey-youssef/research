@@ -97,7 +97,7 @@ def pauses(rows):
         if r["what"] == "pause":
             if not out or out[-1][1] is not None:
                 out.append([round(r["t"]), None])
-        elif out and out[-1][1] is None:
+        elif r["what"] == "go on" and out and out[-1][1] is None:  # "becomes" gives a pause that is on another reason
             out[-1][1] = round(r["t"])
     return [p for p in out if p[1] is None or p[1] - p[0] > 60]
 
@@ -114,12 +114,22 @@ def together(feed, every):
     return out
 
 
+def corrected(s, fixed):
+    """The summary of a snapshot's test games with its power-ups counted anew (`fixed`: gunhed-color's analysis/powerups.json, or None). Raises ValueError when it isn't the summary that was counted anew."""
+    if fixed is None:
+        return s
+    got = fixed.get("%s-%s" % (s["run"], s["mark"]))
+    if got is None or s["strength"]["ps"] != got["stored"]["ps"]:
+        raise ValueError("the corrections aren't those of %s at %s" % (s["run"], s["mark"]))
+    return {**s, "strength": {**s["strength"], **got["corrected"]}}
+
+
 def alone(given, until=shared.AT):
     """{game: [{"curve", "tests"} of each agent that learned it alone]}, up to ``until`` frames."""
     from chain import read, rows
 
     every = settings.ARMS["four"].every
-    return {g: [{"curve": curve([r for r in rows(f) if r["frames"] <= until + 100_000], every, FPS[g]), "tests": [tested(read(t), FPS[g]) for t in tests]} for f, tests in zip(x["feeds"], x["tests"])] for g, x in given.items()}
+    return {g: [{"curve": curve([r for r in rows(f) if r["frames"] <= until + 100_000], every, FPS[g]), "tests": [tested(corrected(read(t), read(x["corrections"]) if "corrections" in x else None), FPS[g]) for t in tests]} for f, tests in zip(x["feeds"], x["tests"])] for g, x in given.items()}
 
 
 def build(chain):

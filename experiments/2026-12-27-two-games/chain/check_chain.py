@@ -11,7 +11,7 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "..", "lib")]
 sys.dont_write_bytecode = True
 
 import chain as C  # noqa: E402
@@ -42,7 +42,7 @@ class Case:
         self.root = tempfile.mkdtemp(dir=root)
         p = lambda *x: os.path.join(self.root, *x)  # noqa: E731
         self.p = p
-        script(p("ssh"), 'shift\n[ -e "%s" ] && exit 255\nexec "$@"\n' % p("down"))
+        script(p("ssh"), 'shift\n[ -e "%s" ] && exit 255\n[ "$1" = certutil ] && { [ -e "%s" ] && exit 1; echo "SHA256 hash of $3:"; shasum -a 256 "$3" | cut -d" " -f1; echo "CertUtil: done"; exit; }\nexec "$@"\n' % (p("down"), p("nohash")))
         script(p("claude"), 'if [ "$1" = agents ]; then cat "%s"; else printf "%%s\\n" "$@" >> "%s"; fi\n' % (p("agents.json"), p("claude.txt")))
         put(p("agents.json"), [])
         put(p("launch.json"), {"jobs": [{"id": "the-job-2", "status": "failed"}, {"id": "the-job", "status": "running"}]})
@@ -135,6 +135,10 @@ def alarms(new):
         expect("paused", c, 59, False)
         expect("paused", c, 61, True, "by a fault (%s): over 9 GB" % why)
         expect("paused", c, 50 * 60, True)
+    c.runs(M, c.t0, paused={"why": C.USED, "text": "fullscreen: firefox.exe", "t": c.t0})
+    c.copied(5)
+    expect("paused", c, 23 * 60, False)
+    expect("paused", c, 25 * 60, True, "the PC is in use (fullscreen: firefox.exe). They go on by themselves")
     c.runs(15 * M, c.t0, stage="done")
     for r in c.status["runs"]:
         r["done"] = True
@@ -328,7 +332,30 @@ def copying(new):
     assert set(a.c.here()) == {"four-seed1-40M"} and a.c.sidecar(RUNS[1], "40M") is None, "a note without its snapshot counts as one"
     snap = lambda *p: open(os.path.join(*p, "runs", RUNS[0], "snapshots", "40M.pt"), "rb").read()  # noqa: E731
     assert snap(a.p("pc")) == snap(a.c.at("trained")) and len(C.rows(a.c.at("trained", "runs", RUNS[0], "feed.jsonl"))) == 500
+    was = a.c.fetch
+
+    def broken(names, into="trained"):  # a byte changes on the way
+        came = was(names, into)
+        for n in came:
+            if n.endswith(".pt"):
+                with open(a.c.at(into, *n.split("/")), "r+b") as f:
+                    f.write(b"no")
+        return came
+
+    a.snapshots(RUNS[1], ("40M",))
+    a.c.fetch = broken
+    a.c.copy()
+    assert a.c.sidecar(RUNS[1], "40M") is None, "a broken copy counts"
+    a.c.fetch = was
+    put(a.p("nohash"), 1)
+    a.c.copy()
+    assert a.c.sidecar(RUNS[1], "40M") is None, "a copy counts though the PC gave no hash"
+    os.remove(a.p("nohash"))
+    a.c.copy()
+    assert a.c.sidecar(RUNS[1], "40M")
     page(a)
+    told = [{"t": 0, "what": "pause", "why": "card"}, {"t": 30, "what": "becomes", "why": C.USED}, {"t": 4000, "what": "go on", "why": C.USED}, {"t": 5000, "what": "pause", "why": C.USED}]
+    assert page_data.pauses(told) == [[0, 4000], [5000, None]], page_data.pauses(told)
     before = C.read(a.c.at("copied.json"))
     with open(a.p("down"), "w"):
         pass
@@ -387,6 +414,20 @@ def page(a):
     a.c.alone()
     got = C.read(a.c.at("page", "alone.json"))["gunbird"][0]
     assert got["curve"][-1]["x"] == 40 * M and abs(got["curve"][0]["ships"] - 5) < 0.02 and got["tests"][0]["x"] == 40 * M, got
+    # Gunhed's stored summaries, with the power-ups counted anew; those of other games are refused.
+    ps = lambda n: {"ps": {"before": {"appeared": n, "taken": 1}}, "share_taken": 1 / n}  # noqa: E731
+    put(a.p("hed.json"), {**summed, "strength": {**summed["strength"], **ps(4)}})
+    a.c.c["alone"] = {"gunhed": {"feeds": [a.p("alone.jsonl")], "tests": [[a.p("hed.json")]], "corrections": a.p("fixed.json")}, **a.c.c["alone"]}
+    for stored in (5, 4):
+        put(a.p("fixed.json"), {RUNS[0] + "-40M": {"stored": ps(stored), "corrected": ps(2)}})
+        try:
+            a.c.alone()
+        except ValueError:
+            assert stored == 5
+            continue
+        assert stored == 4, "corrections of other games were taken"
+    s = C.read(a.c.at("page", "alone.json"))["gunhed"][0]["tests"][0]
+    assert (s["share"], s["of"], s["level"]) == (0.5, 2, 1.25), s
     for name in ("data.json", "alone.json"):
         with open(a.c.at("page", name), encoding="utf-8") as f:
             text = f.read().replace("policy/", "").replace("all/", "").replace("critic/", "")
@@ -573,8 +614,12 @@ def weights():
     try:
         from boss import reward
         from scoring import game
-    except ImportError:
+        from gthrun import pcuse
+    except ImportError as e:
+        if e.name != "numpy":
+            raise
         return "the page's weights weren't compared: no numpy here"
+    assert C.USED == pcuse.REASON
     w = reward.weights()
     assert page_data.FPS == {g: game.GAMES[g].fps for g in GAMES} and {k: x for k, x in page_data.PAY.values()} == {k: w[k] for k, _ in page_data.PAY.values()} and len(w) == len(page_data.PAY), w
     return "the page's weights and speed are the training's"

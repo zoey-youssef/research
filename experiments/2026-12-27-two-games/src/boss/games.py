@@ -121,9 +121,9 @@ def film_all(ctx, *, log, how=film_one):
         out, noted = ctx.path("videos", name + ".mp4"), ctx.path("videos", name + ".json")
         if s["frames"] < ctx.scale.stop or os.path.exists(out) and os.path.exists(noted) and progress.read_json(noted)["snapshot_id"] == s["snapshot_id"]:
             continue
-        g = film.median([progress.read_json(ctx.path("games", name, "%d.json" % seed)) for seed in range(SEED, SEED + s["games"])])
-        job = {"spec": test_spec(ctx), "arm": s["arm"], "seed": g["seed"], "trace": ctx.path("games", name, "%d.npz" % g["seed"]), "ended": {k: g[k] for k in ("score", "frames", "distance")}, "out": out}
         try:
+            g = film.median([progress.read_json(ctx.path("games", name, "%d.json" % seed)) for seed in range(SEED, SEED + s["games"])])
+            job = {"spec": test_spec(ctx), "arm": s["arm"], "seed": g["seed"], "trace": ctx.path("games", name, "%d.npz" % g["seed"]), "ended": {k: g[k] for k in ("score", "frames", "distance")}, "out": out}
             how(ctx, job)
         except Exception as e:  # noqa: BLE001  a video is an extra
             log("%s: no video: %s: %s" % (name, type(e).__name__, str(e)[:300]))
@@ -209,7 +209,8 @@ def settle(ctx, of, log):
     ``of``: the copied state folder's context, for the training's returns."""
     found = {(s["run"], s["mark"]): s for s in summaries(ctx)}
     if getattr(ctx, "along", None):  # a network of several games has this experiment's readings, and nothing stops for them
-        shared.settle(ctx, of, found, fresh)
+        for mark in shared.settle(ctx, of, found, fresh):
+            log("%s at %s: the training log isn't whole yet, so the reading waits" % (ctx.spec.game, mark))
         return tell(ctx, list(found.values()))
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs, every = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm], settings.ARMS[arm].every
@@ -309,7 +310,7 @@ def main(args, state, inputs, log):
     """`--stage games`. Returns the exit code."""
     from . import context, stage
 
-    of = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every))
+    of, late = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every)), []
     for game in of.names:  # a folder of its own for each: games, summaries, readings
         ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), "full-%d" % args.every), game))
         try:
@@ -320,7 +321,9 @@ def main(args, state, inputs, log):
         for line in compared(ctx, args.without_looking) if args.without_looking else []:
             log("%s: %s" % (game, line))
         log("%s, played now: %s" % (game, ", ".join(done) or "nothing was due"))
-    return 0
+        settle(ctx, of, log)
+        late += shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh)
+    return settings.GAMES_EXIT if late else 0  # not 0 while a reading is missing, so that it is started again
 
 
 def one_game(d, game):

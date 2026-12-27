@@ -133,7 +133,7 @@ function show(d,alone){
   test(`Mean shot level before the ${boss}`,"over the play",s=>s.level,n2);
   test(`Shot level as the ${boss} comes`,"mean over the games that get there",s=>s.level_in,n2);
   test(`Shot level at the ${boss}`,"mean over the fights",s=>s.level_at,n2);
-  test("Power-ups taken",`rough: share of those seen before the ${boss}`,s=>s.share,pct,{},s=>s.share==null?{}:{say:`${pct(s.share)} of ${s.of}`});
+  test("Power-ups taken",`rough: share of those seen before the ${boss}${bird?"":"; some are taken before they show"}`,s=>s.share,pct,{},s=>s.share==null?{}:{say:`${pct(s.share)} of ${s.of}`});
   const seen="share of the decisions, one looked at every 4 frames";
   test("Bomb pressed when it can go off",seen,s=>s.bomb.usable,pct,{max:1});test("Bomb pressed right after another",`one is left, but nothing happens yet; ${seen}`,s=>s.bomb.waiting,pct,{max:1});
   test("Bomb pressed with none left",`it does nothing then; ${seen}`,s=>s.bomb.none,pct,{max:1});test("A new ship keeps its first bomb","seconds, median",s=>s.first_bomb_s,n2);

@@ -94,12 +94,14 @@ def prices(game, feeds, frames, alone=None):
 
 
 def settle(ctx, of, found, fresh):
-    """Writes ``read/<arm>-<mark>.json`` for each test mark at which both agents' games of ``ctx``'s game are there. ``found``: {(run, mark): summary}. The marks hold at `AT` frames of a game only."""
+    """Writes ``read/<arm>-<mark>.json`` for each test mark at which both agents' games of ``ctx``'s game are there. ``found``: {(run, mark): summary}. The marks hold at `AT` frames of a game only.
+    Returns the marks whose reading waits, because a training log hasn't come whole up to there: its price would be that of an earlier stretch."""
     from . import settings
 
     game, share = ctx.spec.game, len(ctx.along)
     if game not in MARKS:  # the smoke's
-        return
+        return []
+    late = []
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm]
         for at in ctx.scale.tests:
@@ -110,10 +112,15 @@ def settle(ctx, of, found, fresh):
                 continue
             own, values = at // share, [s[MARKS[game]["of"]] for s in pair]
             feeds = [progress.read_jsonl(os.path.join(of.run_dir(r), "feed.jsonl")) for r in runs]
+            got = prices(game, feeds, own)
+            if any(p is None or p[0]["to"] != own for p in got):
+                late.append(mark)
+                continue
             progress.write_json(path, {
                 "arm": arm, "mark": mark, "game": game, "own_frames": own, "of": [s["snapshot_id"] for s in pair], "ships": values, "alone": MARKS[game]["alone"].get(own // M), "reading": read(game, values) if own == AT else None,
-                "price": [None if p is None else {"level": p[0]["ships"], **p[1], "words": words(p[1]), "factor": factor(p[1], own)} for p in prices(game, feeds, own)],
+                "price": [None if p is None else {"level": p[0]["ships"], **p[1], "words": words(p[1]), "factor": factor(p[1], own)} for p in got],
             })
+    return late
 
 
 def told(r):

@@ -8,7 +8,7 @@
 - `stale`: the second watch. Exits 0, which sends its message, when `tick` itself hasn't come to its end for 20 min.
 - `copy`: brings the logs and the new snapshots, a snapshot's note last, and builds the page's data if there is a page.
 - `along`: runs the config's command, which plays the test games of both games.
-- `alone`: builds the page's fixed data of the agents that learned one game alone, once, from the config's "alone": {game: {"feeds": [an agent's feed.jsonl], "tests": [their test games' summaries]}}.
+- `alone`: builds the page's fixed data of the agents that learned one game alone, once, from the config's "alone": {game: {"feeds": [an agent's feed.jsonl], "tests": [their test games' summaries], and, if the power-ups were counted anew since, "corrections": gunhed-color's analysis/powerups.json}}.
 - `publish`: starts a short Claude session that publishes the files that are ready and ends. It calls `published <version>` or `failed <why>`, which note the time.
 
 The config, outside the repo: {"dir": this chain's own folder, "host", "remote": the run's state folder on it, "job": the launcher's job id (a newer training job is found by itself), "leave": [runs that stay stopped: no reminders], "launch": [argv of launch.py's status], "watch": watch.py's path,
@@ -16,6 +16,7 @@ The config, outside the repo: {"dir": this chain's own folder, "host", "remote":
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -49,6 +50,8 @@ WAY_BACK = (
 )
 STANDS, FORGOTTEN = 60 * MIN, 24 * 60 * MIN
 """The PC says at once when a fault pauses the runs or stops one; still so after an hour, it is an alarm that lasts. A pause that someone asked for is one after a day."""
+USED = "pc-in-use"
+"""`gthrun.pcuse.REASON`: check_chain compares them."""
 TOLD_MOST = 10
 RANDOM_OVER, RANDOM_LOW, RANDOM_GONE, ACTION_MOST, BACK_BY = 2_000_000, 1.2, 1.0, 0.5, 0.05
 """Randomness, as means over so many frames: the entropy of move and shot under the second is an early word; under the third, or one action in more than half of the decisions, it counts as the
@@ -166,6 +169,16 @@ class Chain:
                 raise RuntimeError("no answer from %s (exit %s): %s" % (self.c["host"], p.returncode, p.stderr.decode("utf-8", "replace").strip()[-200:])) from None
         return came
 
+    def same(self, name):
+        """Whether a copied file is the PC's, by its SHA-256 there. No answer counts as no."""
+        p = subprocess.run([*self.c.get("ssh", ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]), self.c["host"], "certutil", "-hashfile", self.c["remote"] + "/" + name, "SHA256"], capture_output=True, text=True, timeout=120)
+        there = next((x for x in (line.replace(" ", "").strip().lower() for line in p.stdout.splitlines()) if re.fullmatch("[0-9a-f]{64}", x)), None)
+        with open(self.at("trained", *name.split("/")), "rb") as f:
+            here = hashlib.sha256(f.read()).hexdigest()
+        if there != here:
+            self.log("%s isn't taken: its SHA-256 is %s here and %s on the PC" % (name, here[:12], there and there[:12]))
+        return there == here
+
     def copy(self):
         came = self.fetch([*SHARED, *("runs/%s/%s" % (r, f) for r in self.runs for f in OF_RUN)])
         if "status.json" not in came:
@@ -182,7 +195,7 @@ class Chain:
             for name in there:
                 note = self.at("notes", *name.split("/"))
                 pt = "runs/%s/snapshots/%s" % (r, read(note)["file"])
-                if self.fetch([pt]) == [pt]:
+                if self.fetch([pt]) == [pt] and self.same(pt):
                     os.replace(note, self.at("trained", *name.split("/")))
                     got += 1
         try:
@@ -318,9 +331,9 @@ class Chain:
         elif not over and now - (copied["t"] if copied else began) > NO_DATA:
             out["no-copy"] = "The Mac hasn't been able to copy from the PC for %s%s." % (ago(copied["t"] if copied else began), ", while the runs are paused" if paused else "")
         if not over and paused:
-            stood, asked = now - paused["t"], paused["why"] == "user"
-            if stood > (FORGOTTEN if asked else STANDS):
-                out["paused"] = "The runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
+            stood, asked, used = now - paused["t"], paused["why"] == "user", paused["why"] == USED
+            if stood > (FORGOTTEN if asked or used else STANDS):
+                out["paused"] = "The runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else ", as the PC is in use (%s). They go on by themselves after it" % paused["text"] if used else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
         for r in status.get("runs", []) if not over else []:
             if r["running"]:
                 feed = rows(self.at("trained", "runs", r["run"], "feed.jsonl"))

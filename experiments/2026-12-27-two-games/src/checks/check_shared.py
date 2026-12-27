@@ -7,9 +7,10 @@ import os
 import subprocess
 import sys
 import tempfile
+import types
 
 KIND = "hand-worked, planted fault"
-WHAT = "each game's gradient apart in the time log, on a made-up card; the measuring takes every practice game, in two halves that share none, where the old choice left out half; the marks of both games on both sides; the price in frames on made-up curves, with the luck between agents in its range; the stored agents' logs give the numbers of their own games; games whose buttons differ are refused; the groups of environments play the games in turn; the policy has one head and no input for the game"
+WHAT = "a reading waits for a whole training log; each game's gradient apart in the time log, on a made-up card; the measuring takes every practice game, in two halves that share none, where the old choice left out half; the marks of both games on both sides; the price in frames on made-up curves, with the luck between agents in its range; the stored agents' logs give the numbers of their own games; games whose buttons differ are refused; the groups of environments play the games in turn; the policy has one head and no input for the game"
 
 M = 1_000_000
 
@@ -102,6 +103,27 @@ def measured():
     assert len(learner.spread(torch.arange(16), 1, 8, 1)) == 8
 
 
+def waits():
+    """The reading at 40M frames of a game waits for a log that ends early, and is written once it is whole: else its price would be that of 36M."""
+    from boss import games, progress, settings
+    from boss import shared as s
+
+    row = lambda k: {"frames": 2 * k * M, "by_game": {g: {"frames": k * M, "counted": {"frames_before": s.FPS[g] * 60, "ships_before": 1 if k > 36 else 2}, "games": {"games": 1, "return": 5.0}} for g in s.MARKS}}  # noqa: E731
+    with tempfile.TemporaryDirectory() as folder:
+        at = lambda *p: os.path.join(folder, *p)  # noqa: E731
+        ctx = types.SimpleNamespace(path=at, scale=settings.SCALES["full-4"], spec=types.SimpleNamespace(game="gunhed"), along=list(s.MARKS))
+        of, runs = types.SimpleNamespace(run_dir=lambda n: at("trained", n)), ["four-seed1", "four-seed2"]
+        found = {(r, "80M"): {"run": r, "snapshot_id": r, "ships_per_min": 1.3, "stage1_ships_per_min": 1.3} for r in runs}
+        for r in runs:
+            os.makedirs(at("trained", r))
+            progress.append(at("trained", r, "feed.jsonl"), *map(row, range(1, 39 if r == runs[1] else 41)))
+        assert s.settle(ctx, of, found, games.fresh) == ["80M"] and not os.path.exists(at("read")), "a reading from a log that isn't whole"
+        progress.append(at("trained", runs[1], "feed.jsonl"), row(39), row(40))
+        assert s.settle(ctx, of, found, games.fresh) == []
+        got = progress.read_json(at("read", "four-80M.json"))
+        assert [round(p["level"], 6) for p in got["price"]] == [1, 1] and got["reading"] == s.read("gunhed", [1.3, 1.3]), got
+
+
 def run(smoke):
     from boss import env, model, progress, settings, stored
     from boss import shared as s
@@ -146,6 +168,7 @@ def run(smoke):
             assert {g: [[(x["to"] // M, x["ships"], x["games"]) for x in a] for a in v] for g, v in json.load(f).items()} == {g: [[(4, n + k, 4), (8, n + k, 4)] for k in (0, 1)] for g, n in (("gunbird", 2), ("gunhed", 3))}
     timed()
     measured()
+    waits()
 
     # A feed of two games: each one's stretches are its own.
     line = lambda k, ships: {"frames": k * M, "counted": {"frames_before": 59.82 * 60, "ships_before": ships}, "games": {"games": 1, "return": 5.0}}  # noqa: E731
