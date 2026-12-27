@@ -886,6 +886,676 @@
       "value": 1.778,
       "unit": "nats",
       "n": 1
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed1, 20M]": {
+      "value": 0.9417,
+      "unit": "share of the threats whose end is clear",
+      "n": 343,
+      "ci": {
+        "low": 0.9149,
+        "high": 0.9655,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed1, 20M]": {
+      "value": 0.7943,
+      "unit": "share of the threats whose end is clear",
+      "n": 627,
+      "ci": {
+        "low": 0.7563,
+        "high": 0.8246,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed1, 20M]": {
+      "value": 0.6757,
+      "unit": "share of the threats whose end is clear",
+      "n": 37,
+      "ci": {
+        "low": 0.423,
+        "high": 0.829,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed1, 20M]": {
+      "value": 0.6468,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4066,
+      "ci": {
+        "low": 0.6203,
+        "high": 0.6731,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed2, 20M]": {
+      "value": 0.9277,
+      "unit": "share of the threats whose end is clear",
+      "n": 249,
+      "ci": {
+        "low": 0.8925,
+        "high": 0.9577,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed2, 20M]": {
+      "value": 0.7825,
+      "unit": "share of the threats whose end is clear",
+      "n": 561,
+      "ci": {
+        "low": 0.7407,
+        "high": 0.8176,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed2, 20M]": {
+      "value": 0.661,
+      "unit": "share of the threats whose end is clear",
+      "n": 118,
+      "ci": {
+        "low": 0.5532,
+        "high": 0.7394,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed2, 20M]": {
+      "value": 0.5289,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4434,
+      "ci": {
+        "low": 0.5067,
+        "high": 0.5521,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed1, 20M]": {
+      "value": 0.9218,
+      "unit": "share of the threats whose end is clear",
+      "n": 358,
+      "ci": {
+        "low": 0.8895,
+        "high": 0.9499,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed1, 20M]": {
+      "value": 0.8303,
+      "unit": "share of the threats whose end is clear",
+      "n": 778,
+      "ci": {
+        "low": 0.8051,
+        "high": 0.8524,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed1, 20M]": {
+      "value": 0.7176,
+      "unit": "share of the threats whose end is clear",
+      "n": 216,
+      "ci": {
+        "low": 0.6387,
+        "high": 0.7729,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed1, 20M]": {
+      "value": 0.4495,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4534,
+      "ci": {
+        "low": 0.432,
+        "high": 0.4653,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed2, 20M]": {
+      "value": 0.8843,
+      "unit": "share of the threats whose end is clear",
+      "n": 216,
+      "ci": {
+        "low": 0.8358,
+        "high": 0.9252,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed2, 20M]": {
+      "value": 0.7246,
+      "unit": "share of the threats whose end is clear",
+      "n": 501,
+      "ci": {
+        "low": 0.6845,
+        "high": 0.7563,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed2, 20M]": {
+      "value": 0.6667,
+      "unit": "share of the threats whose end is clear",
+      "n": 33,
+      "ci": {
+        "low": 0.2777,
+        "high": 0.7931,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed2, 20M]": {
+      "value": 0.519,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4245,
+      "ci": {
+        "low": 0.4993,
+        "high": 0.5383,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed1, 40M]": {
+      "value": 0.9749,
+      "unit": "share of the threats whose end is clear",
+      "n": 399,
+      "ci": {
+        "low": 0.9591,
+        "high": 0.9877,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed1, 40M]": {
+      "value": 0.9332,
+      "unit": "share of the threats whose end is clear",
+      "n": 838,
+      "ci": {
+        "low": 0.9133,
+        "high": 0.9496,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed1, 40M]": {
+      "value": 0.824,
+      "unit": "share of the threats whose end is clear",
+      "n": 551,
+      "ci": {
+        "low": 0.7985,
+        "high": 0.8458,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed1, 40M]": {
+      "value": 0.6513,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4198,
+      "ci": {
+        "low": 0.6272,
+        "high": 0.6753,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed2, 40M]": {
+      "value": 0.9375,
+      "unit": "share of the threats whose end is clear",
+      "n": 144,
+      "ci": {
+        "low": 0.8986,
+        "high": 0.9726,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed2, 40M]": {
+      "value": 0.9429,
+      "unit": "share of the threats whose end is clear",
+      "n": 998,
+      "ci": {
+        "low": 0.9278,
+        "high": 0.9563,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed2, 40M]": {
+      "value": 0.7567,
+      "unit": "share of the threats whose end is clear",
+      "n": 637,
+      "ci": {
+        "low": 0.7247,
+        "high": 0.7841,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed2, 40M]": {
+      "value": 0.5779,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4750,
+      "ci": {
+        "low": 0.5617,
+        "high": 0.5937,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed1, 40M]": {
+      "value": 0.9702,
+      "unit": "share of the threats whose end is clear",
+      "n": 336,
+      "ci": {
+        "low": 0.9486,
+        "high": 0.9881,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed1, 40M]": {
+      "value": 0.8871,
+      "unit": "share of the threats whose end is clear",
+      "n": 788,
+      "ci": {
+        "low": 0.8612,
+        "high": 0.908,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed1, 40M]": {
+      "value": 0.8174,
+      "unit": "share of the threats whose end is clear",
+      "n": 438,
+      "ci": {
+        "low": 0.7786,
+        "high": 0.8492,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed1, 40M]": {
+      "value": 0.4939,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4205,
+      "ci": {
+        "low": 0.4722,
+        "high": 0.5142,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed2, 40M]": {
+      "value": 0.9625,
+      "unit": "share of the threats whose end is clear",
+      "n": 267,
+      "ci": {
+        "low": 0.9387,
+        "high": 0.9829,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed2, 40M]": {
+      "value": 0.9571,
+      "unit": "share of the threats whose end is clear",
+      "n": 536,
+      "ci": {
+        "low": 0.9375,
+        "high": 0.9738,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed2, 40M]": {
+      "value": 0.7747,
+      "unit": "share of the threats whose end is clear",
+      "n": 546,
+      "ci": {
+        "low": 0.7367,
+        "high": 0.8042,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed2, 40M]": {
+      "value": 0.5355,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4237,
+      "ci": {
+        "low": 0.5178,
+        "high": 0.5512,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed1, 80M]": {
+      "value": 0.9241,
+      "unit": "share of the threats whose end is clear",
+      "n": 382,
+      "ci": {
+        "low": 0.8978,
+        "high": 0.9487,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed1, 80M]": {
+      "value": 0.8957,
+      "unit": "share of the threats whose end is clear",
+      "n": 719,
+      "ci": {
+        "low": 0.8704,
+        "high": 0.9168,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed1, 80M]": {
+      "value": 0.9413,
+      "unit": "share of the threats whose end is clear",
+      "n": 886,
+      "ci": {
+        "low": 0.9251,
+        "high": 0.9548,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed1, 80M]": {
+      "value": 0.6635,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4377,
+      "ci": {
+        "low": 0.6363,
+        "high": 0.6901,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed2, 80M]": {
+      "value": 0.9511,
+      "unit": "share of the threats whose end is clear",
+      "n": 307,
+      "ci": {
+        "low": 0.9233,
+        "high": 0.9745,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed2, 80M]": {
+      "value": 0.9487,
+      "unit": "share of the threats whose end is clear",
+      "n": 1267,
+      "ci": {
+        "low": 0.9344,
+        "high": 0.9604,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed2, 80M]": {
+      "value": 0.8143,
+      "unit": "share of the threats whose end is clear",
+      "n": 754,
+      "ci": {
+        "low": 0.7877,
+        "high": 0.8362,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed2, 80M]": {
+      "value": 0.5976,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4898,
+      "ci": {
+        "low": 0.5845,
+        "high": 0.6114,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed1, 80M]": {
+      "value": 0.9503,
+      "unit": "share of the threats whose end is clear",
+      "n": 382,
+      "ci": {
+        "low": 0.9254,
+        "high": 0.9724,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed1, 80M]": {
+      "value": 0.9239,
+      "unit": "share of the threats whose end is clear",
+      "n": 841,
+      "ci": {
+        "low": 0.9,
+        "high": 0.9433,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed1, 80M]": {
+      "value": 0.9128,
+      "unit": "share of the threats whose end is clear",
+      "n": 1044,
+      "ci": {
+        "low": 0.8953,
+        "high": 0.9279,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed1, 80M]": {
+      "value": 0.4908,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4531,
+      "ci": {
+        "low": 0.4775,
+        "high": 0.5043,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed2, 80M]": {
+      "value": 0.9453,
+      "unit": "share of the threats whose end is clear",
+      "n": 256,
+      "ci": {
+        "low": 0.917,
+        "high": 0.9705,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed2, 80M]": {
+      "value": 0.9594,
+      "unit": "share of the threats whose end is clear",
+      "n": 665,
+      "ci": {
+        "low": 0.9426,
+        "high": 0.974,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed2, 80M]": {
+      "value": 0.8695,
+      "unit": "share of the threats whose end is clear",
+      "n": 1088,
+      "ci": {
+        "low": 0.8488,
+        "high": 0.8881,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed2, 80M]": {
+      "value": 0.5641,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4524,
+      "ci": {
+        "low": 0.5488,
+        "high": 0.5798,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[Zoey]": {
+      "value": 0.95,
+      "unit": "share of the threats whose end is clear",
+      "n": 100,
+      "ci": {
+        "low": 0.8953,
+        "high": 0.9832,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[Zoey]": {
+      "value": 0.9728,
+      "unit": "share of the threats whose end is clear",
+      "n": 184,
+      "ci": {
+        "low": 0.9461,
+        "high": 0.9946,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[Zoey]": {
+      "value": 0.9609,
+      "unit": "share of the threats whose end is clear",
+      "n": 256,
+      "ci": {
+        "low": 0.9286,
+        "high": 0.9854,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[Zoey]": {
+      "value": 0.7854,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 932,
+      "ci": {
+        "low": 0.7532,
+        "high": 0.8169,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[random play]": {
+      "value": 0.4938,
+      "unit": "share of the threats whose end is clear",
+      "n": 160,
+      "ci": {
+        "low": 0.391,
+        "high": 0.5904,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[random play]": {
+      "value": 0.625,
+      "unit": "share of the threats whose end is clear",
+      "n": 32,
+      "ci": {
+        "low": 0.4443,
+        "high": 0.7419,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[random play]": {
+      "value": 0.3701,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 3502,
+      "ci": {
+        "low": 0.3509,
+        "high": 0.3897,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed1, 80M, stage 1 before the boss]": {
+      "value": 2.244,
+      "unit": "nats; n is games",
+      "n": 40,
+      "ci": {
+        "low": 2.235,
+        "high": 2.255,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed1, 80M, stage 1 boss]": {
+      "value": 2.073,
+      "unit": "nats; n is games",
+      "n": 40,
+      "ci": {
+        "low": 1.998,
+        "high": 2.167,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed1, 80M, stage 2 before the boss]": {
+      "value": 0.585,
+      "unit": "nats; n is games",
+      "n": 27,
+      "ci": {
+        "low": 0.409,
+        "high": 0.715,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed2, 80M, stage 1 before the boss]": {
+      "value": 1.964,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 1.955,
+        "high": 1.973,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed2, 80M, stage 1 boss]": {
+      "value": 1.951,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 1.91,
+        "high": 1.994,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed2, 80M, stage 2 before the boss]": {
+      "value": 1.943,
+      "unit": "nats; n is games",
+      "n": 13,
+      "ci": {
+        "low": 1.906,
+        "high": 1.984,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed1, 80M, stage 1 before the boss]": {
+      "value": 2.554,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 2.543,
+        "high": 2.564,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed1, 80M, stage 1 boss]": {
+      "value": 2.329,
+      "unit": "nats; n is games",
+      "n": 43,
+      "ci": {
+        "low": 2.27,
+        "high": 2.39,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed1, 80M, stage 2 before the boss]": {
+      "value": 0.94,
+      "unit": "nats; n is games",
+      "n": 20,
+      "ci": {
+        "low": 0.753,
+        "high": 1.088,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed2, 80M, stage 1 before the boss]": {
+      "value": 2.093,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 2.078,
+        "high": 2.108,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed2, 80M, stage 1 boss]": {
+      "value": 1.689,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 1.657,
+        "high": 1.725,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed2, 80M, stage 2 before the boss]": {
+      "value": 2.054,
+      "unit": "nats; n is games",
+      "n": 4,
+      "ci": {
+        "low": 1.876,
+        "high": 2.142,
+        "level": 0.95
+      }
     }
   },
   "seeds": [

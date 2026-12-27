@@ -2,7 +2,7 @@
 
 **At 80M frames 4 frames is enough by the plan's marks: in two training runs of each kind, with settings made for 4 frames, the 2-frame agents didn't lose fewer ships.**
 
-Experiment `2026-12-25-color-timing`, trained from 2026-12-25 to 2026-12-26 at research `1ca2665fe2e6` (code id `inputs.src` `5afc5c33a8e7`), exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json). Written by `analysis/reading.py` from [games.csv](games.csv) and [training.json](training.json).
+Experiment `2026-12-25-color-timing`, trained from 2026-12-25 to 2026-12-26 at research `1ca2665fe2e6` (code id `inputs.src` `5afc5c33a8e7`), exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json). Written by `analysis/reading.py` from [games.csv](games.csv), [training.json](training.json) and [added.json](added.json).
 
 ## Reading at 80M frames
 
@@ -56,6 +56,54 @@ The same agents and seeds; only the bomb button is let go before the game gets i
 ### The mark at 20M frames
 
 Every run was expected at a mean distance of 1,900 or more: 4 frames, seed 1 2,037, 4 frames, seed 2 2,040, 2 frames, seed 1 2,142, 2 frames, seed 2 1,986. All passed.
+
+## Added later: dodging and clearing the screen
+
+Measured from the same stored games after the reading, and used by no mark. A threat is a bullet that would hit within about half a second if the ship stood still. In brackets: the share if every threat whose end can't be told had hit, and if none had. Definitions and limits: [analysis/dodge/README.md](analysis/dodge/README.md).
+
+| Player | Frames | Dodged at the boss, 30 to 60 s in | After 60 s | Enemies shot down before the boss |
+|---|---|---|---|---|
+| 4 frames, seed 1 | 20M | 79% (62% to 84%) | 68% (42% to 80%) | 65% |
+| 4 frames, seed 1 | 40M | 93% (87% to 94%) | 82% (64% to 86%) | 65% |
+| 4 frames, seed 1 | 80M | 90% (79% to 91%) | 94% (88% to 95%) | 66% |
+| 4 frames, seed 2 | 20M | 78% (56% to 85%) | 66% (46% to 76%) | 53% |
+| 4 frames, seed 2 | 40M | 94% (88% to 95%) | 76% (52% to 83%) | 58% |
+| 4 frames, seed 2 | 80M | 95% (87% to 95%) | 81% (63% to 86%) | 60% |
+| 2 frames, seed 1 | 20M | 83% (62% to 87%) | 72% (53% to 79%) | 45% |
+| 2 frames, seed 1 | 40M | 89% (78% to 90%) | 82% (65% to 86%) | 49% |
+| 2 frames, seed 1 | 80M | 92% (83% to 93%) | 91% (80% to 92%) | 49% |
+| 2 frames, seed 2 | 20M | 72% (48% to 82%) | 67% (48% to 76%) | 52% |
+| 2 frames, seed 2 | 40M | 96% (92% to 96%) | 77% (58% to 83%) | 54% |
+| 2 frames, seed 2 | 80M | 96% (92% to 96%) | 87% (73% to 89%) | 56% |
+| Zoey, 16 recordings |  | 97% (96% to 97%) | 96% (91% to 96%) | 79% |
+| random play |  | 63% (43% to 74%) | too few games | 37% |
+
+- **The window of 30 to 60 s was chosen after seeing the numbers.** From 15 to 30 s these agents dodge 88% to 94% already at 20M frames, and Zoey 95%.
+- **30 to 60 s in:** from 20M to 40M frames the share rises whatever became of the unclear threats in 3 of 4 (4 frames, seed 1; 4 frames, seed 2; 2 frames, seed 2), from 40M to 80M in 0 of 4.
+- **After 60 s,** three of the four agents improve from 40M to 80M by 9 to 12 points, the fourth (4 frames, seed 2) by 6. The rise holds whatever became of the unclear threats in 1 of 4 (4 frames, seed 1). Only games that last so long count, and they are other games at each mark.
+- **These counts** allow for the unclear threats only; luck in the games is not included.
+- **Not a fair race with Zoey:** they bring a mean shot level of 2.4 to the boss, the agents at 80M 0.1 to 1.1.
+- **Random play** has only 32 threats in that window.
+- **Ships lost** in the agents' 1,200 games: 3,059 to a threat, 327 to a bullet at the edge of being one, 99 flown into a harmless bullet, 114 unclear.
+
+## Added later: how sure the agents are where they've rarely been
+
+The entropy of move and shot at 80M frames; lower is surer, and 2.89 is pure chance. The reading, fixed before the numbers: the idea has a case if the agents are at least as sure in stage 2 as in stage 1, although they've been there far less. It has little if they're clearly less sure there. Details: [analysis/certainty/README.md](analysis/certainty/README.md).
+
+| Agent | Stage 1, before the boss | Stage 1, at the boss | Stage 2, before its boss | Stage 2 less stage 1, same games | Games in stage 2 | Trained in stage 2 | Ships lost a minute in stage 2 |
+|---|---|---|---|---|---|---|---|
+| 4 frames, seed 1 | 2.24 | 2.07 | 0.59 | -1.33 (-1.50 to -1.21) | 27 | 92 of 22,417 min | 5.6 (33 ships) |
+| 4 frames, seed 2 | 1.96 | 1.95 | 1.94 | +0.12 (+0.08 to +0.16) | 13 | 30 of 22,430 min | 8.6 (13 ships) |
+| 2 frames, seed 1 | 2.55 | 2.33 | 0.94 | -1.26 (-1.45 to -1.11) | 20 | 141 of 22,388 min | 2.6 (23 ships) |
+| 2 frames, seed 2 | 2.09 | 1.69 | 2.05 | +0.40 (+0.24 to +0.46) | 4 | 11 of 22,451 min | 5.9 (5 ships) |
+
+- **What the fixed reading gives:** at least as sure in 2 of the 4 agents (4 frames, seed 1 and 2 frames, seed 1), clearly less sure in the other 2. The last two are about as sure as on the way through stage 1, and less sure than at its boss.
+- **This doesn't show that agents are sure where they've rarely been.** The two sure ones are the two that practised there the most: 92 and 141 minutes in training, the other two 30 and 11.
+- **And they are surest where every visit begins:** entropy 0.34 and 0.14 in the first 10 seconds of stage 2, 0.92 and 1.13 from 10 to 20 s, 1.21 and 1.60 from 20 to 40 s. Being sure of an opening they have practised fits these numbers at least as well. Four agents can't decide between the two.
+- **What remains:** later in stage 2 the two are still surer than in stage 1, and even 141 of 22,388 minutes is little practice. Few games get that far.
+- **No sign of harm, but weak evidence:** the two sure agents lose fewer ships a minute in stage 2 than the other two, who lost only 13 and 5 ships there.
+- **The critic's error** in stage 2 is 2.7 to 6.4 times that on the way through stage 1, but only 1.3 to 1.6 times that at its boss in three of the four agents, and 3.2 times in the fourth (4 games).
+- **Limits:** one agent per row, and 4 to 27 games in stage 2. The two stages are compared within the games that got there. The columns for stage 1 are over all games; those that get past the boss are surer at it than the rest.
 
 ## Verdicts
 
@@ -211,6 +259,73 @@ No claim is under test.
 | entropy_move_shot_70_to_80M[two-seed1] | 2.28 | nats | 1 |  |
 | hours_to_80M[two-seed2] | 12.25 | h, two runs side by side | 1 |  |
 | entropy_move_shot_70_to_80M[two-seed2] | 1.778 | nats | 1 |  |
+| dodged_15_to_30_s_at_the_boss[four-seed1, 20M] | 0.9417 | share of the threats whose end is clear | 343 | [0.9149, 0.9655] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[four-seed1, 20M] | 0.7943 | share of the threats whose end is clear | 627 | [0.7563, 0.8246] at 0.95 |
+| dodged_after_60_s_at_the_boss[four-seed1, 20M] | 0.6757 | share of the threats whose end is clear | 37 | [0.423, 0.829] at 0.95 |
+| shot_down_before_the_boss[four-seed1, 20M] | 0.6468 | share of the enemies shot down before they leave | 4066 | [0.6203, 0.6731] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[four-seed2, 20M] | 0.9277 | share of the threats whose end is clear | 249 | [0.8925, 0.9577] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[four-seed2, 20M] | 0.7825 | share of the threats whose end is clear | 561 | [0.7407, 0.8176] at 0.95 |
+| dodged_after_60_s_at_the_boss[four-seed2, 20M] | 0.661 | share of the threats whose end is clear | 118 | [0.5532, 0.7394] at 0.95 |
+| shot_down_before_the_boss[four-seed2, 20M] | 0.5289 | share of the enemies shot down before they leave | 4434 | [0.5067, 0.5521] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[two-seed1, 20M] | 0.9218 | share of the threats whose end is clear | 358 | [0.8895, 0.9499] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[two-seed1, 20M] | 0.8303 | share of the threats whose end is clear | 778 | [0.8051, 0.8524] at 0.95 |
+| dodged_after_60_s_at_the_boss[two-seed1, 20M] | 0.7176 | share of the threats whose end is clear | 216 | [0.6387, 0.7729] at 0.95 |
+| shot_down_before_the_boss[two-seed1, 20M] | 0.4495 | share of the enemies shot down before they leave | 4534 | [0.432, 0.4653] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[two-seed2, 20M] | 0.8843 | share of the threats whose end is clear | 216 | [0.8358, 0.9252] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[two-seed2, 20M] | 0.7246 | share of the threats whose end is clear | 501 | [0.6845, 0.7563] at 0.95 |
+| dodged_after_60_s_at_the_boss[two-seed2, 20M] | 0.6667 | share of the threats whose end is clear | 33 | [0.2777, 0.7931] at 0.95 |
+| shot_down_before_the_boss[two-seed2, 20M] | 0.519 | share of the enemies shot down before they leave | 4245 | [0.4993, 0.5383] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[four-seed1, 40M] | 0.9749 | share of the threats whose end is clear | 399 | [0.9591, 0.9877] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[four-seed1, 40M] | 0.9332 | share of the threats whose end is clear | 838 | [0.9133, 0.9496] at 0.95 |
+| dodged_after_60_s_at_the_boss[four-seed1, 40M] | 0.824 | share of the threats whose end is clear | 551 | [0.7985, 0.8458] at 0.95 |
+| shot_down_before_the_boss[four-seed1, 40M] | 0.6513 | share of the enemies shot down before they leave | 4198 | [0.6272, 0.6753] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[four-seed2, 40M] | 0.9375 | share of the threats whose end is clear | 144 | [0.8986, 0.9726] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[four-seed2, 40M] | 0.9429 | share of the threats whose end is clear | 998 | [0.9278, 0.9563] at 0.95 |
+| dodged_after_60_s_at_the_boss[four-seed2, 40M] | 0.7567 | share of the threats whose end is clear | 637 | [0.7247, 0.7841] at 0.95 |
+| shot_down_before_the_boss[four-seed2, 40M] | 0.5779 | share of the enemies shot down before they leave | 4750 | [0.5617, 0.5937] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[two-seed1, 40M] | 0.9702 | share of the threats whose end is clear | 336 | [0.9486, 0.9881] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[two-seed1, 40M] | 0.8871 | share of the threats whose end is clear | 788 | [0.8612, 0.908] at 0.95 |
+| dodged_after_60_s_at_the_boss[two-seed1, 40M] | 0.8174 | share of the threats whose end is clear | 438 | [0.7786, 0.8492] at 0.95 |
+| shot_down_before_the_boss[two-seed1, 40M] | 0.4939 | share of the enemies shot down before they leave | 4205 | [0.4722, 0.5142] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[two-seed2, 40M] | 0.9625 | share of the threats whose end is clear | 267 | [0.9387, 0.9829] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[two-seed2, 40M] | 0.9571 | share of the threats whose end is clear | 536 | [0.9375, 0.9738] at 0.95 |
+| dodged_after_60_s_at_the_boss[two-seed2, 40M] | 0.7747 | share of the threats whose end is clear | 546 | [0.7367, 0.8042] at 0.95 |
+| shot_down_before_the_boss[two-seed2, 40M] | 0.5355 | share of the enemies shot down before they leave | 4237 | [0.5178, 0.5512] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[four-seed1, 80M] | 0.9241 | share of the threats whose end is clear | 382 | [0.8978, 0.9487] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[four-seed1, 80M] | 0.8957 | share of the threats whose end is clear | 719 | [0.8704, 0.9168] at 0.95 |
+| dodged_after_60_s_at_the_boss[four-seed1, 80M] | 0.9413 | share of the threats whose end is clear | 886 | [0.9251, 0.9548] at 0.95 |
+| shot_down_before_the_boss[four-seed1, 80M] | 0.6635 | share of the enemies shot down before they leave | 4377 | [0.6363, 0.6901] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[four-seed2, 80M] | 0.9511 | share of the threats whose end is clear | 307 | [0.9233, 0.9745] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[four-seed2, 80M] | 0.9487 | share of the threats whose end is clear | 1267 | [0.9344, 0.9604] at 0.95 |
+| dodged_after_60_s_at_the_boss[four-seed2, 80M] | 0.8143 | share of the threats whose end is clear | 754 | [0.7877, 0.8362] at 0.95 |
+| shot_down_before_the_boss[four-seed2, 80M] | 0.5976 | share of the enemies shot down before they leave | 4898 | [0.5845, 0.6114] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[two-seed1, 80M] | 0.9503 | share of the threats whose end is clear | 382 | [0.9254, 0.9724] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[two-seed1, 80M] | 0.9239 | share of the threats whose end is clear | 841 | [0.9, 0.9433] at 0.95 |
+| dodged_after_60_s_at_the_boss[two-seed1, 80M] | 0.9128 | share of the threats whose end is clear | 1044 | [0.8953, 0.9279] at 0.95 |
+| shot_down_before_the_boss[two-seed1, 80M] | 0.4908 | share of the enemies shot down before they leave | 4531 | [0.4775, 0.5043] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[two-seed2, 80M] | 0.9453 | share of the threats whose end is clear | 256 | [0.917, 0.9705] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[two-seed2, 80M] | 0.9594 | share of the threats whose end is clear | 665 | [0.9426, 0.974] at 0.95 |
+| dodged_after_60_s_at_the_boss[two-seed2, 80M] | 0.8695 | share of the threats whose end is clear | 1088 | [0.8488, 0.8881] at 0.95 |
+| shot_down_before_the_boss[two-seed2, 80M] | 0.5641 | share of the enemies shot down before they leave | 4524 | [0.5488, 0.5798] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[Zoey] | 0.95 | share of the threats whose end is clear | 100 | [0.8953, 0.9832] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[Zoey] | 0.9728 | share of the threats whose end is clear | 184 | [0.9461, 0.9946] at 0.95 |
+| dodged_after_60_s_at_the_boss[Zoey] | 0.9609 | share of the threats whose end is clear | 256 | [0.9286, 0.9854] at 0.95 |
+| shot_down_before_the_boss[Zoey] | 0.7854 | share of the enemies shot down before they leave | 932 | [0.7532, 0.8169] at 0.95 |
+| dodged_15_to_30_s_at_the_boss[random play] | 0.4938 | share of the threats whose end is clear | 160 | [0.391, 0.5904] at 0.95 |
+| dodged_30_to_60_s_at_the_boss[random play] | 0.625 | share of the threats whose end is clear | 32 | [0.4443, 0.7419] at 0.95 |
+| shot_down_before_the_boss[random play] | 0.3701 | share of the enemies shot down before they leave | 3502 | [0.3509, 0.3897] at 0.95 |
+| entropy_move_shot[four-seed1, 80M, stage 1 before the boss] | 2.244 | nats; n is games | 40 | [2.235, 2.255] at 0.95 |
+| entropy_move_shot[four-seed1, 80M, stage 1 boss] | 2.073 | nats; n is games | 40 | [1.998, 2.167] at 0.95 |
+| entropy_move_shot[four-seed1, 80M, stage 2 before the boss] | 0.585 | nats; n is games | 27 | [0.409, 0.715] at 0.95 |
+| entropy_move_shot[four-seed2, 80M, stage 1 before the boss] | 1.964 | nats; n is games | 45 | [1.955, 1.973] at 0.95 |
+| entropy_move_shot[four-seed2, 80M, stage 1 boss] | 1.951 | nats; n is games | 45 | [1.91, 1.994] at 0.95 |
+| entropy_move_shot[four-seed2, 80M, stage 2 before the boss] | 1.943 | nats; n is games | 13 | [1.906, 1.984] at 0.95 |
+| entropy_move_shot[two-seed1, 80M, stage 1 before the boss] | 2.554 | nats; n is games | 45 | [2.543, 2.564] at 0.95 |
+| entropy_move_shot[two-seed1, 80M, stage 1 boss] | 2.329 | nats; n is games | 43 | [2.27, 2.39] at 0.95 |
+| entropy_move_shot[two-seed1, 80M, stage 2 before the boss] | 0.94 | nats; n is games | 20 | [0.753, 1.088] at 0.95 |
+| entropy_move_shot[two-seed2, 80M, stage 1 before the boss] | 2.093 | nats; n is games | 45 | [2.078, 2.108] at 0.95 |
+| entropy_move_shot[two-seed2, 80M, stage 1 boss] | 1.689 | nats; n is games | 45 | [1.657, 1.725] at 0.95 |
+| entropy_move_shot[two-seed2, 80M, stage 2 before the boss] | 2.054 | nats; n is games | 4 | [1.876, 2.142] at 0.95 |
 
 ## Checks
 
@@ -228,6 +343,7 @@ No claim is under test.
 - **Games with a dead bomb button** were added after the training had started (plan.md, "Added after the start").
 - **The test games ran with later code than the training:** research `a01e21ef`, against `1ca2665f` for the training. In `src/` only the files of the test games and the smoke differ, and all test games ran with the same code.
 - **The shot level** isn't in the plan's list. It comes from replaying the stored games with a tracing script outside the repo, so this page can't be made anew from the runs' code alone.
+- **Dodging, clearing the screen and certainty by place** aren't in the plan. They were added after the reading, from the stored games and snapshots, and no mark uses them.
 
 ## Figures
 
@@ -239,7 +355,7 @@ No claim is under test.
 python3 experiments/2026-12-25-color-timing/analysis/reading.py
 ```
 
-That writes this page and results.json again from the stored games, in seconds. The training isn't repeated (plan.md, "Tolerances"). The checks on real frames are: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`, about 2.5 minutes, with `same_game_differences` 0 and `blink_misses` 0.
+That writes this page and results.json again from the numbers kept beside it, in seconds. The training isn't repeated (plan.md, "Tolerances"). The checks on real frames are: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`, about 2.5 minutes, with `same_game_differences` 0 and `blink_misses` 0.
 
 ## Notes
 
