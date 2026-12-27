@@ -3,7 +3,7 @@ id: 2026-12-26-gunhed-color
 title: gunhed-color - does the Gunbird color setup, unchanged but for one reward rule, learn a second shooter from scratch?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 600
 budget_downloads_mb: 0

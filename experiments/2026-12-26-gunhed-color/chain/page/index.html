@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gunhed from scratch</title>
-<meta name="claude:search" content="Live progress of two agents that learn the shooter Gunhed from scratch, with the setup that was made on Gunbird. Shows how far into the game they get, their return, score, ships lost, weapons, and the training's curves. Updated about hourly.">
+<meta name="claude:search" content="Results of two agents that learned the shooter Gunhed from scratch, with the setup that was made on Gunbird, over 40M game frames. Shows how far into the game they get, their return, score, ships lost, weapons, and the training's curves.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#14476b);--soft:light-dark(#e8f4fb,#132338);--mute:light-dark(#4a5d73,#9fb2c7);--line:light-dark(#d5e3ee,#24384f);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#1d8a5b,#3aa676);--n:light-dark(#6b7a8c,#8fa1b5);--bad:light-dark(#b3261e,#ff8a80)}
@@ -31,6 +31,13 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 </style></head><body>
 <header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
 <main class="w">
+<section><h2>What came out</h2>
+<p><b>They learn, but don't get past the first mini-boss.</b> After 40M frames both agents play clearly better than random play: they earn 48 and 61 a game, random play 21. Neither got past the mini-boss in any of 100 test games. They reached it in 6 and 25.</p>
+<p><b>A ship that never moves and only shoots is still ahead of both.</b> It earns 80 a game and reaches the mini-boss in 74 of 100. So these runs don't show that the agents play better than that.</p>
+<p><b>At the mini-boss they lose their ship fast,</b> after about 2 seconds in most fights. 33 of 39 ships were lost in the bottom right corner, beside the mini-boss, where most of their own shots miss it. None had a bomb left when the fight began.</p>
+<p><b>Both were still getting better.</b> From 20M to 40M frames they improved a lot. Whether more training would get them past the mini-boss isn't known.</p>
+<p><b>An idea, seen only afterwards:</b> the part that predicts reward (the critic) pulls 2 to 5 times as hard on the network as the part that picks the buttons. In Gunbird it is under 1 for nearly all of the training. That might slow learning. Against it: both agents improved strongly all the same. Two games with two agents each can't settle it.</p>
+<p>What the plan expected: that both learn (about 75% sure), and that both get past the mini-boss often enough (about 10%).</p></section>
 <section><h2>How far into the game do they get?</h2>
 <p>100 test games of each snapshot, on the same 100 seeds. The mark at 40M frames is 10 of 100 games past the first mini-boss, in both agents. A ship that never moves and only shoots gets to it in 74 games and past it in none; random play gets past it in 1 at most.</p>
 <p><span id="stops"></span> Whether they learn at all is read from the training's curves below. Two agents give a lead, not a finding.</p>
@@ -92,9 +99,9 @@ function show(d){
  const say=$("say");say.className="";
  if(!over&&age>3*3600){say.className="bad";say.textContent=`This page's data is ${dur(age)} old. Something between the PC and this page is broken; the runs may well be going on.`}
  else if(!begun)say.textContent="The curves appear here once the training runs.";
- else say.textContent=stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}.`:"None is training right now.";
+ else say.textContent=stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}.`:over?"Both agents trained for 40M game frames, on 26 and 27 December 2026. This page is final.":"None is training right now.";
  const paused=d.pauses.reduce((a,[f,t])=>a+(t||d.status_t)-f,0);
- for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the plan's end, if it isn't stopped"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]]){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
+ for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the plan's end, if it isn't stopped"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]].filter(x=>!over||x[1]==="trained")){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
  for(const r of R){const x=el("div","run"),b=el("div","bar"),i=el("i");i.style.cssText=`width:${Math.min(100,100*r.frames/len)}%;background:var(--ink)`;b.append(i);x.append(el("b","",r.name),b,el("span","",`${M(r.frames)} frames${r.dropped?", stopped by the mark at 20M":r.stopped?", stopped by a fault":r.running?", training":r.done?", at its end":""}`));$("runs").append(x);
   const k=el("span"),c=sv("svg",{viewBox:"0 0 26 4",style:"display:inline-block;width:26px;height:4px;margin-right:7px;vertical-align:middle"});c.append(sv("line",{x1:0,x2:26,y1:2,y2:2,stroke:r.color,"stroke-width":3,"stroke-dasharray":r.dash||"none"}));k.append(c,r.name);$("key").append(k)}
  const ser=g=>R.map(r=>({name:r.name,color:r.color,dash:r.dash,pts:g(r)})),n1=num(1),n2=num(2);
@@ -130,7 +137,7 @@ function show(d){
  else $("told").append(el("p","none","The first come when the agents reach 10M frames."));
  const gapsOf=r=>{const at=t=>{let b=0;for(const p of r.curve)if(p.t<=t)b=p.x;return b};return d.pauses.filter(([f])=>r.curve.length&&f>r.curve[0].t&&f<r.curve.at(-1).t).map(([f,t])=>[at(f),at(t||d.status_t)])},gaps=R.flatMap(gapsOf);
  const line=(box,t,n,g,fmt,o={})=>put(box,t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.check,...o});
- $("stops").textContent=`At ${M(d.early)} frames the pair stops if neither agent's mean new ground reaches ${d.bar.toLocaleString("en")} frames, a mark a little above random play.`;
+ $("stops").textContent=`At ${M(d.early)} frames the pair ${over?"would have stopped if neither agent's mean new ground had reached":"stops if neither agent's mean new ground reaches"} ${d.bar.toLocaleString("en")} frames, a mark a little above random play.`;
  $("learns").textContent=`Learning shows as curves that rise and stay clearly over random play's line. The mark at 40M frames: a mean return of ${d.learns} over about the last 2M frames, in both agents.`;
  line("training","Return","reward of a mean training game: what the training pushes up",p=>p.returned,n1,{wide:true,...refs("return")});
  line("training","Score of a game","points",p=>p.score,M,{min:0,...refs("score")});
