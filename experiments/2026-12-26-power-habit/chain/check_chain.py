@@ -383,6 +383,21 @@ def page(a):
     with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
         text = f.read()
     assert not any(x in text for x in ("/", "\\\\", "pc", "ssh")), "the page's data names a folder or a machine"
+    # A file of others beside it: taken when there, again when newer, never half written, and sent along.
+    src, mine = a.p("dodge.json"), a.c.at("page", "dodge.json")
+    a.c.c["beside"] = {"dodge.json": src}
+    a.c.data()
+    assert not os.path.exists(mine) and a.c.ready() == ["data.json"], a.c.ready()
+    for text, when, want in (('{"n":1}', 100, 1), ('{"n":2}', 100, 1), ('{"n":3', 200, 1), ('{"n":4}', 300, 4)):
+        with open(src, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.utime(src, (when, when))
+        a.c.data()
+        assert C.read(mine) == {"n": want}, (text, C.read(mine))
+    os.remove(src)
+    a.c.data()
+    assert C.read(mine) == {"n": 4} and a.c.ready() == ["data.json", "dodge.json"], a.c.ready()
+    del a.c.c["beside"]
     os.remove(a.p("games", "measured", "levels4-seed1-20M.json"))
 
 

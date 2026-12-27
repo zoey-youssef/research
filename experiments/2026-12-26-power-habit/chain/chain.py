@@ -11,7 +11,7 @@
 - `publish`: starts a short Claude session that publishes the files that are ready and ends. It calls `published <version>` or `failed <why>`, which note the time.
 
 The config, outside the repo: {"dir": this chain's own folder, "host", "remote": the run's state folder on it, "job": the launcher's job id (a newer training job is found by itself), "leave": [runs that stay stopped: no reminders], "launch": [argv of launch.py's status], "watch": watch.py's path,
-"version": the page's when the chain starts, "notify", "along": [argv] or null, "games": the Mac's games folder, "slug": the page's or null, "scale": "full-4" or "full-2", "controls": the colour runs' copied state folder, which is only read, or null, "awake": [argv], only for the test}. An alarm is a watch of its own that is done at once: its text is the message."""
+"version": the page's when the chain starts, "notify", "along": [argv] or null, "games": the Mac's games folder, "slug": the page's or null, "beside": {name: path} of JSON files that others write and the page shows beside its data, may be left out, "scale": "full-4" or "full-2", "controls": the colour runs' copied state folder, which is only read, or null, "awake": [argv], only for the test}. An alarm is a watch of its own that is done at once: its text is the message."""
 
 from __future__ import annotations
 
@@ -292,13 +292,26 @@ class Chain:
             if name.endswith(".mp4") and not name.endswith(".part.mp4") and not os.path.exists(self.at("page", name)):
                 shutil.copy(os.path.join(videos, name), self.at("page", name + ".tmp"))
                 os.replace(self.at("page", name + ".tmp"), self.at("page", name))
+        self.beside()
         write(self.at("page", "data.json"), build(self))
 
+    def beside(self):
+        """Takes over the config's files of others when they have changed. One that is missing or half written is left for the next copy, and the page keeps what it has."""
+        for name, path in self.c.get("beside", {}).items():
+            mine = self.at("page", name)
+            if not os.path.exists(path) or os.path.exists(mine) and os.stat(path).st_mtime_ns <= os.stat(mine).st_mtime_ns:
+                continue
+            when = os.stat(path).st_mtime_ns  # before it is read: written again meanwhile, it is newer than ours
+            new = read(path)
+            if new is not None:
+                write(mine, new)
+                os.utime(mine, ns=(when, when))
+
     def ready(self):
-        """The files that the next publishing takes: the data, and the videos that aren't on the page yet."""
+        """The files that the next publishing takes: the data, the files beside it, and the videos that aren't on the page yet."""
         done = set(read(self.at("published-files.json"), []))
         videos = [f for f in sorted(os.listdir(self.at("page"))) if f.endswith(".mp4") and f not in done]
-        return ["data.json", *videos[:12]]
+        return ["data.json", *(f for f in self.c.get("beside", {}) if os.path.exists(self.at("page", f))), *videos[:12]]
 
     def publishes(self):
         """[(when, True or False, the version or what went wrong)] of the short sessions' notes."""
