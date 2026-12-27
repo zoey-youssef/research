@@ -38,11 +38,16 @@ class Watcher:
 
     def __init__(self, path, says):
         self.path, self.says, self.over = path, says, threading.Event()
+        self.lock = threading.Lock()  # the test writes too: both use one file beside it
         self.write(says)
         self.thread = threading.Thread(target=self.go, daemon=True)
         self.thread.start()
 
     def write(self, says, age=0):
+        with self.lock:
+            self._write(says, age)
+
+    def _write(self, says, age=0):
         text = "state=%s\nreason=%s\nupdated=made up\nepoch=%d\ninterval=1\n" % (says, "fullscreen: made-up" if says == "busy" else "none", time.time() - age)
         with open(self.path + ".new", "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
@@ -54,8 +59,9 @@ class Watcher:
 
     def go(self):
         while not self.over.wait(0.5):
-            if self.says:
-                self.write(self.says)
+            with self.lock:  # what it says may have changed while this waited
+                if self.says:
+                    self._write(self.says)
 
     def stop(self):
         self.over.set()
