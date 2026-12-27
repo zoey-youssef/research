@@ -34,13 +34,26 @@ def read(taught, untaught):
     return GAIN if under(taught, untaught) else WORSE if under(untaught, taught) else UNREADABLE
 
 
-def proposal(readings):
-    """What the plan proposes for the readings of the games at `DECIDES`."""
-    if WORSE in readings:
+def proposal(first, last, by):
+    """What the plan proposes. ``first``, ``last``: {game: its reading} at 10M frames of it and at `DECIDES`. ``by``: the games whose gain counts, `deciding`'s; a loss counts in any."""
+    if WORSE in last.values():
         return "stop, and look at the play of the game that got worse first"
-    if GAIN in readings:
+    if GAIN in [last[g] for g in by]:
         return "go on to 40M frames of each game, to see whether the lead lasts"
-    return "don't go on: a gain, if there is one, is too small for two agents to show"
+    if GAIN in [first.get(g) for g in by]:
+        return "a head start, its size is the frames saved: don't go on for the marks' sake, Zoey decides by the frames"
+    return "two agents can't tell: don't go on with only two"
+
+
+def deciding(gunhed_teachers):
+    """The games whose gain counts: with Gunhed's 40M agents as teachers a gain could hardly be read there, so Gunbird decides."""
+    return {"80M": ("gunbird", "gunhed"), "40M": ("gunbird",)}[gunhed_teachers]
+
+
+def teachers_of(state):
+    """The mark of Gunhed's teachers, as the copied state folder of the taught training says; the same for both runs."""
+    (mark,) = {progress.read_json(os.path.join(state, "runs", run, "job.json"))["ctx"]["teach"]["files"][run]["gunhed"]["mark"] for run in RUNS}
+    return mark
 
 
 def stretches(feed, fps, step=STEP):
@@ -62,6 +75,14 @@ def price(level, others):
     good = [s["to"] for a in others for s in a if s["ships"] <= level * (1 + SPREAD) + SLACK]
     bad = [s["to"] for a in others for s in a if s["ships"] >= level * (1 - SPREAD) - SLACK]
     return {"from": min(good, default=None), "to": max(bad, default=None), "open": any(a[-1]["ships"] >= level * (1 - SPREAD) - SLACK for a in others), "log_ends": [a[-1]["to"] for a in others]}
+
+
+def saved(p, own):
+    """The frames that the teachers saved, {"from", "to"}: `price`'s less the ``own`` frames of the game that the taught agent had; below 0 they cost frames. None where the untaught log doesn't say."""
+    if p["from"] is None or p["to"] is None:
+        return {"from": None, "to": None}
+    low, high = sorted((p["from"], p["to"]))
+    return {"from": low - own, "to": None if p["open"] else high - own}
 
 
 def words(p):
@@ -95,7 +116,7 @@ def curves(state, game):
 
 
 def compare(taught, untaught, taught_state, untaught_state, games=tuple(OF)):
-    """{"marks": {mark: {game: {"taught", "untaught", "ratio", "reading", "price": of each taught agent}}}, "missing": [...], "proposal"}. ``taught``, ``untaught``: folders of `--stage games`; the states: the trainings' copied
+    """{"marks": {mark: {game: {"taught", "untaught", "ratio", "reading", "price": of each taught agent, "saved" in it}}}, "missing": [...], "gunhed_teachers", "proposal"}. ``taught``, ``untaught``: folders of `--stage games`; the states: the trainings' copied
     state folders. A price is None while a log hasn't come whole up to the mark."""
     out, missing = {"marks": {}, "missing": []}, []
     logs = {g: (curves(taught_state, g), curves(untaught_state, g)) for g in games}
@@ -110,19 +131,24 @@ def compare(taught, untaught, taught_state, untaught_state, games=tuple(OF)):
             prices = []
             for curve in ours:
                 level = next((s["ships"] for s in curve if s["to"] == own), None)
-                prices.append(None if level is None else {"level": level, **price(level, theirs), "words": words(price(level, theirs))})
+                prices.append(None if level is None else {"level": level, **price(level, theirs), "words": words(price(level, theirs)), "saved": saved(price(level, theirs), own)})
             if None in prices:
                 missing.append("%s at %s: a whole training log" % (game, mark))
             out["marks"].setdefault(mark, {})[game] = {"own_frames": own, "taught": a, "untaught": b, "of": [[s["snapshot_id"] for s in p] for p in pairs], "ratio": round(sum(a) / sum(b), 3), "reading": read(a, b), "decides": mark == DECIDES, "price": prices}
-    last = out["marks"].get(DECIDES, {})
-    out.update(missing=missing, proposal=proposal([x["reading"] for x in last.values()]) if len(last) == len(games) else None)
+    first, last = ({g: x["reading"] for g, x in out["marks"].get(m, {}).items()} for m in AT)
+    out.update(missing=missing, gunhed_teachers=teachers_of(taught_state))
+    out["proposal"] = proposal(first, last, deciding(out["gunhed_teachers"])) if len(first) == len(last) == len(games) else None
     return out
 
 
 def told(found):
     """[a line] of what `compare` found."""
+    m = lambda f: "?" if f is None else "%dM" % (f // M)  # noqa: E731
+    save = lambda x: "; ".join("agent %d %s to %s" % (k + 1, m(p["saved"]["from"]), m(p["saved"]["to"])) if p else "agent %d unknown" % (k + 1) for k, p in enumerate(x["price"]))  # noqa: E731
     two = lambda v: " and ".join("%.2f" % x for x in v)  # noqa: E731
-    lines = ["%s after %dM frames of it: %s%s. Ships lost a minute: taught %s, untaught %s (%.0f%%). As good as after %s." % (
-        game.capitalize(), x["own_frames"] // M, x["reading"], "" if x["decides"] else " (this mark doesn't decide)", two(x["taught"]), two(x["untaught"]), 100 * x["ratio"], "; ".join(p["words"] if p else "an unknown number of frames" for p in x["price"]))
+    lines = ["%s after %dM frames of it: frames saved, not counting the teachers' own training: %s. The mark says %s%s. Ships lost a minute: taught %s, untaught %s (%.0f%%). As good as after %s." % (
+        game.capitalize(), x["own_frames"] // M, save(x), x["reading"], "" if x["decides"] else " (this mark doesn't decide)", two(x["taught"]), two(x["untaught"]), 100 * x["ratio"], "; ".join(p["words"] if p else "an unknown number of frames" for p in x["price"]))
         for mark in found["marks"].values() for game, x in mark.items()]
+    if found["gunhed_teachers"] == "40M":
+        lines.append("Gunhed's teachers were the 40M agents, so Gunbird decides: \"not readable\" in Gunhed says nothing.")
     return lines + ["The plan's proposal: %s." % (found["proposal"] or "none yet")] + ["Missing: %s." % m for m in found["missing"]]

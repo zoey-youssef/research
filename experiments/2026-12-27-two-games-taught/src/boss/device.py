@@ -3,6 +3,7 @@ the encoder's kernels at 12 channels. From 2026-12-24-long-run."""
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import os
 import tempfile
@@ -291,6 +292,13 @@ def taught(device):
     shares = [tr._shares(adv, ret, of) for of in tr.of_game]
     tol = 0 if device.type == "cpu" else 1e-3
     assert all(abs(x[k] - v) <= tol * v for x, y in zip(shares, plain_shares) for k, v in y.items()) and all(x["grad_pull"] > 1e-4 for x in shares) and "grad_pull" not in plain_shares[0], (shares, plain_shares)
+    was, tr._pulled = tr._pulled, contextlib.nullcontext  # the fault: the teachers' part always in the loss, so also in the policy's
+    tr.teacher_weight = [tr.pull]
+    try:
+        wrong = [tr._shares(adv, ret, of) for of in tr.of_game]
+    finally:
+        tr._pulled, tr.teacher_weight = was, []
+    assert all(abs(x["grad_policy"] - y["grad_policy"]) > 1e-2 * y["grad_policy"] and x["grad_pull"] == 0 for x, y in zip(wrong, plain_shares)), "a pull that is logged as the policy's isn't noticed: %s" % wrong
     # The student itself as the teacher of the first game only.
     tr.teach["policies"] = [tr.policy, pair[1]]
     tr.tlogits = tr._taught(b["obs"])[0]

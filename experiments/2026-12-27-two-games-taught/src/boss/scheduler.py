@@ -190,18 +190,21 @@ class Scheduler:
                 open(os.path.join(t["rd"], "stop"), "w").close()
 
     def follows(self):
-        """Pauses both runs when the early look at one of them says that it doesn't follow its teachers (`teaching.judge`), once a run. Only a person ends that pause."""
-        for name in self.ctx.runs:
-            path, seen = self.file(name, teaching.FOUND), self.file(name, teaching.SEEN)
-            if not os.path.exists(path) or os.path.exists(seen):
-                continue
-            found = progress.read_json(path)
-            text = "%s: %s" % (name, found["text"])
-            if not found["passed"]:
-                if not control.pause(self.ctx.state, teaching.WHY, text):
-                    return  # paused for something else just now: it is looked at again after that
-                self.alarm(teaching.WHY, "the runs are paused, and don't go on by themselves: " + text, name)
-            open(seen, "w").close()
+        """The early look at whether the runs follow their teachers (`teaching.judge`). A run that fails it in a game is an alarm, once, and goes on; a game in which every run fails pauses them all, once. Only a person ends that
+        pause."""
+        found = [progress.read_json(p) if os.path.exists(p) else None for p in (self.file(n, teaching.FOUND) for n in self.ctx.runs)]
+        for name, x in zip(self.ctx.runs, found):
+            seen = self.file(name, teaching.SEEN)
+            if x and not os.path.exists(seen):
+                if x["bad"]:
+                    self.alarm(teaching.WHY, "%s: %s" % (name, x["text"]), name)
+                open(seen, "w").close()
+        bad, seen = teaching.failed(found), self.ctx.path(teaching.SEEN)
+        if bad and not os.path.exists(seen):
+            text = "no agent follows its teacher in %s" % " and ".join(bad)
+            if control.pause(self.ctx.state, teaching.WHY, text):  # else it is paused for something else just now, and this is looked at again after that
+                self.alarm(teaching.WHY, "the runs are paused, and don't go on by themselves: " + text)
+                open(seen, "w").close()
 
     def finished(self, name):
         goal = self.goal(name)

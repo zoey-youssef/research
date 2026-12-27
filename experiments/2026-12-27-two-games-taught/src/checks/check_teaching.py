@@ -6,7 +6,7 @@ import tempfile
 import types
 
 KIND = "hand-worked, planted fault"
-WHAT = "the weight at the start, half way and from the end on; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; the pause it makes, once a run, that doesn't take over from another"
+WHAT = "the weight at the start, half way and from the end on; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; one run that fails only gives an alarm, a game that fails in both runs pauses them, once, and doesn't take over from another pause; the pull ends at 16M frames, which are 4M decisions"
 
 
 def refused(f, *errors):
@@ -52,11 +52,13 @@ def files():
         assert marks() == dict.fromkeys(runs, late), marks()
         chosen = teaching.choose(states, runs)
         assert len(set(teaching.hashes(chosen).values())) == 4 + 2 and len(teaching.hashes(chosen)) == 8  # four agents, two sets of pictures
-        # Each run has the agents of its own seed, and they load as what was saved.
+        # Each run has the agents of the other seed, and they load as what was saved.
+        crossed = dict(zip(runs, reversed(runs)))
         for run in runs:
             got = teaching.load(chosen[run], ["gunbird", "gunhed"], (48, 36, 3), (True,) * 8, torch.device("cpu"))
-            for policy, state in zip(got, ("bird", "long")):
-                assert model.digest(policy.state_dict()) == model.digest(made[state, run].state_dict()) and not any(p.requires_grad for p in policy.parameters()), (run, state)
+            for policy, state, game in zip(got, ("bird", "long"), ("gunbird", "gunhed")):
+                assert chosen[run][game]["of"] == crossed[run]
+                assert model.digest(policy.state_dict()) == model.digest(made[state, crossed[run]].state_dict()) != model.digest(made[state, run].state_dict()) and not any(p.requires_grad for p in policy.parameters()), (run, state)
         load = lambda x, names=("gunbird", "gunhed"): teaching.load(x, list(names), (48, 36, 3), (True,) * 8, torch.device("cpu"))  # noqa: E731
         one = chosen[runs[0]]
         assert refused(lambda: load(one, ("gunbird",)), ValueError) and refused(lambda: load({**one, "gunhed": {**one["gunhed"], "snapshot_id": "?"}}), model.LoadCheckFailed)
@@ -93,7 +95,7 @@ def look():
     assert teaching.judge(rows(*[2.0] * 60, *[0.5] * 50), ["a", "b"])["passed"], "more than the last 50 iterations count"
     assert teaching.judge(rows(*[1.4] * 50, even=2.0), ["a", "b"])["passed"], "other pictures, on which the teacher is surer, aren't a fault"
     got = teaching.judge(rows(*[0.9] * 50), ["a", "b"])
-    assert "doesn't follow them in a" in got["text"] and got["games"]["b"]["share"] == 0.5, got
+    assert "doesn't follow them in a" in got["text"] and got["bad"] == ["a"] and got["games"]["b"]["share"] == 0.5, got
 
 
 def pause():
@@ -101,23 +103,34 @@ def pause():
 
     with tempfile.TemporaryDirectory() as folder:
         s = scheduler.Scheduler.__new__(scheduler.Scheduler)
-        s.ctx, said = types.SimpleNamespace(state=folder, runs=["one", "two"], run_dir=lambda n: os.path.join(folder, n)), []
+        s.ctx, said = types.SimpleNamespace(state=folder, runs=["one", "two"], run_dir=lambda n: os.path.join(folder, n), path=lambda *p: os.path.join(folder, *p)), []
         s.alarm = lambda kind, text, run=None: said.append((kind, run))
         why = lambda: (control.paused(folder) or {}).get("why")  # noqa: E731
+
+        def found(run, *bad):
+            progress.write_json(os.path.join(folder, run, teaching.FOUND), {"passed": not bad, "bad": list(bad), "games": {"a": {}, "b": {}}, "text": "made up"})
+            seen = os.path.join(folder, run, teaching.SEEN)
+            if os.path.exists(seen):
+                os.remove(seen)
+
         s.follows()
-        progress.write_json(os.path.join(folder, "one", teaching.FOUND), {"passed": True, "text": "good"})
+        found("one", "a")  # the other run hasn't come to its look yet
         s.follows()
-        assert why() is None and not said
-        progress.write_json(os.path.join(folder, "two", teaching.FOUND), {"passed": False, "text": "bad"})
-        control.pause(folder)  # Zoey's own pause at that moment: the look waits
         s.follows()
-        assert why() == control.USER and not said
+        assert why() is None and said == [(teaching.WHY, "one")], (why(), said)
+        found("two", "b")  # another game: no game fails in both
+        s.follows()
+        assert why() is None and said == [(teaching.WHY, "one"), (teaching.WHY, "two")], (why(), said)
+        found("two", "a", "b")
+        control.pause(folder)  # Zoey's own pause at that moment: this one waits
+        s.follows()
+        assert why() == control.USER and len(said) == 3, said
         control.go_on(folder)
         s.follows()
-        assert why() == teaching.WHY and said == [(teaching.WHY, "two")], (why(), said)
+        assert why() == teaching.WHY and said[3:] == [(teaching.WHY, None)] and "follows its teacher in a" in control.paused(folder)["text"], (why(), said)
         control.go_on(folder)
         s.follows()
-        assert why() is None and len(said) == 1, "a person's word to go on didn't last"
+        assert why() is None and len(said) == 4, "a person's word to go on didn't last"
 
 
 def run(smoke):
@@ -130,4 +143,6 @@ def run(smoke):
     files()
     look()
     pause()
-    return "the rule with whole, cut off, spoilt and missing files; the early look on both sides; one pause a run"
+    ends = full.fade // settings.FOUR.every
+    assert ends == 4 * M and teaching.weight(1.0, full.fade, (ends - 2048) * settings.FOUR.every) > 0 == teaching.weight(1.0, full.fade, ends * settings.FOUR.every) and teaching.weight(1.0, full.fade, ends) == 0.75, "the pull must end at 4M decisions; read in decisions it wouldn't end in this run"
+    return "the rule with whole, cut off, spoilt and missing files; the early look on both sides; an alarm for one run, a pause when a game fails in both"

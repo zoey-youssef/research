@@ -252,9 +252,10 @@ def together(scenario, d, state):
 
 def taught(scenario, d, state, made):
     """What this experiment does: the snapshots of the runs in ``made`` teach new ones. A trainer is killed and the user pauses while they pull; both runs go on exactly, over the end of the pull; the early look
-    lets one start pass, and pauses the runs of another, once a run, until a person says otherwise."""
+    lets one start pass, and pauses the runs of another, in which every game fails in both, until a person says otherwise."""
     pair, runs = ["toy-back", "toy"], settings.SCALES["smoke-games"].names
     files = teaching.choose({g: {"640": made, "320": None} for g in pair}, runs, {g: ("320", "640") for g in pair})
+    need(all(x["of"] != run for run, games_ in files.items() for x in games_.values()), files)
     need(all(x["mark"] == "640" for games_ in files.values() for x in games_.values()), files)
     for what, under, hooks, paused in (("teachers", 1e9, (runs[0] + "-die-5", runs[1] + "-pause-3"), (control.USER,)), ("teachers that aren't followed", 0.0, (), (teaching.WHY,))):
         at = state + ("-not" if under == 0 else "")
@@ -272,7 +273,7 @@ def taught(scenario, d, state, made):
             found = progress.read_json(os.path.join(at, "runs", name, teaching.FOUND))
             need(found["passed"] == (under > 0) and found["frames"] == 448 and os.path.exists(os.path.join(at, "runs", name, teaching.SEEN)), found)
         alarms = [r["run"] for r in progress.read_jsonl(os.path.join(at, "alarms.jsonl")) if r["kind"] == teaching.WHY] if os.path.exists(os.path.join(at, "alarms.jsonl")) else []
-        need(sorted(alarms) == ([] if under else sorted(runs)), alarms)
+        need(sorted(alarms, key=str) == ([] if under else sorted([None, *runs], key=str)), alarms)
     of = {**d, "scale": "smoke-games", "games": pair}
     need(len(teaching.hashes(files)) == 8 and not s.halted(runs[0]) and context.Context({**of, "state": state}).names == pair, files)
 

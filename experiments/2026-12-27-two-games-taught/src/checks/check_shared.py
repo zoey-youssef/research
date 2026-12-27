@@ -115,9 +115,13 @@ def pairs():
                 for game, v in (("gunbird", bird[k]), ("gunhed", hed[k])):
                     progress.write_json(at(where, game, "measured", "%s-%s.json" % (run, mark)), {"run": run, "mark": mark, "game": game, "games": games, "snapshot_id": where + run, "ships_per_min": v if game == "gunhed" else 9.0, "stage1_ships_per_min": v if game == "gunbird" else 9.0})
 
+        def taught_by(mark):
+            for run in s.RUNS:
+                progress.write_json(at("with", "runs", run, "job.json"), {"ctx": {"teach": {"files": {run: {"gunhed": {"mark": mark}}}}}})
+
+        taught_by("80M")
         for run in s.RUNS:  # untaught: 4 a minute up to 10M of a game, 3 up to 20M, 2 up to 40M; taught: 3 up to 10M, then 2
             os.makedirs(at("plain", "runs", run))
-            os.makedirs(at("with", "runs", run))
             progress.append(at("plain", "runs", run, "feed.jsonl"), *(row(k, lambda k: 4 if k <= 10 else 3 if k <= 20 else 2) for k in range(1, 41)))
             progress.append(at("with", "runs", run, "feed.jsonl"), *(row(k, lambda k: 3 if k <= 10 else 2) for k in range(1, 19)))
         put("taught", "20M", (2.0, 2.0), (2.0, 2.0))
@@ -135,8 +139,12 @@ def pairs():
         for run in s.RUNS:
             progress.append(at("with", "runs", run, "feed.jsonl"), row(19, lambda k: 2), row(20, lambda k: 2))
         got = look()
-        assert [(round(a, 6), b, c) for a, b, c in price("40M")] == [(2, 22, 40)] * 2 and not got["missing"] and got["proposal"] == s.proposal([s.GAIN]), (price("40M"), got["missing"])
-        assert len(s.told(got)) == 5 and "gunbird at" not in " ".join(s.told(got))
+        assert [(round(a, 6), b, c) for a, b, c in price("40M")] == [(2, 22, 40)] * 2 and not got["missing"] and "go on to 40M" in got["proposal"], (price("40M"), got["missing"])
+        assert [p["saved"] for p in got["marks"]["20M"]["gunbird"]["price"]] == [{"from": 2 * M, "to": 10 * M}] * 2 and got["marks"]["40M"]["gunbird"]["price"][0]["saved"] == {"from": 2 * M, "to": None}, got["marks"]  # untaught ends at 40M, no better
+        assert len(s.told(got)) == 5 and "agent 1 2M to 10M" in s.told(got)[0] and "agent 1 2M to ?" in s.told(got)[2], s.told(got)
+        taught_by("40M")
+        got = look()
+        assert got["gunhed_teachers"] == "40M" and "go on to 40M" in got["proposal"] and any("Gunbird decides" in x for x in s.told(got)), got["proposal"]
         put("own", "40M", (2.0, 2.0), (1.5, 1.45), games=2)
         assert refused(look), "a set of 2 games was read"
 
@@ -155,7 +163,12 @@ def run(smoke):
         assert s.read(ours, theirs) == want, (ours, theirs, s.read(ours, theirs))
     assert refused(lambda: s.read((1.0,), pair)) and refused(lambda: s.read(pair, (1.0, None)))
     assert (s.LOWER, s.AT, s.DECIDES, s.OF) == (0.85, {"20M": 10 * M, "40M": 20 * M}, "40M", {"gunbird": "stage1_ships_per_min", "gunhed": "ships_per_min"}), "not the plan's"
-    assert ["stop" in s.proposal(r) for r in ((s.GAIN, s.WORSE), (s.WORSE, s.UNREADABLE), (s.GAIN, s.UNREADABLE), (s.UNREADABLE,) * 2)] == [True, True, False, False] and "go on to 40M" in s.proposal((s.UNREADABLE, s.GAIN)) and "don't go on" in s.proposal((s.UNREADABLE,) * 2)
+    said = lambda first, last, by=("gunbird", "gunhed"): s.proposal(dict(zip(s.OF, first)), dict(zip(s.OF, last)), by)[:14]  # noqa: E731
+    g, w, u, bird = s.GAIN, s.WORSE, s.UNREADABLE, s.deciding("40M")
+    rows = [((g, g), (g, w), "stop, and look"), ((u, u), (u, g), "go on to 40M f"), ((g, u), (u, u), "a head start, "), ((u, g), (u, u), "a head start, "), ((w, u), (u, u), "two agents can"), ((u, u), (u, u), "two agents can")]
+    assert [said(*r[:2]) for r in rows] == [r[2] for r in rows], [said(*r[:2]) for r in rows]
+    assert [said((u, u), (u, g), bird), said((u, g), (u, u), bird), said((u, u), (g, u), bird), said((u, u), (u, w), bird)] == ["two agents can", "two agents can", "go on to 40M f", "stop, and look"] and s.deciding("80M") == tuple(s.OF)
+    assert s.saved({"from": 8 * M, "to": 16 * M, "open": False}, 10 * M) == {"from": -2 * M, "to": 6 * M} and s.saved({"from": None, "to": 4 * M, "open": True}, M) == {"from": None, "to": None}
 
     # The range holds what 5.5% of luck between agents can do: at 2.0, all from 1.89 to 2.11.
     falling, flat = curve(3.0, 2.5, 2.0, 1.5), curve(3.0, 2.1, 2.2, 1.9, 1.5)

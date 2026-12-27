@@ -46,15 +46,18 @@ def whole(state, run, mark):
 
 
 def choose(states, runs, marks=None):
-    """{run: {game: `whole`'s}}: the plan's rule. ``states``: {game: {mark: the state folder that has it, or None}}; for each game the first of its marks at which the agents of all ``runs`` are whole, never one of each."""
+    """{run: {game: `whole`'s, and "of": the stored run}}: the plan's rule. The two ``runs`` get each other's stored agents: an agent and the stored ones of its own seed began as the same random network, which could make copying
+    easier than it is. ``states``: {game: {mark: the state folder that has it, or None}}; for each game the first of its marks at which the agents of all ``runs`` are whole, never one of each."""
+    if len(runs) != 2:
+        raise ValueError("two runs are needed, to cross their teachers: %s" % (runs,))
     out = {run: {} for run in runs}
     for game, wanted in (marks or MARKS).items():
         for mark in wanted:
             state = states[game].get(mark)
             got = [whole(state, run, mark) if state else None for run in runs]
             if all(got):
-                for run, x in zip(runs, got):
-                    out[run][game] = x
+                for run, of, x in zip(runs, reversed(runs), reversed(got)):
+                    out[run][game] = {**x, "of": of}
                 break
         else:
             raise SystemExit("%s has no whole pair of teachers at %s" % (game, " or ".join(wanted)))
@@ -64,6 +67,13 @@ def choose(states, runs, marks=None):
 def hashes(files):
     """What `stage.machine` keeps of `choose`'s ``files``: {name: hash}, of the files as they are now."""
     return {"teacher %s %s%s" % (run, game, what): progress.sha256(x[key]) for run, games in files.items() for game, x in games.items() for what, key in (("", "path"), (" pictures", "probe"))}
+
+
+def failed(found):
+    """[the games in which every run failed the early look]: any stops the runs. ``found``: each run's `judge`, or None before it has one."""
+    if None in found:
+        return []
+    return [g for g in found[0]["games"] if all(g in x["bad"] for x in found)]
 
 
 def load(files, names, picture_hwc, mask, device):
@@ -95,7 +105,7 @@ def load(files, names, picture_hwc, mask, device):
 
 
 def judge(rows, names, under=UNDER):
-    """The early look, on the rows of a run's curve.jsonl up to there: {"passed", "games": {game: {"distance", "even", "share"}}, "text"}."""
+    """The early look, on the rows of a run's curve.jsonl up to there: {"passed", "bad": [the games in which it failed], "games": {game: {"distance", "even", "share"}}, "text"}."""
     games = {}
     for name in names:
         own = [r["by_game"][name] for r in rows[-LAST:]]
@@ -103,4 +113,4 @@ def judge(rows, names, under=UNDER):
         games[name] = {"distance": far, "even": even, "share": far / even if even else 0.0}
     bad = [n for n, x in games.items() if not x["distance"] < under * x["even"]]
     each = ", ".join("%s %.3f (even buttons %.3f)" % (n, x["distance"], x["even"]) for n, x in games.items())
-    return {"passed": not bad, "games": games, "text": "the distance to the teachers is %s%s" % (each, ": the network doesn't follow them in %s" % " and ".join(bad) if bad else "")}
+    return {"passed": not bad, "bad": bad, "games": games, "text": "the distance to the teachers is %s%s" % (each, ": the network doesn't follow them in %s" % " and ".join(bad) if bad else "")}
