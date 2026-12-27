@@ -726,13 +726,14 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 18 (0 skimmed, 18 read, 0 verified)
+Notes: 19 (0 skimmed, 19 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
 - blauch2026fovidex (2026): FOVI-Dex: Foveation enables efficient perceptive learning of dexterous manipulation in simulation
 - gabor1971holography (1971): Holography, 1948-1971
 - guenter2012foveated (2012): Foveated 3D Graphics
+- huang2027flash4dgs (2027): Flash4DGS: Fast and Compact 4D Gaussian Splatting for Dynamic Scene Rendering
 - hurvich1957opponent (1957): An Opponent-Process Theory of Color Vision
 - kajiya1986rendering (1986): The Rendering Equation
 - land1971retinex (1971): Lightness and Retinex Theory

@@ -1143,6 +1143,8 @@ first, then terms of art.
 - UV [notes: saito2024relightable]: texture coordinates: the 2D map that places points of a mesh
   surface in an image
 - UV [notes: ji2025wavtokenizer]: unvoiced: speech sounds made without the vocal folds vibrating
+- DC [notes: huang2027flash4dgs]: the constant term of spherical harmonics: a Gaussian's one colour
+  that does not change with viewing direction or time
 - SAIL-VOS | SAIL [notes: nakhli2026renderweave]: a synthetic video dataset with per-object instance masks
 - NU-NeRF | NU [notes: yin2026glassmaker]: a method for reconstructing nested transparent surfaces with
   neural radiance fields
