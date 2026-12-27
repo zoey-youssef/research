@@ -71,13 +71,17 @@ def through_the_watch_job(new):
     for before in (None, trial):
         assert before is None or before().returncode == 1
         p = subprocess.run([*me, "start"], capture_output=True, text=True)
-        assert p.returncode and "no alarm has been tried yet" in p.stderr, p
+        assert p.returncode and "no alarm has been tried in the last 12 hours" in p.stderr, p
     K.put(a.p("measured", "alarms.jsonl"), [{"t": 1, "text": "four-seed1 died (exit code -9)"}], lines=True)
     p = trial()
     assert p.returncode == 0 and "1 alarms were sent" in p.stdout, p
     turn()
     said = open(messages).read()
     assert said.count("four-seed1 died (exit code -9)") == 1 and "The early look" not in said, said
+    tried = C.read(a.c.at("trial.json"))
+    C.write(a.c.at("trial.json"), {**tried, "t": tried["t"] - 13 * 3600})
+    assert subprocess.run([*me, "start"], capture_output=True).returncode, "an old trial counts"
+    C.write(a.c.at("trial.json"), tried)
     subprocess.run([*me, "start"], check=True, capture_output=True)
     try:
         turn()

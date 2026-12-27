@@ -25,6 +25,7 @@ chain.TASK = "research-exp-two-games-taught"
 chain.TRAINS = chain.re.compile(r"\d{8}T\d{6}Z-two-games-taught-train-")
 chain.OF_RUN += ("job.json", teaching.FOUND)  # which agents taught, for `--stage compare`, and the early look
 chain.LEAST_GB = 3.5
+TRIAL_LASTS = 12 * 60 * chain.MIN
 STOPPED = "halted-early-look"
 """An alarm whose name begins so is sent again every half hour: the card stands idle, and nothing brings the runs back by itself."""
 
@@ -53,8 +54,8 @@ class Taught(chain.Chain):
         return sent
 
     def start(self):
-        if not chain.read(self.at("trial.json")):
-            raise SystemExit("no alarm has been tried yet: taught_chain.py <config.json> trial <the speed test's state folder on the PC>")
+        if self.now() - chain.read(self.at("trial.json"), {"t": 0})["t"] > TRIAL_LASTS:
+            raise SystemExit("no alarm has been tried in the last 12 hours: taught_chain.py <config.json> trial <the speed test's state folder on the PC>")
         return super().start()
 
 

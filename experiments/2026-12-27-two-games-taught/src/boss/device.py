@@ -247,8 +247,9 @@ def frozen(device, seed, sure=100):
 
 
 def stored_teacher(device):
-    """A made-up stored agent loads as a teacher on ``device``, at the training's picture size there: its outputs are the stored ones within `teaching.DEVICE_TOL`; one with another weight is refused."""
-    made, hwc = frozen(torch.device("cpu"), 103), (*picture(device), 3)
+    """A made-up stored agent loads as a teacher on ``device``, at the training's picture size there: its outputs are the stored ones within `teaching.DEVICE_TOL`. They are as
+    large as the real teachers' (about 20): the rounding of TF32 would move weaker ones by less than the limit, and pass."""
+    made, hwc = frozen(torch.device("cpu"), 103, 10000), (*picture(device), 3)
     pictures = np.random.default_rng(103).integers(0, 255, (settings.FULL.probe_n + settings.PICTURES - 1, *hwc), dtype=np.uint8)
     batch = model.probe_batch(pictures, settings.FULL.probe_n)
     with tempfile.TemporaryDirectory() as tmp:
@@ -258,6 +259,7 @@ def stored_teacher(device):
         (policy,) = teaching.load({"toy": x}, ["toy"], hwc, (True,) * 8, device)
         with devices.conv_tf32(False):
             gap = float((model.logits(policy, batch, device) - model.logits(made, batch, torch.device("cpu"))).abs().max())
+    assert float(model.logits(made, batch, torch.device("cpu")).abs().max()) > 10, "the made-up teacher is weaker than the real ones"
     return "a stored teacher's outputs are the stored ones within %.1g" % gap
 
 

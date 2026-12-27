@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # two-games-taught at @SHA@ on TheaterPC, through the launcher: tt-@SHA@.sh made-up | measure <80M | 40M> | train [--resume]. made-up comes first: it makes the checkout.
-# measure's word is the mark that Gunhed's teachers are expected to have. The code picks them by the plan's rule; another mark than the expected one ends the job with 98: then submit no training.
+# measure's word is the mark that Gunhed's teachers are expected to have. The code picks them by the plan's rule; another mark than the expected one ends the job with 98 and
+# puts the speed test's result aside, so that no training can start on it. With 40M, a folder of the 80M agents that isn't there counts as none.
 set -u
 D=/d/research/boss-survival; R=$D/tt-@SHA@; E=2026-12-27-two-games-taught; MODE=$1; shift
 LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which Zoey put off; only read, as the next four
@@ -21,6 +22,7 @@ export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c64
 WANT=
 if [ "$MODE" = measure ]; then
   WANT=${1:-}; case "$WANT" in 80M|40M) ;; *) echo "measure needs 80M or 40M"; exit 93 ;; esac
+  [ "$WANT" = 80M ] || [ -d "$HED80" ] || HED80=none
   if [ ! -e "runs/$E/pause-live.json" ]; then
     [ -e "$LIVE" ] || { echo "gunhed-longer has no pause-live.json"; exit 97; }
     cp "$LIVE" "runs/$E/pause-live.json" || exit 97
@@ -32,7 +34,7 @@ case "$MODE" in
   made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24; S=$? ;;
   measure) bash experiments/$E/run.sh --stage measure --every 4 "${ARGS[@]}" --teach-gunbird "$BIRD" --teach-gunhed "$HED80" --teach-gunhed-else "$HED40" --untaught "$UNTAUGHT"; S=$?
     if [ $S = 0 ] && ! "runs/$E/.venv/Scripts/python.exe" -I -c 'import json, sys; t = json.load(open(sys.argv[1]))["teachers"]; m = sorted({x["gunhed"]["mark"] for x in t.values()}); print("Gunhed teachers:", m); sys.exit(m != [sys.argv[2]])' "runs/$E/measured-4.json" "$WANT"; then
-      echo "the teachers aren't the expected ones ($WANT)"; S=98
+      echo "the teachers aren't the expected ones ($WANT)"; mv "runs/$E/measured-4.json" "runs/$E/measured-4-other-teachers.json"; S=98
     fi ;;
   train) bash experiments/$E/run.sh --stage train --every 4 --exploratory --gates-clear "${ARGS[@]}" "$@"; S=$? ;;
   *) exit 93 ;;
