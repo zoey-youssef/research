@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 
-from boss import reading, settings
+from boss import longer, reading, settings
 
 FPS = 59.82
 """`scoring.game.GUNHED.fps`: check_chain compares them where numpy is."""
@@ -94,9 +94,18 @@ def pauses(rows):
         if r["what"] == "pause":
             if not out or out[-1][1] is not None:
                 out.append([round(r["t"]), None])
-        elif out and out[-1][1] is None:
+        elif r["what"] == "go on" and out and out[-1][1] is None:  # "becomes" gives a pause that is on another reason
             out[-1][1] = round(r["t"])
     return [p for p in out if p[1] is None or p[1] - p[0] > 60]
+
+
+def compared(chain, read, rows):
+    """The plan's reading and its two stretches, once both agents have trained to the end; None before."""
+    try:
+        got = longer.compare([rows(chain.at("trained", "runs", r, "feed.jsonl")) for r in chain.runs])
+    except (ValueError, KeyError, IndexError):
+        return None
+    return {"reading": got["reading"], **{k: [short(x) for x in got[k]] for k in ("ships", "return")}, **{k: [{n: short(v) for n, v in x.items()} for x in got[k]] for k in ("early", "late")}}
 
 
 def build(chain):
@@ -115,6 +124,7 @@ def build(chain):
         }
     every = settings.ARMS[chain.scale.runs[0][0]].every
     return {
+        "from": longer.EARLY[1], "stretches": [longer.EARLY, longer.LATE], "compared": compared(chain, read, rows), "corner": read(os.path.join(chain.c["games"], "corner.json")) or {}, "gems": read(os.path.join(chain.c["games"], "gems.json")) or {},
         "built": round(chain.now()), "status_t": status.get("t"), "stage": status.get("stage"), "paused": bool(status.get("paused")), "check": chain.scale.ends_at, "early": chain.scale.stop, "random": reading.RANDOMS[every], "still": reading.STILL, "learns": reading.LEARNS[every], "bar": reading.RANDOM[every], "worked_min": status.get("worked_min"), "card_gb": short(status.get("gpu_gb"), 3),
         "pauses": pauses(rows(chain.at("trained", "pauses.jsonl"))), "told": [{"t": round(r["t"]), "text": r["text"]} for r in rows(os.path.join(chain.c["games"], "told.jsonl"))], "runs": runs,
     }

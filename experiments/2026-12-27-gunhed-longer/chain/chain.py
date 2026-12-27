@@ -7,6 +7,8 @@
   `copy` every 10 min, `along` when a snapshot whose games are due is here and not played, or its last start was cut off (a note may be missing), `publish` every hour. The last two only when the config has them. It always exits 1, so its watch never ends.
 - `stale`: the second watch. Exits 0, which sends its message, when `tick` itself hasn't come to its end for 20 min.
 - `copy`: takes the word to the PC that the pair is stopped by the plan's mark (`boss.games`' drops), brings the logs and the new snapshots, a snapshot's note last, and builds the page's data if there is a page.
+- `seed <games folder> <corrections.json>`: once, before `start`: what the page shows of the run before. It copies that folder's `measured` and `told.jsonl` and nothing else (no games, no videos), with the
+  power-ups counted anew (gunhed-color's analysis/powerups.json), in its sentences too, and notes that the old sentences have been said. `corner.json` comes from analysis/corner.py, called on the same folder.
 - `along`: runs the config's command, which plays the test games.
 - `publish`: starts a short Claude session that publishes the files that are ready and ends. It calls `published <version>` or `failed <why>`, which note the time.
 
@@ -15,6 +17,7 @@ The config, outside the repo: {"dir": this chain's own folder, "host", "remote":
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -48,18 +51,20 @@ WAY_BACK = (
 )
 STANDS, FORGOTTEN = 60 * MIN, 24 * 60 * MIN
 """The PC says at once when a fault pauses the runs or stops one; still so after an hour, it is an alarm that lasts. A pause that someone asked for is one after a day."""
+USED = "pc-in-use"
+"""`gthrun.pcuse.REASON`: check_chain compares them."""
 TOLD_MOST = 10
 RANDOM_OVER, RANDOM_LOW, RANDOM_GONE, ACTION_MOST, BACK_BY = 2_000_000, 1.2, 1.0, 0.5, 0.05
 """Randomness, as means over so many frames: the entropy of move and shot under the second is an early word; under the third, or one action in more than half of the decisions, it counts as the
 plan's "collapse of randomness". An alarm that is on is over only once the value is back by so much: near a limit it would come and go with every copy."""
 LEAST_GB = 4.0
-SESSION, SESSION_MOST = "gunhed-color-page", 15 * MIN
+SESSION, SESSION_MOST = "gunhed-longer-page", 15 * MIN
 SHARED = ("status.json", "alarms.jsonl", "pauses.jsonl", "course.json", "course.jsonl", "probe.npy")
-TRAINS = re.compile(r"\d{8}T\d{6}Z-gunhed-color-train-")
+TRAINS = re.compile(r"\d{8}T\d{6}Z-gunhed-longer-train-")
 GOING = ("queued", "running", "incoming")
 """The launcher's words for a job that hasn't ended."""
 OF_RUN = ("feed.jsonl", "resumes.jsonl", "deaths.jsonl", "halted.json")
-TASK = "research-exp-gunhed-color"
+TASK = "research-exp-gunhed-longer"
 DROP_LATE = 45 * MIN
 """The PC may know this late of an arm that the plan's mark has stopped."""
 
@@ -167,6 +172,39 @@ class Chain:
                 raise RuntimeError("no answer from %s (exit %s): %s" % (self.c["host"], p.returncode, p.stderr.decode("utf-8", "replace").strip()[-200:])) from None
         return came
 
+    def same(self, name):
+        """Whether a copied file is the PC's, by its SHA-256 there. No answer counts as no."""
+        p = subprocess.run([*self.c.get("ssh", ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]), self.c["host"], "certutil", "-hashfile", self.c["remote"] + "/" + name, "SHA256"], capture_output=True, text=True, timeout=120)
+        there = next((x for x in (line.replace(" ", "").strip().lower() for line in p.stdout.splitlines()) if re.fullmatch("[0-9a-f]{64}", x)), None)
+        with open(self.at("trained", *name.split("/")), "rb") as f:
+            here = hashlib.sha256(f.read()).hexdigest()
+        if there != here:
+            self.log("%s isn't taken: its SHA-256 is %s here and %s on the PC" % (name, here[:12], there and there[:12]))
+        return there == here
+
+    def seed(self, old, corrections):
+        measured, told, fixed = os.path.join(self.c["games"], "measured"), os.path.join(self.c["games"], "told.jsonl"), read(corrections)
+        if os.path.exists(measured) or os.path.exists(told) or os.path.exists(self.at("said.json")):
+            raise SystemExit("there is something already: seed only an empty games folder")
+        found = {f: read(os.path.join(old, "measured", f)) for f in sorted(os.listdir(os.path.join(old, "measured"))) if f.endswith(".json")}
+        if not found or fixed is None or {f[:-5] for f in found} != set(fixed):
+            raise SystemExit("the corrections aren't those of %s" % old)
+        for f, s in found.items():
+            if s["strength"]["ps"] != fixed[f[:-5]]["stored"]["ps"]:
+                raise SystemExit("%s isn't what was corrected" % f)
+            s["strength"].update(fixed[f[:-5]]["corrected"])
+        for f, s in found.items():
+            write(os.path.join(measured, f), s)
+        lines = rows(os.path.join(old, "told.jsonl"))
+        for v in fixed.values():
+            was, now = (v[k]["ps"]["before"] for k in ("stored", "corrected"))
+            for r in lines:
+                r["text"] = r["text"].replace(" %d of %d power-ups taken" % (was["taken"], was["appeared"]), " %d of %d power-ups taken (corrected)" % (now["taken"], now["appeared"]))
+        with open(told, "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in lines))
+        write(self.at("said.json"), len(rows(told)))
+        return 0
+
     def drops(self):
         """{arm: the file's bytes} of the arms that the test games' reading has stopped."""
         folder, out = os.path.join(self.c["games"], "drops"), {}
@@ -220,7 +258,7 @@ class Chain:
             for name in there:
                 note = self.at("notes", *name.split("/"))
                 pt = "runs/%s/snapshots/%s" % (r, read(note)["file"])
-                if self.fetch([pt]) == [pt]:
+                if self.fetch([pt]) == [pt] and self.same(pt):
                     os.replace(note, self.at("trained", *name.split("/")))
                     got += 1
         try:
@@ -348,9 +386,9 @@ class Chain:
         elif not over and now - (copied["t"] if copied else began) > NO_DATA:
             out["no-copy"] = "The Mac hasn't been able to copy from the PC for %s%s." % (ago(copied["t"] if copied else began), ", while the runs are paused" if paused else "")
         if not over and paused:
-            stood, asked = now - paused["t"], paused["why"] == "user"
-            if stood > (FORGOTTEN if asked else STANDS):
-                out["paused"] = "The runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
+            stood, asked, used = now - paused["t"], paused["why"] == "user", paused["why"] == USED
+            if stood > (FORGOTTEN if asked or used else STANDS):
+                out["paused"] = "The runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else ", as the PC is in use (%s). They go on by themselves after it" % paused["text"] if used else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
         for r in status.get("runs", []) if not over else []:
             if r["running"]:
                 out.update(self.randomness(r["run"]))
@@ -545,6 +583,8 @@ def main(argv):
         chain.note(False, " ".join(rest))
         print("Noted. You are done: end now.")
         return 0
+    if what == "seed":
+        return chain.seed(*rest)
     if what not in ("start", "stop", "tick", "stale", "copy", "along", "publish", "data"):
         raise SystemExit("not a command: %s" % what)
     return getattr(chain, what)() or 0

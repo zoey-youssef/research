@@ -138,10 +138,71 @@ def full_card():
         assert "goes on from its last checkpoint" in s.said[-1] and not os.path.exists(os.path.join(c, "runs")), s.said
 
 
+def settled():
+    """Summaries of both agents' games at 80M frames and their logs -> the reading and its note, once; with a log that isn't whole yet: neither."""
+    from boss import games, longer, progress, settings
+    from checks import check_reading
+
+    more = {"strength": {"level_before": 1.0, "ps": {"before": {"taken": 1, "appeared": 2}}}, "ships_per_min": 2.0, "bombs_per_game": 1.0, "score": 100}
+    with tempfile.TemporaryDirectory() as folder:
+        at = lambda *p: os.path.join(folder, *p)  # noqa: E731
+        ctx, of, said = types.SimpleNamespace(path=at, scale=settings.SCALES["full-4"]), types.SimpleNamespace(run_dir=lambda n: at("trained", n)), []
+        row = lambda k: {"frames": k * 400_000, "counted": {"frames_before": 60 * 59.82, "ships_at": 1 if k > 100 else 2}, "games": {"games": 1, "return": 50}}  # noqa: E731
+        for seed in (1, 2):
+            run = "four-seed%d" % seed
+            progress.write_json(at("measured", run + "-80M.json"), {**check_reading.found(3000, past=seed), **more, "t": seed, "run": run, "arm": "four", "seed": seed, "mark": "80M", "frames": 80 * M, "snapshot_id": run})
+            os.makedirs(at("trained", run))
+            progress.append(at("trained", run, "feed.jsonl"), *map(row, range(1, 151)))
+        games.settle(ctx, of, said.append)
+        assert not os.path.exists(at("read")) and "can't be read" in said[-1] and games.owed(ctx) == ["four"], said
+        for seed in (1, 2):
+            progress.append(at("trained", "four-seed%d" % seed, "feed.jsonl"), *map(row, range(151, 201)))
+        games.settle(ctx, of, said.append)
+        games.settle(ctx, of, said.append)
+        got = progress.read_json(at("read", "four-80M.json"))
+        told = [r["text"] for r in progress.read_jsonl(at("told.jsonl")) if r["key"].startswith("read ")]
+        assert got["reading"] == longer.LEARNING and got["ships"] == [0.5, 0.5] and len(told) == 1 and not games.owed(ctx) and "still learning. Ships lost a minute: 2.00 -> 1.00 (0.500 times)" in told[0], (got, told)
+
+
+def corner():
+    """`analysis/corner.py` on places on both sides of 224, 240 and the byte's end; the last two marks pooled, each step counting once."""
+    import importlib.util
+
+    import numpy as np
+
+    from powerups.layout import COLUMNS
+
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "analysis", "corner.py")
+    spec = importlib.util.spec_from_file_location("corner", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    rows = lambda *xy, plays=1: [[{"x": x, "y": y, "plays": plays}.get(c, 0) for c in COLUMNS] for x, y in xy]  # noqa: E731
+    with tempfile.TemporaryDirectory() as folder:
+        def put(name, *games):
+            os.makedirs(os.path.join(folder, "games", name))
+            for k, r in enumerate(games):
+                np.savez(os.path.join(folder, "games", name, "%d.npz" % k), steps=np.array(r, float))
+        put("a-60M", rows((224, 240), (223, 240), (224, 239), (5, 3)), rows((230, 250), plays=0))  # 5 and 3 are 261 and 259
+        put("a-80M", rows((100, 100), (300, 250)))
+        put("b-60M", rows((250, 250)))
+        os.makedirs(os.path.join(folder, "measured"))
+        for n in ("a-60M", "a-80M"):
+            open(os.path.join(folder, "measured", n + ".json"), "w").close()
+        out = os.path.join(folder, "corner.json")
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump({"a-40M": 0.8}, f)
+        m.main(os.path.join(folder, "games"), out)
+        with open(out, encoding="utf-8") as f:
+            got = json.load(f)
+    assert got == {"a-40M": 0.8, "a-60M": 0.5, "a-80M": 0.5, "a-60M+80M": 0.5} and m.pooled((1, 4), (3, 4)) == 0.5 and m.pooled((0, 10), (9, 10)) == 0.45 and m.pooled((0, 90), (9, 10)) == 0.09, got
+
+
 def run(smoke):
     now = settings_now()
     assert changed(now) == [], "these settings aren't 2026-12-26-gunhed-color's: %s" % changed(now)
     for group, key in (("rest", "RATE"), ("scale", "check"), ("protocol", "sticky_prob"), ("arm", "gamma")):
         assert changed({**now, group: {**now[group], key: 0.5}}) == ["%s.%s" % (group, key)], "a changed %s isn't noticed" % key
     full_card()
+    settled()
+    corner()
     return "0 changed settings, %d readings, %d refused copies" % (readings(), copies())

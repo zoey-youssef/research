@@ -11,7 +11,7 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "..", "lib")]
 sys.dont_write_bytecode = True
 
 import chain as C  # noqa: E402
@@ -41,7 +41,7 @@ class Case:
         self.root = tempfile.mkdtemp(dir=root)
         p = lambda *x: os.path.join(self.root, *x)  # noqa: E731
         self.p = p
-        script(p("ssh"), 'shift\n[ -e "%s" ] && exit 255\nexec "$@"\n' % p("down"))
+        script(p("ssh"), 'shift\n[ -e "%s" ] && exit 255\n[ "$1" = certutil ] && { [ -e "%s" ] && exit 1; echo "SHA256 hash of $3:"; shasum -a 256 "$3" | cut -d" " -f1; echo "CertUtil: done"; exit; }\nexec "$@"\n' % (p("down"), p("nohash")))
         script(p("claude"), 'if [ "$1" = agents ]; then cat "%s"; else printf "%%s\\n" "$@" >> "%s"; fi\n' % (p("agents.json"), p("claude.txt")))
         put(p("agents.json"), [])
         put(p("launch.json"), {"jobs": [{"id": "the-job-2", "status": "failed"}, {"id": "the-job", "status": "running"}]})
@@ -134,6 +134,10 @@ def alarms(new):
         expect("paused", c, 59, False)
         expect("paused", c, 61, True, "by a fault (%s): over 9 GB" % why)
         expect("paused", c, 50 * 60, True)
+    c.runs(M, c.t0, paused={"why": C.USED, "text": "fullscreen: firefox.exe", "t": c.t0})
+    c.copied(5)
+    expect("paused", c, 23 * 60, False)
+    expect("paused", c, 25 * 60, True, "the PC is in use (fullscreen: firefox.exe). They go on by themselves")
     c.runs(15 * M, c.t0, stage="done")
     for r in c.status["runs"]:
         r["done"] = True
@@ -192,12 +196,12 @@ def alarms(new):
     h.c.c["leave"] = ["four-seed2"]
     h.copied(1)
     expect("job", h, 40, True, "four-seed2")
-    old, new_ = "20261226T010000Z-gunhed-color-train-1ca2665f", "20261227T010000Z-gunhed-color-train-1ca2665f"
+    old, new_ = "20261226T010000Z-gunhed-longer-train-1ca2665f", "20261227T010000Z-gunhed-longer-train-1ca2665f"
     h.c.c["job"] = old  # started again: the newest training job counts, not the config's and not another kind
     h.status["stage"] = "training"
     h.status["runs"][1]["halted"] = None
     put(h.p("pc", "status.json"), h.status)
-    put(h.p("launch.json"), {"jobs": [{"id": old, "status": "succeeded"}, {"id": new_, "status": "running"}, {"id": "20261228T010000Z-gunhed-color-smoke-1ca2665f", "status": "failed"}, {"id": "20261228T010000Z-long-run-train-1ca2665f", "status": "failed"}]})
+    put(h.p("launch.json"), {"jobs": [{"id": old, "status": "succeeded"}, {"id": new_, "status": "running"}, {"id": "20261228T010000Z-gunhed-longer-smoke-1ca2665f", "status": "failed"}, {"id": "20261228T010000Z-long-run-train-1ca2665f", "status": "failed"}]})
     h.copied(1)
     expect("job", h, 40, False)
     put(h.p("launch.json"), {"jobs": [{"id": old, "status": "running"}, {"id": new_, "status": "failed"}]})
@@ -226,26 +230,26 @@ def alarms(new):
     expect("no-data", t, 346, True, "any run")
 
     e = new()
-    e.runs(20 * M, e.t0 + 10 * MIN)
-    e.snapshots(RUNS[0], ("20M",))
+    e.runs(60 * M, e.t0 + 10 * MIN)
+    e.snapshots(RUNS[0], ("60M",))
     e.copied(10)
-    expect("snapshot-four-seed1-20M", e, 200, False)
-    expect("snapshot-four-seed2-20M", e, 200, False)  # first missed now
-    expect("snapshot-four-seed2-20M", e, 321, True)
-    os.utime(e.c.at("trained", "runs", RUNS[0], "snapshots", "20M.json"), (e.t0, e.t0))
-    expect("games-four-seed1-20M", e, 219, False)
-    expect("games-four-seed1-20M", e, 221, True)
-    put(e.p("games", "measured", "four-seed1-20M.json"), {})
-    expect("games-four-seed1-20M", e, 400, False)
-    os.remove(e.p("games", "measured", "four-seed1-20M.json"))
+    expect("snapshot-four-seed1-60M", e, 200, False)
+    expect("snapshot-four-seed2-60M", e, 200, False)  # first missed now
+    expect("snapshot-four-seed2-60M", e, 321, True)
+    os.utime(e.c.at("trained", "runs", RUNS[0], "snapshots", "60M.json"), (e.t0, e.t0))
+    expect("games-four-seed1-60M", e, 219, False)
+    expect("games-four-seed1-60M", e, 221, True)
+    put(e.p("games", "measured", "four-seed1-60M.json"), {})
+    expect("games-four-seed1-60M", e, 400, False)
+    os.remove(e.p("games", "measured", "four-seed1-60M.json"))
     e.runs(245 * M, e.t0 + 10 * MIN, train=RUNS[:1])
     put(e.c.at("trained", "status.json"), e.status)
-    assert [e.c.tested(r) for r in RUNS] == [["10M", "20M", "40M", "80M", "160M", "240M"], []]
-    e.runs(20 * M, e.t0 + 10 * MIN)
+    assert [e.c.tested(r) for r in RUNS] == [["60M", "80M", "160M", "240M"], []]
+    e.runs(60 * M, e.t0 + 10 * MIN)
     e.copied(10)
 
     # An arm that the mark has stopped: the word goes with the next copy; a PC that doesn't answer hears it later, and the chat is told when it lasts.
-    word = {"arm": "four", "mark": "20M", "stop": True, "why": "no sign"}
+    word = {"arm": "four", "mark": "60M", "stop": True, "why": "no sign"}
     put(e.p("games", "drops", "four.json"), word)
     put(e.p("games", "drops", "two.json"), {**word, "arm": "two"})  # not one of these runs
     with open(e.p("down"), "w"):
@@ -280,7 +284,7 @@ def alarms(new):
 
     # Randomness, over the last 2M frames alone, with a line every 0.4M.
     f = new()
-    f.runs(20 * M)
+    f.runs(60 * M)
     f.copied()
 
     def settles(run, values, action=0.1, **more):
@@ -310,7 +314,7 @@ def alarms(new):
         expect(hides, f, 1, says, "of its play at a mini-boss")
     settles(RUNS[0], [0.5] * 9)
     for done in ({"stage": "done"}, {"running": False, "halted": {"t": f.t0, "why": "x", "text": "x"}}, {"train": RUNS[1:]}):
-        f.runs(20 * M, **done)
+        f.runs(60 * M, **done)
         f.copied()
         settles(RUNS[0], [0.5] * 9)
         expect(gone, f, 1, False)
@@ -334,18 +338,40 @@ def alarms(new):
 
 def copying(new):
     a = new()
-    a.runs(20 * M)
+    a.runs(60 * M)
     put(a.p("pc", "runs", RUNS[0], "feed.jsonl"), [feed(k) for k in range(500)], lines=True)
     with open(a.p("pc", "runs", RUNS[0], "feed.jsonl"), "a", encoding="utf-8") as f:
         f.write('{"iteration": 9')  # cut off
-    a.snapshots(RUNS[0], ("20M",))
-    a.snapshots(RUNS[1], ("20M",))
-    os.remove(a.p("pc", "runs", RUNS[1], "snapshots", "20M.pt"))
+    a.snapshots(RUNS[0], ("60M",))
+    a.snapshots(RUNS[1], ("60M",))
+    os.remove(a.p("pc", "runs", RUNS[1], "snapshots", "60M.pt"))
     a.c.copy()
-    assert set(a.c.here()) == {"four-seed1-20M"} and a.c.sidecar(RUNS[1], "20M") is None, "a note without its snapshot counts as one"
-    snap = lambda *p: open(os.path.join(*p, "runs", RUNS[0], "snapshots", "20M.pt"), "rb").read()  # noqa: E731
+    assert set(a.c.here()) == {"four-seed1-60M"} and a.c.sidecar(RUNS[1], "60M") is None, "a note without its snapshot counts as one"
+    snap = lambda *p: open(os.path.join(*p, "runs", RUNS[0], "snapshots", "60M.pt"), "rb").read()  # noqa: E731
     assert snap(a.p("pc")) == snap(a.c.at("trained")) and len(C.rows(a.c.at("trained", "runs", RUNS[0], "feed.jsonl"))) == 500
+    was = a.c.fetch
+
+    def broken(names, into="trained"):  # a byte changes on the way
+        came = was(names, into)
+        for n in came:
+            if n.endswith(".pt"):
+                with open(a.c.at(into, *n.split("/")), "r+b") as f:
+                    f.write(b"no")
+        return came
+
+    a.snapshots(RUNS[1], ("60M",))
+    a.c.fetch = broken
+    a.c.copy()
+    assert a.c.sidecar(RUNS[1], "60M") is None, "a broken copy counts"
+    a.c.fetch = was
+    put(a.p("nohash"), 1)
+    a.c.copy()
+    assert a.c.sidecar(RUNS[1], "60M") is None, "a copy counts though the PC gave no hash"
+    os.remove(a.p("nohash"))
+    a.c.copy()
+    assert a.c.sidecar(RUNS[1], "60M")
     page(a)
+    seeding(a.c, a.p)
     before = C.read(a.c.at("copied.json"))
     with open(a.p("down"), "w"):
         pass
@@ -363,15 +389,46 @@ def copying(new):
     raise AssertionError("an odd name was sent to a shell")
 
 
+def seeding(c, p):
+    """The run before, for the page: its summaries with the corrected power-ups, its sentences without saying them again; twice, or with other corrections, is refused and changes nothing."""
+    ps = lambda n: {"ps": {"before": {"appeared": n, "taken": 1}}, "share_taken": 1 / n}  # noqa: E731
+    put(p("old", "measured", "x-40M.json"), {"strength": {"level": 3, **ps(4)}})
+    put(p("old", "told.jsonl"), [{"t": 1, "text": "old, 1 of 4 power-ups taken"}] * 8, lines=True)
+    put(p("fixed.json"), {"x-40M": {"stored": ps(4), "corrected": ps(2)}})
+    put(p("other.json"), {"x-40M": {"stored": ps(5), "corrected": ps(2)}})
+    put(p("new.json"), {**c.c, "dir": p("chain2"), "games": p("games2")})
+    new = C.Chain(p("new.json"))
+
+    def refuses(what):
+        try:
+            new.seed(p("old"), p(what))
+        except SystemExit:
+            return
+        raise AssertionError("seeded with %s" % what)
+
+    refuses("other.json")
+    assert not os.path.exists(p("games2"))
+    new.seed(p("old"), p("fixed.json"))
+    assert C.read(p("games2", "measured", "x-40M.json")) == {"strength": {"level": 3, **ps(2)}} and sorted(os.listdir(p("games2"))) == ["measured", "told.jsonl"]
+    assert [r["text"] for r in C.rows(p("games2", "told.jsonl"))] == ["old, 1 of 2 power-ups taken (corrected)"] * 8
+    sent = []
+    new.wrong, new.send = dict, lambda key, text: sent.append(text) or True
+    new.alarms()
+    put(p("games2", "told.jsonl"), [{"t": 1, "text": "old"}] * 8 + [{"t": 2, "text": "new"}], lines=True)
+    new.alarms()
+    assert sent == ["new"], sent
+    refuses("fixed.json")
+
+
 def page(a):
     """The page's data over the copied logs and two summaries of test games, by hand."""
-    summed = {"run": RUNS[0], "snapshot_id": "one", "mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "distance_again": 700.2, "score": 1, "past_stage1": 3, "reached_boss": 4, "bombs_per_game": 4.0,
+    summed = {"run": RUNS[0], "snapshot_id": "one", "mark": "60M", "frames": 60 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "distance_again": 700.2, "score": 1, "past_stage1": 3, "reached_boss": 4, "bombs_per_game": 4.0,
         "reached_mini": 60, "past_mini": 5, "share_mini": 0.4, "truncated": 11, "in_place": 50, "weapons": {"0": {"1": 300}, "3": {"5": 100}},
         "strength": {"lost_at": 1200.6, "level_before": 1.25, "level_entrance": None, "level_stage1": 0.5, "level_at": 0.1, "share_taken": 0.25, "bombs": {"pressed_usable": 0.1, "pressed_waiting": 0.6, "pressed_none": 0.55, "first_kept_s": None}, "ps": {"before": {"appeared": 40}}},
         "lives": {"before": {"2": {"frames": round(300 * page_data.FPS), "lost": 10}, "0": {"frames": round(100 * page_data.FPS), "lost": 5}, "3": {"frames": 900, "lost": 4}}}}
-    put(a.p("games", "measured", "four-seed1-20M.json"), summed)
+    put(a.p("games", "measured", "four-seed1-60M.json"), summed)
     put(a.p("games", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
-    put(a.p("games", "videos", "four-seed1-20M.mp4"), {})
+    put(a.p("games", "videos", "four-seed1-60M.mp4"), {})
     a.c.data()
     assert os.listdir(a.c.at("page")) == ["data.json"], "a video is for the chat only: %s" % os.listdir(a.c.at("page"))
     data = C.read(a.c.at("page", "data.json"))
@@ -386,11 +443,31 @@ def page(a):
     s = one["tests"][0]
     assert (s["ships"], s["distance"], s["past1"], s["boss"], s["level"], s["level_in"], s["share"], s["of"], s["level_at"], s["bomb"], s["first_bomb_s"], s["life"]) == (2.0, 1900, 3, {"before": 1.2, "at": None}, 1.25, None, 0.25, 40, 0.1, {"usable": 0.1, "waiting": 0.6, "none": 0.55}, None, {"before": [[0, 20.0, 5], [2, 30.0, 10]], "at": []}) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
     assert (s["lost_at"], s["again"], s["at_boss"], s["reached"], s["past"], s["hidden"], s["cut"], s["in_place"], s["weapons"]) == (1201.0, 700, 4, 60, 5, 0.4, 11, 0.5, [0.75, 0, 0, 0.25]), s
-    assert (data["random"]["return"], data["still"]["distance"], data["learns"], data["bar"], data["early"], data["check"]) == (21.3, 7297, 28, 3000, 20 * M, 40 * M), data
+    assert (data["random"]["return"], data["still"]["distance"], data["learns"], data["bar"], data["early"], data["check"]) == (21.3, 7297, 28, 3000, 20 * M, 80 * M), data
+    assert data["from"] == 40 * M and data["stretches"] == [[32 * M, 40 * M], [72 * M, 80 * M]] and data["compared"] is None and data["corner"] == {} == data["gems"], data
+    whole(a)
     with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
         text = f.read()
     assert not any(x in text for x in ("/", "\\\\", "pc", "ssh")), "the page's data names a folder or a machine"
-    os.remove(a.p("games", "measured", "four-seed1-20M.json"))
+    os.remove(a.p("games", "measured", "four-seed1-60M.json"))
+
+
+def whole(a):
+    """The reading on the page once both logs are whole; and pauses whose reason changes on the way."""
+    keep = {}
+    for r in RUNS:
+        path = a.c.at("trained", "runs", r, "feed.jsonl")
+        keep[path] = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+        put(path, [{**feed(1), "frames": k * 400_000, "counted": {**feed(1)["counted"], "ships_before": 1 if k > 100 else 2}} for k in range(1, 201)], lines=True)
+    got = page_data.compared(a.c, C.read, C.rows)
+    assert got["reading"] == "still learning" and got["ships"] == [0.5, 0.5] and got["return"] == [1, 1] and got["early"][0]["games"] == 40, got
+    for path, text in keep.items():
+        os.remove(path)
+        if text is not None:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+    rows = [{"t": 0, "what": "pause", "why": "card"}, {"t": 30, "what": "becomes", "why": C.USED}, {"t": 4000, "what": "go on", "why": C.USED}, {"t": 5000, "what": "pause", "why": C.USED}]
+    assert page_data.pauses(rows) == [[0, 4000], [5000, None]], page_data.pauses(rows)
 
 
 def feed(k):
@@ -402,10 +479,10 @@ def feed(k):
 def ticking(new):
     """The watch job's own passes over the two watches: jobs start as processes of their own, alarms become messages, and each once."""
     a = new()
-    a.runs(20 * M, time.time())
-    a.snapshots(RUNS[0], ("20M",))
+    a.runs(60 * M, time.time())
+    a.snapshots(RUNS[0], ("60M",))
     put(a.p("pc", "alarms.jsonl"), [{"t": 1, "text": "the first"}], lines=True)
-    games = a.p("games", "measured", "four-seed1-20M.json")
+    games = a.p("games", "measured", "four-seed1-60M.json")
     script(a.p("along.sh"), "sleep 3\n%s\necho '{\"t\": 1, \"text\": \"2.10 ships lost a minute\"}' >> '%s'\n" % ("mkdir -p '%s'; echo '{}' > '%s'" % (os.path.dirname(games), games), a.p("games", "told.jsonl")))
     a.c.now = time.time
     a.c.start()
@@ -517,7 +594,7 @@ def lasting(new):
     # A run that has stopped for good, and then a job that ended with exit 0 without it: every half hour, until it is brought back.
     h, sent = new(), []
     h.c.send = lambda key, text: sent.append((key, round((h.c.now() - h.t0) / MIN))) or True
-    h.runs(20 * M)
+    h.runs(60 * M)
     h.status["runs"][1].update(running=False, halted={"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"})
 
     def go(since, until):
@@ -546,7 +623,7 @@ def lasting(new):
     b.c.send = lambda key, text: sent.append(key) or True
     for run in RUNS:
         put(b.c.at("trained", "runs", run, "feed.jsonl"), [{**feed(k), "frames": k * 400_000, "entropy_move_shot": 0.9, "entropy_bomb": 0.5, "commonest_action": 0.1} for k in range(9)], lines=True)
-    b.runs(20 * M)
+    b.runs(60 * M)
     b.copied()
     for minutes in (0, 10, 20, 30, 40, C.REMIND / MIN + 1):
         put(b.p("pc", "status.json"), b.status)
@@ -560,8 +637,12 @@ def weights():
     try:
         from boss import reward
         from scoring import game
-    except ImportError:
+        from gthrun import pcuse
+    except ImportError as e:
+        if e.name != "numpy":
+            raise
         return "the page's weights weren't compared: no numpy here"
+    assert C.USED == pcuse.REASON
     w = reward.weights()
     assert page_data.FPS == game.GUNHED.fps and {k: x for k, x in page_data.PAY.values()} == {k: w[k] for k, _ in page_data.PAY.values()} and len(w) == len(page_data.PAY), w
     return "the page's weights and speed are the training's"

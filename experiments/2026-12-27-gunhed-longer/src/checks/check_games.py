@@ -15,12 +15,13 @@ def videos(games, progress, settings):
     """The median game of each snapshot from 20M on is asked for, once; a video that fails is asked for again and stops nothing."""
     with tempfile.TemporaryDirectory() as folder:
         about = types.SimpleNamespace(backend="harness")
-        ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, *p), scale=settings.SCALES["full-4"], spec=None)
+        ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, *p), scale=dataclasses.replace(settings.SCALES["full-4"], tests=(20_000_000, 40_000_000)), spec=None)
         for run, mark, id in (("four-seed1", 10, "a"), ("four-seed1", 20, "b"), ("four-seed2", 40, "c")):
             name = "%s-%dM" % (run, mark)
             progress.write_json(ctx.path("measured", name + ".json"), {"run": run, "arm": "four", "mark": "%dM" % mark, "frames": mark * 1_000_000 + 4096, "games": 4, "snapshot_id": id, "t": mark})
             for k, far in enumerate((900, 100, 300, 300)):  # the middle: 300, of the lower seed
                 progress.write_json(ctx.path("games", name, "%d.json" % (1000 + k)), {"seed": 1000 + k, "distance": far, "score": k, "frames": 8})
+        progress.write_json(ctx.path("measured", "four-seed2-30M.json"), {"run": "four-seed2", "arm": "four", "mark": "30M", "frames": 30_000_000, "games": 4, "snapshot_id": "d", "t": 1})  # an earlier run's, without its games
         asked, said = [], []
 
         def how(ctx, job):
@@ -38,6 +39,13 @@ def videos(games, progress, settings):
             games.test_spec = was
         one, two = ("four-seed1-20M.mp4", 1002, 300), ("four-seed2-40M.mp4", 1002, 300)
         assert asked == [one, two, one] and "no video: RuntimeError: broken" in said[0], (asked, said)
+        progress.write_json(ctx.path("measured", "four-seed2-20M.json"), {"run": "four-seed2", "arm": "four", "mark": "20M", "frames": 20_000_000, "games": 4, "snapshot_id": "e", "t": 2})
+        games.test_spec = lambda ctx: about
+        try:
+            games.film_all(ctx, log=said.append, how=how)
+        finally:
+            games.test_spec = was
+        assert len(asked) == 3 and "four-seed2-20M: no video: FileNotFoundError" in said[-1], said
     return 2
 
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gunhed from scratch</title>
-<meta name="claude:search" content="Results of two agents that learned the shooter Gunhed from scratch, with the setup that was made on Gunbird, over 40M game frames. Shows how far into the game they get, their return, score, ships lost, weapons, and the training's curves.">
+<meta name="claude:search" content="Results of two agents that learn the shooter Gunhed from scratch, with the setup that was made on Gunbird, over 80M game frames. Shows how far into the game they get, their return, score, ships lost, weapons, and the training's curves.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#14476b);--soft:light-dark(#e8f4fb,#132338);--mute:light-dark(#4a5d73,#9fb2c7);--line:light-dark(#d5e3ee,#24384f);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#1d8a5b,#3aa676);--n:light-dark(#6b7a8c,#8fa1b5);--bad:light-dark(#b3261e,#ff8a80)}
@@ -31,7 +31,14 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 </style></head><body>
 <header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
 <main class="w">
-<section><h2>What came out</h2>
+<section><h2>Are they still learning?</h2>
+<p>Since 27 December the two agents train on from 40M to 80M game frames, with nothing changed. The question is whether more time alone still helps.</p>
+<p><b id="reading">The reading comes at 80M frames.</b> <span id="next"></span></p>
+<div class="tab" id="compare"></div>
+<p>The training's own games decide, as means over 8M frames for each agent. <b>Still learning:</b> ships lost a minute at most 0.95 times, or the return at least 1.15 times, in both agents, and the other of the two not clearly worse in either. <b>Flat:</b> neither is clearly better in either agent. <b>Split:</b> anything else.</p>
+<p>The line at 40M frames in the graphs marks where they were started again. All 16 practice games of each agent began anew there, so a jump right at the line can come from that. The same goes for every pause.</p>
+<details><summary>Pauses</summary><div id="paused"></div></details></section>
+<section><h2>What came out by 40M frames, on 27 December</h2>
 <p><b>They learn, but don't get past the first mini-boss.</b> After 40M frames both agents play clearly better than random play: they earn 48 and 61 a game, random play 21. Neither got past the mini-boss in any of 100 test games. They reached it in 6 and 25.</p>
 <p><b>A ship that never moves and only shoots is still ahead of both.</b> It earns 80 a game and reaches the mini-boss in 74 of 100. So these runs don't show that the agents play better than that.</p>
 <p><b>At the mini-boss they lose their ship fast,</b> after about 2 seconds in most fights, and none had a bomb left when the fight began. Most ships were lost in the bottom right corner of the picture: 6 of 6 for agent 1, 27 of 33 for agent 2. For agent 1 that is a habit of the whole game: it spends 80% of all its play in that corner. Agent 2 spends 35% there. As far as pictures of 28 fights show, many of their shots pass beside the mini-boss from there.</p>
@@ -39,7 +46,7 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 <p><b>An idea, seen only afterwards:</b> the part that predicts reward (the critic) pulls on the network's weights about 2 to 5 times as hard as the part that picks the buttons, on average from 4M frames on. In Gunbird it is under 1. The likeliest reason is simple: the critic's errors are about 5 times as large in Gunhed, which by itself makes its pull longer. Whether that slows learning isn't known. It doesn't stop it: both agents improved a lot. Two games with two agents each can't settle it.</p>
 <p>What the plan expected: that both learn (about 75% sure), and that both get past the mini-boss often enough (about 10%).</p></section>
 <section><h2>How far into the game do they get?</h2>
-<p>100 test games of each snapshot, on the same 100 seeds. The mark at 40M frames is 10 of 100 games past the first mini-boss, in both agents. A ship that never moves and only shoots gets to it in 74 games and past it in none; random play gets past it in 1 at most.</p>
+<p>100 test games of each snapshot, on the same 100 seeds. The mark, at 40M and at 80M frames, is 10 of 100 games past the first mini-boss, in both agents. A ship that never moves and only shoots gets to it in 74 games and past it in none; random play gets past it in 1 at most.</p>
 <p><span id="stops"></span> Whether they learn at all is read from the training's curves below. Two agents give a lead, not a finding.</p>
 <p>The farthest point is how far a game gets: the frames in which the stage scrolls onto ground that is new in that game (also called new ground). The mean place of the lost ships is where a game's ships were lost, on the same scale: it lies behind the farthest point when ships are lost on the way.</p>
 <div class="key" id="key"></div><div class="grid" id="tests"></div>
@@ -66,6 +73,7 @@ function chart(title,note,series,o){
  if(!all.length){f.append(el("p","none","Nothing yet."));return f}
  const refs=o.refs||[],ys=[...all.flatMap(p=>[p.y,p.lo??p.y,p.hi??p.y]),...refs.map(q=>q[0])];let lo=o.min??Math.min(...ys),hi=o.max??Math.max(...ys);if(hi-lo<1e-12){hi+=Math.abs(hi)||1}if(o.max==null)hi+=.06*(hi-lo);if(o.min==null)lo-=.04*(hi-lo);
  const X=x=>L+(W-L-R)*x/o.length,Y=y=>H-B-(H-B-T)*(Math.min(hi,Math.max(lo,y))-lo)/(hi-lo),s=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":title+". "+series.map(q=>{const p=q.pts.filter(p=>p.y!=null).at(-1);return p?`${q.name}: ${o.fmt(p.y)} at ${(o.at||(x=>M(x)+" frames"))(p.x)}`:""}).join(". ")});
+ for(const [a,b] of o.bands||[])if(b<=o.length)s.append(sv("rect",{x:X(a),y:T,width:X(b)-X(a),height:H-B-T,fill:"var(--c)",opacity:.13}));
  if(o.mark&&o.mark<=o.length)s.append(sv("line",{x1:X(o.mark),x2:X(o.mark),y1:T,y2:H-B,stroke:"var(--mute)","stroke-dasharray":"2 4"}));
  for(const [a,b] of o.pauses||[])s.append(sv("rect",{x:X(a)-1,y:T,width:Math.max(2,X(b)-X(a)),height:H-B-T,fill:"var(--soft)"}));
  for(const v of nice(lo,hi))s.append(sv("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--line)"}),sv("text",{x:L-7,y:Y(v)+4,"text-anchor":"end"},o.fmt(v)));
@@ -99,19 +107,19 @@ function show(d){
  const say=$("say");say.className="";
  if(!over&&age>3*3600){say.className="bad";say.textContent=`This page's data is ${dur(age)} old. Something between the PC and this page is broken; the runs may well be going on.`}
  else if(!begun)say.textContent="The curves appear here once the training runs.";
- else say.textContent=stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}.`:over?"Both agents trained for 40M game frames, on 26 and 27 December 2026. This page is final.":"None is training right now.";
+ else say.textContent=stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now. When someone uses the PC, the runs leave its graphics card and go on by themselves afterwards.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}.`:over?`Both agents have trained for ${M(Math.min(...R.map(r=>r.frames)))} game frames.`:"None is training right now.";
  const paused=d.pauses.reduce((a,[f,t])=>a+(t||d.status_t)-f,0);
- for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the plan's end, if it isn't stopped"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]].filter(x=>!over||x[1]==="trained")){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
+ for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the plan's end, without pauses"],[dur((d.worked_min||0)*60),"trained since 40M frames"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]].filter(x=>!over||x[1].startsWith("trained"))){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
  for(const r of R){const x=el("div","run"),b=el("div","bar"),i=el("i");i.style.cssText=`width:${Math.min(100,100*r.frames/len)}%;background:var(--ink)`;b.append(i);x.append(el("b","",r.name),b,el("span","",`${M(r.frames)} frames${r.dropped?", stopped by the mark at 20M":r.stopped?", stopped by a fault":r.running?", training":r.done?", at its end":""}`));$("runs").append(x);
   const k=el("span"),c=sv("svg",{viewBox:"0 0 26 4",style:"display:inline-block;width:26px;height:4px;margin-right:7px;vertical-align:middle"});c.append(sv("line",{x1:0,x2:26,y1:2,y2:2,stroke:r.color,"stroke-width":3,"stroke-dasharray":r.dash||"none"}));k.append(c,r.name);$("key").append(k)}
  const ser=g=>R.map(r=>({name:r.name,color:r.color,dash:r.dash,pts:g(r)})),n1=num(1),n2=num(2);
- const test=(t,n,g,fmt,o={},more=()=>({}))=>$("tests").append(chart(t,n,ser(r=>r.tests.map(s=>({x:s.x,y:g(s),...more(s)}))),{length:len,fmt,min:0,dots:true,mark:d.early,...o}));
+ const test=(t,n,g,fmt,o={},more=()=>({}))=>$("tests").append(chart(t,n,ser(r=>r.tests.map(s=>({x:s.x,y:g(s),...more(s)}))),{length:len,fmt,min:0,dots:true,mark:d.from,...o}));
  const refs=k=>({refs:[[d.random[k],"random play"],[d.still[k],"a still ship that shoots"]]});
- test("Gets past the first mini-boss","share of the test games",s=>s.past/s.games,pct,{wide:true,refs:[[.1,"the mark at 40M"]]},s=>({say:`${s.past} of ${s.games}`}));
+ test("Gets past the first mini-boss","share of the test games",s=>s.past/s.games,pct,{wide:true,refs:[[.1,"the mark"]]},s=>({say:`${s.past} of ${s.games}`}));
  test("Reaches the first mini-boss","share of the test games",s=>s.reached/s.games,pct,{max:1,refs:[[.74,"a still ship that shoots"]]});
  test("At area 1's boss","share of the test games that get to it",s=>s.at_boss/s.games,pct);
  test("Past area 1's boss","share of the test games",s=>s.past1/s.games,pct);
- $("tests").append(chart("Farthest point, and where ships are lost","test games. Solid: the farthest point a game gets to. Dashed: the mean place of its lost ships. Both in frames of new ground. The grey lines are farthest points",R.flatMap(r=>[["farthest point","","distance"],["lost ships","5 4","lost_at"]].map(([n,dash,k])=>({name:`${r.name}, ${n}`,color:r.color,dash,pts:r.tests.map(s=>({x:s.x,y:s[k]}))}))),{length:len,fmt:M,min:0,dots:true,mark:d.early,wide:true,...refs("distance")}));
+ $("tests").append(chart("Farthest point, and where ships are lost","test games. Solid: the farthest point a game gets to. Dashed: the mean place of its lost ships. Both in frames of new ground. The grey lines are farthest points",R.flatMap(r=>[["farthest point","","distance"],["lost ships","5 4","lost_at"]].map(([n,dash,k])=>({name:`${r.name}, ${n}`,color:r.color,dash,pts:r.tests.map(s=>({x:s.x,y:s[k]}))}))),{length:len,fmt:M,min:0,dots:true,mark:d.from,wide:true,...refs("distance")}));
  test("Score","test games; points",s=>s.score,M,refs("score"));
  test("Ways covered again","frames a game on the way back to its furthest point; never paid",s=>s.again,M);
  test("Play spent at a mini-boss","over a third looks like hiding",s=>s.hidden,pct,{refs:[[1/3,"a third"]]});
@@ -123,6 +131,8 @@ function show(d){
  test("Power-ups taken","rough: share of those seen before the mini-boss; some are taken before they show",s=>s.share,pct,{},s=>({say:`${pct(s.share)} of ${s.of}`}));
  $("tests").append(chart("Weapons","share of the play with each, each agent's newest test games",ser(r=>{const l=r.tests.at(-1);return l&&l.weapons?l.weapons.map((y,x)=>({x,y,say:`${pct(y)} (${l.mark})`})):[]}),{length:3,ticks:3,at:x=>`Weapon ${WEAPON[x]}`,tick:x=>WEAPON[x],fmt:pct,min:0,dots:true}));
  test("Ships lost a minute","test games, all areas. A ship that hides loses few",s=>s.ships,n2,{wide:true,...refs("ships")},s=>s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{});
+ if(Object.keys(d.corner).length)$("tests").append(chart("Play in the bottom right corner","share of the time in play; it changes a lot from one snapshot to the next. The mark is read over all play at 60M and 80M together",ser(r=>r.tests.map(s=>({x:s.x,y:d.corner[r.key+"-"+s.mark]}))),{length:len,fmt:pct,min:0,max:1,dots:true,mark:d.from,refs:[[.5,"agent 1's mark: under this"]]}));
+ if(Object.keys(d.gems).length)$("tests").append(chart("Gems met","share of the same gems. Solid: on the agent's own path. Dashed: by a ship that stays where it was when the gem appeared. Dotted: the mark, 8 points above staying put, for both agents at 80M",R.flatMap(r=>[["own path","","own"],["staying put","5 4","still"],["the mark","1 5","need"]].map(([n,dash,k])=>({name:`${r.name}, ${n}`,color:r.color,dash,pts:r.tests.filter(s=>d.gems[r.key+"-"+s.mark]).map(s=>({x:s.x,y:k==="need"?d.gems[r.key+"-"+s.mark].still+.08:d.gems[r.key+"-"+s.mark][k]}))}))),{length:len,fmt:pct,min:0,dots:true,mark:d.from}));
  test("Ships lost a minute in area 1","an agent that dies early sees only the easy part",s=>s.ships1,n2);
  test("Ships lost a minute before the first mini-boss","all of the way up to it",s=>s.boss.before,n2);
  test("Ships lost a minute at the first mini-boss","only games that got there count",s=>s.boss.at,n2);
@@ -133,16 +143,20 @@ function show(d){
  test("A new ship keeps its first bomb","seconds, median",s=>s.first_bomb_s,n2);
  for(const [k,t] of [["before","before the first mini-boss"],["at","at the first mini-boss"]])$("tests").append(chart("Time to a lost ship by shot level",`${t}; seconds in play for each ship lost, each agent's newest test games. Levels with fewer than 5 lost ships are left out. No fair comparison: the levels are met at different moments`,ser(r=>{const l=r.tests.at(-1);return l?l.life[k].map(([x,y,n])=>({x,y,say:`${n1(y)} s (${n} ships, ${l.mark})`})):[]}),{length:6,ticks:6,at:x=>`Shot level ${x}`,fmt:n1,min:0,dots:true}));
  $("table").append(table(["Agent","Frames","Reaches mini-boss","Gets past it","At area 1's boss","Past it","Farthest point","Mean place of lost ships","Covered again","Play spent there","Cut off","Back in place","Shot level","As the mini-boss comes","At the mini-boss","Power-ups taken","Weapons I to IV","Ships a minute","Ships in area 1","Ships before the mini-boss","Ships at the mini-boss","Score","Bombs a game"],R.flatMap(r=>r.tests.map(s=>[r.name,s.mark,`${s.reached} of ${s.games}`,`${s.past} of ${s.games}`,`${s.at_boss} of ${s.games}`,`${s.past1} of ${s.games}`,M(s.distance),M(s.lost_at),M(s.again),pct(s.hidden),`${s.cut} of ${s.games}`,n2(s.in_place),n2(s.level),n2(s.level_in),n2(s.level_at),`${pct(s.share)} of ${s.of}`,s.weapons?s.weapons.map(pct).join(" / "):"–",n2(s.ships),n2(s.ships1),n2(s.boss.before),n2(s.boss.at),M(s.score),n1(s.bombs)]))));
+ const c=d.compared,clock=t=>new Date(t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"});
+ if(c){$("reading").textContent=`The reading: ${c.reading}.`;$("next").textContent={"still learning":"They were still learning. Going on to 160M frames would be a new decision.",flat:"Time alone isn't the lever in Gunhed: the next step is a change, not more frames.",split:"The two agents or the two measures disagree, so no longer run on this alone. First comes a look at their games."}[c.reading]+" Two agents give a lead, not a finding.";
+  const row=(t,k,f)=>c.early.map((e,i)=>[t,`agent ${i+1}`,f(e[k]),f(c.late[i][k]),num(3)(c[k][i])+" times"]);$("compare").append(table(["Measure","","32M to 40M","72M to 80M","Change"],[...row("Ships lost a minute","ships",n2),...row("Return of a game","return",n1)]))}
+ if(d.pauses.length)for(const [f,t] of d.pauses)$("paused").append(el("div","",t?`${clock(f)}, ${dur(t-f)}`:`since ${clock(f)}`));else $("paused").append(el("p","none","None longer than a minute since 40M frames."));
  if(d.told.length)for(const x of [...d.told].reverse()){const p=el("p");p.style.maxWidth="80ch";p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));$("told").append(p)}
  else $("told").append(el("p","none","The first come when the agents reach 10M frames."));
  const gapsOf=r=>{const at=t=>{let b=0;for(const p of r.curve)if(p.t<=t)b=p.x;return b};return d.pauses.filter(([f])=>r.curve.length&&f>r.curve[0].t&&f<r.curve.at(-1).t).map(([f,t])=>[at(f),at(t||d.status_t)])},gaps=R.flatMap(gapsOf);
- const line=(box,t,n,g,fmt,o={})=>put(box,t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.check,...o});
- $("stops").textContent=`At ${M(d.early)} frames the pair ${over?"would have stopped if neither agent's mean new ground had reached":"stops if neither agent's mean new ground reaches"} ${d.bar.toLocaleString("en")} frames, a mark a little above random play.`;
- $("learns").textContent=`Learning shows as curves that rise and stay clearly over random play's line. The mark at 40M frames: a mean return of ${d.learns} over about the last 2M frames, in both agents.`;
- line("training","Return","reward of a mean training game: what the training pushes up",p=>p.returned,n1,{wide:true,...refs("return")});
+ const line=(box,t,n,g,fmt,o={})=>put(box,t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.from,...o});
+ $("stops").textContent=`At ${M(d.early)} frames the pair would have stopped if neither agent's mean new ground had reached ${d.bar.toLocaleString("en")} frames, a mark a little above random play.`;
+ $("learns").textContent=`Learning shows as curves that rise and stay clearly over random play's line. The mark at 40M frames, which both met: a mean return of ${d.learns} over about the last 2M frames, in both agents.`;
+ line("training","Return","reward of a mean training game: what the training pushes up. Green: the two stretches that are compared",p=>p.returned,n1,{wide:true,bands:d.stretches,...refs("return")});
  line("training","Score of a game","points",p=>p.score,M,{min:0,...refs("score")});
  line("training","New ground","a game, in training; this distance is paid",p=>p.paid,M,{min:0,...refs("distance")});
- line("training","Ships lost a minute","in training games; a ship that hides loses few",p=>p.ships,n2,{min:0,...refs("ships")});
+ line("training","Ships lost a minute","in training games; a ship that hides loses few. Green: the stretches that are compared",p=>p.ships,n2,{min:0,bands:d.stretches,...refs("ships")});
  line("training","Critic","share of the returns it explains; over half is expected by 20M frames",p=>p.explained,pct,{min:0,max:1});
  line("training","Ways covered again","a game, in training; this distance isn't paid",p=>p.unpaid,M,{min:0});
  line("training","Play spent at a mini-boss","over a third for 2M frames sends an alarm",p=>p.hidden,pct,{min:0,refs:[[1/3,"a third"]]});

@@ -13,7 +13,7 @@ import time
 
 from scoring import stages
 
-from . import blind, film, progress, reading, settings, strength, tasks
+from . import blind, film, longer, progress, reading, settings, strength, tasks
 from .alone import Alone
 
 EACH, BLIND, SEED = 100, 300, 1000
@@ -115,15 +115,15 @@ def test_spec(ctx):
 
 
 def film_all(ctx, *, log, how=film_one):
-    """The video of the median normal game of every snapshot from the scale's `stop` on that has none yet. One that can't be made is only logged, and tried again at the next call: the games go on."""
+    """The video of the median normal game of every snapshot from the scale's `stop` on that has none yet; not of an earlier run's, whose summaries are here for the page alone. One that can't be made is only logged, and tried again at the next call: the games go on."""
     for s in summaries(ctx):
         name = name_of(s["run"], s["mark"])
         out, noted = ctx.path("videos", name + ".mp4"), ctx.path("videos", name + ".json")
-        if s["frames"] < ctx.scale.stop or os.path.exists(out) and os.path.exists(noted) and progress.read_json(noted)["snapshot_id"] == s["snapshot_id"]:
+        if s["frames"] < ctx.scale.stop or s["mark"] not in map(settings.mark_name, ctx.scale.tests) or os.path.exists(out) and os.path.exists(noted) and progress.read_json(noted)["snapshot_id"] == s["snapshot_id"]:
             continue
-        g = film.median([progress.read_json(ctx.path("games", name, "%d.json" % seed)) for seed in range(SEED, SEED + s["games"])])
-        job = {"spec": test_spec(ctx), "arm": s["arm"], "seed": g["seed"], "trace": ctx.path("games", name, "%d.npz" % g["seed"]), "ended": {k: g[k] for k in ("score", "frames", "distance")}, "out": out}
         try:
+            g = film.median([progress.read_json(ctx.path("games", name, "%d.json" % seed)) for seed in range(SEED, SEED + s["games"])])
+            job = {"spec": test_spec(ctx), "arm": s["arm"], "seed": g["seed"], "trace": ctx.path("games", name, "%d.npz" % g["seed"]), "ended": {k: g[k] for k in ("score", "frames", "distance")}, "out": out}
             how(ctx, job)
         except Exception as e:  # noqa: BLE001  a video is an extra
             log("%s: no video: %s: %s" % (name, type(e).__name__, str(e)[:300]))
@@ -223,12 +223,27 @@ def settle(ctx, of, log):
                 progress.write_json(path, got)
                 log("%s at %s: %s, %s" % (arm, mark, "it stops" if got["stop"] else "it goes on", got["why"]))
             path = ctx.path("read", "%s-%s.json" % (arm, mark))
-            if at == ctx.scale.tests[-1] and fresh(path, ids):
+            if at == longer.LATE[1] and fresh(path, ids):  # this experiment's own reading, from the training log
+                try:
+                    found_ = longer.compare([progress.read_jsonl(os.path.join(of.run_dir(s["run"]), "feed.jsonl")) for s in pair])
+                except (OSError, ValueError) as e:  # its last lines come with a later copy
+                    log("%s at %s: the training log can't be read to the end yet: %s" % (arm, mark, e))
+                    continue
+                progress.write_json(path, {"arm": arm, "mark": mark, "of": ids, "t": time.time(), **found_, **{k: [s[k] for s in pair] for k in ("games", "past_mini")}})
+                log("%s at %s: %s" % (arm, mark, found_["reading"]))
+            elif at == ctx.scale.tests[-1] and fresh(path, ids):
                 returns = [reading.returned(progress.read_jsonl(os.path.join(of.run_dir(s["run"]), "feed.jsonl")), s["frames"]) for s in pair]
                 got = {"arm": arm, "mark": mark, "of": ids, "t": time.time(), "returned": returns, **{k: [s[k] for s in pair] for k in ("games", "past_mini", "reached_boss", "past_stage1")}, **reading.late(pair, [r["return"] for r in returns], every)}
                 progress.write_json(path, got)
                 log("%s at %s: %s" % (arm, mark, got["reading"]))
     tell(ctx, list(found.values()))
+
+
+def owed(ctx):
+    """The readings at the last mark that are still missing though both agents' games are played: the training log wasn't whole."""
+    mark, have = settings.mark_name(ctx.scale.tests[-1]), {(s["run"], s["mark"]) for s in summaries(ctx)}
+    arms = dict.fromkeys(a for a, _ in ctx.scale.runs)
+    return [a for a in arms if all((settings.run_name(b, s), mark) in have for b, s in ctx.scale.runs if b == a) and not os.path.exists(ctx.path("read", "%s-%s.json" % (a, mark)))]
 
 
 def fresh(path, of):
@@ -276,7 +291,15 @@ def told_return(r):
     return "whether it learns is unknown, as no training game ended in its last %dM frames%s" % (reading.WINDOW // 1_000_000, " (the last %d to end, by frame %s, had a mean return of %.1f)" % (b["games"], whole(b["frames"]), b["return"]) if b else ", nor any before")
 
 
+def told_longer(r):
+    each = lambda k, digits: " and ".join("%.*f -> %.*f (%.3f times)" % (digits, a[k], digits, b[k], x) for a, b, x in zip(r["early"], r["late"], r[k]))  # noqa: E731
+    return "The two agents at %s frames, 72M to 80M against 32M to 40M in the training log: %s. Ships lost a minute: %s. Return of a game: %s. Past the first mini-boss in %s of the test games. Two agents give a lead, not a finding." % (
+        r["mark"], r["reading"], each("ships", 2), each("return", 1), " and ".join("%d of %d" % x for x in zip(r["past_mini"], r["games"])))
+
+
 def told_read(r):
+    if "early" in r:
+        return told_longer(r)
     each = "; ".join("agent %d: past the first mini-boss in %d of %d games, at area 1's boss in %d, past it in %d, %s%s" % (k + 1, past, n, boss, area, told_return(far), ", reaches the mini-boss and hides" if h else "")
                      for k, (n, past, boss, area, far, h) in enumerate(zip(*(r[k] for k in ("games", "past_mini", "reached_boss", "past_stage1", "returned", "hides")))))
     return "The pair at %s frames: %s. %s (random play %.1f, a still ship that shoots %.1f). Two agents give a lead, not a finding." % (r["mark"], r["reading"], each[0].upper() + each[1:], reading.RANDOMS[settings.ARMS[r["arm"]].every]["return"], reading.STILL["return"])
@@ -306,4 +329,7 @@ def main(args, state, inputs, log):
     for line in compared(ctx, args.without_looking) if args.without_looking else []:
         log(line)
     log("played now: %s" % (", ".join(done) or "nothing was due"))
+    if owed(ctx):  # not 0, so that it is started again
+        log("the reading is still missing: %s" % ", ".join(owed(ctx)))
+        return settings.GAMES_EXIT
     return 0
