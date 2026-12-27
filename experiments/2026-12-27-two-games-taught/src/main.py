@@ -132,7 +132,7 @@ def main():
     p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "compare"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained; compare: the plan's marks, on both pairs' test games and logs (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
     p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
-    p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; it may have none yet (measure)")
+    p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; 'none' if that training hasn't begun (measure)")
     p.add_argument("--teach-gunhed-else", metavar="STATE", help="the same for Gunhed's agents of 40M frames, which teach if those aren't both there (measure)")
     p.add_argument("--untaught", metavar="JSON", help="the result of the untaught pair's speed test, measured-4.json (measure)")
     p.add_argument("--of", choices=("taught", "untaught"), default="taught", help="whose snapshots --trained has (games): the untaught pair's are played at 20M only, which its own plan leaves out")

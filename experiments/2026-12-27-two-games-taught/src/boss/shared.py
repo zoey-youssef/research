@@ -78,9 +78,11 @@ def price(level, others):
 
 
 def saved(p, own):
-    """The frames that the teachers saved, {"from", "to"}: `price`'s less the ``own`` frames of the game that the taught agent had; below 0 they cost frames. None where the untaught log doesn't say."""
-    if p["from"] is None or p["to"] is None:
-        return {"from": None, "to": None}
+    """The frames that the teachers saved, {"from", "to"}: `price`'s less the ``own`` frames of the game that the taught agent had; below 0 they cost frames. "to" None: that many or more, as the untaught log ends before it says."""
+    if p["from"] is None:  # never as good by the end of a log
+        return {"from": min(p["log_ends"]) - own, "to": None}
+    if p["to"] is None:  # better from the first stretch on
+        return {"from": -own, "to": STEP - own}
     low, high = sorted((p["from"], p["to"]))
     return {"from": low - own, "to": None if p["open"] else high - own}
 
@@ -143,8 +145,8 @@ def compare(taught, untaught, taught_state, untaught_state, games=tuple(OF)):
 
 def told(found):
     """[a line] of what `compare` found."""
-    m = lambda f: "?" if f is None else "%dM" % (f // M)  # noqa: E731
-    save = lambda x: "; ".join("agent %d %s to %s" % (k + 1, m(p["saved"]["from"]), m(p["saved"]["to"])) if p else "agent %d unknown" % (k + 1) for k, p in enumerate(x["price"]))  # noqa: E731
+    m = lambda f: "or more" if f is None else "to %dM" % (f // M)  # noqa: E731
+    save = lambda x: "; ".join("agent %d %dM %s" % (k + 1, p["saved"]["from"] // M, m(p["saved"]["to"])) if p else "agent %d unknown" % (k + 1) for k, p in enumerate(x["price"]))  # noqa: E731
     two = lambda v: " and ".join("%.2f" % x for x in v)  # noqa: E731
     lines = ["%s after %dM frames of it: frames saved, not counting the teachers' own training: %s. The mark says %s%s. Ships lost a minute: taught %s, untaught %s (%.0f%%). As good as after %s." % (
         game.capitalize(), x["own_frames"] // M, save(x), x["reading"], "" if x["decides"] else " (this mark doesn't decide)", two(x["taught"]), two(x["untaught"]), 100 * x["ratio"], "; ".join(p["words"] if p else "an unknown number of frames" for p in x["price"]))

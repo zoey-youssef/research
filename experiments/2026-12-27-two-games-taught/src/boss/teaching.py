@@ -77,8 +77,10 @@ def failed(found):
 
 
 def load(files, names, picture_hwc, mask, device):
-    """[the frozen policy of each game of ``names``, on ``device``] from one run's part of `choose`. Each must give its stored outputs again, on the CPU and there."""
+    """[the frozen policy of each game of ``names``, on ``device``] from one run's part of `choose`. Each must give its stored outputs again, on the CPU and there; there without TF32, as in the training:
+    `Trainer.train` turns it off only for itself, and its rounding alone would move the outputs by more than `DEVICE_TOL`."""
     import numpy as np
+    from gthrl import device as devices
     from gthrun import resume
 
     from . import model
@@ -97,7 +99,8 @@ def load(files, names, picture_hwc, mask, device):
         pictures = model.probe_batch(np.load(x["probe"]), ck["ref_logits"].shape[0])
         model.load_check(policy, pictures, ck["ref_logits"])
         policy.to(device)
-        gap = float((model.logits(policy, pictures, device) - ck["ref_logits"]).abs().max())
+        with devices.conv_tf32(False):
+            gap = float((model.logits(policy, pictures, device) - ck["ref_logits"]).abs().max())
         if not gap <= DEVICE_TOL:
             raise model.LoadCheckFailed("%s: its outputs on %s are off by %.3g" % (x["path"], device, gap))
         out.append(policy)
@@ -109,6 +112,8 @@ def judge(rows, names, under=UNDER):
     games = {}
     for name in names:
         own = [r["by_game"][name] for r in rows[-LAST:]]
+        if not own or any(x.get(k) is None for x in own for k in ("pull_distance", "pull_even")):
+            raise ValueError("the early look at %s needs iterations that were taught, and has %d, not all of them taught" % (name, len(own)))
         far, even = (sum(x[k] for x in own) / len(own) for k in ("pull_distance", "pull_even"))
         games[name] = {"distance": far, "even": even, "share": far / even if even else 0.0}
     bad = [n for n, x in games.items() if not x["distance"] < under * x["even"]]

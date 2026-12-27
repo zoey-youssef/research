@@ -141,7 +141,7 @@ def pairs():
         got = look()
         assert [(round(a, 6), b, c) for a, b, c in price("40M")] == [(2, 22, 40)] * 2 and not got["missing"] and "go on to 40M" in got["proposal"], (price("40M"), got["missing"])
         assert [p["saved"] for p in got["marks"]["20M"]["gunbird"]["price"]] == [{"from": 2 * M, "to": 10 * M}] * 2 and got["marks"]["40M"]["gunbird"]["price"][0]["saved"] == {"from": 2 * M, "to": None}, got["marks"]  # untaught ends at 40M, no better
-        assert len(s.told(got)) == 5 and "agent 1 2M to 10M" in s.told(got)[0] and "agent 1 2M to ?" in s.told(got)[2], s.told(got)
+        assert len(s.told(got)) == 5 and "agent 1 2M to 10M" in s.told(got)[0] and "agent 1 2M or more" in s.told(got)[2], s.told(got)
         taught_by("40M")
         got = look()
         assert got["gunhed_teachers"] == "40M" and "go on to 40M" in got["proposal"] and any("Gunbird decides" in x for x in s.told(got)), got["proposal"]
@@ -168,7 +168,8 @@ def run(smoke):
     rows = [((g, g), (g, w), "stop, and look"), ((u, u), (u, g), "go on to 40M f"), ((g, u), (u, u), "a head start, "), ((u, g), (u, u), "a head start, "), ((w, u), (u, u), "two agents can"), ((u, u), (u, u), "two agents can")]
     assert [said(*r[:2]) for r in rows] == [r[2] for r in rows], [said(*r[:2]) for r in rows]
     assert [said((u, u), (u, g), bird), said((u, g), (u, u), bird), said((u, u), (g, u), bird), said((u, u), (u, w), bird)] == ["two agents can", "two agents can", "go on to 40M f", "stop, and look"] and s.deciding("80M") == tuple(s.OF)
-    assert s.saved({"from": 8 * M, "to": 16 * M, "open": False}, 10 * M) == {"from": -2 * M, "to": 6 * M} and s.saved({"from": None, "to": 4 * M, "open": True}, M) == {"from": None, "to": None}
+    assert s.saved({"from": 8 * M, "to": 16 * M, "open": False}, 10 * M) == {"from": -2 * M, "to": 6 * M} and s.saved({"from": None, "to": 38 * M, "open": True, "log_ends": [40 * M, 38 * M]}, 10 * M) == {"from": 28 * M, "to": None}
+    assert s.saved({"from": s.STEP, "to": None, "open": False}, 10 * M) == {"from": -10 * M, "to": s.STEP - 10 * M}, "teachers that cost frames"
 
     # The range holds what 5.5% of luck between agents can do: at 2.0, all from 1.89 to 2.11.
     falling, flat = curve(3.0, 2.5, 2.0, 1.5), curve(3.0, 2.1, 2.2, 1.9, 1.5)

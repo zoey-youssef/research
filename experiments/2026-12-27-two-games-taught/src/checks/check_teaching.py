@@ -33,7 +33,7 @@ def stored(state, run, mark, teaching, settings, entry, model, seed):
 def files():
     import numpy as np
     import torch
-    from boss import model, settings, teaching
+    from boss import model, settings, stage, teaching
     from gthrun import entry
 
     runs = ["four-seed1", "four-seed2"]
@@ -59,6 +59,21 @@ def files():
             for policy, state, game in zip(got, ("bird", "long"), ("gunbird", "gunhed")):
                 assert chosen[run][game]["of"] == crossed[run]
                 assert model.digest(policy.state_dict()) == model.digest(made[state, crossed[run]].state_dict()) != model.digest(made[state, run].state_dict()) and not any(p.requires_grad for p in policy.parameters()), (run, state)
+        # Its comparison on the training's device is made without TF32, which torch allows by default.
+        allowed, real = [], model.logits
+        model.logits = lambda *a: allowed.append(torch.backends.cudnn.allow_tf32) or real(*a)
+        try:
+            teaching.load(chosen[runs[0]], ["gunbird", "gunhed"], (48, 36, 3), (True,) * 8, torch.device("cpu"))
+        finally:
+            model.logits = real
+        assert allowed == [True, False] * 2 and torch.backends.cudnn.allow_tf32, allowed
+        # The command's folders: "none" is one that has no agents yet, and any other must be there.
+        args = types.SimpleNamespace(teach_gunbird=at("bird"), teach_gunhed="none", teach_gunhed_else=at("short"))
+        assert {x["gunhed"]["mark"] for x in stage.teachers(args, runs).values()} == {"40M"}
+        args.teach_gunhed = at("lnog")
+        assert refused(lambda: stage.teachers(args, runs), SystemExit), "a misspelt folder quietly means the other mark"
+        args.teach_gunhed = at("long")
+        assert {x["gunhed"]["mark"] for x in stage.teachers(args, runs).values()} == {"80M"}
         load = lambda x, names=("gunbird", "gunhed"): teaching.load(x, list(names), (48, 36, 3), (True,) * 8, torch.device("cpu"))  # noqa: E731
         one = chosen[runs[0]]
         assert refused(lambda: load(one, ("gunbird",)), ValueError) and refused(lambda: load({**one, "gunhed": {**one["gunhed"], "snapshot_id": "?"}}), model.LoadCheckFailed)
@@ -94,6 +109,7 @@ def look():
     assert teaching.judge(rows(*[0.74] * 50), ["a", "b"])["passed"] and not teaching.judge(rows(*[0.76] * 50), ["a", "b"])["passed"]
     assert teaching.judge(rows(*[2.0] * 60, *[0.5] * 50), ["a", "b"])["passed"], "more than the last 50 iterations count"
     assert teaching.judge(rows(*[1.4] * 50, even=2.0), ["a", "b"])["passed"], "other pictures, on which the teacher is surer, aren't a fault"
+    assert refused(lambda: teaching.judge([], ["a"]), ValueError) and refused(lambda: teaching.judge(rows(None), ["a", "b"]), ValueError)
     got = teaching.judge(rows(*[0.9] * 50), ["a", "b"])
     assert "doesn't follow them in a" in got["text"] and got["bad"] == ["a"] and got["games"]["b"]["share"] == 0.5, got
 

@@ -196,8 +196,12 @@ def context_dict(args, state, scale, deadline=None, files=None):
 
 
 def teachers(args, runs):
-    """The plan's rule on the folders given: `teaching.choose`'s."""
-    return teaching.choose({"gunbird": {"80M": args.teach_gunbird}, "gunhed": {"80M": args.teach_gunhed, "40M": args.teach_gunhed_else}}, runs)
+    """The plan's rule on the folders given: `teaching.choose`'s. A folder that isn't there is refused, as a misspelt one would quietly mean the other mark: "none" says that there is none."""
+    for folder in (args.teach_gunbird, args.teach_gunhed, args.teach_gunhed_else):
+        if folder != "none" and not os.path.isdir(folder):
+            raise SystemExit("no folder %s: pass \"none\" if there are no such agents" % folder)
+    of = lambda folder: None if folder == "none" else folder  # noqa: E731
+    return teaching.choose({"gunbird": {"80M": of(args.teach_gunbird)}, "gunhed": {"80M": of(args.teach_gunhed), "40M": of(args.teach_gunhed_else)}}, runs)
 
 
 def untaught(path):
@@ -254,7 +258,7 @@ def measure(args, exp_dir, runs, harness, began):
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
-    return code or (0 if found["passed"] else settings.MEASURE_EXIT)
+    return code or (0 if found["passed"] and not too_slow(found) else settings.MEASURE_EXIT)
 
 
 def too_slow(found):

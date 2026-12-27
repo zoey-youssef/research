@@ -90,7 +90,7 @@ class Scheduler:
         return outcome, code, why
 
     def alarm(self, kind, text, run=None):
-        """A line in ``alarms.jsonl``: the Mac's watch sends each one as a message."""
+        """A line in ``alarms.jsonl``: the Mac's watch (`chain/taught_chain.py`) sends each one as a message."""
         self.log("ALARM (%s): %s" % (kind, text))
         progress.append(self.ctx.path("alarms.jsonl"), {"t": time.time(), "kind": kind, "run": run, "text": text})
 

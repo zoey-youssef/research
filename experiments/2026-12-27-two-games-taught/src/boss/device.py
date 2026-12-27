@@ -11,7 +11,7 @@ import tempfile
 import numpy as np
 import torch
 from gthrl import device as devices
-from gthrun import entry
+from gthrun import entry, resume
 
 from . import course, learner, model, settings, teaching
 
@@ -83,9 +83,12 @@ def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games
 def run(name, quick=False):
     """``quick``: one load per arm instead of two. Returns what was found; raises when a check fails."""
     device = devices.resolve(name)
-    found = [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), taught(device), taught_goes_on(device)]
+    found = [stored_teacher(device)]  # turns TF32 off by itself
+    with devices.conv_tf32(False):  # as `Trainer.train` does for itself: what is worked out here beside it must round alike
+        found += [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), taught(device), taught_goes_on(device)]
     if device.type == "cuda":
-        found.append(same_kernels(device))
+        with devices.conv_tf32(False):
+            found.append(same_kernels(device))
     return "on %s: %s" % (device.type, "; ".join(found))
 
 
@@ -232,14 +235,30 @@ def shared_goes_on(device):
     return "a loaded run of two games goes on %s" % ("bit for bit" if far == 0 else "within %.2g" % far)
 
 
-def frozen(device, seed):
-    """A teacher: an untrained network of its own, with outputs far enough from even to be told from another's."""
+def frozen(device, seed, sure=100):
+    """A teacher: an untrained network of its own, with outputs far enough from even to be told from another's. With ``sure`` 1000 it is also so far from a fresh student that
+    the distance taken the wrong way round is another number."""
     entry.seed_all(seed)
     policy = model.make_policy((*picture(device), 3), (True,) * 8, "toy").to(device)
     with torch.no_grad():
         for p in policy.actors.parameters():
-            p.mul_(100)
+            p.mul_(sure)
     return policy.eval().requires_grad_(False)
+
+
+def stored_teacher(device):
+    """A made-up stored agent loads as a teacher on ``device``, at the training's picture size there: its outputs are the stored ones within `teaching.DEVICE_TOL`; one with another weight is refused."""
+    made, hwc = frozen(torch.device("cpu"), 103), (*picture(device), 3)
+    pictures = np.random.default_rng(103).integers(0, 255, (settings.FULL.probe_n + settings.PICTURES - 1, *hwc), dtype=np.uint8)
+    batch = model.probe_batch(pictures, settings.FULL.probe_n)
+    with tempfile.TemporaryDirectory() as tmp:
+        x = {"path": os.path.join(tmp, "a.pt"), "probe": os.path.join(tmp, "probe.npy"), "snapshot_id": "made up"}
+        np.save(x["probe"], pictures)
+        resume.save_ckpt(x["path"], {"policy": made.state_dict(), "ref_logits": model.logits(made, batch, torch.device("cpu")), "snapshot_id": x["snapshot_id"]})
+        (policy,) = teaching.load({"toy": x}, ["toy"], hwc, (True,) * 8, device)
+        with devices.conv_tf32(False):
+            gap = float((model.logits(policy, batch, device) - model.logits(made, batch, torch.device("cpu"))).abs().max())
+    return "a stored teacher's outputs are the stored ones within %.1g" % gap
 
 
 def distance(teacher, student):
@@ -256,7 +275,7 @@ def outputs(policy, obs):
 def taught(device):
     """Each picture gets its own game's teacher; the step is the mean of the games' own gradients, each with its teacher's part before its cut; a teacher that is the student pulls with nothing; what is
     measured of the reward's and the critic's part is as without teachers; and the weight is the plan's at every iteration, down to none."""
-    per, pair = ENVS * STEPS * settings.FOUR.every, [frozen(device, 101), frozen(device, 102)]
+    per, pair = ENVS * STEPS * settings.FOUR.every, [frozen(device, 101, 1000), frozen(device, 102, 1000)]
     how = lambda policies, weight=1.0, fade=4 * per: {"teach": {"policies": policies, "weight": weight, "fade": fade}}  # noqa: E731
     tr = two_games(device, 13, lambda row: None, measure=False, **how(pair))
     b = rollout(tr)
@@ -278,7 +297,8 @@ def taught(device):
         want = []
         for g, of in enumerate(mb.chunk(2)):  # by hand: the reward's loss, and the distance to this game's own teacher
             far = distance(outputs(pair[g], b["obs"][of]), outputs(tr.policy, b["obs"][of]))
-            assert abs(float(parts["distill_kl_0", g]) - far) < 1e-3 * max(1, far) and far > 1e-3, "game %d: a distance of %g, not %g" % (g, float(parts["distill_kl_0", g]), far)
+            back = distance(outputs(tr.policy, b["obs"][of]), outputs(pair[g], b["obs"][of]))
+            assert abs(float(parts["distill_kl_0", g]) - far) < 1e-3 * far and far > 0.1 and abs(back - far) > 0.02 * far, "game %d: a distance of %g, not %g (the other way round %g)" % (g, float(parts["distill_kl_0", g]), far, back)
             tr.optimizer.zero_grad()
             tr._gradient(b, of)
             zeros = torch.zeros(len(of), device=device)
@@ -307,7 +327,7 @@ def taught(device):
     none = float(tr._each_game(b, mb)[0]["distill_kl_0", 0])
     assert abs(none) < 1e-6 and first < 1e-4 * second, "a teacher that is the student pulls: distance %g, a gradient of %g beside %g" % (none, first, second)
     # The weight, iteration by iteration, and the distance that falls while the teachers pull, faster than without them.
-    ends = {}
+    ends, pair = {}, [frozen(device, 101), frozen(device, 102)]
     for name, weight in (("pulled", 1.0), ("not", 1e-9)):
         rows = []
         tr = two_games(device, 13, rows.append, **how(pair, weight))
