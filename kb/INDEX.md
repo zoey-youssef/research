@@ -749,7 +749,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 
 Scope: Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.
 
-Notes: 33 (0 skimmed, 33 read, 0 verified)
+Notes: 34 (1 skimmed, 33 read, 0 verified)
 
 Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 
@@ -768,6 +768,7 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 - edelman2005random (2005): Random matrix theory
 - fong2019backprop (2019): Backprop as Functor: A compositional perspective on supervised learning
 - greengard1987particle (1987): A Fast Algorithm for Particle Simulations
+- hajij2026fundamentals (2026): Fundamentals of Topological Deep Learning: Domains, Operators, and Architectures
 - halko2011structure (2011): Finding Structure with Randomness: Probabilistic Algorithms for Constructing Approximate Matrix Decompositions
 - huang2026accelerating (2026): Accelerating Neural Network Training with Augmented Koopman Dynamics
 - jordan1998variational (1998): The Variational Formulation of the Fokker-Planck Equation
