@@ -3,13 +3,13 @@ id: 2026-12-27-attention-sees
 title: attention-sees - does a network with attention see danger in Gunbird better than today's, at equal size
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 240
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-27
 ---
 
 # attention-sees - does a network with attention see danger in Gunbird better than today's, at equal size

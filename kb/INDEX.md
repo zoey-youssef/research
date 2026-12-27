@@ -809,4 +809,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-21-gunhed-boss-health | done |  |  |
 | 2026-12-21-reward-offline-scoring | done |  |  |
 | 2026-12-23-sees-bombs | done |  |  |
-| 2026-12-27-attention-sees | proposed |  |  |
+| 2026-12-27-attention-sees | approved |  |  |
