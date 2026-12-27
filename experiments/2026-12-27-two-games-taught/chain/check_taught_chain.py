@@ -64,9 +64,22 @@ def through_the_watch_job(new):
     me, messages = [sys.executable, T.__file__, a.p("config.json")], a.p("messages.txt")
     K.script(a.p("deliver"), 'if [ "$1" = agents ]; then echo "[]"; else printf "%%s\\n" "$@" >> "%s"; fi\n' % messages)
     env = {**os.environ, "WATCH_CLAUDE": a.p("deliver"), "WATCH_SECURITY": "/usr/bin/false"}
+    turn = lambda: subprocess.run([*a.c.watcher(), "tick"], check=True, capture_output=True, timeout=120, env=env)  # noqa: E731
+    # The trial, on a speed test's folder: without an alarm there it counts for nothing, and the chain doesn't start.
+    K.put(a.p("measured", "status.json"), {**a.status, "paused": None})
+    trial = lambda: subprocess.run([*me, "trial", a.p("measured")], capture_output=True, text=True)  # noqa: E731
+    for before in (None, trial):
+        assert before is None or before().returncode == 1
+        p = subprocess.run([*me, "start"], capture_output=True, text=True)
+        assert p.returncode and "no alarm has been tried yet" in p.stderr, p
+    K.put(a.p("measured", "alarms.jsonl"), [{"t": 1, "text": "four-seed1 died (exit code -9)"}], lines=True)
+    p = trial()
+    assert p.returncode == 0 and "1 alarms were sent" in p.stdout, p
+    turn()
+    said = open(messages).read()
+    assert said.count("four-seed1 died (exit code -9)") == 1 and "The early look" not in said, said
     subprocess.run([*me, "start"], check=True, capture_output=True)
     try:
-        turn = lambda: subprocess.run([*a.c.watcher(), "tick"], check=True, capture_output=True, timeout=120, env=env)  # noqa: E731
         turn()
         end = time.time() + 40
         while not (a.c.job("copy") and a.c.job("copy")["ended"]):

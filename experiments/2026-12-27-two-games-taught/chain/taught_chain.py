@@ -2,9 +2,13 @@
 """What runs on the Mac while the taught pair trains on TheaterPC: the untaught run's chain (`2026-12-27-two-games/chain/chain.py`, whose docstring has the config and the commands), with this run's own
 settings, files, watches and one more alarm. `taught_chain.py <config.json> start | stop | tick | ...`. Standard library only, Python 3.9.
 
+- `trial <a state folder on the PC>`: before the training. It copies that folder's logs and sends the alarms in them, as those of the training would come: the speed test's folder has one, as a trainer is
+  killed in it on purpose. `start` refuses until a trial has sent one; that it arrived is for a person to say.
+
 Its config has no "slug", so there is no page, and no "along", so the test games are started by hand."""
 
 import os
+import shutil
 import sys
 
 sys.dont_write_bytecode = True
@@ -34,8 +38,36 @@ class Taught(chain.Chain):
             out[STOPPED] = "The early look has stopped both runs: %s. %s. They wait for a person: chain/pc/go-on.cmd lets them train on." % (paused["text"], "; ".join("%s: %s" % (r, x["text"]) for r, x in zip(self.runs, looks) if x) or "Its numbers haven't come yet")
         return out
 
+    def trial(self, remote):
+        """How many of the PC's alarms were sent; raises when it can't copy."""
+        one = Taught(self.config)
+        one.c = {**self.c, "dir": self.at("trial"), "remote": remote}
+        shutil.rmtree(one.at(), ignore_errors=True)
+        os.makedirs(one.at())
+        one.wrong = lambda: {}  # what the speed test's folder lacks isn't wrong
+        one.copy()
+        one.alarms()
+        sent = chain.read(one.at("told.json"), 0)
+        if sent:
+            chain.write(self.at("trial.json"), {"t": self.now(), "remote": remote, "sent": sent})
+        return sent
+
+    def start(self):
+        if not chain.read(self.at("trial.json")):
+            raise SystemExit("no alarm has been tried yet: taught_chain.py <config.json> trial <the speed test's state folder on the PC>")
+        return super().start()
+
 
 chain.Chain = Taught
 
+
+def main(argv):
+    if argv[1:2] == ["trial"] and len(argv) == 3:
+        sent = Taught(argv[0]).trial(argv[2])
+        print("%d alarms were sent: the training may start once they have arrived" % sent if sent else "that folder has no alarm, so nothing was tried")
+        return 0 if sent else 1
+    return chain.main(argv)
+
+
 if __name__ == "__main__":
-    sys.exit(chain.main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:]))
