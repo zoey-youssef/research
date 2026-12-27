@@ -33,7 +33,7 @@ approved:
 - P4: Copying a teacher, then PPO for 27% of the usual frames, reached the teacher's level [[green2019distillation#C6]]
 - P5: P1 to P4 carry over in direction, not in size (prior: untested)
 - P6: Two agents trained alike differ by about 5.5% in ships lost a minute at 40M frames (prior: our own pairs, reviewed; 2 to 6% at 10M and 20M)
-- P7: At weight 1 a fresh network's pull is about 3 to 4 times as long as the reward's gradient, in both games (prior: measured on 2026-12-27 on the real games, in the first one or two updates of two agents)
+- P7: At weight 1 a fresh network's pull is about 3 to 4 times as long as the reward's gradient, in both games (prior: measured on 2026-12-27 on the real games, in the first updates of two agents, 2.5 to 5.4 times)
 - P8: The taught run has at least 60% of the untaught one's speed (prior: untested, the speed test measures it)
 
 ## Success criteria
@@ -98,7 +98,7 @@ Numbers that differ from the old code on a one-game run, and from the untaught b
 **What stops it**
 
 - **Before the start:** under 60% of the untaught pair's speed, over 9 GB on the card with the teachers, or no clean code review by 02:30.
-- **Early, by itself:** at 4M frames (about 25 minutes) the distance must be under three quarters of its mean over the first 5 updates, in both games and both agents. If not, both runs stop.
+- **Early, by itself:** at 4M frames (about 25 minutes), over the last 50 updates, the distance must be under three quarters of what a network that presses every button equally often would have on the same pictures, in both games and both agents. If not, both runs stop and wait for a person.
 - **Later:** only faults. The runs pause by themselves while the PC is used in full screen. What isn't done by the morning goes on the next night.
 
 **Saved:** a network every 10M frames, and at 40M everything needed to go on to 80M (both games together).
