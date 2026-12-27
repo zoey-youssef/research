@@ -49,6 +49,7 @@ Primer: none yet.
 ## Also in this area (`area2`)
 
 - [johansson2019support](../papers/johansson2019support.md) (2019, read; domain-adaptation, domain-invariance, generalization-bounds, dann): Support and Invertibility in Domain-Invariant Representations. Domain-invariant representations can have zero training objective and maximal target error: old bounds hold for a fixed representation and ignore information lost by it. Gives a bound for any representation using lack of source support instead of density distance, plus DANN label-shift tests.
+- [seyb2026transmittance](../papers/seyb2026transmittance.md) (2026, read; transmittance, gaussian-process-implicit-surfaces, monte-carlo, variance-reduction, light-transport): Unbiased Direct Transmittance Estimation for Gaussian Process Implicit Surfaces. Estimates how much light gets past a fuzzy, uncertain surface, without rolling a random surface per ray to see if it is hit, and without missing dips between test points. On short ray segments it is far less noisy than that; on long ones it is worse, and a sample can cost several times more.
 
 ## Experiments
 

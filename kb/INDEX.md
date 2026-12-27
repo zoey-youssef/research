@@ -726,7 +726,7 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 17 (0 skimmed, 17 read, 0 verified)
+Notes: 18 (0 skimmed, 18 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
@@ -741,6 +741,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
 - peng2020holography (2020): Neural Holography with Camera-in-the-loop Training
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars
+- seyb2026transmittance (2026): Unbiased Direct Transmittance Estimation for Gaussian Process Implicit Surfaces
 - sloan2002radiance (2002): Precomputed Radiance Transfer for Real-Time Rendering in Dynamic, Low-Frequency Lighting Environments
 - veach1995combining (1995): Optimally Combining Sampling Techniques for Monte Carlo Rendering
 - vengurlekar2026eikonal (2026): Eikonal Splines: Efficient Inverse Rendering of Time-Varying Refractive Media
