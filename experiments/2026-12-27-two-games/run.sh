@@ -6,13 +6,23 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
+#   --stage look           (the default) the checks on the real game, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
+#   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
+#   python src/boss/move.py <old state folder> <this checkout's runs/<id>> --at 40001536    copies the agents of the ended training here.
+#   --stage measure --every <4|2>    the speed test on TheaterPC: under 15 minutes, the pair side by side. It asks for both checks of the pause.
+#   --stage train --every <4|2> --exploratory --gates-clear --resume     the training there, after move.py. It asks for a speed test of this very code that passed.
+#   --stage games --every <4|2> [--trained <copied state>]    the test games on the Mac, of every snapshot that is due and not played yet, and the plan's marks.
+#                          --without-looking <60M|80M> also plays that mark's snapshots without looking; no mark reads it.
+# While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
+#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe, for lib/gthrl/check.sh --setup.
+#   GTH_HARNESS_URL  where check.sh fetches the harness from (default: GitHub); a local checkout works.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
@@ -36,6 +46,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
@@ -75,6 +88,18 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
+#     runs/gthrl/, and a .pth puts it on this venv's path.
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/gunhed-color-harness.pth"
+bash "$REPO/lib/gthrl/check.sh" --setup
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/gunhed-color-harness.pth"
+
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
+# guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
