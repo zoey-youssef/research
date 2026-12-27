@@ -749,7 +749,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 
 Scope: Foundational mathematics that work in the other areas rests on: probability and sampling (Monte Carlo and quasi-Monte Carlo), optimisation theory and optimal transport, information theory and signal recovery, linear algebra and random matrices, fast numerical algorithms, dynamical systems and filtering, topology, and learning theory.
 
-Notes: 32 (0 skimmed, 32 read, 0 verified)
+Notes: 33 (0 skimmed, 33 read, 0 verified)
 
 Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 
@@ -776,6 +776,7 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 - mei2018meanfield (2018): A Mean Field View of the Landscape of Two-Layers Neural Networks
 - murugan2026renormalization (2026): Renormalization Group Flow in Persistent Homology
 - neal2011hamiltonian (2011): MCMC using Hamiltonian dynamics
+- nguyen2026slicing (2026): Optimal Sliced Wasserstein via Slicing Measures
 - peters2016causal (2016): Causal inference using invariant prediction: identification and confidence intervals
 - portelli2026multiresolution (2026): Multiresolution normalizing flows and training critical slowing down
 - rahimi2007features (2007): Random Features for Large-Scale Kernel Machines
