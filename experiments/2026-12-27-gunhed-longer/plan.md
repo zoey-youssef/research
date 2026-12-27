@@ -3,13 +3,13 @@ id: 2026-12-27-gunhed-longer
 title: gunhed-longer - are the two Gunhed agents still learning between 40M and 80M frames, with nothing changed?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 360
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-27
 ---
 
 # gunhed-longer - are the two Gunhed agents still learning between 40M and 80M frames, with nothing changed?
@@ -105,7 +105,7 @@ They are read from the test games and don't change the reading.
 
 ### The restart
 
-All 16 practice games begin anew at 40M frames, with new random draws. **What that does by itself can't be separated from the training.** The page shows the curve before and after it.
+All 16 practice games begin anew at 40M frames, with new random draws. **What that does by itself can't be separated from the training.** The page shows the curve before and after it. **Every pause is one more restart,** the automatic ones too. The page lists them.
 
 ### Tolerances
 
@@ -123,6 +123,11 @@ Nothing is reproduced by a second training. What can be run again is exact.
 - **The learning rate stays on the line it has had from the start:** 0.00025 at 0 frames, 0.000175 now, 0.0001 at 80M.
 - **At 80M frames both agents stop.** Everything needed to go on is kept. If they ever do, the rate stays at 0.0001.
 - **New in the code: more saves.** Networks are also kept at 50M, 60M and 70M frames, as you found sensible on 2026-12-26, and the end is at 80M. That is two lines of settings, plus the experiment's new name. The training code stays as it is.
+- **Also new, as you asked: it pauses by itself while you use the PC.** The watcher that is already on the PC says "busy" when a video or game fills the screen, or a game runs.
+  - Busy: both agents save and leave the card, usually within about half a minute.
+  - Idle for 5 minutes without a break: they go on. Only a pause of this kind ends by itself, never one made by hand or by a fault.
+  - If the watcher says nothing, or something old, nothing changes: no pause and no going on.
+  - A training started while the PC is busy waits before it touches the card.
 
 | | This plan | The other way |
 |---|---|---|
@@ -165,6 +170,7 @@ Each can fail, and each is tried with a planted fault.
 
 - Every setting that shapes the training equals last night's, except the marks and ends above (`changed_settings`).
 - On a made-up game: a run ended by the old settings goes on under the new ones. It loads exactly, has no gap or repeated step, keeps the learning rate's line and saves at every mark.
+- The automatic pause, with a made-up watcher: busy, a gap of 2 minutes, idle, a pause by hand while busy, an old and a missing report.
 - The three readings on both sides of their marks, and on last night's log.
 - The gem count and the corner count give last night's reviewed numbers on last night's games.
 - The old checks, the reward's on both games among them.
@@ -172,7 +178,7 @@ Each can fail, and each is tried with a planted fault.
 
 ### What stops it
 
-**Only faults:** a number that is no longer finite, four crashes in a row, too little memory or disk, a load that isn't exact. An agent that spends over a third of its play at the mini-boss sends a message, and nothing stops. Zoey can pause at any time. Every pause is one more restart, and is listed with the results.
+**Only faults:** a number that is no longer finite, four crashes in a row, too little memory or disk, a load that isn't exact. An agent that spends over a third of its play at the mini-boss sends a message, and nothing stops. Zoey can pause at any time, by hand or by filling the screen. The pauses are listed with the results.
 
 ### The page
 
