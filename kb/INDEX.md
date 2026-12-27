@@ -182,7 +182,7 @@ Questions: [What does a reasoning LLM add to search in turn-based games with hid
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
-Notes: 70 (0 skimmed, 69 read, 1 verified)
+Notes: 71 (0 skimmed, 70 read, 1 verified)
 
 Area page: [areas/memory.md](areas/memory.md) · primer: [primers/memory.md](primers/memory.md)
 
@@ -256,6 +256,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - zeng2027cotac (2027): CoTAC: Codec-Prior-Guided Token Triage and Compression for Streaming Video Understanding
 - zhang2024beacon (2024): Long Context Compression with Activation Beacon
 - zhang2026kdaplus (2026): KDA+: Understanding and Mitigating Recurrent State Instability
+- zhang2026oscillations (2026): Emergent oscillations as a phase code for sequential memory in recurrent networks
 - zhu2025superposition (2025): Reasoning by Superposition: A Theoretical Perspective on Chain of Continuous Thought
 - zhu2026superposition (2026): Emergence of Superposition: Unveiling the Training Dynamics of Chain of Continuous Thought
 
