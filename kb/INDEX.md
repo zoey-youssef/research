@@ -726,10 +726,11 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 14 (0 skimmed, 14 read, 0 verified)
+Notes: 15 (0 skimmed, 15 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
+- blauch2026fovidex (2026): FOVI-Dex: Foveation enables efficient perceptive learning of dexterous manipulation in simulation
 - gabor1971holography (1971): Holography, 1948-1971
 - guenter2012foveated (2012): Foveated 3D Graphics
 - hurvich1957opponent (1957): An Opponent-Process Theory of Color Vision
