@@ -77,6 +77,13 @@ function chart(title,note,series,o){
   cross.setAttribute("x1",X(near));cross.setAttribute("x2",X(near));cross.setAttribute("visibility","visible");tip.style.display="block";
   const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,e.clientX+14))+"px";tip.style.top=(e.clientY-h-12<6?e.clientY+16:e.clientY-h-12)+"px"});
  s.addEventListener("pointerleave",hide);s.addEventListener("pointercancel",hide);f.append(s);return f}
+/* Only a reward's part or a setting (o.setting) that can't move is no graph: with the same value for every agent at every point, its name and value go in one line under its group. It comes back by itself once a value differs. A flat result is still a result, and a graph with a reference line compares with it: both are always drawn. */
+const flat={};
+function put(box,title,note,series,o){
+ const has=series.map(s=>s.pts.filter(p=>p.y!=null)).filter(p=>p.length),v=has.flat().flatMap(p=>[p.y,p.lo??p.y,p.hi??p.y]);
+ if(box!=="pay"&&!o.setting||o.refs||has.length<2||Math.max(...v)-Math.min(...v)>1e-12){$(box).append(chart(title,note,series,o));return}
+ if(!flat[box]){flat[box]=el("p","","The same for every agent at every point.");$(box).after(flat[box])}
+ flat[box].append(` ${title}: `,el("b","",o.fmt(v[0]).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")),".")}
 const table=(head,rows)=>{const t=el("table"),h=el("tr");head.forEach(x=>h.append(el("th","",x)));t.append(h);rows.forEach(r=>{const l=el("tr");r.forEach(x=>l.append(el("td","",x)));t.append(l)});return t};
 function show(d){
  const R=Object.entries(d.runs).map(([k,r])=>({key:k,...r,name:`agent ${r.seed}`,color:COL[r.seed],dash:""})),now=Date.now()/1e3,begun=d.status_t!=null,age=begun?now-d.status_t:0,over=d.stage==="done",far=Math.max(d.check,...R.map(r=>r.frames)),A=R;
@@ -122,7 +129,7 @@ function show(d){
  if(d.told.length)for(const x of [...d.told].reverse()){const p=el("p");p.style.maxWidth="80ch";p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));$("told").append(p)}
  else $("told").append(el("p","none","The first come when the agents reach 10M frames."));
  const gapsOf=r=>{const at=t=>{let b=0;for(const p of r.curve)if(p.t<=t)b=p.x;return b};return d.pauses.filter(([f])=>r.curve.length&&f>r.curve[0].t&&f<r.curve.at(-1).t).map(([f,t])=>[at(f),at(t||d.status_t)])},gaps=R.flatMap(gapsOf);
- const line=(box,t,n,g,fmt,o={})=>$(box).append(chart(t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.check,...o}));
+ const line=(box,t,n,g,fmt,o={})=>put(box,t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.check,...o});
  $("stops").textContent=`At ${M(d.early)} frames the pair stops if neither agent's mean new ground reaches ${d.bar.toLocaleString("en")} frames, a mark a little above random play.`;
  $("learns").textContent=`Learning shows as curves that rise and stay clearly over random play's line. The mark at 40M frames: a mean return of ${d.learns} over about the last 2M frames, in both agents.`;
  line("training","Return","reward of a mean training game: what the training pushes up",p=>p.returned,n1,{wide:true,...refs("return")});
@@ -140,7 +147,7 @@ function show(d){
  line("training","Commonest action","share of all decisions",p=>p.commonest_action,pct,{min:0});
  line("training","Critic on new ground","likewise, where distance and scoring pay",p=>p.explained_new,pct,{min:0,max:1});line("training","Critic on ground covered again","likewise, where neither pays",p=>p.explained_covered,pct,{min:0,max:1});
  line("training","Change of the policy per update","KL divergence",p=>p.approx_kl,num(4),{min:0});
- line("training","Learning rate","by plan",p=>p.lr,sci,{min:0});line("training","Randomness bonus","by plan",p=>p.ent_coef,num(4),{min:0});
+ line("training","Learning rate","by plan",p=>p.lr,sci,{min:0,setting:true});line("training","Randomness bonus","by plan",p=>p.ent_coef,num(4),{min:0,setting:true});
  line("training","Speed","game frames a second of one run",p=>p.sps,M,{min:0});
  line("training","Share of the time spent playing","against learning; waiting for the card isn't in it",p=>{const a=p.rollout_s,b=p.update_s;return a==null||b==null?null:a/(a+b)},pct,{min:0,max:1});
  for(const [k,t] of [["distance","Distance"],["stages cleared","Areas cleared"],["scoring","Scoring"],["lost ships","Lost ships"],["game over","Game over"]])line("pay",t,"reward per game",p=>p.pay?p.pay[k]:null,n1,k==="lost ships"||k==="game over"?{max:0}:{min:0});
