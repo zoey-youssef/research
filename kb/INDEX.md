@@ -726,7 +726,7 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 15 (0 skimmed, 15 read, 0 verified)
+Notes: 16 (0 skimmed, 16 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
@@ -737,6 +737,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 - kajiya1986rendering (1986): The Rendering Equation
 - land1971retinex (1971): Lightness and Retinex Theory
 - maimone2017holographic (2017): Holographic Near-Eye Displays for Virtual and Augmented Reality
+- nakhli2026renderweave (2026): RenderWeave: Toward Texture-Free Games through Object-Centric Neural Rendering
 - olender2026samplefuse (2026): Sample&Fuse: Enhancing Feed-Forward 3D Gaussian Splatting Renders with Per-Ray Depth Distributions
 - peng2020holography (2020): Neural Holography with Camera-in-the-loop Training
 - saito2024relightable (2024): Relightable Gaussian Codec Avatars

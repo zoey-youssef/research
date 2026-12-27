@@ -1143,6 +1143,7 @@ first, then terms of art.
 - UV [notes: saito2024relightable]: texture coordinates: the 2D map that places points of a mesh
   surface in an image
 - UV [notes: ji2025wavtokenizer]: unvoiced: speech sounds made without the vocal folds vibrating
+- SAIL-VOS | SAIL [notes: nakhli2026renderweave]: a synthetic video dataset with per-object instance masks
 
 ## Not terms
 
