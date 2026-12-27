@@ -1136,6 +1136,13 @@ first, then terms of art.
   codebook entries
 - posterior collapse: a failure where a latent-variable model learns to ignore its latent code, so
   the code carries no information
+- HMC: Hamiltonian Monte Carlo: a Markov chain sampler that moves by simulating momentum and
+  forces, so it takes longer steps than a random walk
+- UV [notes: portelli2026multiresolution]: ultraviolet: in lattice physics, the short-distance
+  behaviour, at the scale of the lattice spacing
+- UV [notes: saito2024relightable]: texture coordinates: the 2D map that places points of a mesh
+  surface in an image
+- UV [notes: ji2025wavtokenizer]: unvoiced: speech sounds made without the vocal folds vibrating
 
 ## Not terms
 
@@ -1182,3 +1189,4 @@ first, then terms of art.
 - VALL: part of VALL-E, which has its own entry
 - XL: a suffix of model names (Transformer-XL), not an abbreviation
 - XXL: size suffix (extra-extra-large) in model names
+- PRO: part of the GPU name RTX PRO
