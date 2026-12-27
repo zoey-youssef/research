@@ -164,18 +164,57 @@ def settled():
         assert got["reading"] == longer.LEARNING and got["ships"] == [0.5, 0.5] and len(told) == 1 and not games.owed(ctx) and "still learning. Ships lost a minute: 2.00 -> 1.00 (0.500 times)" in told[0], (got, told)
 
 
-def corner():
-    """`analysis/corner.py` on places on both sides of 224, 240 and the byte's end; the last two marks pooled, each step counting once."""
+def script(name):
+    """A module of this experiment's ``analysis`` folder."""
     import importlib.util
 
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "analysis", name + ".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def gems():
+    """`analysis/gems.py` on a made-up recording: a gem falls past x = 255 to the ship's height, 40 pixels right of where the ship was. A ship that goes there meets it, one that stays doesn't; under a ship that
+    was there already both do. One that the game's end cuts off doesn't count."""
+    import numpy as np
+
+    m, where = script("gems"), {int(a): k for k, a in enumerate(script("gems").IX)}
+
+    def played(ship, looks=170):
+        r = np.zeros((looks, len(m.IX)), np.uint8)
+
+        def put(t, a, v, high=None):
+            r[t, where[a]] = v & 255
+            if high:
+                r[t, where[high]] = v >> 8
+        for t in range(looks):
+            for a, v in ((0x1400, 3), (0x90, 1)):
+                put(t, a, v)
+            put(t, 0x11F0, ship(t), 0x1220)
+            put(t, 0x1160, 250, 0x1190)
+            if 2 * t + 10 <= 304:
+                for a, v in ((0x1105, m.GEM), (0x1255, 0x2B)):
+                    put(t, a, v)
+                put(t, 0x11F5, 260, 0x1225)
+                put(t, 0x1165, 2 * t + 10, 0x1195)
+        return m.Play(r)
+
+    swing = np.zeros(220)
+    goes, stays, under, short = (m.met(p, swing).tolist() for p in (played(lambda t: min(260, 220 + t)), played(lambda t: 220), played(lambda t: 260), played(lambda t: 260, 60)))
+    assert (goes, stays, under, short) == ([[1, 0]], [[0, 0]], [[1, 1]], []), (goes, stays, under, short)
+    got = m.shares([np.array(g, float) for g in (goes * 3, stays)])
+    assert (got["own"], got["still"], got["games"], got["gems"], got["difference"][0]) == (0.75, 0, 2, 4, 0.75) and got["difference"][1] <= 0.75 <= got["difference"][2], got
+
+
+def corner():
+    """`analysis/corner.py` on places on both sides of 224, 240 and the byte's end; the last two marks pooled, each step counting once."""
     import numpy as np
 
     from powerups.layout import COLUMNS
 
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "analysis", "corner.py")
-    spec = importlib.util.spec_from_file_location("corner", path)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    m = script("corner")
     rows = lambda *xy, plays=1: [[{"x": x, "y": y, "plays": plays}.get(c, 0) for c in COLUMNS] for x, y in xy]  # noqa: E731
     with tempfile.TemporaryDirectory() as folder:
         def put(name, *games):
@@ -205,4 +244,5 @@ def run(smoke):
     full_card()
     settled()
     corner()
+    gems()
     return "0 changed settings, %d readings, %d refused copies" % (readings(), copies())
