@@ -128,7 +128,7 @@ function show(d){
  test("Mean shot level before the first mini-boss","test games; 0 to 6",s=>s.level,n2,{wide:true});
  test("Shot level as the mini-boss comes","mean over the games that get there",s=>s.level_in,n2);
  test("Shot level at the first mini-boss","mean over the fights in area 1",s=>s.level_at,n2);
- test("Power-ups taken","rough: share of those seen before the mini-boss; some are taken before they show",s=>s.share,pct,{},s=>({say:`${pct(s.share)} of ${s.of}`}));
+ test("Power-ups taken","rough: share of those seen before the mini-boss; some are taken before they show. Corrected on 27 December: the number seen was about twice too high",s=>s.share,pct,{},s=>({say:`${pct(s.share)} of ${s.of}`}));
  $("tests").append(chart("Weapons","share of the play with each, each agent's newest test games",ser(r=>{const l=r.tests.at(-1);return l&&l.weapons?l.weapons.map((y,x)=>({x,y,say:`${pct(y)} (${l.mark})`})):[]}),{length:3,ticks:3,at:x=>`Weapon ${WEAPON[x]}`,tick:x=>WEAPON[x],fmt:pct,min:0,dots:true}));
  test("Ships lost a minute","test games, all areas. A ship that hides loses few",s=>s.ships,n2,{wide:true,...refs("ships")},s=>s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{});
  if(Object.keys(d.corner).length)$("tests").append(chart("Play in the bottom right corner","share of the time in play; it changes a lot from one snapshot to the next. The mark is read over all play at 60M and 80M together",ser(r=>r.tests.map(s=>({x:s.x,y:d.corner[r.key+"-"+s.mark]}))),{length:len,fmt:pct,min:0,max:1,dots:true,mark:d.from,refs:[[.5,"agent 1's mark: under this"]]}));

@@ -4,7 +4,7 @@
     python3 analysis/reading.py collect <test games folder> <trained folder> <the look's results.json> <Gunbird's trained folder>
                                                                       first makes games.csv and training.json
 
-The reading is `boss.reading.late`'s, the function that spoke it as the games were played. It stands outside `src/`, so the code that trained and played stays as reviewed. fights.json is from fights.py, places.json from places.py."""
+The reading is `boss.reading.late`'s, the function that spoke it as the games were played. It stands outside `src/`, so the code that trained and played stays as reviewed. fights.json is from fights.py, places.json from places.py, powerups.json from powerups.py."""
 
 import csv
 import datetime
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, os.path.join(HERE, "src"))
 from boss import reading as R  # noqa: E402
 
-FILES = {k: os.path.join(HERE, "analysis", k) for k in ("games.csv", "training.json", "fights.json", "places.json")}
+FILES = {k: os.path.join(HERE, "analysis", k) for k in ("games.csv", "training.json", "fights.json", "places.json", "powerups.json")}
 RUNS, MARKS, EVERY = {"four-seed1": "Agent 1", "four-seed2": "Agent 2"}, ("10M", "20M", "40M"), 4
 FPS, DRAWS, M = 59.82, 4000, 1_000_000
 COMMIT, GPU = "a70fc787a9a36db54979e92395b7684917d843ac", "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of env is the Mac's)"
@@ -104,6 +104,21 @@ def ranges(rows, of, rng):
     """95% of the values over redrawn games."""
     xs = sorted(of([rows[rng.randrange(len(rows))] for _ in rows]) for _ in range(DRAWS))
     return xs[int(0.025 * DRAWS)], xs[int(0.975 * DRAWS) - 1]
+
+
+def corrected(found):
+    """The power-ups of the test games, counted anew after this page was first written."""
+    L = ["## Correction: the power-ups", "",
+         "Found on 27 December 2026, after the results. The count of power-ups that appeared in the test games was about twice too high. No mark, no other number here or on the live page and nothing in the training used it.", "",
+         "- **Where it stood:** in the notes on the test games, and on the live page as \"Power-ups taken\" (the graph's share and the table). This page didn't state it.",
+         "- **Why:** the reader took only the low byte of each item's place. One that crossed the picture's 255th pixel, or left below, began again as a new one.",
+         "- **How it was counted anew:** all 600 games were played again from their stored decisions and ended as stored. The old way of reading gives the old numbers exactly; the right way gives these ([powerups.py](analysis/powerups.py)).", "",
+         "| Test games | Appeared: before | Appeared: now | Taken: before | Taken: now | Share taken: before | Share taken: now |", "|---|---|---|---|---|---|---|"]
+    for q in RUNS:
+        for m in MARKS:
+            a, b = (found["%s-%s" % (q, m)][k] for k in ("stored", "corrected"))
+            L.append("| %s, %s | %s | %s | %d | %d | %.0f%% | %.0f%% |" % (RUNS[q], m, *(format(x["ps"]["before"]["appeared"], ",") for x in (a, b)), *(x["ps"]["before"]["taken"] for x in (a, b)), *(100 * x["share_taken"] for x in (a, b))))
+    return [*L, "", "Counted: items for the shot that appeared before the first mini-boss. \"Taken\" stays rough: an item that goes while the ship is within 24 pixels counts.", ""]
 
 
 def page(sets, m, t, fights, places, res):
@@ -210,6 +225,7 @@ def page(sets, m, t, fights, places, res):
         "- **Two lines of plan.md changed after the approval,** neither read by a mark: the place of the lost ships joined the graph of new ground, and the PC was noted to have the game's file.",
         "- **Three parts of this page aren't in the plan** and were added after the results: the fights at the mini-boss with the time spent in the corner, the return in steps of 2M frames, and the critic's pull with Gunbird's logs beside it.",
         "- **results.json is marked exploratory,** since the training isn't repeated (plan.md, \"Tolerances\"). `env` lists the Mac's packages, where the test games ran; the PC's come from the same requirements.txt.", "", "## Figures", "", "- none", "",
+        *corrected(load(FILES["powerups.json"])),
         "## Reproduce", "", "```sh", "python3 experiments/%s/analysis/reading.py" % res["experiment"], "```", "",
         "That writes this page and results.json again from the numbers kept beside it, in seconds. The training isn't repeated. The checks on real games are `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`, 3 to 5 minutes on the Mac, with the plan's tolerances: `gunbird_reward_differences` 0 and `pay_on_covered_ground` 0.", "",
         "## Notes", "",

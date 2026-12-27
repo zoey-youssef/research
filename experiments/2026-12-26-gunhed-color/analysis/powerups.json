@@ -1,0 +1,206 @@
+{
+ "four-seed1-10M": {
+  "games": 100,
+  "stored": {
+   "ps": {
+    "before": {
+     "appeared": 1491,
+     "taken": 219,
+     "left": 1261
+    },
+    "at": {
+     "appeared": 24,
+     "taken": 1,
+     "left": 23
+    }
+   },
+   "share_taken": 0.14688128772635814
+  },
+  "corrected": {
+   "ps": {
+    "before": {
+     "appeared": 761,
+     "taken": 245,
+     "left": 505
+    },
+    "at": {
+     "appeared": 13,
+     "taken": 2,
+     "left": 11
+    }
+   },
+   "share_taken": 0.3219448094612352
+  },
+  "other_numbers_that_change": []
+ },
+ "four-seed1-20M": {
+  "games": 100,
+  "stored": {
+   "ps": {
+    "before": {
+     "appeared": 1709,
+     "taken": 185,
+     "left": 1511
+    },
+    "at": {
+     "appeared": 11,
+     "taken": 0,
+     "left": 11
+    }
+   },
+   "share_taken": 0.10825043885313049
+  },
+  "corrected": {
+   "ps": {
+    "before": {
+     "appeared": 838,
+     "taken": 218,
+     "left": 607
+    },
+    "at": {
+     "appeared": 7,
+     "taken": 0,
+     "left": 7
+    }
+   },
+   "share_taken": 0.26014319809069214
+  },
+  "other_numbers_that_change": []
+ },
+ "four-seed1-40M": {
+  "games": 100,
+  "stored": {
+   "ps": {
+    "before": {
+     "appeared": 2763,
+     "taken": 407,
+     "left": 2349
+    },
+    "at": {
+     "appeared": 101,
+     "taken": 14,
+     "left": 87
+    }
+   },
+   "share_taken": 0.14730365544697793
+  },
+  "corrected": {
+   "ps": {
+    "before": {
+     "appeared": 1362,
+     "taken": 492,
+     "left": 863
+    },
+    "at": {
+     "appeared": 51,
+     "taken": 17,
+     "left": 34
+    }
+   },
+   "share_taken": 0.36123348017621143
+  },
+  "other_numbers_that_change": []
+ },
+ "four-seed2-10M": {
+  "games": 100,
+  "stored": {
+   "ps": {
+    "before": {
+     "appeared": 1099,
+     "taken": 68,
+     "left": 1022
+    },
+    "at": {
+     "appeared": 4,
+     "taken": 0,
+     "left": 4
+    }
+   },
+   "share_taken": 0.06187443130118289
+  },
+  "corrected": {
+   "ps": {
+    "before": {
+     "appeared": 518,
+     "taken": 77,
+     "left": 432
+    },
+    "at": {
+     "appeared": 2,
+     "taken": 0,
+     "left": 2
+    }
+   },
+   "share_taken": 0.14864864864864866
+  },
+  "other_numbers_that_change": []
+ },
+ "four-seed2-20M": {
+  "games": 100,
+  "stored": {
+   "ps": {
+    "before": {
+     "appeared": 987,
+     "taken": 55,
+     "left": 926
+    },
+    "at": {
+     "appeared": 9,
+     "taken": 0,
+     "left": 9
+    }
+   },
+   "share_taken": 0.05572441742654509
+  },
+  "corrected": {
+   "ps": {
+    "before": {
+     "appeared": 461,
+     "taken": 76,
+     "left": 379
+    },
+    "at": {
+     "appeared": 4,
+     "taken": 0,
+     "left": 4
+    }
+   },
+   "share_taken": 0.1648590021691974
+  },
+  "other_numbers_that_change": []
+ },
+ "four-seed2-40M": {
+  "games": 100,
+  "stored": {
+   "ps": {
+    "before": {
+     "appeared": 3300,
+     "taken": 644,
+     "left": 2649
+    },
+    "at": {
+     "appeared": 532,
+     "taken": 78,
+     "left": 451
+    }
+   },
+   "share_taken": 0.19515151515151516
+  },
+  "corrected": {
+   "ps": {
+    "before": {
+     "appeared": 1721,
+     "taken": 680,
+     "left": 1034
+    },
+    "at": {
+     "appeared": 265,
+     "taken": 90,
+     "left": 172
+    }
+   },
+   "share_taken": 0.39511911679256245
+  },
+  "other_numbers_that_change": []
+ }
+}

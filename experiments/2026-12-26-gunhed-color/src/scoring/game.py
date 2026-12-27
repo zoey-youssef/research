@@ -237,12 +237,17 @@ def _gunhed_fight(m):
     return m[0xB6] >= 5 and _gunhed_place(m) % 100_000 >= 200
 
 
+def _gunhed_spot(m, k):
+    """(x, y) of the object in slot ``k``, slot 0 being the ship. Each has a high byte: without it an item that crosses x = 255, or leaves below, starts again as a new one."""
+    return tuple(int.from_bytes((m[low + k], m[high + k]), "little", signed=True) for low, high in ((0x11F0, 0x1220), (0x1160, 0x1190)))
+
+
 def _gunhed_items(memory):
     """48 slots, an array of bytes for every value: 0x1250 says that one is a free item, and its kind that this isn't left over from another object."""
     if not _gunhed_plays(memory):
         return []
     kinds = (0x08, 0x19, 0x1A, 0x1B, 0x1C)
-    return [(k, memory[0x1100 + k], memory[0x11F0 + k], memory[0x1160 + k]) for k in range(1, 48) if memory[0x1250 + k] == 0x2B and memory[0x1100 + k] in kinds]
+    return [(k, memory[0x1100 + k], *_gunhed_spot(memory, k)) for k in range(1, 48) if memory[0x1250 + k] == 0x2B and memory[0x1100 + k] in kinds]
 
 
 GUNHED = Game(
@@ -278,7 +283,7 @@ GUNHED = Game(
     minis=(1_102_408, 2_105_880, 4_114_632, 7_000_888, 7_200_800),
     over_lag=22,
     bomb_rest=17,
-    items=Items(_gunhed_items, lambda m: (m[0x11F0], m[0x1160]), strong=(0x1A, 0x1B, 0x19)),
+    items=Items(_gunhed_items, lambda m: _gunhed_spot(m, 0), strong=(0x1A, 0x1B, 0x19)),
 )
 
 

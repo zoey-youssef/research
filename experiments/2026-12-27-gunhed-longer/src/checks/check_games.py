@@ -71,12 +71,35 @@ def places():
     return 3
 
 
+def across():
+    """One Gunhed item that crosses x = 255 and leaves below y = 255, read from memory: it appears once and leaves. With the low bytes alone it would be three. The ship waits where the low bytes would put it."""
+    from powerups import analyze
+    from powerups.layout import COLUMNS
+    from scoring import game as G
+
+    def table(both):
+        steps, items = [], []
+        for t in range(60):
+            m = [0] * 0x2000
+            m[0xC7], m[0x1100 + 5], m[0x1250 + 5] = 2, 0x1A, 0x2B
+            for low, high, v, ship in ((0x11F0, 0x1220, 240 + min(t, 30), 14), (0x1160, 0x1190, 200 + 2 * min(t, 40), 24)):
+                m[low + 5], m[high + 5], m[low] = v & 255, v >> 8 if both else 0, ship
+            if t < 41:
+                items += [(t, *it) for it in G.GUNHED.items.table(m)]
+            x, y = G.GUNHED.items.ship(m)
+            steps.append([{"playing": 1, "plays": 1, "lives": 3, "x": x, "y": y}.get(c, 0) for c in COLUMNS])
+        return [i.how for i in analyze.Game(G.GUNHED, np.array(steps, float), np.array(items)).items]
+
+    assert table(True) == ["left"] and table(False) == ["left", "left", "picked"], (table(True), table(False))
+
+
 def run(smoke):
     from boss import games, meters, progress, settings
 
     def game(ships, minutes, **k):
         return {"terms": {**dict.fromkeys((*meters.NAMES, "clears", "over", "scroll", "scroll_again"), 0), "frames_before": minutes * 3600, "frames_stage1": minutes * 3600, "ships_before": ships, "ships_stage1": ships, "presses_before": 120 * minutes, "bombs_used": 1, "ship_frames:own:%d:before" % ships: 60}, "distance": 100, "score": 0, "return": 0.0, "stage": 0, "truncated": False, **k}
 
+    across()
     # 3 ships in 1 minute and 3 in 5: 1 a minute over all the time, not the games' mean of 1.8.
     got = games.summary([game(3, 1), game(3, 5)], 60)
     assert got["ships_per_min"] == got["stage1_ships_per_min"] == got["by"]["before"]["ships_per_min"] == 1 and got["presses_per_s"]["before"] == 2 and got["bombs_per_game"] == 1, got
