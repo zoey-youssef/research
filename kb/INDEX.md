@@ -726,7 +726,7 @@ Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
-Notes: 16 (0 skimmed, 16 read, 0 verified)
+Notes: 17 (0 skimmed, 17 read, 0 verified)
 
 Area page: [areas/graphics.md](areas/graphics.md)
 
@@ -745,6 +745,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 - veach1995combining (1995): Optimally Combining Sampling Techniques for Monte Carlo Rendering
 - vengurlekar2026eikonal (2026): Eikonal Splines: Efficient Inverse Rendering of Time-Varying Refractive Media
 - ye2026gsfilter (2026): GS-Filter: Neural Filtering for Anti-Aliased 3D Gaussian Splatting
+- yin2026glassmaker (2026): Glassmaker: Reconstructing Complex Transparent Objects From Images
 - zielonka2025drivable (2025): Drivable 3D Gaussian Avatars
 
 ### Mathematical foundations (`maths-foundations`)

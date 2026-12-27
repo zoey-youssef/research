@@ -1144,6 +1144,8 @@ first, then terms of art.
   surface in an image
 - UV [notes: ji2025wavtokenizer]: unvoiced: speech sounds made without the vocal folds vibrating
 - SAIL-VOS | SAIL [notes: nakhli2026renderweave]: a synthetic video dataset with per-object instance masks
+- NU-NeRF | NU [notes: yin2026glassmaker]: a method for reconstructing nested transparent surfaces with
+  neural radiance fields
 
 ## Not terms
 
