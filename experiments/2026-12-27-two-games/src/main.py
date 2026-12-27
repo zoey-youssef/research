@@ -106,7 +106,7 @@ def harness_commit():
 
 def training(args, began):
     """`--stage measure` and `--stage train`, on TheaterPC."""
-    from boss import stage
+    from boss import progress, stage
 
     exp_dir = os.path.dirname(_SRC)
     os.makedirs(RUNS, exist_ok=True)
@@ -114,13 +114,14 @@ def training(args, began):
         sys.exit(stage.pause_check(args, exp_dir, RUNS))
     if args.stage == "measure":
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
-    stage.refuse(args, exp_dir, RUNS, harness_commit())
+    live = stage.refuse(args, exp_dir, RUNS, harness_commit())
     run = entry.Run(__file__, args)
     d = stage.context_dict(args, stage.state_of(run.work), "full-%d" % args.every)
     if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
         checks = run_checks(run)
         os.makedirs(d["state"], exist_ok=True)
         RES.save_json(os.path.join(d["state"], "checks.json"), checks)
+    progress.append(os.path.join(d["state"], "live-pause-test.jsonl"), {"t": time.time(), "live_pause_test": live})  # at every start
     code = stage.schedule(d, run.invocations.beat)[2]
     run.invocations.end()
     sys.exit(code)
