@@ -813,4 +813,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-25-color-timing | approved |  |  |
 | 2026-12-26-gunhed-color | done |  |  |
 | 2026-12-26-power-habit | approved |  |  |
-| 2026-12-27-gunhed-longer | proposed |  |  |
+| 2026-12-27-gunhed-longer | approved |  |  |
