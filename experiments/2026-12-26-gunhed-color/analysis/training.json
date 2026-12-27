@@ -736,5 +736,125 @@
     "ratio": 0.309
    }
   }
+ },
+ "pull_8_to_40M": {
+  "Gunhed, Agent 1": {
+   "grad_both": 4.2421,
+   "grad_norm": 1.9798,
+   "grad_policy": 1.0007,
+   "grad_critic": 4.029,
+   "grad_clipped": 0.9801,
+   "rmse": 0.8233,
+   "rows": 78,
+   "rows_under_1": 2,
+   "lowest": 0.664,
+   "highest": 10.996
+  },
+  "Gunhed, Agent 2": {
+   "grad_both": 3.8156,
+   "grad_norm": 1.5045,
+   "grad_policy": 1.1087,
+   "grad_critic": 3.5288,
+   "grad_clipped": 0.9591,
+   "rmse": 0.6838,
+   "rows": 78,
+   "rows_under_1": 5,
+   "lowest": 0.38,
+   "highest": 11.188
+  },
+  "Gunbird, Agent 1": {
+   "grad_both": 1.829,
+   "grad_norm": 1.333,
+   "grad_policy": 1.6057,
+   "grad_critic": 0.7411,
+   "grad_clipped": 0.9944,
+   "rmse": 0.1416,
+   "rows": 78,
+   "rows_under_1": 76,
+   "lowest": 0.174,
+   "highest": 2.24
+  },
+  "Gunbird, Agent 2": {
+   "grad_both": 1.6908,
+   "grad_norm": 1.2572,
+   "grad_policy": 1.5297,
+   "grad_critic": 0.6399,
+   "grad_clipped": 0.997,
+   "rmse": 0.131,
+   "rows": 78,
+   "rows_under_1": 78,
+   "lowest": 0.156,
+   "highest": 0.944
+  }
+ },
+ "late_returns": {
+  "four-seed1": {
+   "26": [
+    34.22,
+    243
+   ],
+   "28": [
+    39.73,
+    217
+   ],
+   "30": [
+    42.66,
+    216
+   ],
+   "32": [
+    44.29,
+    211
+   ],
+   "34": [
+    49.04,
+    185
+   ],
+   "36": [
+    45.44,
+    162
+   ],
+   "38": [
+    50.2,
+    185
+   ],
+   "40": [
+    47.9,
+    194
+   ]
+  },
+  "four-seed2": {
+   "26": [
+    30.97,
+    268
+   ],
+   "28": [
+    32.26,
+    259
+   ],
+   "30": [
+    37.59,
+    240
+   ],
+   "32": [
+    40.77,
+    229
+   ],
+   "34": [
+    51.73,
+    186
+   ],
+   "36": [
+    60.3,
+    144
+   ],
+   "38": [
+    52.64,
+    187
+   ],
+   "40": [
+    59.98,
+    170
+   ]
+  }
  }
 }

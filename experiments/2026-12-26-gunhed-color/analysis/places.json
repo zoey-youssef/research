@@ -1,0 +1,20 @@
+{
+ "four-seed1": {
+  "play": 251416,
+  "play_corner": 200449,
+  "lost_elsewhere": 363,
+  "lost_elsewhere_corner": 274,
+  "fights": 6,
+  "fights_begun_in_corner": 4,
+  "fights_lost_in_corner": 6
+ },
+ "four-seed2": {
+  "play": 292055,
+  "play_corner": 102212,
+  "lost_elsewhere": 383,
+  "lost_elsewhere_corner": 103,
+  "fights": 33,
+  "fights_begun_in_corner": 22,
+  "fights_lost_in_corner": 27
+ }
+}

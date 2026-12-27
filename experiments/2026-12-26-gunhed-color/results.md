@@ -2,7 +2,7 @@
 
 **At 40M frames the plan's reading is: learns, but doesn't get past the mini-boss. Both agents play clearly better than random play. Neither passed the first mini-boss in any of 100 test games, and both are still behind a ship that never moves and only shoots.**
 
-Experiment `2026-12-26-gunhed-color`, two agents (seeds 1 and 2), trained on 2026-12-26 and 27 at research `a70fc787a9a3`, exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json). Written by `analysis/reading.py` from [games.csv](analysis/games.csv), [training.json](analysis/training.json) and [fights.json](analysis/fights.json).
+Experiment `2026-12-26-gunhed-color`, two agents (seeds 1 and 2), trained on 2026-12-26 and 27 at research `a70fc787a9a3`, exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json). Written by `analysis/reading.py` from [games.csv](analysis/games.csv), [training.json](analysis/training.json), [fights.json](analysis/fights.json) and [places.json](analysis/places.json).
 
 ## Reading at 40M frames
 
@@ -64,21 +64,36 @@ Means over the training games that ended in each stretch of 4M frames.
 | 40M | 49.0 | 31,548 | 4,829 | 1.23 | 98.7% | 56.1 | 40,082 | 5,354 | 1.24 | 98.2% |
 
 - **Critic** is the share of the returns that the agent's own estimate explains.
-- **The curves were still rising late in the training,** less from 36M to 40M than before. Where they would end can't be told from here.
+- **Both rose strongly until about 34M to 36M frames.** From there to 40M the change is within luck.
+
+### The last 16M frames, and a longer run
+
+The training return in steps of 2M frames. The ranges are 95% for luck in the games, taken from the spread of the agent's 100 test games at 40M.
+
+| Up to | 26M | 28M | 30M | 32M | 34M | 36M | 38M | 40M |
+|---|---|---|---|---|---|---|---|---|
+| Agent 1 | 34.2 ± 2.9 | 39.7 ± 3.1 | 42.7 ± 3.1 | 44.3 ± 3.1 | 49.0 ± 3.4 | 45.4 ± 3.6 | 50.2 ± 3.4 | 47.9 ± 3.3 |
+| Agent 2 | 31.0 ± 2.9 | 32.3 ± 3.0 | 37.6 ± 3.1 | 40.8 ± 3.2 | 51.7 ± 3.5 | 60.3 ± 4.0 | 52.6 ± 3.5 | 60.0 ± 3.7 |
+
+- **What can be read:** both agents earn clearly more at the end than at 26M frames. Most of that gain came before 34M to 36M.
+- **What can't:** whether they were still learning at the end. Between the last two stretches of 4M frames the return went from 47.4 to 49.0 and from 55.5 to 56.1. Each of these numbers can be off by up to 2.6 by luck. Agent 2's numbers in the table also swing by about 8 from one step to the next, more than luck in the games explains, so the agent itself goes up and down. A curve that has gone flat fits as well as one that still rises.
+- **So these curves are no argument for a longer run, and none against it.** They don't say how much it would bring, or whether it would get past the mini-boss.
 
 ## How ships are lost at the mini-boss
 
 Looked at after the results were known; no mark reads it. The 6 and 25 games that got there hold 6 and 33 fights. Each was played again from its stored decisions and ended as stored ([fights.py](analysis/fights.py)).
 
 - **Every fight ends with a lost ship, usually very soon.** The median is 2.2 and 2.3 seconds. In 28 of 39 it took at most 2.6 seconds; the longest lasted 11.
-- **They sit in the bottom right corner.** 33 of 39 ships were lost there. The mini-boss hangs left of that, so most of their shots pass beside it, and its bullets come at the ship.
+- **Most are lost in the bottom right corner:** 6 of 6 and 27 of 33. The corner is about the last 64 pixels at the right and the last 60 at the bottom of the 256x240 picture; what counts is the ship's last place alive.
+- **For Agent 1 that is a habit of the whole game, not an answer to the mini-boss.** It spends 80% of all its play in that corner, and loses 75% of its other ships there. Agent 2 spends 35% there and loses 27% of its other ships there, so for Agent 2 the corner is more common at the mini-boss than elsewhere.
+- **Most were in the corner already as the fight began:** 4 of 6 and 22 of 33.
+- **By eye only, from pictures of 28 of the fights:** the mini-boss hangs left of the corner, many of the shots pass beside it, some hit it, and its bullets come at the ship. No shot or bullet was counted.
 - **No ship had a bomb left as the fight began,** in all 39. In all their play at 40M, a new ship's first bomb was gone after 1.4 and 1.4 seconds (median).
 - **The 6 ships lost elsewhere** lasted 1.7, 2.1, 4.2, 8.8, 9.8 and 11.1 seconds. That is too few to say that the corner is the reason.
-- What hit them was judged by eye, from pictures of 28 of the fights.
 
-## A lead, seen after the fact: the critic pulls hard on the shared network
+## A lead, seen after the fact: the critic's pull is long in Gunhed
 
-**This wasn't in the plan and was found by looking at the finished runs. It is an idea to test, not a result.** Policy and critic share most of one network. The log has the length of each one's pull on the weights (its gradient). Gunbird's runs are the two 4-frame agents of `2026-12-25-color-timing`, with the same settings, up to 40M frames.
+**This wasn't in the plan and was found by looking at the finished runs. It is an idea to test, not a result.** Policy and critic share most of one network. The log has the length of each one's pull on all weights (its gradient), each side's own last layer included. The critic's part includes its weight of 0.5, the policy's the randomness bonus. Gunbird's runs are the two 4-frame agents of `2026-12-25-color-timing`, with the same settings, up to 40M frames.
 
 | Up to | Gunhed, Agent 1: critic / policy | Gunhed, Agent 1: KL | Gunhed, Agent 1: entropy | Gunhed, Agent 2: critic / policy | Gunhed, Agent 2: KL | Gunhed, Agent 2: entropy | Gunbird, Agent 1: critic / policy | Gunbird, Agent 1: KL | Gunbird, Agent 1: entropy | Gunbird, Agent 2: critic / policy | Gunbird, Agent 2: KL | Gunbird, Agent 2: entropy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -93,19 +108,21 @@ Looked at after the results were known; no mark reads it. The 6 and 25 games tha
 | 36M | 3.78 | 0.0021 | 2.33 | 3.52 | 0.0028 | 2.10 | 0.39 | 0.0096 | 1.76 | 0.36 | 0.0074 | 1.77 |
 | 40M | 3.33 | 0.0021 | 2.32 | 3.79 | 0.0029 | 2.13 | 0.41 | 0.0097 | 1.70 | 0.31 | 0.0079 | 1.70 |
 
-- **Critic / policy** is how many times longer the critic's pull is. **KL** is how much an update changes the policy. **Entropy** is the randomness of move and shot; 2.89 is pure chance.
-- **For it:** from 4M frames on the critic pulls 1.91 to 5.06 times as hard as the policy in Gunhed, and 0.31 to 0.75 times in Gunbird. In the same time Gunhed's updates change the policy less (KL 0.0017 to 0.0029 against 0.0027 to 0.0097), and at 40M its agents are still more random (entropy 2.32 and 2.13 against 1.70 and 1.70).
-- **Against it:** both agents improved strongly from 20M to 40M with that pull in place. In Agent 2 it even grew, from 2.1 (16M to 20M) to 3.8 (36M to 40M), while its training return rose from 29 to 56. If a strong critic held learning back, one would expect the opposite.
-- **Other explanations fit too.** Gunhed's returns are larger and vary more, which by itself lengthens the critic's gradient. A lower KL can also just mean that a harder game gives a less clear signal.
-- **What it can't show:** cause. It compares two games, not two settings, with two agents each. The pull is measured on one part of the data every 16 updates, over all weights, so each side's own last layer counts too and not only what they share. And the optimizer (Adam) rescales every step, so a longer gradient isn't a larger step.
-- **A test** would change only the critic's weight, or give it a network of its own, on Gunhed. That needs a plan of its own.
+- **Critic / policy** is how many times as long the critic's pull is, a mean over each stretch of 4M frames. **KL** is how much an update changes the policy. **Entropy** is the randomness of move and shot; 2.89 is pure chance.
+- **For it:** in the stretches from 4M frames on, the critic's pull is on average 1.91 to 5.06 times as long as the policy's in Gunhed, and 0.31 to 0.75 times in Gunbird. Single log rows vary more: from 8M on they go from 0.38 to 11.2 in Gunhed, and 7 of 156 are under 1. Gunhed's updates also change the policy less (KL 0.0017 to 0.0029 against 0.0027 to 0.0097), and at 40M its agents are still more random (entropy 2.32 and 2.13 against 1.70 and 1.70).
+- **The likeliest reason is the size of the critic's errors.** They are about 5.5 times as large in Gunhed as in Gunbird (0.82 and 0.68 against 0.14 and 0.13, from 8M to 40M), and the critic's pull is about 5.5 times as long. The policy's side is scaled to a fixed size, the critic's isn't. So larger rewards alone can make this picture, also in Agent 2, whose ratio grew as its return grew.
+- **Measured before the limit on the gradient.** Both parts share one limit of 0.5, which cut 98% and 96% of the update's steps in Gunhed and 99% and 100% in Gunbird. Under one limit, a long critic part leaves less room for the policy's part.
+- **Measured before each update, with the old weights, on at most 512 decisions.** During the update the whole gradient is shorter: 2.0 and 1.5 on average in Gunhed, against 4.2 and 3.8 in this measurement (Gunbird: 1.3 and 1.3 against 1.8 and 1.7). So the ratio probably isn't as high through the update. Its split there isn't logged.
+- **It doesn't stop learning:** both agents improved strongly from 20M to 40M frames. In Agent 2 the ratio even grew, from 2.1 (16M to 20M) to 3.8 (36M to 40M), while its training return rose from 29 to 56. That doesn't show that it costs nothing: slower learning would still rise.
+- **What it can't show:** cause. It compares two games, not two settings, with two agents each. The optimizer (Adam) also rescales every step, so a longer gradient isn't simply a larger step.
+- **A test** on Gunhed would compare today's setup with scaled returns, and with another weight for the critic. That needs a plan of its own.
 
 ## What this can't say
 
 - **Two agents are a lead, not a finding.** The ranges cover luck in the test games, not luck in the training; the two agents differ clearly (new ground 4,753 and 5,780).
 - Whether Gunhed is learned better or worse than Gunbird, or whether any setting is a good one.
 - What more than 40M frames would bring.
-- Whether the agents look at the game: playing without looking wasn't run. The plan keeps it for curves that stop near the still ship's 7,297 frames of new ground, and these are below it and were still rising.
+- Whether the agents look at the game: playing without looking wasn't run. The plan keeps it for curves that stop near the still ship's 7,297 frames of new ground, and the agents' new ground is well below it. Whether the curves have stopped can't be told.
 
 ## Verdicts
 
@@ -224,7 +241,7 @@ No claim is under test.
 ## Deviations from the plan
 
 - **Two lines of plan.md changed after the approval,** neither read by a mark: the place of the lost ships joined the graph of new ground, and the PC was noted to have the game's file.
-- **Three parts of this page aren't in the plan** and were added after the results: the fights at the mini-boss, the critic's pull, and the comparison with Gunbird's logs in it.
+- **Three parts of this page aren't in the plan** and were added after the results: the fights at the mini-boss with the time spent in the corner, the return in steps of 2M frames, and the critic's pull with Gunbird's logs beside it.
 - **results.json is marked exploratory,** since the training isn't repeated (plan.md, "Tolerances"). `env` lists the Mac's packages, where the test games ran; the PC's come from the same requirements.txt.
 
 ## Figures
@@ -242,4 +259,4 @@ That writes this page and results.json again from the numbers kept beside it, in
 ## Notes
 
 - **Time:** 3.1 hours of training for the pair; the PC smoke and the speed test took about 12 minutes before it. The plan expected 3.1 hours. No downloads for the training or the test games.
-- **Worth trying next,** each with a plan of its own: a longer run of this pair, since the curves still rose; the critic's weight, as above.
+- **Worth trying next,** each with a plan of its own: scaled returns and the critic's weight, as above; and what keeps Agent 1 in the corner. A longer run would answer whether the agents go on learning, which these curves leave open.
