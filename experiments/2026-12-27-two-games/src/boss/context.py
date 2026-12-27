@@ -6,6 +6,7 @@ up, for the Mac), ``times.jsonl`` and ``details.jsonl`` (lib/gthrl/README.md), `
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import time
 
@@ -27,18 +28,28 @@ def logger(path):
 
 
 class Context:
-    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "ram_cap_gb", "silence_s", "deadline" (None, or when the speed test ends: then a fault ends it too), "pc" (`gthrun.pcuse.Watch`'s settings, or None: nothing pauses for the PC's use), "hooks"}."""
+    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "ram_cap_gb", "silence_s", "games" (left out, or the names of a run's games: then "spec" is the first's, and the others differ in the name only), "along" (left out, or for the test games of one game: all the games that the run was trained on), "deadline" (None, or when the speed test ends: then a fault ends it too), "pc" (`gthrun.pcuse.Watch`'s settings, or None: nothing pauses for the PC's use), "hooks"}."""
 
     def __init__(self, d):
         self.d, self.state = d, d["state"]
         self.scale = settings.SCALES[d["scale"]]
         self.spec = env.Spec.of(**d["spec"])
+        self.specs = [dataclasses.replace(self.spec, game=g) for g in d.get("games") or [self.spec.game]]
+        if self.specs[0] != self.spec or len({s.game for s in self.specs}) != len(self.specs) or self.scale.env_groups % len(self.specs):
+            raise ValueError("the games %s don't fit %s or %d groups of environments" % ([s.game for s in self.specs], self.spec.game, self.scale.env_groups))
         self.mask = env.allowed(self.spec)
         self.shot, self.bomb = (env.holds(self.spec, s) for s in (settings.SHOT_SLOT, settings.BOMB_SLOT))
+        env.alike(self.specs)
+        self.along = d.get("along")
         self.picture_hwc = (*self.spec.settings["obs_size"], 1 if self.spec.settings["grayscale"] else 3)
         self.hooks = d.get("hooks") or {}
         self.runs = {settings.run_name(*r): r for r in self.scale.runs}
         """{run: (its arm's name, its seed)}."""
+
+    @property
+    def names(self):
+        """The games' names."""
+        return [s.game for s in self.specs]
 
     def path(self, *p):
         return os.path.join(self.state, *p)
@@ -51,7 +62,8 @@ class Context:
         path = self.path("probe.npy")
         if not os.path.exists(path):
             os.makedirs(self.state, exist_ok=True)
-            np.save(self.path("probe.tmp.npy"), env.random_pictures(self.spec, self.mask, self.scale.probe_n + settings.PICTURES - 1, 12345))
+            n = self.scale.probe_n + settings.PICTURES - 1
+            np.save(self.path("probe.tmp.npy"), env.random_pictures(self.spec, self.mask, n, 12345) if len(self.specs) == 1 else env.pictures_of_each(self.specs, self.mask, n, 12345))
             os.replace(self.path("probe.tmp.npy"), path)
 
     def fire(self, name):

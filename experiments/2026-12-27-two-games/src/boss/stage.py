@@ -69,12 +69,13 @@ def _schedule(d, ctx, log, beat_fn, **how):
 
 def machine(d, harness):
     """What a run stands on besides the committed code: {name: its hash}. ``harness``: `main.harness_commit`'s."""
-    data, spec, about = d["spec"]["data_dir"], d["spec"], G.GAMES[d["spec"]["game"]]
+    data, spec, games = d["spec"]["data_dir"], d["spec"], [G.GAMES[g] for g in d.get("games") or [d["spec"]["game"]]]
     files = [os.path.join(at, f) for at, _, fs in os.walk(data) for f in fs]  # the cores and their system files
-    if not any(about.core in os.path.basename(p) for p in files):
-        raise SystemExit("%s has no %s core" % (data, about.core))
+    for about in games:
+        if not any(about.core in os.path.basename(p) for p in files):
+            raise SystemExit("%s has no %s core" % (data, about.core))
     return {
-        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, "rom": progress.sha256(os.path.join(spec["rom_dir"], about.rom)), "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
+        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, **{"rom of " + a.name: progress.sha256(os.path.join(spec["rom_dir"], a.rom)) for a in games}, "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
     }
 
 
@@ -131,6 +132,13 @@ def uncounted(about, feed):
     return [k for k in wanted if not count(k)] + [k for k in ("truth", *(["truth_covered"] if about.set_back else [])) if not sum(r[k][0] for r in feed)]
 
 
+def update_ms(times):
+    """{part: ms of an iteration on the card} of the lines of times.jsonl that have them: the update, each game's gradient and the step in it, and the measuring, spread over all iterations. {} without."""
+    lines = [x for x in times if x.get("gpu") and x.get("update_parts")]
+    mean = lambda f: round(1e3 * sum(map(f, lines)) / len(lines), 2)  # noqa: E731
+    return {"iteration": mean(lambda x: x["wall_s"]), "update": mean(lambda x: x["gpu"]["update"]), **{k: mean(lambda x, k=k: x["update_parts"][k]) for k in lines[0]["update_parts"]}, "measuring": mean(lambda x: x["gpu"].get("measuring", 0.0))} if lines else {}
+
+
 def verdict(sched, outcome, why, dies=None):
     """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 80M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
     whose trainer was killed, which must have gone on from its checkpoint."""
@@ -146,8 +154,7 @@ def verdict(sched, outcome, why, dies=None):
             bad.append("the runs of %s didn't train side by side" % arm)
             continue
         peaks = [r["gpu_peak_bytes"] for n in names for r in progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))]
-        arms[arm] = {**got, "hours": round(len(names) * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
-    about = ctx.spec.about
+        arms[arm] = {**got, "update_ms": update_ms([x for n in names for x in progress.read_jsonl(os.path.join(ctx.run_dir(n), "times.jsonl")) if x.get("kind") == "iteration"]), "hours": round(len(names) * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
     for name, (arm, _) in ctx.runs.items():
         rd = ctx.run_dir(name)
         read = lambda f, rd=rd: progress.read_jsonl(os.path.join(rd, f)) if os.path.exists(os.path.join(rd, f)) else []  # noqa: E731
@@ -163,9 +170,12 @@ def verdict(sched, outcome, why, dies=None):
         times = [x for x in read("times.jsonl") if x.get("kind") == "iteration"]
         if not times or ctx.d["device"] == "cuda" and not any(x.get("gpu") for x in times):
             bad.append("%s: its time log is missing, or has no GPU times" % name)
-        unseen = uncounted(about, read("feed.jsonl"))
-        if unseen:
-            bad.append("%s: never counted while it trained: %s" % (name, ", ".join(unseen)))
+        if ctx.d["device"] == "cuda" and len(ctx.specs) > 1 and not any(x.get("update_parts") for x in times):
+            bad.append("%s: its time log lacks each game's gradient" % name)
+        for spec in ctx.specs:
+            unseen = uncounted(spec.about, progress.of_game(read("feed.jsonl"), spec.game))
+            if unseen:
+                bad.append("%s: never counted in %s while it trained: %s" % (name, spec.game, ", ".join(unseen)))
         resumes = [(x["cause"], x["exact"]) for x in read("resumes.jsonl")]
         if name == dies and resumes != [("kill", True)]:
             bad.append("%s was killed, and didn't go on from its checkpoint as it was: %s" % (name, resumes))
@@ -180,7 +190,7 @@ def verdict(sched, outcome, why, dies=None):
 def context_dict(args, state, scale, deadline=None):
     """`context.Context`'s dict."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "spec": dict(game=settings.GAME, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
 
 
 def clean(exp_dir):
@@ -222,7 +232,10 @@ def measure(args, exp_dir, runs, harness, began):
     progress.write_json(os.path.join(runs, MEASURED % args.every), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
+        print("  that is %.0f%% of two single-game runs: %s" % (100 * x["decisions_per_s"] / settings.TODAY, "fast enough" if x["decisions_per_s"] >= settings.SLOW * settings.TODAY else "too slow to start without the supervisor's word"))
         print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 80M frames each from the start; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        if x["update_ms"]:
+            print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
     return code or (0 if found["passed"] else settings.MEASURE_EXIT)
 
@@ -235,7 +248,7 @@ def pause_check(args, exp_dir, runs):
     clean(exp_dir)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
-    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
+    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "games": None, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
     try:
         found = pausing.run(d, args.watcher, ledger.beat, lambda text: print("%s  %s" % (time.strftime("%H:%M:%S"), text), flush=True))
     except AssertionError as e:
@@ -267,9 +280,12 @@ def refuse(args, exp_dir, runs, harness):
     if args.device == "cuda":
         pauses(runs, inputs)
     found = os.path.join(runs, MEASURED % args.every)
+    slow = os.path.exists(found) and any(x["decisions_per_s"] < settings.SLOW * settings.TODAY for x in progress.read_json(found)["arms"].values())
     why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full-%d" % args.every), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)
+    if slow and not args.slow_agreed:
+        raise SystemExit("the training may not begin: it is under %.0f%% of two single-game runs' speed, which the supervisor decides (--slow-agreed)" % (100 * settings.SLOW))
     if os.path.exists(state_of(runs)) and not args.resume:
         raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
     begun = os.path.join(state_of(runs), "runs")

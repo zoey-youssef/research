@@ -16,15 +16,17 @@ from hold import reward as H
 from scoring import game as G
 from scoring import steps
 
-from . import env, ground, pay, reward, same, settings, trace
+from . import context, env, ground, pay, progress, reward, same, scheduler, settings, stage, trace
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
+COLOR = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-gunhed-color", "src"))
+"""The code that trained the agents which learned one game alone: Gunbird's and Gunhed's."""
 STILL, STEER = "still", "steered"
 
 
 def beside(spec, *what, src=(SRC, HABIT)):
-    """[what `beside.py` found with this code, with power-habit's]."""
+    """[what `beside.py` found with this code, with the other]."""
     out = []
     with tempfile.TemporaryDirectory() as tmp:
         for k, s in enumerate(src):
@@ -268,6 +270,31 @@ def filmed(spec, seed=1000):
         return {"frames": made["frames"], "of": ended["frames"], "bytes": size, "noticed": False, "left": []}
 
 
+def together(specs, state):
+    """A short training of one network on the real games, on the CPU, by the real scheduler and trainer: one environment a game, about 50 s of each game. {"why": [what is wrong], ...}"""
+    d = {"scale": "look-games", "device": "cpu", "state": state, "games": [s.game for s in specs], "spec": dict(game=specs[0].game, protocol=settings.PROTOCOL, data_dir=specs[0].data_dir, rom_dir=specs[0].rom_dir), "ram_cap_gb": 8.0, "silence_s": 600.0, "deadline": None, "hooks": {}}
+    s, outcome, _, why, _ = stage.schedule(d, lambda: None, free_fn=lambda _: 500.0)
+    name = s.ctx.scale.names[0]
+    read = lambda f: progress.read_jsonl(os.path.join(s.ctx.run_dir(name), f))  # noqa: E731
+    rows, feed, bad = read("curve.jsonl"), read("feed.jsonl"), [] if outcome == scheduler.DONE else ["it ended %s: %s" % (outcome, why)]
+    if not feed:
+        return {"why": bad or ["it logged nothing"]}
+    add = lambda x, k: sum(r["counted"].get(k, 0) for r in x)  # noqa: E731
+    own = {g: progress.of_game(feed, g) for g in d["games"]}
+    seen = {g: {k: add(x, k) for k in ("frames_before", "scroll", "scored-steps", "ships_before", "bosses_reached")} for g, x in own.items()}
+    bad += ["%s: it never %s" % (g, w) for g, x in seen.items() for k, w in (("frames_before", "played"), ("scroll", "was paid for ground"), ("scored-steps", "was paid for a score")) if not x[k]]
+    weapons = {g: any(k.startswith("weapon_frames:") for r in x for k in r["counted"]) for g, x in own.items()}
+    if weapons != {g: "weapon" in G.GAMES[g].columns for g in own}:
+        bad.append("the games' counts are exchanged: %s" % weapons)
+    if any(not np.isfinite(x[k]) for r in rows for x in r["by_game"].values() for k in ("pg_loss", "v_loss", "entropy", "grad_norm")):
+        bad.append("a loss isn't finite")
+    pictures = np.load(s.ctx.path("probe.npy"))
+    halves = [p.reshape(len(p), -1).mean() for p in np.array_split(pictures, len(specs))]
+    if pictures.shape[1:] != context.Context(d).picture_hwc or min(halves) <= 0:
+        bad.append("the pictures: %s, %s" % (pictures.shape, halves))
+    return {"why": bad, "iterations": len(rows), "picture": list(pictures.shape[1:]), "counted": seen, "actions": sum(s.ctx.mask)}
+
+
 def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`)."""
     why, where = [], {"game": gunbird.game, "data_dir": gunbird.data_dir, "rom_dir": gunbird.rom_dir}
@@ -276,6 +303,12 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("Gunbird against power-habit's code: %d games, %d decisions, %d differences %s" % (len(every), sum(g["decisions"] for g in every), len(control), control[:3]))
     if control or not sum(g["over"] for g in every) or not any(g["paid"] > 0 for g in every):
         why.append("Gunbird doesn't play and pay as in power-habit: %s" % (control[:3] or "no game ended or paid"))
+    hours, htheirs = beside({**where, "game": gunhed.game, "seeds": list(range(games)), "most": 2 * most}, src=(SRC, COLOR))
+    other, more = differs(hours, htheirs), [g for a in htheirs.values() for g in a["games"]]
+    log("Gunhed against gunhed-color's code: %d games, %d decisions, %d differences %s" % (len(more), sum(g["decisions"] for g in more), len(other), other[:3]))
+    if other or not sum(g["over"] for g in more) or not any(g["paid"] > 0 for g in more):
+        why.append("Gunhed doesn't play and pay as in gunhed-color: %s" % (other[:3] or "no game ended or paid"))
+    control, every = control + other, every + more
     old, theirs = beside({"files": [os.path.abspath(f) for f in stored]}, "stored") if stored else ([], [])
     kept_games = {"credits": len(theirs), "steps": sum(x[0] for x in theirs), "different": sum(a != b for a, b in zip(old, theirs, strict=True)), "paid": round(sum(x[2] for x in theirs), 1)}
     log("stored Gunbird games against power-habit's code: %s" % kept_games)
@@ -297,8 +330,12 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("Gunhed, the video of a game: %s" % video)
     if not video["noticed"] or not video["bytes"] or video["frames"] < video["of"] // 2 or video["left"] != ["game.mp4"]:
         why.append("the video of a test game: %s" % video)
+    with tempfile.TemporaryDirectory() as tmp:
+        joint = together([env.Spec.of(g, settings.PROTOCOL, gunhed.data_dir, gunhed.rom_dir) for g in settings.GAMES], os.path.join(tmp, "state"))
+    log("one network on both games: %s" % joint)
+    why += ["one network on both games: %s" % w for w in joint["why"]]
     alike = same.play(gunhed, range(2), most)
     log("Gunhed, the same buttons at both frame rates: %s" % alike)
     if alike["differences"] or not alike["ended"]:
         why.append("Gunhed counts differently at the two frame rates: %s" % alike["differences"][:3])
-    return {"passed": not why, "why": why, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
+    return {"passed": not why, "why": why, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}

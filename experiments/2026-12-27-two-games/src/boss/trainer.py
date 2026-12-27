@@ -52,7 +52,7 @@ class Run:
     def go(self):
         sc, ctx, arm = self.scale, self.ctx, self.arm
         entry.seed_all(self.seed)
-        policy = model.make_policy(ctx.picture_hwc, ctx.mask, ctx.spec.game).to(self.device)  # the same weights in both arms of a seed
+        policy = model.make_policy(ctx.picture_hwc, ctx.mask, "+".join(ctx.names)).to(self.device)  # the same weights in both arms of a seed
         entry.seed_all(self.seed)
         # What was logged past the checkpoint is trained again.
         ckpt = self.file("checkpoint.pt")
@@ -73,13 +73,14 @@ class Run:
             raise RuntimeError("the course has a change from before the frames that this run has trained: %s" % missed)
         line = (settings.RATE, settings.RATE_THEN, sc.check)
         rates = lambda f: (course.value(f, line, self.changes, "lr"), course.value(f, (settings.ENTROPY, settings.ENTROPY, sc.check), self.changes, "entropy"))  # noqa: E731
-        envs = env.training_groups(ctx.spec, sc, arm.name)
+        envs = env.training_groups(ctx.specs, sc, arm.name)
+        self.plays = env.plays(len(ctx.specs), sc)
         try:
             turns = Turns(gpu_path(self.device) if self.device.type != "cpu" else ctx.path("turns"), max_turn_s=settings.MAX_TURN_S, log=self.log)
             tr = self.tr = learner.Learner(
-                envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs,
+                envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-27-gunhed-longer", "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-27-two-games", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -121,13 +122,13 @@ class Run:
         progress.write_json(self.file("checkpoint.json"), {"iteration": self.tr.iteration, "frames": self.tr.frames, "state": self.state(), "changes": self.changes, "t": time.time()})
 
     def mark(self, frames):
-        """A snapshot at the first iteration that reaches each of the scale's marks, and at every multiple of `Scale.check` the whole checkpoint is kept, so that training can branch off there. The run
+        """A snapshot at the first iteration that reaches each of the scale's marks, and at every multiple of `Scale.check` and at `Scale.keep` the whole checkpoint is kept, so that training can branch off there. The run
         itself is saved last: after a kill on the way here all of it is done again; the random numbers of the snapshot's spare network, made on the CPU, aren't taken from the training."""
         for at in self.scale.marks(frames - self.per, frames):
             state = torch.get_rng_state()
             self.snapshot(self.tr.policy, frames, settings.mark_name(at))
             torch.set_rng_state(state)
-            if at % self.scale.check == 0:
+            if at % self.scale.check == 0 or at in self.scale.keep:
                 os.makedirs(self.file("kept"), exist_ok=True)
                 self.tr.save(self.file("kept", settings.mark_name(at) + ".pt"))
             self.tr.save(self.file("checkpoint.pt"))
@@ -141,15 +142,16 @@ class Run:
         if bad:  # before anything is logged or saved: the last checkpoint is still finite
             raise NonFinite("%s at iteration %d, step %d" % (", ".join(bad), it, row["global_step"]))
         now, episodes, frames = time.time(), row.pop("episodes"), tr.frames
-        episodes = [{"global_step": row["global_step"], **e, "game_name": self.ctx.spec.game} for e in episodes]
+        episodes = [{"global_step": row["global_step"], **e, "game_name": self.ctx.names[e["game"]]} for e in episodes]
         progress.append(self.file("episodes.jsonl"), *episodes)
         self.recent = (self.recent + [(now, row["global_step"])])[-20:]
         (t_a, s_a), (t_b, s_b) = self.recent[0], self.recent[-1]
-        held, pressed, counts = self.shot[tr.actions], self.bomb[tr.actions], torch.bincount(tr.actions.reshape(-1).long(), minlength=len(self.shot))
         row.update(
-            frames=frames, t=now, wall_s=self.wall0 + now - self.t0, sps_recent=(s_b - s_a) / max(t_b - t_a, 1e-9), shot_share=float(held.float().mean()), bomb_share=float(pressed.float().mean()), commonest_action=float(counts.max() / counts.sum()),
+            frames=frames, t=now, wall_s=self.wall0 + now - self.t0, sps_recent=(s_b - s_a) / max(t_b - t_a, 1e-9), **self.buttons(tr.actions),
             gpu_peak_bytes=int(torch.cuda.max_memory_reserved()) if self.device.type == "cuda" else None,
         )
+        if "each" in row:
+            row["by_game"] = {name: self.own_row(row, g, own) for g, (name, own) in enumerate(zip(self.ctx.names, row.pop("each")))}
         progress.append(self.file("curve.jsonl"), row)
         self.feed(row, episodes)
         if it % 50 == 0 or self.scale.num_envs < 16:
@@ -158,11 +160,21 @@ class Run:
         self.hooks(it)
         self.check_stop()
 
+    def buttons(self, actions):
+        """What was pressed on these decisions."""
+        counts = torch.bincount(actions.reshape(-1).long(), minlength=len(self.shot))
+        return {"shot_share": float(self.shot[actions].float().mean()), "bomb_share": float(self.bomb[actions].float().mean()), "commonest_action": float(counts.max() / counts.sum())}
+
+    def own_row(self, row, g, own):
+        """One game's numbers of an iteration, by the names that a run of that game alone has. ``frames``: that game's own."""
+        on = torch.as_tensor([p == g for p in self.plays], device=self.device)
+        return {**own, "frames": row["frames"] // len(self.ctx.names), "reward_terms": {k: v for k, v in row["reward_terms"].items() if int(k) == g}, **self.buttons(self.tr.actions[:, on])}
+
     def feed(self, row, episodes):
         """A line of ``feed.jsonl`` every `Scale.feed_every` iterations: small enough to be copied whole every ten minutes."""
         self.summing, self.games = self.summing + [row], self.games + episodes
         if row["iteration"] % self.scale.feed_every == 0:
-            progress.append(self.file("feed.jsonl"), summed(self.summing, self.games))
+            progress.append(self.file("feed.jsonl"), summed(self.summing, self.games, self.ctx.names))
             self.summing, self.games = [], []
 
     def snapshot(self, policy, frames, nominal):
@@ -213,11 +225,16 @@ MEANS = (
     "lr", "ent_coef", "entropy", "entropy_bomb", "entropy_move_shot", "explained_variance", "v_loss", "pg_loss", "approx_kl", "clipfrac", "grad_norm", "grad_norm_max", "grad_clipped", "grad_both", "grad_policy", "grad_critic",
     "value_off", "value_off_clear", "adv_mean", "adv_std", "shot_share", "bomb_share", "commonest_action", "rollout_s", "update_s", "turn_wait_s",
 )
+SHARED = ("iteration", "t", "wall_s", "sps_recent", "gpu_peak_bytes", "lr")
+"""What a run's games have in common."""
 
 
-def summed(rows, episodes):
+def summed(rows, episodes, names=()):
     """Some iterations as one line: the means of `MEANS` over those that have them, and the sums of the critic's score, of what was counted while they were played (``counted``, `boss.meters`' among
-    it) and of the games that ended in them."""
+    it) and of the games that ended in them. Of a run of several games, ``names``, also "grad_cos", "angles" (`learner.Learner._angles`, the means of the iterations that have them) and "by_game": the same line of each (`progress.of_game` reads it)."""
+    if len(names) > 1:
+        each = {n: summed([{**{k: r[k] for k in SHARED}, **r["by_game"][n]} for r in rows], [e for e in episodes if e["game_name"] == n]) for n in names}
+        return {**summed(rows, episodes), "grad_cos": sum(r["grad_cos"] for r in rows) / len(rows), "angles": mean_of([r["angles"] for r in rows if "angles" in r]), "by_game": each}
     last, out, counted, terms = rows[-1], {}, {}, {}
     for k in MEANS:
         xs = [x[k] for x in rows if x.get(k) is not None]
@@ -231,6 +248,11 @@ def summed(rows, episodes):
         "games": {"games": len(episodes), "return": sum(e["return"] for e in episodes), "length": sum(e["length"] for e in episodes), "score": sum(e["score"] or 0 for e in episodes), "terms": terms},
         **{k: [sum(x) for x in zip(*(r[k] for r in rows))] for k in ("truth", "truth_covered")},
     }
+
+
+def mean_of(dicts):
+    """The means of dicts with the same keys, or None without any."""
+    return {k: sum(d[k] for d in dicts) / len(dicts) for k in dicts[0]} if dicts else None
 
 
 def finite(policy):

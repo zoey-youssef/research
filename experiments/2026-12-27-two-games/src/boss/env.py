@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import dataclasses
 import functools
+import multiprocessing
 
 import gymnasium as gym
 import numpy as np
@@ -81,6 +83,14 @@ def allowed(spec):
     from gthrl import envs
 
     return tuple(bool(x) for x in envs.distinct_actions_mask(envs.game_config(spec.game)))
+
+
+def alike(specs):
+    """Raises ValueError unless one network with one set of outputs fits every game: the same actions allowed, the same ones with the shot and with the bomb, and pictures of one shape."""
+    for name, of in (("allowed actions", allowed), ("actions with the shot", lambda s: tuple(holds(s, settings.SHOT_SLOT).tolist())), ("actions with the bomb", lambda s: tuple(holds(s, settings.BOMB_SLOT).tolist())), ("protocol", lambda s: s.protocol)):
+        for s in specs[1:]:
+            if of(s) != of(specs[0]):
+                raise ValueError("%s and %s differ in their %s" % (specs[0].game, s.game, name))
 
 
 class Pieces(gym.Wrapper):
@@ -173,17 +183,24 @@ def make_training(spec, arm):
     return Training(base(spec), spec.about, arm, reward.weights(), holds(spec, settings.SHOT_SLOT), holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES))
 
 
+def plays(games, scale):
+    """The number of each environment's game: the groups take the games in turn."""
+    per = scale.num_envs // scale.env_groups
+    return [(i // per) % games for i in range(scale.num_envs)]
+
+
 def training_groups(spec, scale, arm):
-    """The run's environments as `gthrl.overlap.EnvGroups`."""
+    """The run's environments as `gthrl.overlap.EnvGroups`, which refuses pictures or actions of another shape. ``spec``: a `Spec`, or a list of them, one a game: a group plays one game (`plays`)."""
     from gtharness.vecenv import ProcessVecEnv
     from gthrl.overlap import EnvGroups
     from gthrl.workclock import WorkClock
 
-    per, made = scale.num_envs // scale.env_groups, []
+    per, made, specs = scale.num_envs // scale.env_groups, [], spec if isinstance(spec, list) else [spec]
+    which = plays(len(specs), scale)
     clock = WorkClock(scale.num_envs)  # as `gthrl.overlap.make_groups` has, for the time log
     try:
         for g in range(scale.env_groups):
-            made.append(ProcessVecEnv([clock.around(functools.partial(make_training, spec, arm), i) for i in range(g * per, (g + 1) * per)], autoreset_mode="SameStep", copy=False, spin_wait=0.0))
+            made.append(ProcessVecEnv([clock.around(functools.partial(make_training, specs[which[i]], arm), i) for i in range(g * per, (g + 1) * per)], autoreset_mode="SameStep", copy=False, spin_wait=0.0))
         return EnvGroups(made, clock)
     except BaseException:
         for v in made:
@@ -206,3 +223,13 @@ def random_pictures(spec, mask, n, seed):
     finally:
         env.close()
     return np.stack(out)
+
+
+def pictures_of_each(specs, mask, n, seed):
+    """``n`` of `random_pictures`, as many of every game, one game after another. A process can hold one emulator core only, so each game has one of its own."""
+    each = [n // len(specs) + (k < n % len(specs)) for k in range(len(specs))]
+    out = []
+    for spec, m in zip(specs, each):
+        with concurrent.futures.ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
+            out.append(pool.submit(random_pictures, spec, mask, m, seed).result())
+    return np.concatenate(out)

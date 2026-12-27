@@ -87,7 +87,7 @@ def main(src, spec, out, *what):
         found = stored(d["files"], steps, game.GUNBIRD, reward, pay)
     else:
         seeds, most, iterations = d.pop("seeds"), d.pop("most"), d.pop("iterations", 0)
-        s = env.Spec.of(d["game"], settings.TOY_PROTOCOL if d["game"] == "toy" else settings.PROTOCOL, d.get("data_dir"), d.get("rom_dir"))
+        s = env.Spec.of(d["game"], settings.TOY_PROTOCOL if d["game"].startswith("toy") else settings.PROTOCOL, d.get("data_dir"), d.get("rom_dir"))
         found = {arm: {"games": play(s, arm, seeds, most, env, np)} for arm in ("four", "two")}
         if "train" in what:
             for arm, x in found.items():

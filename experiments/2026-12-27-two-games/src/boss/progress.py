@@ -107,3 +107,8 @@ def sha256(path):
 def append(path, *rows):
     with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.writelines(json.dumps(r) + "\n" for r in rows)
+
+
+def of_game(feed, name):
+    """The rows of a run's feed.jsonl as a run of the game ``name`` alone would have written them, ``frames`` counting that game's own. A feed of one game is that already."""
+    return [r["by_game"][name] if "by_game" in r else r for r in feed]

@@ -38,7 +38,7 @@ def probe_batch(pictures, n):
 def save_snapshot(path, policy, ctx, *, snapshot_id, arm, frames, nominal, device):
     """The policy's weights with its CPU logits on the fixed probe batch. Returns the training device's largest difference from them."""
     batch = probe_batch(np.load(ctx.path("probe.npy")), ctx.scale.probe_n)
-    state, ref, gap = reference(policy, lambda: make_policy(ctx.picture_hwc, ctx.mask, ctx.spec.game), batch, torch.device(device))
+    state, ref, gap = reference(policy, lambda: make_policy(ctx.picture_hwc, ctx.mask, "+".join(ctx.names)), batch, torch.device(device))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     resume.save_ckpt(path, {"policy": state, "ref_logits": ref, "snapshot_id": snapshot_id, "arm": arm, "frames": frames, "nominal": nominal})
     return gap

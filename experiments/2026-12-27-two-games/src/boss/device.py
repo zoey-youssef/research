@@ -63,7 +63,7 @@ FALL = 5
 """Iterations until the learning rate has fallen."""
 
 
-def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, **more):
+def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games=None, **more):
     from gthrl.overlap import EnvGroups
 
     entry.seed_all(seed)
@@ -74,7 +74,7 @@ def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, **mor
     cfg = dataclasses.replace(settings.ppo_config(settings.FULL, arm), num_steps=STEPS, num_minibatches=2)
     how = {"at_once": PART, "norms_every": 2, "bomb": BOMB, **more}
     return learner.Learner(
-        EnvGroups([_Game(hw, arm), _Game(hw, arm)]), policy, cfg, every=arm.every, rates=rates, device=device, game_of_env=[0] * ENVS, total_steps=settings.CEILING, seed=seed, log=log, conv_tf32=False,
+        EnvGroups(games or [_Game(hw, arm), _Game(hw, arm)]), policy, cfg, every=arm.every, rates=rates, device=device, game_of_env=[0] * ENVS, total_steps=settings.CEILING, seed=seed, log=log, conv_tf32=False,
         encoder_kernels=kernels or settings.kernels(device.type), **how,
     )
 
@@ -82,7 +82,7 @@ def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, **mor
 def run(name, quick=False):
     """``quick``: one load per arm instead of two. Returns what was found; raises when a check fails."""
     device = devices.resolve(name)
-    found = [in_parts(device), goes_on(device, quick), watched(device)]
+    found = [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device)]
     if device.type == "cuda":
         found.append(same_kernels(device))
     return "on %s: %s" % (device.type, "; ".join(found))
@@ -134,6 +134,101 @@ def in_parts(device):
     assert far < 1e-4 < off(each, one) / 10, "two halves give another gradient: off by %g (each normalised by itself: %g)" % (far, off(each, one))
     assert said.keys() == says.keys() and all(abs(said[k] - says[k]) < 1e-4 * max(1, abs(says[k])) for k in says), (said, says)
     return "a minibatch in two halves has the gradient of one piece within %.1g of its length" % far
+
+
+class _Loud(_Game):
+    """A game whose rewards are 40 times as large."""
+
+    def step_wait(self):
+        obs, reward, *rest = super().step_wait()
+        return obs, 40 * reward, *rest
+
+
+PLAYS = [0, 0, 1, 1]
+
+
+def two_games(device, seed, log, **more):
+    arm = settings.FOUR
+    return make(device, seed, log, arm=arm, games=[_Game(picture(device), arm), _Loud(picture(device), arm)], plays=PLAYS, **more)
+
+
+def alone(tr, b, of):
+    """The gradient of these decisions as a training of their game alone makes it, cut to the limit."""
+    g = gradient(tr, b, of)[0]
+    return g * min(1.0, tr.cfg.max_grad_norm / (float(g.norm()) + 1e-6))
+
+
+def each_alone(device):
+    """The step of a minibatch of two games is the mean of the two gradients that each game's half gives alone, each cut by itself: so a loud game doesn't drown the other, as it does in one gradient for
+    both. Every decision is used once an epoch, as many of each game in every minibatch."""
+    tr = two_games(device, 13, lambda row: None, measure=False)
+    b = rollout(tr)
+    seen = [mb for mb, _ in tr._minibatches()]
+    game = torch.tensor(PLAYS, device=device).repeat(STEPS)
+    assert sorted(torch.cat(seen).tolist()) == list(range(tr.batch_size)), "a decision is left out, or comes twice"
+    assert all(torch.equal(game[mb], torch.arange(len(mb), device=device) * 2 // len(mb)) for mb in seen), "a minibatch isn't half of each game"
+    mb = seen[0]
+    halves = [alone(tr, b, of) for of in mb.chunk(2)]
+    tr.policy.train()
+    with devices.conv_tf32(tr.conv_tf32):
+        parts, _ = tr._each_game(b, mb)
+    got = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+    far = off(got, sum(halves) / 2)
+    angle = float(halves[0] @ halves[1] / halves[0].norm() / halves[1].norm())
+    assert far < 1e-4 and abs(float(parts["grad_cos"]) - angle) < 1e-3, "the step isn't the mean of the games' own: off by %g; the angle %g, not %g" % (far, float(parts["grad_cos"]), angle)
+    pooled = off(alone(tr, b, mb), sum(halves) / 2)
+    assert pooled > 100 * max(far, 1e-6), "one gradient for both games would pass for this: off by %g" % pooled
+    # The angles, against gradients worked out here on the same pieces.
+    b_adv, b_ret = b["adv"].reshape(STEPS, ENVS), b["ret"].reshape(STEPS, ENVS)
+    before = whole(tr)
+    angles = tr._angles(b_adv, b_ret)
+    n = min(tr.minibatch_size // 2, tr.at_once, STEPS)  # a piece is one environment here: of 2 a game, as many each
+    pieces = [gradient(tr, b, torch.arange(0, STEPS, STEPS // n, device=device) * ENVS + env)[0] for env in range(ENVS)]
+    cos = lambda i, j: float(pieces[i] @ pieces[j] / pieces[i].norm() / pieces[j].norm())  # noqa: E731
+    want = {"all/0": cos(0, 1), "all/1": cos(2, 3), "all/cross": sum(cos(i, j) for i in (0, 1) for j in (2, 3)) / 4}
+    assert whole(tr) == before and all(abs(angles[k] - v) < 1e-3 for k, v in want.items()) and all(abs(v) <= 1.001 for v in angles.values()), (angles, want)
+    # Every practice game counts in both measures: a change in any one alone is seen.
+    shares = [tr._shares(b_adv, b_ret, of) for of in tr.of_game]
+    for env in range(ENVS):
+        other = b_ret.clone()
+        other[:, env] += 1
+        now, own = [tr._shares(b_adv, other, of) for of in tr.of_game], PLAYS[env]
+        assert now[own] != shares[own] and now[1 - own] == shares[1 - own] and tr._angles(b_adv, other)["critic/%d" % own] != angles["critic/%d" % own], "environment %d isn't measured, or in the other game" % env
+    # One game's critic errors turned around: only the angle between the games turns with them.
+    turned, second = b_ret.clone(), torch.tensor(PLAYS, device=device) == 1
+    turned[:, second] = 2 * b["values"].reshape(STEPS, ENVS)[:, second] - b_ret[:, second]
+    against = tr._angles(b_adv, turned)
+    assert len(angles) == 3 * 7 and angles["critic/cross"] > 0.5 and against["critic/cross"] < -0.5 and min(against["critic/0"], against["critic/1"]) > 0.5, (angles, against)
+    return "two games' step is the mean of each one's own within %.1g of its length (one gradient for both: %.2g)" % (far, pooled)
+
+
+def shared_goes_on(device):
+    """A run of two games, saved and loaded, goes on as the one that stayed; the games' own numbers are there and are the right game's; exchanged game numbers are noticed."""
+    batch, stays, loaded = ENVS * STEPS, [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        a = two_games(device, 7, stays.append)
+        a.train(until_step=2 * batch)
+        path = os.path.join(tmp, "a.pt")
+        a.save(path)
+        a.train(until_step=5 * batch)
+        b = two_games(device, 7, loaded.append)
+        b.load(path)
+        b.train(until_step=5 * batch)
+    far = farthest(a, b)
+    assert far <= (0 if device.type == "cpu" else 1e-4), "after a load the weights differ by %g" % far
+    loud = lambda rows: [r["each"][1]["adv_std"] / r["each"][0]["adv_std"] for r in rows]  # noqa: E731
+    assert min(loud(stays)) > 5, "the loud game's numbers aren't its own: %s" % loud(stays)
+    wrong = []
+    make(device, 7, wrong.append, arm=settings.FOUR, games=[_Game(picture(device), settings.FOUR), _Loud(picture(device), settings.FOUR)], plays=[1, 1, 0, 0]).train(until_step=batch)
+    assert max(loud(wrong)) < 0.2, "exchanged games weren't noticed: %s" % loud(wrong)
+    assert all({"grad_norm", "grad_clipped", "entropy", "entropy_bomb", "v_loss", "value_off", "truth", "explained_variance"} <= set(x) for r in stays for x in r["each"]) and all("grad_policy" in x for x in stays[1]["each"]) and "angles" in stays[1]
+    assert all(abs(sum(x["entropy"] for x in r["each"]) / 2 - r["entropy"]) < 1e-5 for r in stays), "the games' entropies don't add up"
+    ends, logs = [], ([], [])  # both straight through: a second call of `train` begins the games anew
+    for log, more in zip(logs, ({}, {"norms_every": 0, "bomb": None})):
+        ends.append(two_games(device, 7, log.append, **more))
+        ends[-1].train(until_step=5 * batch)
+    assert farthest(*ends) <= (0 if device.type == "cpu" else 1e-4) and "angles" in logs[0][1] and "angles" not in logs[1][1], "measuring two games changed the weights by %g" % farthest(*ends)
+    return "a loaded run of two games goes on %s" % ("bit for bit" if far == 0 else "within %.2g" % far)
 
 
 def same_kernels(device):

@@ -85,8 +85,8 @@ def write_look(run, found, checks):
     control, stored, played = found["control"], found["stored"], [x for arm in found["gunhed"].values() for x in arm.values()]
     add = lambda k: sum(x[k] for x in played)  # noqa: E731
     metrics = {
-        "gunbird_reward_differences": RES.metric(control["differences"] + stored["different"], "values", control["games"] + stored["credits"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
-        "reward_step_differences": RES.metric(add("different"), "steps", add("steps")), "entry_differences": RES.metric(add("read_otherwise"), "reads", add("steps")),
+        "single_game_differences": RES.metric(control["differences"], "values", control["games"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
+        "reward_differences": RES.metric(add("different") + stored["different"], "steps", add("steps") + stored["credits"]), "entry_differences": RES.metric(add("read_otherwise"), "reads", add("steps")),
     }
     res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"look": found}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
     put_first(os.path.join(run.out_dir, "results.md"), ["The checks on the real game pass, and nothing has trained yet." if found["passed"] else "The checks on the real game don't pass: %s." % "; ".join(found["why"])])
@@ -128,9 +128,10 @@ def training(args, began):
 
 def main():
     began = time.time()
-    p = entry.parser("The Gunbird colour setup on Gunhed, two agents (run.sh's header lists the modes).")
+    p = entry.parser("One network on Gunbird and Gunhed, two agents (run.sh's header lists the modes).")
     p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
+    p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 70%% of today's speed (train)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
     p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
@@ -143,8 +144,8 @@ def main():
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
-    if args.without_looking and (args.stage != "games" or args.without_looking not in ("60M", "80M")):
-        p.error("--without-looking is for --stage games, with 60M or 80M")
+    if args.without_looking and (args.stage != "games" or args.without_looking not in ("40M", "80M")):
+        p.error("--without-looking is for --stage games, with 40M or 80M")
     if args.trainer:
         from boss import trainer
 
@@ -190,7 +191,7 @@ def main():
         boss_smoke.run(run)
         found = boss_smoke.LOOKED
     else:
-        gunhed, gunbird = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in (settings.GAME, "gunbird"))
+        gunhed, gunbird = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in ("gunhed", "gunbird"))
         found = look.run(gunhed, gunbird, stored=sorted(args.stored))
     write_look(run, found, checks)
     sys.exit(0 if found["passed"] else settings.LOOK_EXIT)

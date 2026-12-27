@@ -1,25 +1,26 @@
-"""The run from 40M to 80M frames: nothing that shapes the training differs from 2026-12-26-gunhed-color, the three readings, and the copy of the agents."""
+"""Nothing that shapes the training differs from the single-game agents that this run is measured against, but the two games; and the pause for the PC's use when a game fills the card first."""
 
 import dataclasses
-import json
 import os
 import tempfile
 import time
 import types
 
-KIND = "reference, hand-worked, planted fault"
-WHAT = "every setting equals 2026-12-26-gunhed-color's but the saves, the end and the test games' marks, and a changed one is noticed; the readings on both sides of each mark; the stretches of a made-up log; the copy of the agents, which refuses other frames, a fault, a second copy"
+KIND = "reference, planted fault"
+WHAT = "every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
-MAY = {"early": ((10 * M, 20 * M, 40 * M), (10 * M, 20 * M, 40 * M, 50 * M, 60 * M, 70 * M)), "ends_at": (40 * M, 80 * M), "tests": ((10 * M, 20 * M, 40 * M), (60 * M, 80 * M))}
-"""{a field of `Scale`: (2026-12-26-gunhed-color's, this experiment's)}: the only ones that differ."""
+MAY = {"early": tuple(k * 10 * M for k in range(1, 8)), "ends_at": 80 * M, "tests": (40 * M, 80 * M), "keep": (40 * M,)}
+"""{a field of `Scale`: this experiment's}: the only ones that differ."""
 WAS = {
     "scale": dict(runs=(("four", 1), ("four", 2)), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0, stop=20 * M),
     "arm": dict(name="four", every=4, gamma=0.999, lam=0.95, steps=128, minibatches=4),
     "protocol": dict(frameskip=2, maxpool=False, sticky_prob=0.25, noop_max=30, obs_size=(160, 112), grayscale=False, interpolation="area", max_episode_frames=288_000, later_episodes="reload", credits=1),
-    "rest": dict(PIECE=2, PICTURES=4, UNIT=4, REWARD="out+scored", RULES="BEFORE", REWARD_SCALE=10.0, RATE=2.5e-4, RATE_THEN=1e-4, ENTROPY=0.01, GAME="gunhed"),
+    "rest": dict(PIECE=2, PICTURES=4, UNIT=4, REWARD="out+scored", RULES="BEFORE", REWARD_SCALE=10.0, RATE=2.5e-4, RATE_THEN=1e-4, ENTROPY=0.01),
 }
 """Written off that experiment's settings.py at research a70fc787, which trained the agents."""
+
+
 
 
 def changed(now):
@@ -31,63 +32,8 @@ def settings_now():
 
     scale = dataclasses.asdict(settings.SCALES["full-4"])
     moved = {k: scale.pop(k) for k in MAY}
-    assert moved == {k: v[1] for k, v in MAY.items()}, moved
+    assert moved == MAY and settings.GAMES == ("gunbird", "gunhed"), moved
     return {"scale": scale, "arm": dataclasses.asdict(settings.FOUR), "protocol": dict(settings.PROTOCOL), "rest": {k: getattr(settings, k) for k in WAS["rest"]}}
-
-
-def readings():
-    from boss import longer as r
-
-    cases = [
-        ((0.95, 0.95), (1, 1), r.LEARNING), ((0.951, 0.95), (1, 1), r.SPLIT), ((0.951, 0.951), (1.149, 1.149), r.FLAT), ((0.95, 0.95), (0.851, 1), r.LEARNING), ((0.95, 0.95), (0.85, 1), r.SPLIT),
-        ((1, 1), (1.15, 1.15), r.LEARNING), ((1.049, 1), (1.15, 1.15), r.LEARNING), ((1.05, 1), (1.15, 1.15), r.SPLIT), ((0.9, 1), (1, 1.2), r.SPLIT), ((1, 1), (1, 1.15), r.SPLIT), ((1.2, 1.2), (0.5, 0.5), r.FLAT),
-    ]
-    for ships, returns, want in cases:
-        assert r.read(ships, returns) == want == r.read(ships[::-1], returns[::-1]), (ships, returns, want)
-    step = 400_000
-    # 2 ships a minute and 10 a game up to 40M frames, 1.5 and 20 after it.
-    row = lambda k: {"frames": k * step, "counted": {"frames_before": 30 * 59.82, "frames_at": 30 * 59.82, "ships_before": 1 if k > 100 else 2, "ships_after": 0.5 if k > 100 else 0}, "games": {"games": 2, "return": 40 if k > 100 else 20}}  # noqa: E731
-    feed = [row(k) for k in range(1, 201)]
-    got = r.compare([feed, feed])
-    assert got["reading"] == r.LEARNING and all(abs(a - b) < 1e-9 for a, b in zip(got["ships"] + got["return"], (0.75, 0.75, 2, 2))) and got["early"][0]["games"] == 40, got
-    for bad in (feed[:-3], feed[120:], []):
-        try:
-            r.compare([feed, bad])
-        except ValueError:
-            continue
-        raise AssertionError("a log that lacks a part was read")
-    return len(cases)
-
-
-def copies():
-    from boss import move, progress
-
-    refused, runs = 0, ("a", "b")
-    with tempfile.TemporaryDirectory() as folder:
-        old, new = os.path.join(folder, "old"), os.path.join(folder, "new")
-        for n in runs:
-            progress.write_json(os.path.join(old, "runs", n, "checkpoint.json"), {"frames": 40, "iteration": 5, "of": n})
-        for f in (move.PROBE, "checks.json", "course.json", "PAUSE"):
-            with open(os.path.join(old, f), "w", encoding="utf-8") as g:
-                json.dump(f, g)
-        before = {f: progress.sha256(os.path.join(old, f)) for f in move.files(old)}
-
-        def refuses(*a):
-            try:
-                move.move(*a)
-            except ValueError:
-                return 1
-            raise AssertionError("copied: %s" % (a,))
-
-        refused += refuses(old, new, runs, 41) + refuses(old, new, ("a", "c"), 40)
-        progress.write_json(os.path.join(old, "runs", "b", "halted.json"), {})
-        refused += refuses(old, new, runs, 40)
-        os.remove(os.path.join(old, "runs", "b", "halted.json"))
-        assert not os.path.exists(new) and move.move(old, new, runs, 40) == 3
-        assert move.files(new) == sorted([move.PROBE, *(os.path.join("runs", n, f) for n in runs for f in ("checkpoint.json", move.LEFT))]), move.files(new)
-        refused += refuses(old, new, runs, 40)
-        assert before == {f: progress.sha256(os.path.join(old, f)) for f in move.files(old)}, "the old folder has changed"
-    return refused
 
 
 def full_card():
@@ -144,4 +90,4 @@ def run(smoke):
     for group, key in (("rest", "RATE"), ("scale", "check"), ("protocol", "sticky_prob"), ("arm", "gamma")):
         assert changed({**now, group: {**now[group], key: 0.5}}) == ["%s.%s" % (group, key)], "a changed %s isn't noticed" % key
     full_card()
-    return "0 changed settings, %d readings, %d refused copies" % (readings(), copies())
+    return "0 changed settings, 3 full cards"
