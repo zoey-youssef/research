@@ -1,5 +1,6 @@
 """What the test games are summed up to (`boss.games`), on numbers worked out by hand, and which games are due."""
 
+import dataclasses
 import os
 import tempfile
 import types
@@ -84,6 +85,8 @@ def run(smoke):
 
     M = 1_000_000
     full = settings.SCALES["full-4"]
+    assert [full.tested("four-seed1", k * M) for k in (59, 61, 81)] == [[], ["60M"], ["60M", "80M"]]
+    full = dataclasses.replace(full, tests=(10 * M, 20 * M, 40 * M))
     assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed1", "two-seed2"]
     with tempfile.TemporaryDirectory() as folder:
         of = types.SimpleNamespace(scale=full, runs={settings.run_name(*r): r for r in full.runs}, run_dir=lambda n: os.path.join(folder, "mine", "runs", n))

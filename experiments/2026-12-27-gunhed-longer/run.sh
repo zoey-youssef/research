@@ -8,10 +8,12 @@
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
 #   --stage look           (the default) the checks on the real game, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
-#   --stage measure --every <4|2>    the speed test on TheaterPC: under 15 minutes, the pair side by side.
-#   --stage train --every <4|2> --exploratory --gates-clear     the training there. It asks for a speed test of this very code that passed.
+#   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
+#   python src/boss/move.py <old state folder> <this checkout's runs/<id>> --at 40001536    copies the agents of the ended training here.
+#   --stage measure --every <4|2>    the speed test on TheaterPC: under 15 minutes, the pair side by side. It asks for both checks of the pause.
+#   --stage train --every <4|2> --exploratory --gates-clear --resume     the training there, after move.py. It asks for a speed test of this very code that passed.
 #   --stage games --every <4|2> [--trained <copied state>]    the test games on the Mac, of every snapshot that is due and not played yet, and the plan's marks.
-#                          --without-looking <10M|20M|40M> also plays that mark's snapshots without looking; no mark reads it.
+#                          --without-looking <60M|80M> also plays that mark's snapshots without looking; no mark reads it.
 # While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python

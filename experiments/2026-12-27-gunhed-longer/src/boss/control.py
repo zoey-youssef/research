@@ -12,7 +12,8 @@ import sys
 import time
 
 PAUSE, FREE, LOG = "PAUSE", "CARD-FREE", "pauses.jsonl"
-USER = "user"
+USER, IN_USE = "user", "pc-in-use"
+"""Who paused: the buttons, or `gthrun.pcuse` (its REASON) while Zoey uses the PC. Every other reason is a fault's."""
 
 
 def _write(path, obj):
@@ -61,19 +62,56 @@ def paused(state):
 
 
 def pause(state, why=USER, text=""):
-    """Whether this began a pause: one that is on keeps its reason."""
-    if paused(state):
+    """Whether this began a pause: one that is on keeps its reason, but any other takes over from `IN_USE`, which would end by itself."""
+    was = paused(state)
+    if was and (was["why"] != IN_USE or why == IN_USE):
         return False
     _write(os.path.join(state, PAUSE), {"why": why, "text": text, "t": time.time()})
     _note(state, {"what": "pause", "why": why, "text": text})
     return True
 
 
-def go_on(state):
-    """Ends the pause; returns what it was, or None."""
-    was = paused(state)
+def _take(state, why):
+    """Takes the pause's file away if ``why`` is its reason: whether it did. Somebody may press the button at this very moment, so it is looked at after it is taken, and put back if it says something else."""
+    path = os.path.join(state, PAUSE)
+    try:
+        os.replace(path, path + ".ending")
+    except OSError:  # gone, or being written: the next look decides
+        return False
+    try:
+        with open(path + ".ending", encoding="utf-8") as f:
+            same = json.load(f)["why"] == why
+    except (OSError, ValueError, KeyError, TypeError):  # somebody's empty file, say
+        same = False
+    if not same:
+        os.replace(path + ".ending", path)
+        return False
+    _remove(path + ".ending")
+    return True
+
+
+def becomes(state, was, why, text):
+    """Gives the pause that is on for ``was`` another reason, so that it ends as one of that reason does. It stays one pause, with the time it began. Whether it did."""
+    old = paused(state)
+    if not old or old["why"] != was or not _take(state, was):
+        return False
+    if not paused(state):  # or the button has been pressed just now
+        _write(os.path.join(state, PAUSE), {"why": why, "text": text, "t": old["t"]})
+        _note(state, {"what": "becomes", "was": was, "why": why, "text": text})
+    return True
+
+
+def go_on(state, only=None):
+    """Ends the pause; returns what it was, or None. ``only``: ends it only if this is its reason."""
+    was, path = paused(state), os.path.join(state, PAUSE)
+    if was and only not in (None, was["why"]):
+        return None
+    if was and only:
+        if not _take(state, only):
+            return None
+    elif was:
+        _remove(path)
     if was:
-        _remove(os.path.join(state, PAUSE))
         _note(state, {"what": "go on", "why": was["why"], "paused_s": time.time() - was["t"]})
     return was
 

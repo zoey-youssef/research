@@ -12,8 +12,9 @@ import threading
 import time
 
 import psutil
+from gthrun import pcuse
 
-from . import alone, blind, context, control, course, games, progress, reading, scheduler, settings, stage, strength
+from . import alone, blind, context, control, course, games, move, pausing, progress, reading, scheduler, settings, stage, strength
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: that Gunhed is read and paid right, and Gunbird as before, shows only in `--stage look` (the Mac).",
@@ -63,10 +64,13 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "first", "on", "damaged", "pausing", "pausing-live", "pausing-measure"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
+    print("smoke: the PC in use: %s" % pausing.run({**d, "state": os.path.join(work, "pausing")}, "made-up", run.invocations.beat), flush=True)
+    long_use(d, os.path.join(work, "pausing-live"), run.invocations.beat)
+    used_in_a_speed_test(d, os.path.join(work, "pausing-measure"), run.invocations.beat)
     four1, four2, two1, two2 = sc.names
     per = sc.frames(settings.FOUR)
     need(per == sc.frames(settings.TWO) == 64 and sc.check == 10 * per, "the smoke's iterations")
@@ -137,10 +141,48 @@ def run(run):
     need(stage.run_main("--scenario", path, timeout=4) is None and not psutil.Process().children(recursive=True), "what takes too long isn't ended")
     dropped(d, os.path.join(work, "drops"), run.invocations.beat)
     tested(d, state, os.path.join(work, "games"))
+    moved(scenario, d, work)
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
     print("smoke: what it stands in for\n" + "\n".join("  - " + x for x in STUBS), flush=True)
+
+
+def long_use(d, folder, beat):
+    """The live check, with a PC that is used for longer than the runs have to come back: only the time after the use counts."""
+    idle_s, long_s, path = 8.0, 8.0 + pausing.BACK_S + 5, os.path.join(folder, "watcher.txt")
+    os.makedirs(folder)
+    w = pausing.Watcher(path, "idle")
+
+    def use():
+        while len(rows_of(os.path.join(folder, "state"), "four-seed2")) < 4:
+            time.sleep(0.05)
+        w.says = "busy"
+        time.sleep(long_s)
+        w.says = "idle"
+
+    threading.Thread(target=use, daemon=True).start()
+    try:
+        found = pausing.run({**d, "state": os.path.join(folder, "state")}, "live", beat, path=path, idle_s=idle_s)
+    finally:
+        w.stop()
+    need(found["paused_s"][0] > long_s and pausing.LIVE_S >= 12 * 3600, found)
+    print("smoke: a long use of the PC: %s" % found, flush=True)
+
+
+def used_in_a_speed_test(d, state, beat):
+    """A speed test ends when the PC gets used, rather than wait."""
+    os.makedirs(state)
+    path = os.path.join(state, "watcher.txt")
+
+    def use():
+        while not rows_of(state, "four-seed1"):
+            time.sleep(0.05)
+        progress.write_text(path, "state=busy\nreason=made up\nepoch=%d\ninterval=15\n" % time.time())
+
+    threading.Thread(target=use, daemon=True).start()
+    s, outcome, code, *_ = stage.schedule({**d, "scale": "smoke-pause", "state": state, "deadline": time.time() + 180, "pc": {"path": path, "every_s": 0.2}}, beat, free_fn=lambda _: 500.0)
+    need((outcome, code) == (pcuse.REASON, settings.MEASURE_EXIT) and not s.trainers.running and not control.paused(state), "a speed test while the PC is used: %s" % outcome)
 
 
 def asserts(s, iterations):
@@ -174,6 +216,27 @@ def asserts(s, iterations):
         need(its == whole or resumes and its == sorted(set(its)) and ends, "%s: its time log: %s" % (name, its))
         out[name] = [(r["lr"], r["ent_coef"]) for r in rows]
     return out
+
+
+def moved(scenario, d, work):
+    """What this experiment does: a training that ended at half the way (320 frames for 40M) is copied and goes on under the scale with more marks to 640 (for 80M). A checkpoint that isn't what was saved
+    is refused."""
+    first, on, damaged = (os.path.join(work, x) for x in ("first", "on", "damaged"))
+    names = settings.SCALES["smoke-40M"].names
+    scenario("to half the way", scheduler.DONE, d={**d, "scale": "smoke-40M", "state": first})
+    half, before = {n: [(r["lr"], r["ent_coef"]) for r in rows_of(first, n)] for n in names}, {f: progress.sha256(os.path.join(first, f)) for f in move.files(first)}
+    for new in (on, damaged):
+        move.move(first, new, names, 320)
+    s = scenario("the copy goes on", scheduler.DONE, d={**d, "scale": "smoke-80M", "state": on})
+    whole = asserts(s, dict.fromkeys(names, 10))  # no gap or repeat, the rate's line, a snapshot at every mark
+    for n in names:
+        need(len(half[n]) == 5 and whole[n][:5] == half[n], "%s: what was logged before has changed" % n)
+        need([(r["iteration"], r["lost"], r["exact"], r["cause"]) for r in rows_of(on, n, "resumes.jsonl")] == [(5, 0, True, "left")], "%s: how it went on: %s" % (n, rows_of(on, n, "resumes.jsonl")))
+    path = os.path.join(damaged, "runs", names[0], "checkpoint.json")
+    progress.write_json(path, {**progress.read_json(path), "state": "another"})
+    s = scenario("a checkpoint that isn't what was saved", scheduler.DONE, d={**d, "scale": "smoke-80M", "state": damaged})
+    need(s.halted(names[0]) and s.reached(names[0]) == 320 and s.finished(names[1]), "a run went on from another checkpoint, or the other one didn't")
+    need(before == {f: progress.sha256(os.path.join(first, f)) for f in move.files(first)}, "the old folder has changed")
 
 
 def dropped(d, state, beat):
@@ -403,7 +466,7 @@ def measured(scenario, d, state):
     need(good["passed"] and set(good["arms"]) == {"four", "two"}, good)
     for arm, decisions, gpu in (("four", 32, 3.0), ("two", 64, 4.0)):
         x = good["arms"][arm]
-        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(80e6 / 128 / 3600, 2)), (arm, x))
+        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(2 * settings.FULL.ends_at / 128 / 3600, 2)), (arm, x))
     need("killed" in " ".join(stage.verdict(s, scheduler.DONE, "", settings.SMOKE.names[1])["why"]), "a run that wasn't killed passed for one")
     rd = s.ctx.run_dir(dies)
     for name, word in (("times.jsonl", "time log"), (os.path.join("snapshots", "640.json"), "snapshot"), (os.path.join("kept", "640.pt"), "kept"), ("curve.jsonl", "gap")):

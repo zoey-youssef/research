@@ -8,7 +8,7 @@ import sys
 import time
 
 import psutil
-from gthrun import memguard
+from gthrun import memguard, pcuse
 from gthrun import results as RES
 
 from scoring import game as G
@@ -132,7 +132,7 @@ def uncounted(about, feed):
 
 
 def verdict(sched, outcome, why, dies=None):
-    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 40M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
+    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 80M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
     whose trainer was killed, which must have gone on from its checkpoint."""
     ctx, bad, arms = sched.ctx, [], {}
     if outcome != scheduler.DONE:
@@ -180,7 +180,7 @@ def verdict(sched, outcome, why, dies=None):
 def context_dict(args, state, scale, deadline=None):
     """`context.Context`'s dict."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "spec": dict(game=settings.GAME, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "spec": dict(game=settings.GAME, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
 
 
 def clean(exp_dir):
@@ -200,6 +200,11 @@ def measure(args, exp_dir, runs, harness, began):
     result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
     work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
     clean(exp_dir)
+    if args.device == "cuda":
+        pauses(runs, RES.provenance(exp_dir)[2])
+    state, _, why = pcuse.report()
+    if args.device == "cuda" and state == pcuse.BUSY:
+        raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.SCALES["measure-%d" % args.every].names[0]
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
@@ -217,9 +222,39 @@ def measure(args, exp_dir, runs, harness, began):
     progress.write_json(os.path.join(runs, MEASURED % args.every), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
-        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 40M frames each; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 80M frames each from the start; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
     return code or (0 if found["passed"] else settings.MEASURE_EXIT)
+
+
+def pause_check(args, exp_dir, runs):
+    """`--stage pause`: `boss.pausing`. Its result, with the code it is of, is what `measure` and `train` ask for. Returns the exit code."""
+    from . import pausing
+
+    work = os.path.join(runs, "pause-%s" % time.strftime("%Y%m%dT%H%M%S"))
+    clean(exp_dir)
+    os.makedirs(work)
+    ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
+    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
+    try:
+        found = pausing.run(d, args.watcher, ledger.beat, lambda text: print("%s  %s" % (time.strftime("%H:%M:%S"), text), flush=True))
+    except AssertionError as e:
+        found = {"passed": False, "watcher": args.watcher, "device": args.device, "why": str(e)}
+    ledger.end()
+    progress.write_json(os.path.join(runs, pausing.OUT % args.watcher), {**found, "inputs": ledger.records()[0]["prov"]["inputs"]})
+    print("the pause, %s watcher: %s" % (args.watcher, found), flush=True)
+    return 0 if found["passed"] else settings.MEASURE_EXIT
+
+
+def pauses(runs, inputs):
+    """Raises SystemExit unless the made-up watcher's check has passed on the card with this very code, and the PC's own watcher's with any."""
+    from . import pausing
+
+    for watcher in ("made-up", "live"):
+        path = os.path.join(runs, pausing.OUT % watcher)
+        got = progress.read_json(path) if os.path.exists(path) else {}
+        if not got.get("passed") or got["device"] != "cuda" or watcher == "made-up" and got["inputs"] != inputs:
+            raise SystemExit("nothing may go to the card yet: the pause for the PC's use isn't shown to work with this code (--stage pause --watcher %s)" % watcher)
 
 
 def refuse(args, exp_dir, runs, harness):
@@ -229,6 +264,8 @@ def refuse(args, exp_dir, runs, harness):
     _, dirty, inputs, lines = RES.provenance(exp_dir)
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
+    if args.device == "cuda":
+        pauses(runs, inputs)
     found = os.path.join(runs, MEASURED % args.every)
     why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full-%d" % args.every), harness))
     if why:
