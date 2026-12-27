@@ -232,6 +232,12 @@ Each can fail, and each is tried with a planted fault.
 - **Paying a kill more than waiting the boss out.** It would pay for a strong shot at the boss most directly. That is Zoey's open question, so it isn't added.
 - Paying for pickups (Zoey: no), a longer look ahead, and two changes at once.
 
+### Deviations
+
+- **levels4 goes on after its stop** (approved by Zoey on 2026-12-26, after the 20M reading). The 20M mark stopped both agents: mean shot levels of 0.41 and 0.36 against the better control's 0.87. They were saved at 27.8M frames and will go on from there to 40M, after gunhed-color's training, in about an hour.
+  - **Why:** half of their ships start with a stronger shot, so they have more to learn, and a check at 20M is harsh on that. Against it: up to 28M frames their gap to the controls in ships lost was still growing.
+  - **How it is read:** at 40M frames against the controls at 40M, by the same marks. Because it continues after an agreed stop, a good result means a repeat with new agents, not a pass.
+
 ## Budget
 
 | | 4 frames | 2 frames |
