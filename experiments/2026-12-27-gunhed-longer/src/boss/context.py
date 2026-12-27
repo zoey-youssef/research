@@ -27,7 +27,7 @@ def logger(path):
 
 
 class Context:
-    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "ram_cap_gb", "silence_s", "deadline" (None, or when the speed test ends: then a fault ends it too), "hooks"}."""
+    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "ram_cap_gb", "silence_s", "deadline" (None, or when the speed test ends: then a fault ends it too), "pc" (`gthrun.pcuse.Watch`'s settings, or None: nothing pauses for the PC's use), "hooks"}."""
 
     def __init__(self, d):
         self.d, self.state = d, d["state"]

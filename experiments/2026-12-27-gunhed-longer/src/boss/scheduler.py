@@ -9,7 +9,7 @@ import subprocess
 import time
 
 from gthrl.speed import times
-from gthrun import memguard
+from gthrun import memguard, pcuse
 
 from scoring import stages
 
@@ -65,6 +65,7 @@ class Scheduler:
         """{run: the frame that its trainer was last told to train to}."""
         self.leaving = set()
         """The runs that `drop` has asked to leave, until they have."""
+        self.pc = pcuse.Watch(**{"path": None, **(ctx.d.get("pc") or {})}, log=self.log, alarm=lambda text: self.alarm("watcher", text))
 
     def run(self):
         """(outcome, exit code, why)."""
@@ -96,7 +97,8 @@ class Scheduler:
     # What every loop looks at.
 
     def tick(self):
-        """The limits, each of which pauses the runs, and the status."""
+        """Whether Zoey uses the PC, the limits, each of which pauses the runs, and the status."""
+        self.in_use()
         paused = control.paused(self.ctx.state)
         self.clock.tick(not paused)
         if self.guard.tripped is not None:
@@ -109,10 +111,10 @@ class Scheduler:
             self.last_gpu, self.gpu_now = time.time(), self.used_fn()
             if self.gpu_now is not None:
                 self.gpu_peak = max(self.gpu_peak or 0.0, self.gpu_now)
-                self.gpu_over = self.gpu_over + 1 if self.gpu_now > settings.GPU_STOP_GB and self.trainers.running else 0
+                self.gpu_over = self.gpu_over + 1 if self.gpu_now > settings.GPU_STOP_GB and self.trainers.running and not control.paused(self.ctx.state) else 0
                 if self.gpu_over >= settings.GPU_LOOKS:
                     self.gpu_over = 0
-                    self.fault("card", "%.1f GB in use on the card, over %g for %d looks" % (self.gpu_now, settings.GPU_STOP_GB, settings.GPU_LOOKS))
+                    self.fault(settings.CARD, "%.1f GB in use on the card, over %g for %d looks" % (self.gpu_now, settings.GPU_STOP_GB, settings.GPU_LOOKS))
         if time.time() - self.last_status >= self.ctx.scale.status_every_s:
             free = self.free_fn(self.ctx.state)
             if free < settings.STOP_FREE_GB:
@@ -121,6 +123,21 @@ class Scheduler:
             private, resident = memguard.tree_memory(self.guard.proc)
             progress.append(self.ctx.path("memory.jsonl"), {"t": time.time(), "private_gb": round(private / GB, 3), "resident_gb": round(resident / GB, 3), "gpu_gb": self.gpu_now, "free_gb": round(free, 1), "running": sorted(self.trainers.running), "youngest_s": self.trainers.youngest()})
             self.status()
+
+    def in_use(self):
+        """Pauses while Zoey uses the PC, and ends that pause, and no other, once they have left it."""
+        said = self.pc.look((control.paused(self.ctx.state) or {}).get("why") == pcuse.REASON)
+        if said and said[0] == pcuse.GO_ON:
+            if control.go_on(self.ctx.state, only=pcuse.REASON):
+                self.log("the PC is free again (%s): the runs go on" % said[1])
+        elif said and self.ctx.d["deadline"]:  # the speed test ends: it has no time to wait
+            raise Stop(pcuse.REASON, settings.MEASURE_EXIT, "the PC is in use: " + said[1])
+        elif said and control.pause(self.ctx.state, pcuse.REASON, said[1]):
+            self.log("the PC is in use (%s): the runs pause" % said[1])
+        elif said:
+            was = control.paused(self.ctx.state)
+            if was and was["why"] == settings.CARD and time.time() - was["t"] <= settings.CARD_WAIT_S and control.becomes(self.ctx.state, settings.CARD, pcuse.REASON, said[1]):
+                self.alarm(settings.CARD, "it was the PC's use that filled the card (%s): the runs go on by themselves after it" % said[1])
 
     def fault(self, why, text):
         """Pauses the runs, and says so once. The speed test, which nobody would tell to go on, ends."""
@@ -131,7 +148,11 @@ class Scheduler:
 
     def leave_card(self):
         for name, code in self.trainers.stop(LEAVE_S):
-            self.ended(name, code)
+            if code is None:  # it took too long, still starting perhaps: that is no fault of the run
+                self.leaving.discard(name)
+                self.log("%s goes on from its last checkpoint" % name)
+            else:
+                self.ended(name, code)
 
     # Training.
 

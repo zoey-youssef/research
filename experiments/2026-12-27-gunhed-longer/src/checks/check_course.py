@@ -63,7 +63,7 @@ def run(smoke):
         os.remove(os.path.join(state, course.FILE))
 
         # Whose turn it is: one arm's pair after the other, each to 40M frames, half way down the line of the learning rate.
-        scale = dataclasses.replace(settings.FULL, runs=tuple((x, k) for x in ("one", "two", "three") for k in (1, 2)))
+        scale = dataclasses.replace(settings.FULL, runs=tuple((x, k) for x in ("one", "two", "three") for k in (1, 2)), ends_at=40 * M)
         names = scale.names
         a, b, c, d, e, f = names
         ctx = types.SimpleNamespace(state=state, scale=scale, runs={settings.run_name(*r): r for r in scale.runs}, run_dir=lambda n: os.path.join(state, "runs", n), path=lambda *p: os.path.join(state, *p))

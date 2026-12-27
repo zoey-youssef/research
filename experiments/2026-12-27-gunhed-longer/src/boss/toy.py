@@ -4,6 +4,8 @@ a boss that nobody kills blows up at its time limit. Also as an environment with
 from __future__ import annotations
 
 import hashlib
+import os
+import time
 import types
 
 import gymnasium as gym
@@ -20,6 +22,10 @@ _UP, _ENDED = slice(32, 34), slice(34, 36)
 START_SEED = 5
 MINI_AT, MINI_HEALTH = 120, 160
 """Of the game with ``back``: a boss half-way in every stage, which has to be shot and never leaves."""
+
+
+SLOW_S = float(os.environ.get("BOSS_TOY_SLOW_S", 0))
+"""How long each step waits: `boss.pausing`'s live check stays light on the PC, for whoever watches something there."""
 
 
 class Core(T.ToyCore):
@@ -127,6 +133,7 @@ class Env(gym.Env):
         return self._out()
 
     def step(self, action):
+        time.sleep(SLOW_S)
         if self._rng.random() >= self.p["sticky_prob"]:
             self._held = mask_of(int(action))
         self._core.run_inputs([(self._held, self.frameskip)])

@@ -110,6 +110,8 @@ def training(args, began):
 
     exp_dir = os.path.dirname(_SRC)
     os.makedirs(RUNS, exist_ok=True)
+    if args.stage == "pause":
+        sys.exit(stage.pause_check(args, exp_dir, RUNS))
     if args.stage == "measure":
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
     stage.refuse(args, exp_dir, RUNS, harness_commit())
@@ -127,11 +129,12 @@ def training(args, began):
 def main():
     began = time.time()
     p = entry.parser("The Gunbird colour setup on Gunhed, two agents (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
+    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
     p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
+    p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
     p.add_argument("--rom-dir", help="the ROMs' folder")
@@ -140,8 +143,8 @@ def main():
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
-    if args.without_looking and (args.stage != "games" or args.without_looking not in ("10M", "20M", "40M")):
-        p.error("--without-looking is for --stage games, with 10M, 20M or 40M")
+    if args.without_looking and (args.stage != "games" or args.without_looking not in ("60M", "80M")):
+        p.error("--without-looking is for --stage games, with 60M or 80M")
     if args.trainer:
         from boss import trainer
 
@@ -160,7 +163,7 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
+    needs = ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))

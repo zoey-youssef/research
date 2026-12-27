@@ -63,7 +63,7 @@ def way():
 
     with tempfile.TemporaryDirectory() as folder:
         at = lambda *p: os.path.join(folder, *p)  # noqa: E731
-        both = dataclasses.replace(settings.FULL, runs=settings.pair(4) + settings.pair(2))
+        both = dataclasses.replace(settings.FULL, runs=settings.pair(4) + settings.pair(2), ends_at=40 * M, tests=(10 * M, 20 * M, 40 * M))  # 2026-12-26-gunhed-color's marks
         ctx, said = types.SimpleNamespace(path=at, scale=both), []
         of = types.SimpleNamespace(run_dir=lambda n: at("trained", n))
 

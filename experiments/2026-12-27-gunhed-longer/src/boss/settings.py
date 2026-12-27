@@ -78,6 +78,8 @@ GPU_STOP_GB = 9.0
 GPU_CAP_GB = 4.0
 """The most one trainer may take: past it, its own allocator raises. The 200M run's was 3.5, for a third of these pictures' size."""
 STOP_FREE_GB = 20.0
+CARD, CARD_WAIT_S = "card", 60.0
+"""The reason of the pause for a full card. A game that Zoey starts can fill it before the watcher has seen the game: when it says so within this time, the pause is one for their use of the PC."""
 GPU_LOOKS = 6
 """So many looks in a row, 5 s apart, over `GPU_STOP_GB` are a fault: another program's short peak isn't."""
 MEASURE_MIN = 14
@@ -160,8 +162,8 @@ def pair(every):
 
 
 FULL = Scale(
-    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M, 40 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(10 * M, 20 * M, 40 * M), stop=20 * M,
+    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M, 40 * M, 50 * M, 60 * M, 70 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    trainer_threads=0, status_every_s=60.0, ends_at=80 * M, tests=(60 * M, 80 * M), stop=20 * M,
 )
 MEASURED = 30 * 8192
 MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
@@ -172,7 +174,7 @@ SMOKE = Scale(
 )
 SCALES = {
     **{"full-%d" % e: dataclasses.replace(FULL, runs=pair(e)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
-    "smoke": SMOKE, "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
+    "smoke": SMOKE, "smoke-40M": dataclasses.replace(SMOKE, runs=pair(4), ends_at=320), "smoke-80M": dataclasses.replace(SMOKE, runs=pair(4), early=(128, 192, 320, 448, 512)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
 """By name: the pair at 4 or 2 frames, the speed test of either, and the smoke's."""
 
