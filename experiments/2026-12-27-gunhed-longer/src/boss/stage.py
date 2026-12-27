@@ -200,8 +200,7 @@ def measure(args, exp_dir, runs, harness, began):
     result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
     work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
     clean(exp_dir)
-    if args.device == "cuda":
-        pauses(runs, RES.provenance(exp_dir)[2])
+    live = pauses(runs, RES.provenance(exp_dir)[2]) if args.device == "cuda" else None
     state, _, why = pcuse.report()
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
@@ -218,7 +217,7 @@ def measure(args, exp_dir, runs, harness, began):
     ledger.end()
     found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
-    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, MEASURED % args.every), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
@@ -246,26 +245,40 @@ def pause_check(args, exp_dir, runs):
     return 0 if found["passed"] else settings.MEASURE_EXIT
 
 
+PUT_OFF = ("by", "when", "words", "seen")
+"""What a live check that was put off must say of it: who did it, when, in which words, and what had been seen live by then."""
+
+
+def put_off(got):
+    """Whether ``got``, the live check's file, says honestly that the check hasn't passed and that somebody put it off."""
+    off = got.get("put_off")
+    return got.get("passed") is False and got.get("watcher") == "live" and isinstance(off, dict) and all(isinstance(off.get(k), str) and off[k].strip() for k in PUT_OFF)
+
+
 def pauses(runs, inputs):
-    """Raises SystemExit unless the made-up watcher's check has passed on the card with this very code, and the PC's own watcher's with any."""
+    """Raises SystemExit unless the made-up watcher's check has passed on the card with this very code, and the PC's own watcher's with any; the second may also have been put off (`put_off`).
+    Returns what is known of the live check, for the run's records, and prints it when it hasn't passed."""
     from . import pausing
 
     for watcher in ("made-up", "live"):
         path = os.path.join(runs, pausing.OUT % watcher)
         got = progress.read_json(path) if os.path.exists(path) else {}
+        if watcher == "live" and put_off(got):
+            print("THE LIVE TEST OF THE PAUSE HASN'T PASSED. It was put off by %(by)s on %(when)s: \"%(words)s\" Seen live by then: %(seen)s" % got["put_off"], flush=True)
+            return {"passed": False, "put_off": got["put_off"]}
         if not got.get("passed") or got["device"] != "cuda" or watcher == "made-up" and got["inputs"] != inputs:
             raise SystemExit("nothing may go to the card yet: the pause for the PC's use isn't shown to work with this code (--stage pause --watcher %s)" % watcher)
+    return {"passed": True}
 
 
 def refuse(args, exp_dir, runs, harness):
-    """Everything that must hold before the runs begin, and again at every start; raises SystemExit otherwise."""
+    """Everything that must hold before the runs begin, and again at every start; raises SystemExit otherwise. Returns what `pauses` does."""
     if not args.gates_clear:
         raise SystemExit("--stage train waits for the supervisor's word that every gate is clear (--gates-clear)")
     _, dirty, inputs, lines = RES.provenance(exp_dir)
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
-    if args.device == "cuda":
-        pauses(runs, inputs)
+    live = pauses(runs, inputs) if args.device == "cuda" else None
     found = os.path.join(runs, MEASURED % args.every)
     why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full-%d" % args.every), harness))
     if why:
@@ -276,6 +289,7 @@ def refuse(args, exp_dir, runs, harness):
     other = sorted(set(os.listdir(begun)) - set(settings.SCALES["full-%d" % args.every].names)) if os.path.isdir(begun) else []
     if other:
         raise SystemExit("the runs here (%s) aren't of a decision every %d frames (nothing was changed)" % (", ".join(other), args.every))
+    return live
 
 
 def state_of(runs):

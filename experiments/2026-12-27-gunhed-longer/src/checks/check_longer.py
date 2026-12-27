@@ -138,10 +138,47 @@ def full_card():
         assert "goes on from its last checkpoint" in s.said[-1] and not os.path.exists(os.path.join(c, "runs")), s.said
 
 
+def put_off():
+    """The gate before the card: a live check that somebody put off lets the runs begin and says so; one without who, when, words or what was seen doesn't, nor one that isn't there, nor a made-up check that
+    was put off or is of other code."""
+    import contextlib
+    import io
+
+    from boss import pausing, progress, stage
+
+    off = {"by": "somebody", "when": "a day", "words": "later", "seen": "half of it"}
+    good, late = {"passed": True, "device": "cuda", "inputs": "this"}, {"passed": False, "watcher": "live", "put_off": off}
+    with tempfile.TemporaryDirectory() as folder:
+        def gate(made_up, live):
+            for watcher, x in (("made-up", made_up), ("live", live)):
+                path = os.path.join(folder, pausing.OUT % watcher)
+                if os.path.exists(path):
+                    os.remove(path)
+                if x is not None:
+                    progress.write_json(path, x)
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                try:
+                    return stage.pauses(folder, "this"), said.getvalue()
+                except SystemExit as e:
+                    assert "nothing may go to the card yet" in str(e), e
+                    return None, said.getvalue()
+
+        got, said = gate(good, late)
+        assert got == {"passed": False, "put_off": off} and "HASN'T PASSED" in said and all(v in said for v in off.values()), (got, said)
+        assert gate(good, {**good, "inputs": "other"}) == ({"passed": True}, "")
+        bad = [None, {}, {"passed": False}, {**late, "put_off": None}, {**late, "put_off": {}}, {**late, "put_off": "Zoey"}, {**late, "watcher": "made-up"}, {k: v for k, v in late.items() if k != "passed"}]
+        bad += [{**late, "put_off": {**off, k: v}} for k in off for v in ("", " ", None)]
+        assert [gate(good, x) for x in bad] == [(None, "")] * len(bad)
+        for x in (None, late, {**late, "watcher": "made-up"}, {**late, "device": "cuda", "inputs": "this"}, {**good, "inputs": "other"}, {**good, "device": "cpu"}):
+            assert gate(x, late) == (None, "") and gate(x, good) == (None, ""), x
+
+
 def run(smoke):
     now = settings_now()
     assert changed(now) == [], "these settings aren't 2026-12-26-gunhed-color's: %s" % changed(now)
     for group, key in (("rest", "RATE"), ("scale", "check"), ("protocol", "sticky_prob"), ("arm", "gamma")):
         assert changed({**now, group: {**now[group], key: 0.5}}) == ["%s.%s" % (group, key)], "a changed %s isn't noticed" % key
     full_card()
+    put_off()
     return "0 changed settings, %d readings, %d refused copies" % (readings(), copies())
