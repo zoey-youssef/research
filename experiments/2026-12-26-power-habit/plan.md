@@ -3,7 +3,7 @@ id: 2026-12-26-power-habit
 title: power-habit - which change makes a Gunbird agent pick up power-ups and keep its shot strong?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 2300
 budget_downloads_mb: 0
@@ -234,9 +234,10 @@ Each can fail, and each is tried with a planted fault.
 
 ### Deviations
 
-- **levels4 goes on after its stop** (approved by Zoey on 2026-12-26, after the 20M reading). The 20M mark stopped both agents: mean shot levels of 0.41 and 0.36 against the better control's 0.87. They were saved at 27.8M frames and will go on from there to 40M, after gunhed-color's training, in about an hour.
-  - **Why:** half of their ships start with a stronger shot, so they have more to learn, and a check at 20M is harsh on that. Against it: up to 28M frames their gap to the controls in ships lost was still growing.
-  - **How it is read:** at 40M frames against the controls at 40M, by the same marks. Because it continues after an agreed stop, a good result means a repeat with new agents, not a pass.
+- **levels4 goes on after its stop** (approved by Zoey on 2026-12-26, after the 20M reading). The 20M mark stopped both agents: mean shot levels of 0.41 and 0.36 against the better control's 0.87. They were saved at 27.8M frames and went on from there to 40M on 2026-12-27, after gunhed-color's training. They read "no pass" there (results.md).
+  - **Why:** half of their ships start with a stronger shot, so they have more to learn, and a check at 20M is harsh on that. Against it: their gap to the controls in ships lost had grown until 24M frames.
+  - **How it was read:** at 40M frames against the controls at 40M, by the same marks. Because it continues after an agreed stop, a good result would have meant a repeat with new agents, not a pass.
+- **Test games in between, after the results:** 100 normal ones each of levels4's networks at 25M, 27.8M, 30M and 35M frames, to see when its shot got stronger. They were asked for after the training log showed a jump at the restart, and 27.8M and 30M were played first. All eight sets are reported, and no mark reads them.
 
 ## Budget
 
