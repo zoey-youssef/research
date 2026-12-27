@@ -22,15 +22,18 @@ Measured from stored test games played again; no training. Added after the plan 
   agent: they say nothing about another training run, nor by themselves about 4 against 2 frames.
 
 What it reads lies outside this folder: `DODGE_PLACES` names a JSON file with the paths `rig` (2026-12-26-strong-shot's `src/rig.py`), `survival` (2026-12-25-survival-measures' `src`), `checkout` (this
-repo, with the venv that played the games), `trained`, `games` (a list of folders of stored games, with `{run}` and `{mark}`), `data`, `roms`, `recordings` (a JSON list), `recorded_with` (a data folder like
+repo, with the venv that played the games), `trained`, `games` (a list of folders of stored games, with `{run}` and `{mark}`), `data`, `roms`, `recordings` (a JSON list), `kept` (the folder of power-habit's test games, with
+`{run}` and `{mark}`), `page` (the folder of its page), `recorded_with` (a data folder like
 `data`, with the build of the core that the recordings were made with) and `out`.
 
 ```
 tracing.py agent four-seed1 80M 1000 1100 1    # play the stored games again; stops at one that differs
 tracing.py random - - 1000 1100 1
 tracing.py human - - 0 99 1                    # by the harness's replayer, which meets every checksum of a recording or stops
+tracing.py kept levels4-seed1 20M 1000 1100 1  # 2026-12-26-power-habit's agents, from the actions they keep; every kept row must be met
 hitbox.py frames; hitbox.py try
 test_measure.py                              # made-up games with known answers
 measure.py                                   # OUT/measured.json
+page.py                                      # the block for the page of power-habit: page/README.md
 pictures.py any four-seed1-80M 20; draw.py   # for the check by eye; draw.py needs Pillow
 ```

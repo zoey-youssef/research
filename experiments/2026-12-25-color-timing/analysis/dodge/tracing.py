@@ -3,6 +3,7 @@
     tracing.py agent RUN MARK FIRST LAST STEP     seeds FIRST, FIRST+STEP, ... < LAST; each must end as the stored game did
     tracing.py random - - FIRST LAST STEP         every allowed action alike, a decision every 4 frames, on the same seeds
     tracing.py human - - FIRST LAST STEP          the recordings, by number
+    tracing.py kept RUN MARK FIRST LAST STEP      2026-12-26-power-habit's test games, from the actions they keep: every row of them must be met
 
 OUT/traces/<set>/<seed or name>.npz: ram [n, COLUMNS], bullets [k, (row, slot, x, y, across, down)] with speeds in pixels a frame, enemies [k, (row, slot, x, y, health at the start, health now)].
 A game that is there already is left alone."""
@@ -76,11 +77,13 @@ def main():
     kind, run, mark, first, last, step = sys.argv[1], sys.argv[2], sys.argv[3], *map(int, sys.argv[4:7])
     ctx = make_context()
     about = ctx.spec.about
-    name = {"agent": "%s-%s" % (run, mark), "random": "random", "human": "human"}[kind]
+    name = {"agent": "%s-%s" % (run, mark), "random": "random", "human": "human", "kept": "%s-%s" % (run, mark)}[kind]
     out = "%s/traces/%s" % (OUT, name)
     os.makedirs(out, exist_ok=True)
     if kind == "human":
         return human(ctx, about, out, first, last, step)
+    if kind == "kept":
+        return kept(ctx, about, out, run, mark, range(first, last, step))
     log, real = {}, env.base
 
     class Piece(gymnasium.Wrapper):
@@ -144,6 +147,39 @@ def human(ctx, about, out, first, last, step):
             raise SystemExit("%s loses %d ships, not %d" % (name, lost, x["lives_lost"]))
         log.save(path, about=json.dumps({"recording": name, "frames": frames, "score": score, "score_noted": x["score_last"]}), columns=COLUMNS)
         print("human", name, len(log.ram), "rows, every checksum met, score %d (noted %d), %.1f s" % (score, x["score_last"], time.time() - t0), flush=True)
+
+
+KEPT = ("boss", "lives", "stage", "score", "reward", "power", "timer", "bombs", "x", "y", "state", "safe", "value", "action", "playing", "character", "changed")
+"""The columns of `steps` in 2026-12-26-power-habit's traces (its `powerups.layout`): what is there after every 4 frames, and the action of these 4."""
+SAME = {"boss": "boss", "lives": "lives", "stage": "stage", "score": "score", "power": "power", "timer": "power_time", "bombs": "bombs", "x": "x", "y": "y", "state": "state", "safe": "safe", "playing": "playing"}
+
+
+def kept(ctx, about, out, run, mark, seeds):
+    """Games of agents that decide every 4 frames, played again from the actions alone: the base environment takes 2 frames a step, and draws the sticky buttons from the same seed."""
+    e = env.base(ctx.spec)
+    for seed in seeds:
+        path = "%s/%d.npz" % (out, seed)
+        if os.path.exists(path):
+            continue
+        with np.load("%s/%d.npz" % (P["kept"].format(run=run, mark=mark), seed)) as z:
+            rows = z["steps"]
+        t0, log, core = time.time(), Log(), e.unwrapped._core
+        e.reset(seed=seed)
+        log.add(core, -1, about)
+        for i, row in enumerate(rows):
+            ended = False
+            for _ in range(2):  # both, as in training, when the game ends on the first
+                _, _, over, cut, _ = e.step(int(row[KEPT.index("action")]))
+                ended |= over or cut
+                log.add(core, int(row[KEPT.index("action")]), about)
+            now, was = dict(zip(COLUMNS, log.ram[-1])), dict(zip(KEPT, row))
+            was["y"] = R.HIGH - was["y"]
+            differs = [k for k, mine in SAME.items() if now[mine] != was[k]]
+            if differs or ended != (i == len(rows) - 1):
+                raise SystemExit("%s-%s %d: row %d of %d differs in %s" % (run, mark, seed, i, len(rows), differs or "its end"))
+        log.save(path, about=json.dumps({"kept": "%s-%s" % (run, mark), "seed": seed, "rows": len(rows)}), columns=COLUMNS)
+        print("%s-%s" % (run, mark), seed, len(log.ram), "rows, all %d kept ones met, %.1f s" % (len(rows), time.time() - t0), flush=True)
+    e.close()
 
 
 if __name__ == "__main__":
