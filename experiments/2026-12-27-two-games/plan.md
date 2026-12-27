@@ -3,13 +3,13 @@ id: 2026-12-27-two-games
 title: two-games - what does it cost to train one network on Gunbird and Gunhed together?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 600
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-27
 ---
 
 # two-games - what does it cost to train one network on Gunbird and Gunhed together?
