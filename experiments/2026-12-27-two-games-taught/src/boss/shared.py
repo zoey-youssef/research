@@ -1,41 +1,46 @@
-"""This experiment's readings (plan.md, "Success criteria"): each game's ships lost a minute against the agents that learned that game alone, and the price of sharing in frames. ``alone.json`` beside this
-file holds what the four stored agents' training logs say, by stretches of `STEP` frames (stored.py made it from them). Standard library only; it stops nothing."""
+"""This experiment's readings (plan.md, "Success criteria"): each game's ships lost a minute, the taught pair against the untaught one at equal frames, and the price in frames: after how many frames of a game
+the untaught pair was as good. `--stage compare` writes them. Standard library only; it stops nothing."""
 
 from __future__ import annotations
 
-import json
 import os
 
 from . import progress
 
 M = 1_000_000
-STEP = 4 * M
+STEP = 2 * M
 FPS = {"gunbird": 59.29, "gunhed": 59.82}
 """Pictures a second, as `scoring.game` has them."""
 PARTS = ("before", "at", "after")
-AT = 40 * M
-"""Frames of a game at which the marks hold."""
-MARKS = {
-    "gunbird": {"of": "stage1_ships_per_min", "alone": {20: (2.02, 1.90), 40: (1.66, 1.55)}, "none": 1.77, "heavy": 1.96, "gain": 1.36},
-    "gunhed": {"of": "ships_per_min", "alone": {20: (1.43, 1.47), 40: (1.22, 1.18)}, "none": 1.32, "heavy": 1.45, "gain": 1.02},
-}
-"""Ships lost a minute in the test games. ``alone``: the stored agents at so many million frames; the marks: "none" and "gain" when both agents have at most so many, "heavy" when both have at least."""
-GAIN, NONE, HEAVY, UNCLEAR = "a gain", "no loss", "heavy loss", "some loss or a split, size not readable with two agents"
+OF = {"gunbird": "stage1_ships_per_min", "gunhed": "ships_per_min"}
+"""What a game is read by."""
+RUNS = ("four-seed1", "four-seed2")
+AT = {"20M": 10 * M, "40M": 20 * M}
+"""{a snapshot's mark, in frames of both games: frames of each game}. The last one decides, the other is shown beside it."""
+DECIDES = "40M"
+GAIN, WORSE, UNREADABLE = "a gain", "worse", "not readable"
+LOWER = 0.85
+"""A mean at most this share of the other pair's is a gain, or, the other way round, worse."""
 SLACK = 1e-9
 SPREAD = 0.055
-"""How far two agents trained alike lie apart in ships lost a minute at 40M frames, as a share (our own pairs)."""
+"""How far two agents trained alike lie apart in ships lost a minute, as a share (our own pairs at 40M frames)."""
 
 
-def read(game, values):
-    """The reading of one game from both agents' ships lost a minute."""
-    if len(values) != 2 or any(v is None for v in values):
-        raise ValueError("two agents are needed")
-    m = MARKS[game]
-    if all(v <= m["gain"] + SLACK for v in values):
-        return GAIN
-    if all(v <= m["none"] + SLACK for v in values):
-        return NONE
-    return HEAVY if all(v >= m["heavy"] - SLACK for v in values) else UNCLEAR
+def read(taught, untaught):
+    """The reading of one game from both pairs' ships lost a minute: the means `LOWER` apart, and both agents of one pair under both of the other."""
+    if any(len(x) != 2 or None in x for x in (taught, untaught)):
+        raise ValueError("two agents a side are needed")
+    under = lambda a, b: sum(a) <= LOWER * sum(b) + SLACK and max(a) < min(b)  # noqa: E731
+    return GAIN if under(taught, untaught) else WORSE if under(untaught, taught) else UNREADABLE
+
+
+def proposal(readings):
+    """What the plan proposes for the readings of the games at `DECIDES`."""
+    if WORSE in readings:
+        return "stop, and look at the play of the game that got worse first"
+    if GAIN in readings:
+        return "go on to 40M frames of each game, to see whether the lead lasts"
+    return "don't go on: a gain, if there is one, is too small for two agents to show"
 
 
 def stretches(feed, fps, step=STEP):
@@ -50,79 +55,74 @@ def stretches(feed, fps, step=STEP):
     return out
 
 
-def price(level, alone):
-    """How many frames the agents that learned the game alone needed for ``level`` ships lost a minute: {"from", "to"} in frames, over both. ``alone``: [an agent's `stretches`]. Two agents trained alike differ by
+def price(level, others):
+    """How many frames of the game the other pair needed for ``level`` ships lost a minute: {"from", "to"} in frames, over both. ``others``: [an agent's `stretches`]. Two agents trained alike differ by
     `SPREAD`, so ``level`` stands for anything within that: "from" is the end of the first stretch that is as good as the worst of it, "to" of the last one that is no better than the best of it. "from" None: never so
     good by the end of a log. "to" None: better from the first stretch on. "open": a log ends no better than the best of it, so the price may be larger than "to"."""
-    good = [s["to"] for a in alone for s in a if s["ships"] <= level * (1 + SPREAD) + SLACK]
-    bad = [s["to"] for a in alone for s in a if s["ships"] >= level * (1 - SPREAD) - SLACK]
-    return {"from": min(good, default=None), "to": max(bad, default=None), "open": any(a[-1]["ships"] >= level * (1 - SPREAD) - SLACK for a in alone), "log_ends": [a[-1]["to"] for a in alone]}
+    good = [s["to"] for a in others for s in a if s["ships"] <= level * (1 + SPREAD) + SLACK]
+    bad = [s["to"] for a in others for s in a if s["ships"] >= level * (1 - SPREAD) - SLACK]
+    return {"from": min(good, default=None), "to": max(bad, default=None), "open": any(a[-1]["ships"] >= level * (1 - SPREAD) - SLACK for a in others), "log_ends": [a[-1]["to"] for a in others]}
 
 
 def words(p):
     """`price` as a phrase."""
     m = lambda f: "%dM" % (f // M)  # noqa: E731
     if p["from"] is None:
-        return "more than %s frames alone" % m(min(p["log_ends"]))
+        return "more than %s frames untaught" % m(min(p["log_ends"]))
     if p["to"] is None:
-        return "less than %s frames alone" % m(STEP)
+        return "less than %s frames untaught" % m(STEP)
     low, high = sorted((p["from"], p["to"]))
-    return "%s to %s%s frames alone" % (m(low), "over " if p["open"] else "", m(high))
+    return "%s to %s%s frames untaught" % (m(low), "over " if p["open"] else "", m(high))
 
 
-def factor(p, own):
-    """The price as a factor, {"from", "to"}: the frames of the game that the shared network had, ``own``, over the frames alone. 2 means that sharing cost a doubling; None where a log doesn't say."""
-    if p["from"] is None or p["to"] is None:
-        return {"from": None, "to": None}
-    low, high = sorted((p["from"], p["to"]))
-    return {"from": None if p["open"] else round(own / high, 2), "to": round(own / low, 2)}
-
-
-def stored():
-    """{game: [the `stretches` of each agent that learned it alone]}."""
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "alone.json"), encoding="utf-8") as f:
-        return json.load(f)
-
-
-def prices(game, feeds, frames, alone=None):
-    """[(the agent's last stretch by ``frames`` of the game, its `price`)] of both agents' feeds; None for one whose log has no whole stretch there."""
+def summaries(folders, game, mark):
+    """The summaries of both runs' test games of ``game`` at ``mark`` in the first of the `--stage games` folders that has them, or None unless both are there."""
     out = []
-    for feed in feeds:
-        last = [s for s in stretches(progress.of_game(feed, game), FPS[game]) if s["to"] <= frames]
-        out.append((last[-1], price(last[-1]["ships"], (alone or stored())[game])) if last else None)
+    for run in RUNS:
+        paths = [p for p in (os.path.join(f, game, "measured", "%s-%s.json" % (run, mark)) for f in folders) if os.path.exists(p)]
+        if not paths:
+            return None
+        s = progress.read_json(paths[0])
+        if (s["run"], s["mark"], s["game"], s["games"]) != (run, mark, game, 100):
+            raise ValueError("%s isn't 100 games of %s of %s at %s" % (paths[0], game, run, mark))
+        out.append(s)
     return out
 
 
-def settle(ctx, of, found, fresh):
-    """Writes ``read/<arm>-<mark>.json`` for each test mark at which both agents' games of ``ctx``'s game are there. ``found``: {(run, mark): summary}. The marks hold at `AT` frames of a game only.
-    Returns the marks whose reading waits, because a training log hasn't come whole up to there: its price would be that of an earlier stretch."""
-    from . import settings
+def curves(state, game):
+    """[each run's `stretches` of ``game``] from the logs in a training's copied state folder."""
+    return [stretches(progress.of_game(progress.read_jsonl(os.path.join(state, "runs", run, "feed.jsonl")), game), FPS[game]) for run in RUNS]
 
-    game, share = ctx.spec.game, len(ctx.along)
-    if game not in MARKS:  # the smoke's
-        return []
-    late = []
-    for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
-        runs = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm]
-        for at in ctx.scale.tests:
-            mark = settings.mark_name(at)
-            pair = [found.get((r, mark)) for r in runs]
-            path = ctx.path("read", "%s-%s.json" % (arm, mark))
-            if len(pair) != 2 or None in pair or not fresh(path, [s["snapshot_id"] for s in pair]):
+
+def compare(taught, untaught, taught_state, untaught_state, games=tuple(OF)):
+    """{"marks": {mark: {game: {"taught", "untaught", "ratio", "reading", "price": of each taught agent}}}, "missing": [...], "proposal"}. ``taught``, ``untaught``: folders of `--stage games`; the states: the trainings' copied
+    state folders. A price is None while a log hasn't come whole up to the mark."""
+    out, missing = {"marks": {}, "missing": []}, []
+    logs = {g: (curves(taught_state, g), curves(untaught_state, g)) for g in games}
+    for mark, own in AT.items():
+        for game in games:
+            pairs = [summaries(f, game, mark) for f in (taught, untaught)]
+            if None in pairs:
+                missing.append("%s at %s: the %s pair's test games" % (game, mark, " and the ".join(n for n, p in zip(("taught", "untaught"), pairs) if p is None)))
                 continue
-            own, values = at // share, [s[MARKS[game]["of"]] for s in pair]
-            feeds = [progress.read_jsonl(os.path.join(of.run_dir(r), "feed.jsonl")) for r in runs]
-            got = prices(game, feeds, own)
-            if any(p is None or p[0]["to"] != own for p in got):
-                late.append(mark)
-                continue
-            progress.write_json(path, {
-                "arm": arm, "mark": mark, "game": game, "own_frames": own, "of": [s["snapshot_id"] for s in pair], "ships": values, "alone": MARKS[game]["alone"].get(own // M), "reading": read(game, values) if own == AT else None,
-                "price": [None if p is None else {"level": p[0]["ships"], **p[1], "words": words(p[1]), "factor": factor(p[1], own)} for p in got],
-            })
-    return late
+            a, b = ([s[OF[game]] for s in p] for p in pairs)
+            ours, theirs = logs[game]
+            prices = []
+            for curve in ours:
+                level = next((s["ships"] for s in curve if s["to"] == own), None)
+                prices.append(None if level is None else {"level": level, **price(level, theirs), "words": words(price(level, theirs))})
+            if None in prices:
+                missing.append("%s at %s: a whole training log" % (game, mark))
+            out["marks"].setdefault(mark, {})[game] = {"own_frames": own, "taught": a, "untaught": b, "of": [[s["snapshot_id"] for s in p] for p in pairs], "ratio": round(sum(a) / sum(b), 3), "reading": read(a, b), "decides": mark == DECIDES, "price": prices}
+    last = out["marks"].get(DECIDES, {})
+    out.update(missing=missing, proposal=proposal([x["reading"] for x in last.values()]) if len(last) == len(games) else None)
+    return out
 
 
-def told(r):
-    each = "; ".join("agent %d: %.2f ships lost a minute, as after %s" % (k + 1, v, p["words"] if p else "an unknown number of frames") for k, (v, p) in enumerate(zip(r["ships"], r["price"])))
-    return "%s after %dM frames of it, one network for both games: %s. %s. Alone, two agents lost %s. Two agents give a lead, not a finding." % (r["game"].capitalize(), r["own_frames"] // M, r["reading"] or "no mark here", each[0].upper() + each[1:], " and ".join("%.2f" % v for v in r["alone"]) if r["alone"] else "an unknown number")
+def told(found):
+    """[a line] of what `compare` found."""
+    two = lambda v: " and ".join("%.2f" % x for x in v)  # noqa: E731
+    lines = ["%s after %dM frames of it: %s%s. Ships lost a minute: taught %s, untaught %s (%.0f%%). As good as after %s." % (
+        game.capitalize(), x["own_frames"] // M, x["reading"], "" if x["decides"] else " (this mark doesn't decide)", two(x["taught"]), two(x["untaught"]), 100 * x["ratio"], "; ".join(p["words"] if p else "an unknown number of frames" for p in x["price"]))
+        for mark in found["marks"].values() for game, x in mark.items()]
+    return lines + ["The plan's proposal: %s." % (found["proposal"] or "none yet")] + ["Missing: %s." % m for m in found["missing"]]

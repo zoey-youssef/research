@@ -54,8 +54,42 @@ def train(spec, arm, iterations, env, settings):
         tr.train(until_step=iterations * sc.batch(a))
     finally:
         envs.close()
-    plain = lambda x: {str(k): plain(v) for k, v in x.items() if not any(str(k).endswith(w) for w in WALL)} if isinstance(x, dict) else [plain(v) for v in x] if isinstance(x, (list, tuple)) else x.item() if hasattr(x, "item") else x  # noqa: E731
     return {"rows": plain(rows), "weights": model.digest(policy.state_dict())}
+
+
+def together(names, arm, iterations, env, settings, taught):
+    """`train` with one network on two games, by the untaught two-game build and by this one, whose teachers (``taught``) have weight 0."""
+    import torch
+    from boss import course, learner, model
+
+    from gthrun import entry
+
+    torch.set_num_threads(1)
+    sc, a, rows, specs = settings.SMOKE, settings.ARMS[arm], [], [env.Spec.of(n, settings.TOY_PROTOCOL) for n in names]
+    make = lambda: model.make_policy((*specs[0].settings["obs_size"], 3), env.allowed(specs[0]), "+".join(names))  # noqa: E731
+    more = {"teach": {"policies": [make(), make()], "weight": taught, "fade": 10**9}} if taught is not None else {}
+    entry.seed_all(1)
+    policy = make()
+    entry.seed_all(1)
+    line = (settings.RATE, settings.RATE_THEN, sc.check)
+    rates = lambda f: (course.value(f, line, [], "lr"), settings.ENTROPY)  # noqa: E731
+    envs = env.training_groups(specs, sc, arm)
+    try:
+        tr = learner.Learner(
+            envs, policy, settings.ppo_config(sc, a), every=a.every, rates=rates, bomb=env.holds(specs[0], settings.BOMB_SLOT), at_once=sc.part, norms_every=sc.norms_every, device=torch.device("cpu"), game_of_env=[0] * sc.num_envs,
+            plays=env.plays(2, sc), total_steps=settings.CEILING, seed=1, log=rows.append, conv_tf32=False, encoder_kernels=settings.kernels("cpu"), **more,
+        )
+        tr.train(until_step=iterations * sc.batch(a))
+    finally:
+        envs.close()
+    return {"rows": plain(rows), "weights": model.digest(policy.state_dict())}
+
+
+def plain(x):
+    """Without what the clock says."""
+    if isinstance(x, dict):
+        return {str(k): plain(v) for k, v in x.items() if not any(str(k).endswith(w) for w in WALL)}
+    return [plain(v) for v in x] if isinstance(x, (list, tuple)) else x.item() if hasattr(x, "item") else x
 
 
 def stored(files, steps, game, reward, pay):
@@ -80,6 +114,11 @@ def main(src, spec, out, *what):
     from boss import env, settings
 
     d = json.loads(spec)
+    if "together" in what:
+        weight = d["weights"][src]
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump({arm: together(d["games"], arm, d["iterations"], env, settings, weight) for arm in ("four", "two")}, f)
+        return
     if "stored" in what:
         from boss import pay, reward
         from scoring import game, steps

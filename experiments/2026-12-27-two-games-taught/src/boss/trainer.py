@@ -20,7 +20,7 @@ from gthrl import device as devices
 from gthrl.turns import Turns, gpu_path
 from gthrun import entry, memguard, resume
 
-from . import context, control, course, env, learner, model, progress, settings, tail
+from . import context, control, course, env, learner, model, progress, settings, tail, teaching
 from .alone import alive
 from .tail import cut
 
@@ -51,6 +51,8 @@ class Run:
 
     def go(self):
         sc, ctx, arm = self.scale, self.ctx, self.arm
+        taught = ctx.d.get("teach")
+        teach = taught and {"policies": teaching.load(taught["files"][self.name], ctx.names, ctx.picture_hwc, ctx.mask, self.device), "weight": taught["weight"], "fade": sc.fade}  # before the seed: loading draws random numbers
         entry.seed_all(self.seed)
         policy = model.make_policy(ctx.picture_hwc, ctx.mask, "+".join(ctx.names)).to(self.device)  # the same weights in both arms of a seed
         entry.seed_all(self.seed)
@@ -78,9 +80,9 @@ class Run:
         try:
             turns = Turns(gpu_path(self.device) if self.device.type != "cpu" else ctx.path("turns"), max_turn_s=settings.MAX_TURN_S, log=self.log)
             tr = self.tr = learner.Learner(
-                envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays,
+                envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays, teach=teach,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-27-two-games", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-27-two-games-taught", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -153,6 +155,10 @@ class Run:
         if "each" in row:
             row["by_game"] = {name: self.own_row(row, g, own) for g, (name, own) in enumerate(zip(self.ctx.names, row.pop("each")))}
         progress.append(self.file("curve.jsonl"), row)
+        if self.ctx.d.get("teach") and frames - self.per < self.scale.judged <= frames:
+            found = teaching.judge(progress.read_jsonl(self.file("curve.jsonl")), self.ctx.names, self.ctx.d["teach"]["under"])
+            progress.write_json(self.file(teaching.FOUND), {"t": now, "frames": frames, **found})
+            self.log("%s: %s" % (self.name, found["text"]))
         self.feed(row, episodes)
         if it % 50 == 0 or self.scale.num_envs < 16:
             self.log("%s iter %d frame %d decisions/s %.0f lr %.3g ent %.3f ev %.3f bomb %.3f" % (self.name, it, frames, row["sps_recent"], row["lr"], row["entropy"], row["explained_variance"], row["bomb_share"]))
@@ -223,7 +229,7 @@ class Run:
 
 MEANS = (
     "lr", "ent_coef", "entropy", "entropy_bomb", "entropy_move_shot", "explained_variance", "v_loss", "pg_loss", "approx_kl", "clipfrac", "grad_norm", "grad_norm_max", "grad_clipped", "grad_both", "grad_policy", "grad_critic",
-    "value_off", "value_off_clear", "adv_mean", "adv_std", "shot_share", "bomb_share", "commonest_action", "rollout_s", "update_s", "turn_wait_s",
+    "grad_pull", "pull_weight", "pull_distance", "pull_even", "value_off", "value_off_clear", "adv_mean", "adv_std", "shot_share", "bomb_share", "commonest_action", "rollout_s", "update_s", "turn_wait_s",
 )
 SHARED = ("iteration", "t", "wall_s", "sps_recent", "gpu_peak_bytes", "lr")
 """What a run's games have in common."""

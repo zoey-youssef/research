@@ -13,7 +13,7 @@ from gthrun import results as RES
 
 from scoring import game as G
 
-from . import alone, context, progress, scheduler, settings
+from . import alone, context, progress, scheduler, settings, teaching
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 MEASURED = "measured-%d.json"
@@ -75,7 +75,7 @@ def machine(d, harness):
         if not any(about.core in os.path.basename(p) for p in files):
             raise SystemExit("%s has no %s core" % (data, about.core))
     return {
-        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, **{"rom of " + a.name: progress.sha256(os.path.join(spec["rom_dir"], a.rom)) for a in games}, "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
+        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, **{"rom of " + a.name: progress.sha256(os.path.join(spec["rom_dir"], a.rom)) for a in games}, "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""), **teaching.hashes((d.get("teach") or {"files": {}})["files"]),
     }
 
 
@@ -133,14 +133,14 @@ def uncounted(about, feed):
 
 
 def update_ms(times):
-    """{part: ms of an iteration on the card} of the lines of times.jsonl that have them: the update, each game's gradient and the step in it, and the measuring, spread over all iterations. {} without."""
+    """{part: ms of an iteration on the card} of the lines of times.jsonl that have them: the update, each game's gradient and the step in it, the measuring, spread over all iterations, and the teachers' work. {} without."""
     lines = [x for x in times if x.get("gpu") and x.get("update_parts")]
     mean = lambda f: round(1e3 * sum(map(f, lines)) / len(lines), 2)  # noqa: E731
-    return {"iteration": mean(lambda x: x["wall_s"]), "update": mean(lambda x: x["gpu"]["update"]), **{k: mean(lambda x, k=k: x["update_parts"][k]) for k in lines[0]["update_parts"]}, "measuring": mean(lambda x: x["gpu"].get("measuring", 0.0))} if lines else {}
+    return {"iteration": mean(lambda x: x["wall_s"]), "update": mean(lambda x: x["gpu"]["update"]), **{k: mean(lambda x, k=k: x["update_parts"][k]) for k in lines[0]["update_parts"]}, "measuring": mean(lambda x: x["gpu"].get("measuring", 0.0)), "teachers": mean(lambda x: x["gpu"].get("teachers", 0.0))} if lines else {}
 
 
 def verdict(sched, outcome, why, dies=None):
-    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 80M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
+    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to the scale's end}, ...}. The numbers are there even when it failed. ``dies``: the run
     whose trainer was killed, which must have gone on from its checkpoint."""
     ctx, bad, arms = sched.ctx, [], {}
     if outcome != scheduler.DONE:
@@ -172,6 +172,8 @@ def verdict(sched, outcome, why, dies=None):
             bad.append("%s: its time log is missing, or has no GPU times" % name)
         if ctx.d["device"] == "cuda" and len(ctx.specs) > 1 and not any(x.get("update_parts") for x in times):
             bad.append("%s: its time log lacks each game's gradient" % name)
+        if ctx.d["device"] == "cuda" and ctx.d.get("teach") and not all((x.get("gpu") or {}).get("teachers") for x in times[:-1] if x.get("gpu")):
+            bad.append("%s: its time log lacks the teachers' work" % name)
         for spec in ctx.specs:
             unseen = uncounted(spec.about, progress.of_game(read("feed.jsonl"), spec.game))
             if unseen:
@@ -187,10 +189,23 @@ def verdict(sched, outcome, why, dies=None):
 # The commands.
 
 
-def context_dict(args, state, scale, deadline=None):
-    """`context.Context`'s dict."""
+def context_dict(args, state, scale, deadline=None, files=None):
+    """`context.Context`'s dict. ``files``: `teaching.choose`'s."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "under": teaching.UNDER}, "hooks": {}}
+
+
+def teachers(args, runs):
+    """The plan's rule on the folders given: `teaching.choose`'s."""
+    return teaching.choose({"gunbird": {"80M": args.teach_gunbird}, "gunhed": {"80M": args.teach_gunhed, "40M": args.teach_gunhed_else}}, runs)
+
+
+def untaught(path):
+    """Decisions a second of the untaught pair, from its own speed test's result (`MEASURED`), which must have passed."""
+    found = progress.read_json(path)
+    if not found["passed"]:
+        raise SystemExit("the untaught pair's speed test didn't pass: %s" % path)
+    return found["arms"]["four"]["decisions_per_s"]
 
 
 def clean(exp_dir):
@@ -216,28 +231,35 @@ def measure(args, exp_dir, runs, harness, began):
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.SCALES["measure-%d" % args.every].names[0]
+    before, files = untaught(args.untaught), teachers(args, settings.SCALES["measure-%d" % args.every].names)
+    print("teachers: %s" % ", ".join("%s %s at %s" % (run, game, x["mark"]) for run, games in files.items() for game, x in games.items()), flush=True)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
     slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
-    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % (dies, DIES): 1}}
+    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S, files), "hooks": {"%s-die-%d" % (dies, DIES): 1}}
     now = machine(d, harness)
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()
     found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
-    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "teachers": files, "untaught_decisions_per_s": before, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, MEASURED % args.every), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
-        print("  that is %.0f%% of two single-game runs: %s" % (100 * x["decisions_per_s"] / settings.TODAY, "fast enough" if x["decisions_per_s"] >= settings.SLOW * settings.TODAY else "too slow to start without the supervisor's word"))
-        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 80M frames each from the start; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  that is %.0f%% of the untaught pair's speed: %s" % (100 * x["decisions_per_s"] / before, "too slow: the training doesn't start" if too_slow(found) else "fast enough"))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 40M frames each from the start if they were taught all the way; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
     return code or (0 if found["passed"] else settings.MEASURE_EXIT)
+
+
+def too_slow(found):
+    """Whether the speed test's result ``found`` is under the plan's share of the untaught pair's speed."""
+    return any(x["decisions_per_s"] < settings.SLOW * found["untaught_decisions_per_s"] for x in found["arms"].values())
 
 
 def pause_check(args, exp_dir, runs):
@@ -271,7 +293,7 @@ def pauses(runs, inputs):
 
 
 def refuse(args, exp_dir, runs, harness):
-    """Everything that must hold before the runs begin, and again at every start; raises SystemExit otherwise."""
+    """Everything that must hold before the runs begin, and again at every start; raises SystemExit otherwise. Returns the teachers that the speed test had, which are the training's."""
     if not args.gates_clear:
         raise SystemExit("--stage train waits for the supervisor's word that every gate is clear (--gates-clear)")
     _, dirty, inputs, lines = RES.provenance(exp_dir)
@@ -280,18 +302,21 @@ def refuse(args, exp_dir, runs, harness):
     if args.device == "cuda":
         pauses(runs, inputs)
     found = os.path.join(runs, MEASURED % args.every)
-    slow = os.path.exists(found) and any(x["decisions_per_s"] < settings.SLOW * settings.TODAY for x in progress.read_json(found)["arms"].values())
-    why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full-%d" % args.every), harness))
+    if not os.path.exists(found):
+        raise SystemExit("the training may not begin: there is no speed test here (%s)" % found)
+    got = progress.read_json(found)
+    why = measured(got, inputs, machine(context_dict(args, "", "full-%d" % args.every, files=got["teachers"]), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)
-    if slow and not args.slow_agreed:
-        raise SystemExit("the training may not begin: it is under %.0f%% of two single-game runs' speed, which the supervisor decides (--slow-agreed)" % (100 * settings.SLOW))
+    if too_slow(got):
+        raise SystemExit("the training may not begin: it is under %.0f%% of the untaught pair's speed" % (100 * settings.SLOW))
     if os.path.exists(state_of(runs)) and not args.resume:
         raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
     begun = os.path.join(state_of(runs), "runs")
     other = sorted(set(os.listdir(begun)) - set(settings.SCALES["full-%d" % args.every].names)) if os.path.isdir(begun) else []
     if other:
         raise SystemExit("the runs here (%s) aren't of a decision every %d frames (nothing was changed)" % (", ".join(other), args.every))
+    return got["teachers"]
 
 
 def state_of(runs):

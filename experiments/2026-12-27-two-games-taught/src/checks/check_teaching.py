@@ -1,0 +1,133 @@
+"""Which stored agents teach, how the pull fades, and the early look (`boss.teaching`), by hand and on made-up files."""
+
+import json
+import os
+import tempfile
+import types
+
+KIND = "hand-worked, planted fault"
+WHAT = "the weight at the start, half way and from the end on; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; the pause it makes, once a run, that doesn't take over from another"
+
+
+def refused(f, *errors):
+    try:
+        f()
+    except errors:
+        return True
+    return False
+
+
+def stored(state, run, mark, teaching, settings, entry, model, seed):
+    """A made-up training's snapshot, as `boss.model.save_snapshot` writes it."""
+    entry.seed_all(seed)
+    hwc = (48, 36, 3)
+    ctx = types.SimpleNamespace(path=lambda *p: os.path.join(state, *p), scale=settings.SMOKE, picture_hwc=hwc, mask=(True,) * 8, names=["toy"])
+    policy, arm, n = model.make_policy(hwc, ctx.mask, "toy"), *run.split("-seed")
+    folder = os.path.join(state, "runs", run, "snapshots")
+    model.save_snapshot(os.path.join(folder, mark + "-x.pt"), policy, ctx, snapshot_id=run + mark, arm=arm, frames=1, nominal=mark, device="cpu")
+    with open(os.path.join(folder, mark + ".json"), "w", encoding="utf-8") as f:
+        json.dump({"file": mark + "-x.pt", "snapshot_id": run + mark, "nominal": mark, "arm": arm, "seed": int(n)}, f)
+    return policy
+
+
+def files():
+    import numpy as np
+    import torch
+    from boss import model, settings, teaching
+    from gthrun import entry
+
+    runs = ["four-seed1", "four-seed2"]
+    with tempfile.TemporaryDirectory() as folder:
+        at = lambda *p: os.path.join(folder, *p)  # noqa: E731
+        for k, state in enumerate(("bird", "long", "short")):
+            os.makedirs(at(state))
+            np.save(at(state, "probe.npy"), np.random.default_rng(k).integers(0, 255, (settings.SMOKE.probe_n + settings.PICTURES - 1, 48, 36, 3), dtype=np.uint8))
+        made = {}
+        for state, mark in (("bird", "80M"), ("long", "80M"), ("short", "40M")):
+            for run in runs:
+                made[state, run] = stored(at(state), run, mark, teaching, settings, entry, model, len(made))
+        states = {"gunbird": {"80M": at("bird")}, "gunhed": {"80M": at("long"), "40M": at("short")}}
+        marks = lambda: {run: {g: x["mark"] for g, x in got.items()} for run, got in teaching.choose(states, runs).items()}  # noqa: E731
+        late, early = {"gunbird": "80M", "gunhed": "80M"}, {"gunbird": "80M", "gunhed": "40M"}
+        assert marks() == dict.fromkeys(runs, late), marks()
+        chosen = teaching.choose(states, runs)
+        assert len(set(teaching.hashes(chosen).values())) == 4 + 2 and len(teaching.hashes(chosen)) == 8  # four agents, two sets of pictures
+        # Each run has the agents of its own seed, and they load as what was saved.
+        for run in runs:
+            got = teaching.load(chosen[run], ["gunbird", "gunhed"], (48, 36, 3), (True,) * 8, torch.device("cpu"))
+            for policy, state in zip(got, ("bird", "long")):
+                assert model.digest(policy.state_dict()) == model.digest(made[state, run].state_dict()) and not any(p.requires_grad for p in policy.parameters()), (run, state)
+        load = lambda x, names=("gunbird", "gunhed"): teaching.load(x, list(names), (48, 36, 3), (True,) * 8, torch.device("cpu"))  # noqa: E731
+        one = chosen[runs[0]]
+        assert refused(lambda: load(one, ("gunbird",)), ValueError) and refused(lambda: load({**one, "gunhed": {**one["gunhed"], "snapshot_id": "?"}}), model.LoadCheckFailed)
+        assert refused(lambda: load({**one, "gunhed": {**one["gunhed"], "probe": one["gunbird"]["probe"]}}), model.LoadCheckFailed), "a teacher with other outputs than its stored ones was taken"
+        # One of the late agents is cut off, then missing: both early ones teach.
+        path = chosen[runs[1]]["gunhed"]["path"]
+        with open(path, "rb") as f:
+            whole = f.read()
+        with open(path, "wb") as f:
+            f.write(whole[: len(whole) // 2])
+        assert marks() == dict.fromkeys(runs, early), "a file that is cut off teaches: %s" % marks()
+        broken = bytearray(whole)
+        broken[len(whole) // 2] ^= 255
+        with open(path, "wb") as f:
+            f.write(broken)
+        assert marks() == dict.fromkeys(runs, early), "a file with a wrong byte teaches"
+        os.remove(path)
+        assert marks() == dict.fromkeys(runs, early)
+        states["gunhed"]["40M"] = None
+        assert refused(marks, SystemExit), "a game without a whole pair"
+        note = at("bird", "runs", runs[0], "snapshots", "80M.json")
+        with open(note, encoding="utf-8") as f:
+            side = json.load(f)
+        with open(note, "w", encoding="utf-8") as f:
+            json.dump({**side, "seed": 2}, f)
+        assert refused(marks, SystemExit), "the other seed's agent"
+
+
+def look():
+    from boss import teaching
+
+    rows = lambda *far, even=1.0: [{"by_game": {"a": {"pull_distance": x, "pull_even": even}, "b": {"pull_distance": 0.5, "pull_even": 1.0}}} for x in far]  # noqa: E731
+    assert teaching.judge(rows(*[0.74] * 50), ["a", "b"])["passed"] and not teaching.judge(rows(*[0.76] * 50), ["a", "b"])["passed"]
+    assert teaching.judge(rows(*[2.0] * 60, *[0.5] * 50), ["a", "b"])["passed"], "more than the last 50 iterations count"
+    assert teaching.judge(rows(*[1.4] * 50, even=2.0), ["a", "b"])["passed"], "other pictures, on which the teacher is surer, aren't a fault"
+    got = teaching.judge(rows(*[0.9] * 50), ["a", "b"])
+    assert "doesn't follow them in a" in got["text"] and got["games"]["b"]["share"] == 0.5, got
+
+
+def pause():
+    from boss import control, progress, scheduler, teaching
+
+    with tempfile.TemporaryDirectory() as folder:
+        s = scheduler.Scheduler.__new__(scheduler.Scheduler)
+        s.ctx, said = types.SimpleNamespace(state=folder, runs=["one", "two"], run_dir=lambda n: os.path.join(folder, n)), []
+        s.alarm = lambda kind, text, run=None: said.append((kind, run))
+        why = lambda: (control.paused(folder) or {}).get("why")  # noqa: E731
+        s.follows()
+        progress.write_json(os.path.join(folder, "one", teaching.FOUND), {"passed": True, "text": "good"})
+        s.follows()
+        assert why() is None and not said
+        progress.write_json(os.path.join(folder, "two", teaching.FOUND), {"passed": False, "text": "bad"})
+        control.pause(folder)  # Zoey's own pause at that moment: the look waits
+        s.follows()
+        assert why() == control.USER and not said
+        control.go_on(folder)
+        s.follows()
+        assert why() == teaching.WHY and said == [(teaching.WHY, "two")], (why(), said)
+        control.go_on(folder)
+        s.follows()
+        assert why() is None and len(said) == 1, "a person's word to go on didn't last"
+
+
+def run(smoke):
+    from boss import settings, teaching
+
+    M, full = 1_000_000, settings.FULL
+    assert (teaching.WEIGHT, full.fade, full.judged, teaching.LAST, teaching.UNDER) == (1.0, 16 * M, 4 * M, 50, 0.75), "not the plan's"
+    assert [teaching.weight(1.0, full.fade, f * M) for f in (0, 4, 8, 16, 17, 80)] == [1, 0.75, 0.5, 0, 0, 0]
+    assert teaching.MARKS == {"gunbird": ("80M",), "gunhed": ("80M", "40M")} and settings.MEASURE.fade == full.fade
+    files()
+    look()
+    pause()
+    return "the rule with whole, cut off, spoilt and missing files; the early look on both sides; one pause a run"

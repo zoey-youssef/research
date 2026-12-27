@@ -13,7 +13,7 @@ from gthrun import memguard, pcuse
 
 from scoring import stages
 
-from . import control, course, progress, settings, tail
+from . import control, course, progress, settings, tail, teaching
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -189,6 +189,20 @@ class Scheduler:
                 self.log("%s is stopped by the plan's mark at %s frames: %s" % (name, found.get("mark"), found.get("why")))
                 open(os.path.join(t["rd"], "stop"), "w").close()
 
+    def follows(self):
+        """Pauses both runs when the early look at one of them says that it doesn't follow its teachers (`teaching.judge`), once a run. Only a person ends that pause."""
+        for name in self.ctx.runs:
+            path, seen = self.file(name, teaching.FOUND), self.file(name, teaching.SEEN)
+            if not os.path.exists(path) or os.path.exists(seen):
+                continue
+            found = progress.read_json(path)
+            text = "%s: %s" % (name, found["text"])
+            if not found["passed"]:
+                if not control.pause(self.ctx.state, teaching.WHY, text):
+                    return  # paused for something else just now: it is looked at again after that
+                self.alarm(teaching.WHY, "the runs are paused, and don't go on by themselves: " + text, name)
+            open(seen, "w").close()
+
     def finished(self, name):
         goal = self.goal(name)
         return goal is not None and self.reached(name) >= goal
@@ -227,6 +241,7 @@ class Scheduler:
                 continue
             control.card_free(self.ctx.state, False)
             self.drop()
+            self.follows()
             for name, code in self.trainers.poll():
                 self.ended(name, code)
             if control.paused(self.ctx.state):

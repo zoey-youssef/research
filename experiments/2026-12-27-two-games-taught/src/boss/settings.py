@@ -83,9 +83,9 @@ CARD, CARD_WAIT_S = "card", 60.0
 """The reason of the pause for a full card. A game that Zoey starts can fill it before the watcher has seen the game: when it says so within this time, the pause is one for their use of the PC."""
 GPU_LOOKS = 6
 """So many looks in a row, 5 s apart, over `GPU_STOP_GB` are a fault: another program's short peak isn't."""
-MEASURE_MIN = 14
+MEASURE_MIN = 15
 """The speed test ends after so many minutes, whatever it has; the trainers' time to leave is inside."""
-DEVICE_CHECK_S = 180.0
+DEVICE_CHECK_S = 240.0
 """The most of them for the checks on the card before it. Past it they count as failed, and the speed is measured all the same."""
 GUARD_GRACE_S, MAX_TURN_S, SILENCE_S = 90.0, 60.0, 1800.0
 STOPPED_EXIT, GPU_MEMORY_EXIT, MEASURE_EXIT, LOOK_EXIT, GAMES_EXIT = 12, 13, 16, 20, 21
@@ -124,6 +124,10 @@ class Scale:
     """The marks whose snapshots play the test games; so does every multiple of `check`."""
     keep: tuple
     """Marks before `check` whose whole checkpoint is kept too, optimizer included, so that training can branch off there."""
+    fade: int
+    """Frames at which the teachers' pull has fallen to nothing (`boss.teaching`)."""
+    judged: int
+    """Frames at which the early look says whether the network follows them."""
     stop: int
     """The one of them at which the pair can be stopped (`boss.reading.early`). Those before it are looks."""
 
@@ -166,22 +170,22 @@ def pair(every):
 
 FULL = Scale(
     runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(k * 10 * M for k in range(1, 8)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=80 * M, tests=(40 * M, 80 * M), keep=(40 * M,), stop=20 * M,
+    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(20 * M, 40 * M), keep=(40 * M,), fade=16 * M, judged=4 * M, stop=20 * M,
 )
-TODAY, SLOW = 1798.0, 0.7
-"""Decisions a second of two single-game runs side by side on TheaterPC, and the share of it under which the training starts only once the supervisor has agreed (`--slow-agreed`)."""
+SLOW = 0.6
+"""The share of the untaught pair's speed, by its own speed test on TheaterPC, under which the training doesn't start."""
 MEASURED = 30 * 8192
 MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), keep=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
 """The speed test: 30 iterations of each run."""
 SMOKE = Scale(
     runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(128, 192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
-    trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(128, 192, 320), keep=(), stop=192,
+    trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(128, 192, 320), keep=(), fade=512, judged=448, stop=192,
 )
 SCALES = {
     **{"full-%d" % e: dataclasses.replace(FULL, runs=pair(e)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
-    "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
+    "untaught": dataclasses.replace(FULL, check=10**12, tests=(20 * M,)), "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
-"""By name: the pair at 4 or 2 frames, the speed test of either, and the smoke's."""
+"""By name: the pair at 4 or 2 frames, the speed test of either, the smoke's, and "untaught": the untaught pair, of whose snapshots only the one at 20M plays test games here."""
 
 
 def ppo_config(scale, arm):

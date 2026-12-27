@@ -14,7 +14,7 @@ import time
 import psutil
 from gthrun import pcuse
 
-from . import alone, blind, context, control, course, games, pausing, progress, reading, scheduler, settings, stage, strength
+from . import alone, blind, context, control, course, games, pausing, progress, reading, scheduler, settings, stage, strength, teaching
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: that Gunhed is read and paid right, and Gunbird as before, shows only in `--stage look` (the Mac).",
@@ -23,7 +23,7 @@ STUBS = [
     "Windows: signals, renames onto open files, the priority classes, the launcher and the two buttons' .cmd files differ there. A trainer's kill is tried by `--stage measure`.",
 ]
 _GAMES = {"games": 1, "steps": 1, "covered": 1, "paid_there": 0, "different": 0, "stops": 1, "over": 0, "most": 1, "lost": 1, "new_ground": 1.0, "read_otherwise": 0, "first": []}
-LOOKED = {"passed": True, "why": [], "control": {"differences": 0, "games": 1, "decisions": 1}, "stored": {"credits": 1, "steps": 1, "different": 0, "paid": 1.0}, "gunhed": {"four": {"random": _GAMES, "still": _GAMES}}, "alike": {"differences": 0}}
+LOOKED = {"passed": True, "why": [], "untaught": {"differences": 0, "iterations": 1}, "control": {"differences": 0, "games": 1, "decisions": 1}, "stored": {"credits": 1, "steps": 1, "different": 0, "paid": 1.0}, "gunhed": {"four": {"random": _GAMES, "still": _GAMES}}, "alike": {"differences": 0}}
 """Stands in for `look.run`'s, to write results from."""
 
 
@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "pausing", "pausing-live", "pausing-measure"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "taught", "pausing", "pausing-live", "pausing-measure"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -142,6 +142,7 @@ def run(run):
     dropped(d, os.path.join(work, "drops"), run.invocations.beat)
     tested(d, state, os.path.join(work, "games"))
     together(scenario, d, os.path.join(work, "together"))
+    taught(scenario, d, os.path.join(work, "taught"), os.path.join(work, "together"))
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
@@ -247,6 +248,33 @@ def together(scenario, d, state):
         got = games.summaries(ctx)
         need(len(done) == len(got) == 8 and all(x["game"] == game and x["along"] == pair and x["minutes_in_play"] > 0 for x in got), (done, got))
         need(all(game in r["text"] for r in progress.read_jsonl(ctx.path(games.TOLD))) and not os.path.exists(ctx.path("drops")), "the notes of %s" % game)
+
+
+def taught(scenario, d, state, made):
+    """What this experiment does: the snapshots of the runs in ``made`` teach new ones. A trainer is killed and the user pauses while they pull; both runs go on exactly, over the end of the pull; the early look
+    lets one start pass, and pauses the runs of another, once a run, until a person says otherwise."""
+    pair, runs = ["toy-back", "toy"], settings.SCALES["smoke-games"].names
+    files = teaching.choose({g: {"640": made, "320": None} for g in pair}, runs, {g: ("320", "640") for g in pair})
+    need(all(x["mark"] == "640" for games_ in files.values() for x in games_.values()), files)
+    for what, under, hooks, paused in (("teachers", 1e9, (runs[0] + "-die-5", runs[1] + "-pause-3"), (control.USER,)), ("teachers that aren't followed", 0.0, (), (teaching.WHY,))):
+        at = state + ("-not" if under == 0 else "")
+        shutil.rmtree(at, ignore_errors=True)
+        s = scenario(what, scheduler.DONE, d={**d, "scale": "smoke-games", "state": at, "games": pair, "teach": {"files": files, "weight": 1.0, "under": under}}, hooks=hooks, paused=paused)
+        for name in runs:
+            rows, feed = rows_of(at, name), rows_of(at, name, "feed.jsonl")
+            need([r["iteration"] for r in rows] == list(range(1, 11)) and all(r["exact"] is True for r in rows_of(at, name, "resumes.jsonl")), "%s: a gap, a repeat or a load that wasn't exact" % name)
+            for game in pair:
+                own = [r["by_game"][game] for r in rows]
+                need([x["pull_weight"] for x in own] == [max(0.0, 1 - k / 8) for k in range(10)], "%s: the pull's weight in %s: %s" % (name, game, [x["pull_weight"] for x in own]))
+                need(all((x["pull_distance"] is None) == (k >= 8) and (k >= 8 or x["pull_distance"] > 0 < x["pull_even"]) for k, x in enumerate(own)) and own[3]["grad_pull"] > 0 and "grad_pull" not in own[9], "%s: its distance in %s" % (name, game))
+                short = progress.of_game(feed, game)
+                need(abs(short[0]["pull_distance"] - (own[0]["pull_distance"] + own[1]["pull_distance"]) / 2) < 1e-12 and short[-1]["pull_distance"] is None, "%s: the feed's distance" % name)
+            found = progress.read_json(os.path.join(at, "runs", name, teaching.FOUND))
+            need(found["passed"] == (under > 0) and found["frames"] == 448 and os.path.exists(os.path.join(at, "runs", name, teaching.SEEN)), found)
+        alarms = [r["run"] for r in progress.read_jsonl(os.path.join(at, "alarms.jsonl")) if r["kind"] == teaching.WHY] if os.path.exists(os.path.join(at, "alarms.jsonl")) else []
+        need(sorted(alarms) == ([] if under else sorted(runs)), alarms)
+    of = {**d, "scale": "smoke-games", "games": pair}
+    need(len(teaching.hashes(files)) == 8 and not s.halted(runs[0]) and context.Context({**of, "state": state}).names == pair, files)
 
 
 def dropped(d, state, beat):

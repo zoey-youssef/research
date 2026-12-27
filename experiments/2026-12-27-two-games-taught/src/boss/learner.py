@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import math
 
 import numpy as np
 import torch
@@ -13,7 +14,7 @@ from gthrl.details import Details
 from gthrl.overlap import OverlapTrainer
 from torch import nn
 
-from . import phases, settings, truth
+from . import phases, settings, teaching, truth
 
 AROUND = 300
 """The frames up to a clear, about 5 s, over which the critic's error is logged apart."""
@@ -39,9 +40,11 @@ class Learner(OverlapTrainer):
     """``every``: frames per decision. ``rates``: a frame -> (the learning rate, the entropy bonus) of the iteration that begins there. ``bomb``: None, or bool per action whether it holds the
     bomb: the two parts of the entropy are logged. ``at_once``: a minibatch of more decisions is worked out in parts of so many. ``norms_every``: 0, or every how many iterations the policy's
     and the critic's share of the gradient is measured on so many decisions, which changes nothing. ``plays``: None, or the number of each environment's game, 0 and up, as many environments of each. It
-    goes into the log and the step only: the network has one head for all (`game_of_env`), and never gets it. The row of an iteration then has "each": [a game's own numbers]."""
+    goes into the log and the step only: the network has one head for all (`game_of_env`), and never gets it. The row of an iteration then has "each": [a game's own numbers].
+    ``teach``: None, or {"policies": [the frozen teacher of each game], "weight", "fade"}: each game's loss also has the distance of the network's probabilities from that game's teacher's, KL(teacher || network), times a weight
+    that falls to 0 at ``fade`` frames (`boss.teaching.weight`). The teachers see the rollout's pictures once, after it was played; at weight 0 they aren't run, and every number is as without them."""
 
-    def __init__(self, *args, every, rates, bomb=None, at_once, norms_every=0, plays=None, **kw):
+    def __init__(self, *args, every, rates, bomb=None, at_once, norms_every=0, plays=None, teach=None, **kw):
         plays = np.zeros(len(kw["game_of_env"]), dtype=np.int64) if plays is None else np.asarray(plays, dtype=np.int64)
         self.plays, self.games = plays, int(plays.max()) + 1
         if len(plays) != len(kw["game_of_env"]) or len(set(np.bincount(plays).tolist())) != 1:
@@ -53,6 +56,9 @@ class Learner(OverlapTrainer):
             raise ValueError("a minibatch of %d isn't whole parts of %d" % (self.minibatch_size, self.at_once))
         if self.games > 1 and (self.minibatch_size % self.games or self.policy.recurrent or self.minibatch_size // self.games > self.at_once and self.minibatch_size // self.games % self.at_once):
             raise ValueError("a minibatch of %d has no equal parts for %d games" % (self.minibatch_size, self.games))
+        if teach is not None and (self.games < 2 or len(teach["policies"]) != self.games):
+            raise ValueError("%d teachers for %d games: every game of several needs its own" % (len(teach["policies"]), self.games))
+        self.teach, self.tlogits, self.pull = teach, None, 0.0
         self.of_game = [torch.as_tensor(np.flatnonzero(np.tile(plays, self.cfg.num_steps) == g), device=self.device) for g in range(self.games)]
         """The places of each game's decisions in the flattened rollout."""
         if self.games > 1:
@@ -75,6 +81,34 @@ class Learner(OverlapTrainer):
         self.covered[step, sl] = self.now_covered[sl]
         self.now_covered[sl] = infos.get("covered", 0)
         return super()._store(g, step, obs, reward, terminated, truncated, infos)
+
+    def _taught(self, obs):
+        """([T*N, actions]: for every picture of the rollout the outputs of its own game's teacher; [games]: how far even button probabilities are from them, a mean, the measure of a network that has learned
+        nothing)."""
+        out = torch.zeros((self.batch_size, self.policy.n_actions), device=self.device)
+        with torch.no_grad():
+            for policy, of in zip(self.teach["policies"], self.of_game):
+                for at in of.split(self.at_once):
+                    zeros = torch.zeros(len(at), device=self.device)
+                    out[at] = policy(obs[at], policy.initial_state(len(at), self.device), zeros, zeros.long())[0]
+            logp = torch.log_softmax(out, -1)
+            far = math.log(int(self.policy.masks[0].sum())) + (logp.exp() * logp).sum(-1)
+        return out, torch.stack([far[of].mean() for of in self.of_game])
+
+    def _batch(self, advantages, returns):
+        b = super()._batch(advantages, returns)
+        if self.tlogits is not None:
+            b.update(tlogits=[self.tlogits], tvalid=[torch.ones(self.batch_size, dtype=torch.bool, device=self.device)])
+        return b
+
+    @contextlib.contextmanager
+    def _pulled(self):
+        """Inside it the loss has the teachers' part; outside, so in everything that is measured of the reward's and the critic's, it doesn't."""
+        self.teacher_weight = [] if self.tlogits is None else [self.pull]
+        try:
+            yield
+        finally:
+            self.teacher_weight = []
 
     def _loss(self, b, mb, envs):
         if self.bomb is None:
@@ -100,6 +134,11 @@ class Learner(OverlapTrainer):
             self.cfg = cfg  # what a checkpoint is checked by
 
     def _measured_update(self, advantages, returns):
+        self.pull = teaching.weight(self.teach["weight"], self.teach["fade"], self.frames - self.batch_size * self.every) if self.teach else 0.0
+        self.tlogits = None
+        if self.pull:
+            with self.times.span("teachers"), self.times.gpu("teachers"):
+                self.tlogits, even = self._taught(self.obs.reshape(-1, *self.obs.shape[2:]))
         # Before the update: the critic as it was while these steps were played.
         with self.times.span("details"):
             rewards, ret, values, dones = (x.cpu().numpy() for x in (self.rewards, returns, self.values, self.dones))
@@ -131,6 +170,9 @@ class Learner(OverlapTrainer):
         if self.games > 1:
             for k in [k for k in out if isinstance(k, tuple)]:  # `_each_game`'s
                 each[k[1]][k[0]] = out.pop(k)
+            if self.teach:
+                for mine, far in zip(each, even.tolist() if self.pull else [None] * self.games):
+                    mine.update(pull_weight=self.pull, pull_distance=mine.pop("distill_kl_0", None), pull_even=far)
             out["each"] = [{**x, "ent_coef": self.cfg.ent_coef} for x in each]
         return out
 
@@ -179,7 +221,9 @@ class Learner(OverlapTrainer):
             for g, of in enumerate(mb.chunk(self.games)):
                 self.now = g
                 self.optimizer.zero_grad()
-                for k, v in self._gradient(b, of).items():
+                with self._pulled():
+                    own = self._gradient(b, of)
+                for k, v in own.items():
                     parts[k], parts[k, g] = parts.get(k, 0) + v / self.games, v
                 norm = nn.utils.clip_grad_norm_(params, self.cfg.max_grad_norm)
                 norms.append(norm)
@@ -223,7 +267,7 @@ class Learner(OverlapTrainer):
 
     def _shares(self, advantages, returns, of=None):
         """The length of the gradient of the policy's part of the loss, of the critic's and of both, before the shared limit (`max_grad_norm`), on
-        decisions spread over the rollout, or over a game's at ``of``, all its environments among them, with the weights as they are before the update."""
+        decisions spread over the rollout, or over a game's at ``of``, all its environments among them, with the weights as they are before the update. While the teachers pull also "grad_pull", their part's with its weight; the other three are without it."""
         b, cfg, params, grads = self._batch(advantages, returns), self.cfg, [p for p in self.policy.parameters() if p.requires_grad], []
         whole = self.batch_size if of is None else len(of)
         n = min(self.minibatch_size, self.at_once, whole)
@@ -234,12 +278,18 @@ class Learner(OverlapTrainer):
                 self.optimizer.zero_grad()
                 self._loss(b, mb, None)[0].backward()
                 grads.append([torch.zeros_like(p) if p.grad is None else p.grad.clone() for p in params])
+            if self.tlogits is not None:  # the policy's part again, with the teachers'
+                self.optimizer.zero_grad()
+                with self._pulled():
+                    self._loss(b, mb, None)[0].backward()
+                grads.append([torch.zeros_like(p) if p.grad is None else p.grad.clone() for p in params])
         finally:
             self.cfg = cfg
             self.optimizer.zero_grad()
-        both, policy = grads
+        both, policy, *pulled = grads
         length = lambda g: torch.stack(torch._foreach_norm(g)).norm()  # noqa: E731
-        return dict(zip(("grad_both", "grad_policy", "grad_critic"), torch.stack([length(both), length(policy), length(torch._foreach_sub(both, policy))]).tolist()))
+        lengths = [length(both), length(policy), length(torch._foreach_sub(both, policy)), *(length(torch._foreach_sub(x, policy)) for x in pulled)]
+        return dict(zip(("grad_both", "grad_policy", "grad_critic", "grad_pull"), torch.stack(lengths).tolist()))
 
 
     def _angles(self, advantages, returns):

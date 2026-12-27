@@ -85,7 +85,7 @@ def write_look(run, found, checks):
     control, stored, played = found["control"], found["stored"], [x for arm in found["gunhed"].values() for x in arm.values()]
     add = lambda k: sum(x[k] for x in played)  # noqa: E731
     metrics = {
-        "single_game_differences": RES.metric(control["differences"], "values", control["games"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
+        "untaught_differences": RES.metric(found["untaught"]["differences"], "values", found["untaught"]["iterations"]), "single_game_differences": RES.metric(control["differences"], "values", control["games"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
         "reward_differences": RES.metric(add("different") + stored["different"], "steps", add("steps") + stored["credits"]), "entry_differences": RES.metric(add("read_otherwise"), "reads", add("steps")),
     }
     res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"look": found}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
@@ -114,9 +114,9 @@ def training(args, began):
         sys.exit(stage.pause_check(args, exp_dir, RUNS))
     if args.stage == "measure":
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
-    stage.refuse(args, exp_dir, RUNS, harness_commit())
+    files = stage.refuse(args, exp_dir, RUNS, harness_commit())
     run = entry.Run(__file__, args)
-    d = stage.context_dict(args, stage.state_of(run.work), "full-%d" % args.every)
+    d = stage.context_dict(args, stage.state_of(run.work), "full-%d" % args.every, files=files)
     if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
         checks = run_checks(run)
         os.makedirs(d["state"], exist_ok=True)
@@ -128,10 +128,14 @@ def training(args, began):
 
 def main():
     began = time.time()
-    p = entry.parser("One network on Gunbird and Gunhed, two agents (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
+    p = entry.parser("One network on Gunbird and Gunhed, taught at first by the agents of each, two agents (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "compare"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained; compare: the plan's marks, on both pairs' test games and logs (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
-    p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 70%% of today's speed (train)")
+    p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
+    p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; it may have none yet (measure)")
+    p.add_argument("--teach-gunhed-else", metavar="STATE", help="the same for Gunhed's agents of 40M frames, which teach if those aren't both there (measure)")
+    p.add_argument("--untaught", metavar="JSON", help="the result of the untaught pair's speed test, measured-4.json (measure)")
+    p.add_argument("--of", choices=("taught", "untaught"), default="taught", help="whose snapshots --trained has (games): the untaught pair's are played at 20M only, which its own plan leaves out")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
     p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
@@ -141,11 +145,14 @@ def main():
     p.add_argument("--rom-dir", help="the ROMs' folder")
     p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (measure, train; 24 on TheaterPC)")
     p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the runs is clear (train)")
+    p.add_argument("--games-of-taught", nargs="+", metavar="FOLDER", help="the folders where --stage games put the taught pair's games (compare)")
+    p.add_argument("--games-of-untaught", nargs="+", metavar="FOLDER", help="the same of the untaught pair: this experiment's for 20M, its own for 40M (compare)")
+    p.add_argument("--trained-untaught", metavar="STATE", help="the copied state folder of the untaught training (compare)")
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
-    if args.without_looking and (args.stage != "games" or args.without_looking not in ("40M", "80M")):
-        p.error("--without-looking is for --stage games, with 40M or 80M")
+    if args.without_looking and (args.stage != "games" or args.without_looking not in ("20M", "40M")):
+        p.error("--without-looking is for --stage games, with 20M or 40M")
     if args.trainer:
         from boss import trainer
 
@@ -164,17 +171,25 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
+    needs = ("games_of_taught", "games_of_untaught", "trained", "trained_untaught") if args.stage == "compare" else ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb") + (("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "untaught") if args.stage == "measure" else ()))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
     if not args.smoke and args.stage == "games":
         from boss import context, games
 
-        state, prov = os.path.join(RUNS, "games-%d" % args.every), RES.provenance(os.path.dirname(_SRC))
+        state, prov = os.path.join(RUNS, "games-%d" % args.every + ("" if args.of == "taught" else "-untaught")), RES.provenance(os.path.dirname(_SRC))
         if prov[1]:
             sys.exit("the test games may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
         sys.exit(games.main(args, state, prov[2], context.logger(os.path.join(state, "log.txt"))))
+    if not args.smoke and args.stage == "compare":
+        from boss import progress, shared
+
+        found = shared.compare(args.games_of_taught, args.games_of_untaught, args.trained, args.trained_untaught)
+        os.makedirs(RUNS, exist_ok=True)
+        progress.write_json(os.path.join(RUNS, "compared.json"), {**found, "inputs": RES.provenance(os.path.dirname(_SRC))[2]})
+        print("\n".join(shared.told(found)))
+        sys.exit(1 if found["missing"] else 0)
     if not args.smoke and args.stage != "look":
         if args.stage == "train" and not args.exploratory:
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")

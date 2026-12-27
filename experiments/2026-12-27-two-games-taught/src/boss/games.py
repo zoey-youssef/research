@@ -13,7 +13,7 @@ import time
 
 from scoring import stages
 
-from . import blind, film, progress, reading, settings, shared, strength, tasks
+from . import blind, film, progress, reading, settings, strength, tasks
 from .alone import Alone
 
 EACH, BLIND, SEED = 100, 300, 1000
@@ -208,9 +208,7 @@ def settle(ctx, of, log):
     """All that follows from the summaries that are here, and isn't there yet: the word for the PC, the readings and the notes for the chat. Also for a summary that a stop came right after.
     ``of``: the copied state folder's context, for the training's returns."""
     found = {(s["run"], s["mark"]): s for s in summaries(ctx)}
-    if getattr(ctx, "along", None):  # a network of several games has this experiment's readings, and nothing stops for them
-        for mark in shared.settle(ctx, of, found, fresh):
-            log("%s at %s: the training log isn't whole yet, so the reading waits" % (ctx.spec.game, mark))
+    if getattr(ctx, "along", None):  # a network of several games is read against the untaught pair (`boss.shared`, `--stage compare`), and nothing stops for it
         return tell(ctx, list(found.values()))
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs, every = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm], settings.ARMS[arm].every
@@ -289,8 +287,6 @@ def told_return(r):
 
 
 def told_read(r):
-    if "price" in r:
-        return shared.told(r)
     each = "; ".join("agent %d: past the first mini-boss in %d of %d games, at area 1's boss in %d, past it in %d, %s%s" % (k + 1, past, n, boss, area, told_return(far), ", reaches the mini-boss and hides" if h else "")
                      for k, (n, past, boss, area, far, h) in enumerate(zip(*(r[k] for k in ("games", "past_mini", "reached_boss", "past_stage1", "returned", "hides")))))
     return "The pair at %s frames: %s. %s (random play %.1f, a still ship that shoots %.1f). Two agents give a lead, not a finding." % (r["mark"], r["reading"], each[0].upper() + each[1:], reading.RANDOMS[settings.ARMS[r["arm"]].every]["return"], reading.STILL["return"])
@@ -310,9 +306,10 @@ def main(args, state, inputs, log):
     """`--stage games`. Returns the exit code."""
     from . import context, stage
 
-    of, late = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every)), []
+    scale = "full-%d" % args.every if args.of == "taught" else "untaught"
+    of = context.Context(stage.context_dict(args, os.path.abspath(args.trained), scale))
     for game in of.names:  # a folder of its own for each: games, summaries, readings
-        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), "full-%d" % args.every), game))
+        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), scale), game))
         try:
             done = catch_up(ctx, of, log=log, about={"inputs": inputs, "exploratory": True}, unseen=args.without_looking)
         except Stop as e:
@@ -321,9 +318,7 @@ def main(args, state, inputs, log):
         for line in compared(ctx, args.without_looking) if args.without_looking else []:
             log("%s: %s" % (game, line))
         log("%s, played now: %s" % (game, ", ".join(done) or "nothing was due"))
-        settle(ctx, of, log)
-        late += shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh)
-    return settings.GAMES_EXIT if late else 0  # not 0 while a reading is missing, so that it is started again
+    return 0
 
 
 def one_game(d, game):

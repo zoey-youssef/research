@@ -21,7 +21,8 @@ from . import context, env, ground, pay, progress, reward, same, scheduler, sett
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
 COLOR = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-gunhed-color", "src"))
-"""The code that trained the agents which learned one game alone: Gunbird's and Gunhed's."""
+UNTAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games", "src"))
+"""The code that trained the agents which learned one game alone, Gunbird's and Gunhed's; and the untaught pair's."""
 STILL, STEER = "still", "steered"
 
 
@@ -314,6 +315,12 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("stored Gunbird games against power-habit's code: %s" % kept_games)
     if kept_games["different"] or stored and not kept_games["paid"]:
         why.append("stored Gunbird games are paid otherwise: %s" % kept_games)
+    names, n = ["toy", "toy-back"], 12  # the made-up games: the learner is what is compared
+    zero, untaught = beside({"games": names, "iterations": n, "weights": {SRC: 0.0, UNTAUGHT: None}}, "together", src=(SRC, UNTAUGHT))
+    apart = {"differences": len(differs(zero, untaught)), "iterations": sum(len(x["rows"]) for x in untaught.values())}
+    log("teachers of weight 0 against the untaught build: %s" % apart)
+    if apart["differences"] or apart["iterations"] != 2 * n:
+        why.append("with teachers of weight 0 the training isn't the untaught build's: %s" % apart)
     found = {}
     for arm in settings.ARMS:
         found[arm] = {"random": played(gunhed, arm, "random", range(1000, 1000 + 2 * games), 10 * most), STILL: played(gunhed, arm, STILL, range(1000, 1000 + games), 10 * most)}
@@ -338,4 +345,4 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("Gunhed, the same buttons at both frame rates: %s" % alike)
     if alike["differences"] or not alike["ended"]:
         why.append("Gunhed counts differently at the two frame rates: %s" % alike["differences"][:3])
-    return {"passed": not why, "why": why, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
+    return {"passed": not why, "why": why, "untaught": apart, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
