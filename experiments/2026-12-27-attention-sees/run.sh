@@ -6,10 +6,11 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py, which lists them (--places, --device, --stage).
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
+#   HARNESS_PYTHON  the python/ folder of a built game-transformer-harness at lib/gthrl/check.sh's pinned commit; needed with --places.
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
@@ -39,6 +40,8 @@ done
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 uv=
 if [ -z "${PYTHON_BASE:-}" ] || has_reqs "$REQS"; then
   if [ -n "${UV:-}" ]; then
@@ -75,6 +78,11 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. The harness, which plays the stored games again, through a .pth: Python runs isolated.
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/harness.pth"
+if [ -n "${HARNESS_PYTHON:-}" ]; then native "$HARNESS_PYTHON" > "$SITE/harness.pth"; fi
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
