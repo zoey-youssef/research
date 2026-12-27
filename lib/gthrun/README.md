@@ -51,6 +51,7 @@ harness reader (`gtharness.shards`) comes from the harness at the commit in `che
 |---|---|
 | `shards` | `Shard`: a harness shard's frames, labels, sprites and sprite masks through LRU caches of decoded chunks (sizes required), with one reopen-and-retry on a flaky zip read, logged to `$GTHRUN_READ_RETRY_LOG` |
 | `memguard` | RAM and VRAM caps, private-memory measurement of the process tree, the preflight report, the measured per-worker charge, `MemoryGuard` (trips, kills loader workers, hard-exits past the grace) |
+| `pcuse` | whether the user is using the PC, from the watcher's status file there, and when a run must leave the card and may come back (below); standard library only |
 | `loader` | `make_loader` (spawn workers, a watchdog timeout, a private seeded generator), `IndexedStream`/`replay_loader` (batch `k` depends only on the seed and `k`), worker cleanup |
 | `resume` | atomic JSON and checkpoint writes, RNG state round trips, `set_kernels(deterministic=...)`, `Clock` |
 | `device` | sync, peaks, `free_device`, and `freeing(device)`, which frees on the way out even when the body raises |
@@ -61,6 +62,31 @@ harness reader (`gtharness.shards`) comes from the harness at the commit in `che
 | `entry` | the frame of a scaffolded `src/main.py`: `parser` (`--smoke`, `--resume`, `--exploratory`), `seed_all`, the plan's claims and title, `Run` (where a smoke and a full run write, the invocations ledger, verdicts validated against the plan's claims, then for an exploratory run recorded as inconclusive, `write` through `write_results` with the environment and Reproduce block filled in), `run_checks` for `src/checks/check_*.py`; imports neither torch nor numpy |
 | `jsonio` | atomic `save_json` and `load_json` without torch (`resume` re-exports them) |
 | `results` | provenance (commits, dirtiness, input tree hashes, `inputs.lib`), `Invocations` (provenance and wall clock per invocation, `fresh` required), the Reproduce block with the plan's tolerances, `write_results` |
+
+## Leaving the card while the user uses the PC
+
+Every long run on TheaterPC pauses by itself while the user plays or watches something full screen. The
+watcher there writes `C:\ProgramData\winpc\status.txt`; `pcuse.Watch` reads it on the run's own beat:
+
+```python
+watch = pcuse.Watch(log=print, alarm=tell_somebody)  # once
+...
+said = watch.look(ours=my_pause_reason == pcuse.REASON)  # at every beat, also while paused
+if said and said[0] == pcuse.PAUSE:
+    ...  # save, leave the card, and note the pause with pcuse.REASON, unless a pause is on already
+elif said:  # pcuse.GO_ON: comes only with ours=True
+    ...  # end that pause, and only that one
+```
+
+- Busy pauses at once. Going on takes 5 minutes of "idle" without a break.
+- A missing, old or unsure report changes nothing. For a minute the last good one still counts, as
+  Windows may refuse a read. After that it is logged once and the 5 minutes count anew. After 5
+  minutes `alarm` is called once if a pause for the user is on, since nobody would end it.
+- Look before the first load of the card, so that a start while the PC is used waits.
+- A pause by hand or by a fault needs another reason than `pcuse.REASON`, and must take over from it.
+
+`experiments/2026-12-27-gunhed-longer` has a whole example: `src/boss/scheduler.py` (`in_use`),
+`src/boss/control.py`, and `src/boss/pausing.py`, which tries it on the card.
 
 ## What changed from X4b
 
