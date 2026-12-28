@@ -71,6 +71,12 @@ def curve(feed, every, fps):
     return out
 
 
+def ground(s):
+    """New ground a game. The summaries from before gunhed-color hold an older measure as ``distance``, the mean per game of where its ships were lost: for them, the frames played before and after the boss, which is what
+    the newer Gunbird games hold as distance."""
+    return round(s["distance"] if "distance_again" in s else (s["by"]["before"]["frames"] + s["by"]["after"]["frames"]) / s["games"])
+
+
 def tested(s, fps):
     """A snapshot's test games. ``band``: what luck alone can do to the ships lost a minute, taken as counted events."""
     st = s.get("strength") or {}
@@ -78,7 +84,7 @@ def tested(s, fps):
     rate, wide = s["ships_per_min"], 1.96 / max(1, s["ships"]) ** 0.5
     return {
         "mark": s["mark"], "x": s["frames"], "games": s["games"], "ships": short(rate), "band": None if rate is None else [short(rate * max(0, 1 - wide)), short(rate * (1 + wide))], "ships1": short(s["stage1_ships_per_min"]), "boss": {p: short(s["by"][p]["ships_per_min"]) for p in ("before", "at")},
-        "distance": round(s["distance"]), "score": round(s["score"]), "past1": s["past_stage1"], "bombs": short(s["bombs_per_game"]), "level": short(get("level_before")), "level_in": short(get("level_entrance")), "level1": short(get("level_stage1")), "level_at": short(get("level_at")), "share": short(get("share_taken")), "of": get("ps", "before", "appeared"),
+        "distance": ground(s), "score": round(s["score"]), "past1": s["past_stage1"], "bombs": short(s["bombs_per_game"]), "level": short(get("level_before")), "level_in": short(get("level_entrance")), "level1": short(get("level_stage1")), "level_at": short(get("level_at")), "share": short(get("share_taken")), "of": get("ps", "before", "appeared"),
         "bomb": {k: short(get("bombs", "pressed_" + k)) for k in ("usable", "waiting", "none")}, "first_bomb_s": short(get("bombs", "first_kept_s")), "again": s.get("distance_again") and round(s["distance_again"]), "lost_at": short(get("lost_at")), "presses": {p: short(s["presses_per_s"][p]) for p in PARTS},
         "reached": s.get("reached_mini"), "past": s.get("past_mini"), "at_boss": s.get("reached_boss"), "hidden": short(s.get("share_mini")), "cut": s["truncated"], "in_place": per(s["in_place"], s["games"]) if s.get("in_place") is not None else None,
         "weapons": shares({w: sum(s["weapons"].get(str(w), {}).values()) for w in WEAPONS}) if s.get("weapons") else None, "life": {p: lives(s.get("lives", {}).get(p, {}), fps) for p in ("before", "at")},

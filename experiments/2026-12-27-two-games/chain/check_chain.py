@@ -382,6 +382,7 @@ def page(a):
         "lives": {"before": {"2": {"frames": round(300 * fps), "lost": 10}, "0": {"frames": round(100 * fps), "lost": 5}, "3": {"frames": 900, "lost": 4}}}}
     older = {k: v for k, v in summed.items() if k not in ("strength", "lives", "weapons", "distance_again", "reached_mini", "past_mini", "share_mini", "in_place", "reached_boss")}  # as Gunbird's first ones
     put(a.p("games", "gunhed", "measured", "four-seed1-40M.json"), summed)
+    older["by"] = {"before": {"ships_per_min": 1.2, "frames": 200_000}, "at": {"ships_per_min": None, "frames": 9_000}, "after": {"ships_per_min": None, "frames": 30_600}}
     put(a.p("games", "gunbird", "measured", "four-seed1-40M.json"), {**older, "ships_per_min": 3.0})
     put(a.p("games", "gunhed", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
     put(a.p("games", "gunhed", "videos", "four-seed1-40M.mp4"), {})
@@ -404,6 +405,7 @@ def page(a):
     assert (s["x"], s["ships"], s["distance"], s["past1"], s["boss"], s["level"], s["level_in"], s["share"], s["of"], s["level_at"], s["bomb"], s["first_bomb_s"], s["life"]) == (20 * M, 2.0, 1900, 3, {"before": 1.2, "at": None}, 1.25, None, 0.25, 40, 0.1, {"usable": 0.1, "waiting": 0.6, "none": 0.55}, None, {"before": [[0, 20.0, 5], [2, 30.0, 10]], "at": []}) and s["band"] == [1.804, 2.196] and hed["told"] == [{"t": 6, "text": "said"}], s
     assert (s["lost_at"], s["again"], s["at_boss"], s["reached"], s["past"], s["hidden"], s["cut"], s["in_place"], s["weapons"]) == (1201.0, 700, 4, 60, 5, 0.4, 11, 0.5, [0.75, 0, 0, 0.25]), s
     s = bird["runs"][RUNS[0]]["tests"][0]
+    assert (s["distance"], hed["runs"][RUNS[0]]["tests"][0]["distance"]) == (2306, 1900), "the older games' distance is another measure than the new ones'"
     assert s["ships"] == 3.0 and s["level"] is s["reached"] is s["weapons"] is s["in_place"] is s["bomb"]["usable"] is None and not bird["told"] and "refs" not in bird, s
     assert hed["read"] == [{"mark": "80M", "own": 40 * M, "ships": [1.3, 1.31], "alone": [1.22, 1.18], "reading": "no loss", "price": ["28M to 36M frames alone", None]}] and not bird["read"], hed["read"]
     assert (hed["refs"]["random"]["return"], hed["refs"]["still"]["distance"], hed["marks"]["none"], bird["marks"]["field"], hed["marks"]["field"], data["check"]) == (21.3, 7297, 1.32, "ships1", "ships", 80 * M), data

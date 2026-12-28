@@ -1,0 +1,887 @@
+{
+ "speed": {
+  "arms": {
+   "four": {
+    "decisions_per_s": 1455.8,
+    "frames_per_s": 5823.1,
+    "gpu_gb": 8.297381888,
+    "gpu_of_one_gb": 3.017801728,
+    "hours": 7.63,
+    "ram_gb": 15.879,
+    "seconds": 23.9,
+    "update_ms": {
+     "game 0": 616.81,
+     "game 1": 614.36,
+     "iteration": 2641.94,
+     "measuring": 28.65,
+     "step": 38.24,
+     "update": 1289.41
+    }
+   }
+  },
+  "gpu_peak_gb": 8.297381888,
+  "inputs": {
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   },
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "run.sh": "01f8694b11d9b472e8311796b7b3d935465c4e01",
+   "src": "7c5d744ef040627ab871416c1e95d49f7dd689dd"
+  },
+  "live_pause_test": {
+   "passed": false,
+   "put_off": {
+    "by": "Zoey",
+    "when": "2026-12-27"
+   }
+  },
+  "machine": {
+   "data cores/ale_libretro.dll": "a474cfe228a1938f19a402ae7d10db057a18a00b377d5922cc0b1d16b89a8280",
+   "data cores/fbneo_libretro.dll": "338d686b5649a108f29e48ed39dcbcdd8447355cb756dccaa13f5c0fc594cdfd",
+   "data cores/fceumm_libretro.dll": "38851065d4a3207d69bad4e29aafb27b86e8871f99a21e63902b7e21e78fc2ab",
+   "data cores/genesis_plus_gx_libretro.dll": "66d6a0e87404a5aaccb8225aa5f1aa5472e6d3c0ec2049e5bb65fdb747a6a390",
+   "data cores/mednafen_pce_fast_libretro.dll": "d56a4c8d4c5cd07a557ecbe8bf4ad6b9240970d394e92e35c347e3bb11ebcabb",
+   "data cores/snes9x_libretro.dll": "c96d05c9650353db6ec1336a76c07c199e884ba58a4583cb3386d9adc3aa6f56",
+   "harness": "993122e25bfa6c8a2817238352a67f538c3afd50",
+   "rom of gunbird": "10e87959911e656b7c14faea7e5efedf652b43a44431b17d093db21505b9cc5f",
+   "rom of gunhed": "c910be1dd8ca4ab4f4f211f13ca9bbf7429130ef52ad7359a3617c5af696784d"
+  },
+  "minutes": 3.3,
+  "passed": true,
+  "peak_private_gb": 16.108978176,
+  "why": []
+ },
+ "status": {
+  "stage": "done",
+  "t": 1798447863.9379597,
+  "worked_min": 481.6,
+  "gpu_peak_gb": 8.316256256
+ },
+ "frames": {
+  "four-seed1": 80003072,
+  "four-seed2": 80003072
+ },
+ "pauses": [],
+ "deaths": {
+  "four-seed1": 0,
+  "four-seed2": 0
+ },
+ "pause_made_up": {
+  "card_gb_paused": 1.880096768,
+  "card_gb_training": 2.8049408,
+  "device": "cuda",
+  "inputs": {
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   },
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "run.sh": "01f8694b11d9b472e8311796b7b3d935465c4e01",
+   "src": "7c5d744ef040627ab871416c1e95d49f7dd689dd"
+  },
+  "left_after_s": [
+   1.5326206684112549,
+   1.4869985580444336
+  ],
+  "left_while_starting_s": 12.71071481704712,
+  "on_after_s": [
+   11.633363008499146
+  ],
+  "passed": true,
+  "restarts": {
+   "four-seed1": 4,
+   "four-seed2": 4
+  },
+  "watcher": "made-up"
+ },
+ "pause_live": {
+  "passed": false,
+  "put_off": {
+   "by": "Zoey",
+   "when": "2026-12-27"
+  }
+ },
+ "alone": {
+  "gunbird": {
+   "20M": [
+    {
+     "ships": 2.0238,
+     "return": 21.01,
+     "score": 36140,
+     "reached": 0,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-power-habit"
+    },
+    {
+     "ships": 1.9029,
+     "return": 20.6,
+     "score": 27157,
+     "reached": 0,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-power-habit"
+    }
+   ],
+   "40M": [
+    {
+     "ships": 1.6597,
+     "return": 21.64,
+     "score": 33736,
+     "reached": 0,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-power-habit"
+    },
+    {
+     "ships": 1.5467,
+     "return": 21.29,
+     "score": 26588,
+     "reached": 0,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-power-habit"
+    }
+   ],
+   "80M": [
+    {
+     "ships": 1.3208,
+     "return": 26.98,
+     "score": 36964,
+     "reached": 0,
+     "past": 0,
+     "past_stage_1": 27,
+     "from": "2026-12-25-color-timing"
+    },
+    {
+     "ships": 1.3322,
+     "return": 23.62,
+     "score": 26096,
+     "reached": 0,
+     "past": 0,
+     "past_stage_1": 13,
+     "from": "2026-12-25-color-timing"
+    }
+   ]
+  },
+  "gunhed": {
+   "20M": [
+    {
+     "ships": 1.4317,
+     "return": 30.3,
+     "score": 16504,
+     "reached": 1,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-gunhed-color"
+    },
+    {
+     "ships": 1.4718,
+     "return": 29.68,
+     "score": 10249,
+     "reached": 2,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-gunhed-color"
+    }
+   ],
+   "40M": [
+    {
+     "ships": 1.219,
+     "return": 48.3,
+     "score": 32401,
+     "reached": 6,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-gunhed-color"
+    },
+    {
+     "ships": 1.1835,
+     "return": 61.19,
+     "score": 47888,
+     "reached": 25,
+     "past": 0,
+     "past_stage_1": 0,
+     "from": "2026-12-26-gunhed-color"
+    }
+   ],
+   "60M": [
+    {
+     "ships": 1.0072,
+     "return": 74.11,
+     "score": 80694,
+     "reached": 42,
+     "past": 1,
+     "past_stage_1": 0,
+     "from": "2026-12-27-gunhed-longer"
+    },
+    {
+     "ships": 1.0988,
+     "return": 66.26,
+     "score": 48158,
+     "reached": 53,
+     "past": 6,
+     "past_stage_1": 0,
+     "from": "2026-12-27-gunhed-longer"
+    }
+   ],
+   "80M": [
+    {
+     "ships": 0.9285,
+     "return": 78.22,
+     "score": 89565,
+     "reached": 54,
+     "past": 3,
+     "past_stage_1": 0,
+     "from": "2026-12-27-gunhed-longer"
+    },
+    {
+     "ships": 1.0052,
+     "return": 64.83,
+     "score": 36775,
+     "reached": 55,
+     "past": 3,
+     "past_stage_1": 0,
+     "from": "2026-12-27-gunhed-longer"
+    }
+   ]
+  }
+ },
+ "checks": [
+  "- checks.check_arms (reference, planted fault): the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms; 24 games and 2436 comparisons without a difference; 183 stacks picture by picture; 29 of 40 games lost inside 4 frames",
+  "- checks.check_blind (reference, planted fault): the shuffled one chooses every button as often as the agent did; the displaced one plays stretches of the agent's other games in their order, never of the same one; and in a made-up test that only looking can solve, an agent that looks gets more than 500 further than both versions of itself, and one that only has habits doesn't; new ground with and without looking: 6212 and [169, 156] for the one that looks, 160 and [156, 171] for the one that doesn't",
+  "- checks.check_control (reference, planted fault): whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; toy: 8 games and 24 iterations without a difference; toy-back: 8 games and 24 iterations without a difference",
+  "- checks.check_course (hand-worked): the learning rate at the start, half way, at 80M frames and long after; a bonus that falls by the same factor every frame, a second change inside the first; what a pause's command refuses; whose turn it is, from the start to runs without an end; 15 values, 10 refusals and 6 line-ups",
+  "- checks.check_games (hand-worked): ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point; the sums, 3 snapshots in order, and without looking only when asked for, 2 videos, the places of 3 lost ships",
+  "- checks.check_ground (reference, hand-worked, planted fault): whole games of the made-up game that sets ships back: the pay of every step is what the rule gives for the stored game, nothing is paid on covered ground, a stop never pays more than its best try scored, nor over 100 steps; a ship lost while the stage moves, half-way in the mini-boss, at its end and after it; a better try is paid for what it adds; a ship that comes back in place goes on; a rule without the furthest point is noticed; 6 made-up cases, 3476 steps of whole games, 1636 of them on covered ground, 44 stops",
+  "- checks.check_learner (reference, planted fault): the step of two games is the mean of the gradients that each gives alone, and one gradient for both is another; a minibatch in two halves has the gradient of one piece, and halves normalised by themselves don't; a saved and loaded run goes on bit for bit in both arms; the learning rate and the bonus are the plan's at every iteration, and a change of course begins at its frame; what is only measured changes nothing; the arms' settings are equal per frame of play; on cpu: a minibatch in two halves has the gradient of one piece within 5e-07 of its length; a loaded run goes on as the one that stayed: bit for bit, bit for bit, bit for bit, bit for bit; a change of course begins at its frame; measuring the entropy's and the gradient's parts left the weights as they were, bit for bit; two games' step is the mean of each one's own within 4e-07 of its length (one gradient for both: 0.072); a loaded run of two games goes on bit for bit",
+  "- checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 12 units and one of 58",
+  "- checks.check_put_off (planted fault): the gate before the card takes a live pause test that somebody put off, says that it hasn't passed and keeps it for the records; without who, when, words or what was seen it is refused, as is a made-up test that was put off, is of other code or wasn't on the card; a live test that was put off is taken and said; 20 others aren't",
+  "- checks.check_reading (hand-worked, planted fault): the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; the return of the training games before a snapshot; hiding, in the test games and in training; a pair is read only at the end, once both agents' games are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand; 40 cases of the marks, a stop on its way, a made-up trace",
+  "- checks.check_same (reference, planted fault): every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit; 0 changed settings, 3 full cards",
+  "- checks.check_shared (hand-worked, planted fault): a reading waits for a whole training log; each game's gradient apart in the time log, on a made-up card; the measuring takes every practice game, in two halves that share none, where the old choice left out half; the marks of both games on both sides; the price in frames on made-up curves, with the luck between agents in its range; the stored agents' logs give the numbers of their own games; games whose buttons differ are refused; the groups of environments play the games in turn; the policy has one head and no input for the game; 12 cases of the marks, 9 prices",
+  "- checks.check_tail (reference): the last rows, and a log cut back to an iteration, against reading the whole file, at every block size, with a torn last line, empty and missing files, rows longer than a block, several rows an iteration and headers without one; a cut log goes on without a gap or a repeat; 1202 cases",
+  "- checks.check_truth (reference, hand-worked): the returns against the sum written out; made-up games cut into rollouts anywhere give the score computed on whole games, and that of their steps on covered ground apart; a perfect critic scores 1, one off by a constant scores 1 with that bias, one that says the mean scores 0; an unfinished game counts for nothing; the learner hands over its own rollouts; 35 games in 15 rollouts"
+ ],
+ "games_about": {
+  "exploratory": true,
+  "inputs": {
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   },
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "run.sh": "01f8694b11d9b472e8311796b7b3d935465c4e01",
+   "src": "7c5d744ef040627ab871416c1e95d49f7dd689dd"
+  }
+ },
+ "read": {
+  "gunbird": {
+   "40M": {
+    "alone": [
+     2.02,
+     1.9
+    ],
+    "arm": "four",
+    "game": "gunbird",
+    "mark": "40M",
+    "of": [
+     "41fb9d3ce9f04befb621f5acab831a6b",
+     "ddea711508dd4c2c965bee2bee301ac0"
+    ],
+    "own_frames": 20000000,
+    "price": [
+     {
+      "factor": {
+       "from": 1.0,
+       "to": 1.25
+      },
+      "from": 16000000,
+      "level": 2.225203433388158,
+      "log_ends": [
+       80000000,
+       80000000
+      ],
+      "open": false,
+      "to": 20000000,
+      "words": "16M to 20M frames alone"
+     },
+     {
+      "factor": {
+       "from": 1.0,
+       "to": 1.67
+      },
+      "from": 12000000,
+      "level": 2.2416593338815787,
+      "log_ends": [
+       80000000,
+       80000000
+      ],
+      "open": false,
+      "to": 20000000,
+      "words": "12M to 20M frames alone"
+     }
+    ],
+    "reading": null,
+    "ships": [
+     2.433441869373683,
+     2.1234152281355203
+    ]
+   },
+   "80M": {
+    "alone": [
+     1.66,
+     1.55
+    ],
+    "arm": "four",
+    "game": "gunbird",
+    "mark": "80M",
+    "of": [
+     "238f7fc42d5c4ea29cff42753c725f2a",
+     "fd474e96185247d7bcd70706a2958c75"
+    ],
+    "own_frames": 40000000,
+    "price": [
+     {
+      "factor": {
+       "from": 1.25,
+       "to": 1.67
+      },
+      "from": 24000000,
+      "level": 1.8421009277343752,
+      "log_ends": [
+       80000000,
+       80000000
+      ],
+      "open": false,
+      "to": 32000000,
+      "words": "24M to 32M frames alone"
+     },
+     {
+      "factor": {
+       "from": 1.43,
+       "to": 2.0
+      },
+      "from": 20000000,
+      "level": 1.896816796875,
+      "log_ends": [
+       80000000,
+       80000000
+      ],
+      "open": false,
+      "to": 28000000,
+      "words": "20M to 28M frames alone"
+     }
+    ],
+    "reading": "some loss or a split, size not readable with two agents",
+    "ships": [
+     1.7178093833900987,
+     1.9051784464660602
+    ]
+   }
+  },
+  "gunhed": {
+   "40M": {
+    "alone": [
+     1.43,
+     1.47
+    ],
+    "arm": "four",
+    "game": "gunhed",
+    "mark": "40M",
+    "of": [
+     "41fb9d3ce9f04befb621f5acab831a6b",
+     "ddea711508dd4c2c965bee2bee301ac0"
+    ],
+    "own_frames": 20000000,
+    "price": [
+     {
+      "factor": {
+       "from": 0.71,
+       "to": 2.5
+      },
+      "from": 8000000,
+      "level": 1.5394672080592107,
+      "log_ends": [
+       40000000,
+       40000000
+      ],
+      "open": false,
+      "to": 28000000,
+      "words": "8M to 28M frames alone"
+     },
+     {
+      "factor": {
+       "from": 0.62,
+       "to": 0.71
+      },
+      "from": 28000000,
+      "level": 1.3263953536184212,
+      "log_ends": [
+       40000000,
+       40000000
+      ],
+      "open": false,
+      "to": 32000000,
+      "words": "28M to 32M frames alone"
+     }
+    ],
+    "reading": null,
+    "ships": [
+     1.5487958905242267,
+     1.2977574576880673
+    ]
+   },
+   "80M": {
+    "alone": [
+     1.22,
+     1.18
+    ],
+    "arm": "four",
+    "game": "gunhed",
+    "mark": "80M",
+    "of": [
+     "238f7fc42d5c4ea29cff42753c725f2a",
+     "fd474e96185247d7bcd70706a2958c75"
+    ],
+    "own_frames": 40000000,
+    "price": [
+     {
+      "factor": {
+       "from": null,
+       "to": null
+      },
+      "from": null,
+      "level": 1.1023470703125002,
+      "log_ends": [
+       40000000,
+       40000000
+      ],
+      "open": true,
+      "to": 40000000,
+      "words": "more than 40M frames alone"
+     },
+     {
+      "factor": {
+       "from": null,
+       "to": 1.11
+      },
+      "from": 36000000,
+      "level": 1.24079765625,
+      "log_ends": [
+       40000000,
+       40000000
+      ],
+      "open": true,
+      "to": 40000000,
+      "words": "36M to over 40M frames alone"
+     }
+    ],
+    "reading": "no loss",
+    "ships": [
+     1.0520915741759587,
+     1.1526570282487247
+    ]
+   }
+  }
+ },
+ "look": {
+  "commits": [
+   {
+    "repo": "research",
+    "sha": "003be3d534b17fb634fa2d53b75b485f39a13c5e",
+    "dirty": false
+   },
+   {
+    "repo": "game-transformer-harness",
+    "sha": "993122e25bfa6c8a2817238352a67f538c3afd50",
+    "dirty": false
+   }
+  ],
+  "inputs": {
+   "src": "7c5d744ef040627ab871416c1e95d49f7dd689dd",
+   "run.sh": "01f8694b11d9b472e8311796b7b3d935465c4e01",
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   }
+  },
+  "exploratory": false,
+  "wall_clock_s": 432.6,
+  "metrics": {
+   "single_game_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 48
+   },
+   "pay_on_covered_ground": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 47830
+   },
+   "reward_differences": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 105528
+   },
+   "entry_differences": {
+    "value": 0.0,
+    "unit": "reads",
+    "n": 104512
+   }
+  },
+  "passed": true,
+  "why": [],
+  "control": {
+   "differences": 0,
+   "games": 48,
+   "decisions": 86368
+  },
+  "stored": {
+   "credits": 1016,
+   "steps": 1493721,
+   "different": 0,
+   "paid": 64256.0
+  },
+  "gunhed": {
+   "four": {
+    "random": {
+     "games": 12,
+     "steps": 14642,
+     "covered": 6477,
+     "paid_there": 0,
+     "different": 0,
+     "stops": 1,
+     "over": 0,
+     "most": 23,
+     "lost": 38,
+     "minis_reached": 1,
+     "minis_passed": 0,
+     "new_ground": 2475.0,
+     "read_otherwise": 0,
+     "first": []
+    },
+    "still": {
+     "games": 6,
+     "steps": 27468,
+     "covered": 14308,
+     "paid_there": 0,
+     "different": 0,
+     "stops": 4,
+     "over": 0,
+     "most": 47,
+     "lost": 29,
+     "minis_reached": 4,
+     "minis_passed": 0,
+     "new_ground": 7161.3,
+     "read_otherwise": 0,
+     "first": []
+    },
+    "steered": {
+     "games": 1,
+     "steps": 10146,
+     "covered": 3130,
+     "paid_there": 0,
+     "different": 0,
+     "stops": 2,
+     "over": 0,
+     "most": 35,
+     "minis_reached": 1,
+     "minis_passed": 1,
+     "bosses_reached": 1,
+     "stage": 1,
+     "lost": 3,
+     "in_place": 1,
+     "read_otherwise": 0,
+     "first": []
+    }
+   },
+   "two": {
+    "random": {
+     "games": 12,
+     "steps": 14642,
+     "covered": 6477,
+     "paid_there": 0,
+     "different": 0,
+     "stops": 1,
+     "over": 0,
+     "most": 23,
+     "lost": 38,
+     "minis_reached": 1,
+     "minis_passed": 0,
+     "new_ground": 2475.0,
+     "read_otherwise": 0,
+     "first": []
+    },
+    "still": {
+     "games": 6,
+     "steps": 27468,
+     "covered": 14308,
+     "paid_there": 0,
+     "different": 0,
+     "stops": 4,
+     "over": 0,
+     "most": 47,
+     "lost": 29,
+     "minis_reached": 4,
+     "minis_passed": 0,
+     "new_ground": 7161.3,
+     "read_otherwise": 0,
+     "first": []
+    },
+    "steered": {
+     "games": 1,
+     "steps": 10146,
+     "covered": 3130,
+     "paid_there": 0,
+     "different": 0,
+     "stops": 2,
+     "over": 0,
+     "most": 35,
+     "minis_reached": 1,
+     "minis_passed": 1,
+     "bosses_reached": 1,
+     "stage": 1,
+     "lost": 3,
+     "in_place": 1,
+     "read_otherwise": 0,
+     "first": []
+    }
+   }
+  },
+  "together": {
+   "why": [],
+   "iterations": 100,
+   "picture": [
+    160,
+    112,
+    3
+   ],
+   "counted": {
+    "gunbird": {
+     "frames_before": 2308,
+     "scroll": 2308,
+     "scored-steps": 41,
+     "ships_before": 2,
+     "bosses_reached": 1
+    },
+    "gunhed": {
+     "frames_before": 3200,
+     "scroll": 2416,
+     "scored-steps": 42,
+     "ships_before": 1,
+     "bosses_reached": 0
+    }
+   },
+   "actions": 36
+  },
+  "alike": {
+   "compared": 3030,
+   "games": 4,
+   "ended": 4,
+   "differences": 0,
+   "paid": 27.86
+  }
+ },
+ "gunhed_alone_80M": [
+  [
+   {
+    "to": 4000000,
+    "ships": 1.824
+   },
+   {
+    "to": 8000000,
+    "ships": 1.552
+   },
+   {
+    "to": 12000000,
+    "ships": 1.49
+   },
+   {
+    "to": 16000000,
+    "ships": 1.483
+   },
+   {
+    "to": 20000000,
+    "ships": 1.514
+   },
+   {
+    "to": 24000000,
+    "ships": 1.429
+   },
+   {
+    "to": 28000000,
+    "ships": 1.381
+   },
+   {
+    "to": 32000000,
+    "ships": 1.326
+   },
+   {
+    "to": 36000000,
+    "ships": 1.253
+   },
+   {
+    "to": 40000000,
+    "ships": 1.228
+   },
+   {
+    "to": 44000000,
+    "ships": 1.17
+   },
+   {
+    "to": 48000000,
+    "ships": 1.121
+   },
+   {
+    "to": 52000000,
+    "ships": 1.131
+   },
+   {
+    "to": 56000000,
+    "ships": 1.086
+   },
+   {
+    "to": 60000000,
+    "ships": 1.048
+   },
+   {
+    "to": 64000000,
+    "ships": 1.043
+   },
+   {
+    "to": 68000000,
+    "ships": 1.034
+   },
+   {
+    "to": 72000000,
+    "ships": 1.069
+   },
+   {
+    "to": 76000000,
+    "ships": 1.063
+   },
+   {
+    "to": 80000000,
+    "ships": 1.032
+   }
+  ],
+  [
+   {
+    "to": 4000000,
+    "ships": 1.794
+   },
+   {
+    "to": 8000000,
+    "ships": 1.552
+   },
+   {
+    "to": 12000000,
+    "ships": 1.532
+   },
+   {
+    "to": 16000000,
+    "ships": 1.527
+   },
+   {
+    "to": 20000000,
+    "ships": 1.447
+   },
+   {
+    "to": 24000000,
+    "ships": 1.456
+   },
+   {
+    "to": 28000000,
+    "ships": 1.464
+   },
+   {
+    "to": 32000000,
+    "ships": 1.381
+   },
+   {
+    "to": 36000000,
+    "ships": 1.25
+   },
+   {
+    "to": 40000000,
+    "ships": 1.237
+   },
+   {
+    "to": 44000000,
+    "ships": 1.177
+   },
+   {
+    "to": 48000000,
+    "ships": 1.14
+   },
+   {
+    "to": 52000000,
+    "ships": 1.129
+   },
+   {
+    "to": 56000000,
+    "ships": 1.18
+   },
+   {
+    "to": 60000000,
+    "ships": 1.177
+   },
+   {
+    "to": 64000000,
+    "ships": 1.044
+   },
+   {
+    "to": 68000000,
+    "ships": 1.09
+   },
+   {
+    "to": 72000000,
+    "ships": 1.104
+   },
+   {
+    "to": 76000000,
+    "ships": 0.951
+   },
+   {
+    "to": 80000000,
+    "ships": 0.938
+   }
+  ]
+ ],
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ }
+}

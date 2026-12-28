@@ -839,4 +839,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-26-strong-shot | done |  |  |
 | 2026-12-27-attention-sees | done |  |  |
 | 2026-12-27-gunhed-longer | done |  |  |
-| 2026-12-27-two-games | approved |  |  |
+| 2026-12-27-two-games | done |  |  |

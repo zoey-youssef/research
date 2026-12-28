@@ -37,11 +37,11 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 <section><h2>What does sharing one network cost?</h2>
 <p>Each agent is one neural network that learns Gunbird and Gunhed at the same time, half of its frames in each. It sees only the picture: nobody tells it which game it plays. The green agents learned one game alone, with the same settings and as many frames of it.</p>
 <p>The answer is read once, at 40M frames of each game, from 100 test games: the ships lost in a minute of play, where fewer is better. Two agents show only large effects, about 30%. If sharing costs 10 to 20%, the likeliest answer is "not readable".</p>
-<div class="key" id="key"></div><div class="grid" id="answer"></div><div class="tab" id="reads"></div><p>The price says how many frames the green agents needed to play as well. It is a wide range, since two agents that are trained alike already differ by about 5.5%.</p></section>
+<div class="key" id="key"></div><div class="grid" id="answer"></div><div class="tab" id="reads"></div><p>The price says how many frames the green agents needed to play as well. It is a wide range, since two agents that are trained alike already differ by about 5.5%. Even that is probably too narrow: this run's own pairs differ by 9 to 10%.</p><p>"Not readable" doesn't mean a small loss. By the plan's table it fits a true loss of 10 to 21% best, and a loss as large as from half the frames would be called heavy only 28% of the time.</p></section>
 <div class="pick" id="pick" role="group" aria-label="Game"></div>
 <div id="games"></div>
 <section><h2>What both games share</h2><p>One learning step holds a part of each game, cut to the same length. Frames here count both games together. Shaded: paused.</p>
-<p>The graphs of agreement show whether the games pull the network the same way: 1 is the same direction, 0 has nothing to do with each other, under 0 is against each other. Two halves of one game's own practice are the yardstick, since even they agree little. Only games that agree less than that get in each other's way.</p><div class="grid" id="both"></div></section>
+<p>The graphs of agreement show whether the games pull the network the same way: 1 is the same direction, 0 has nothing to do with each other, under 0 is against each other. Two halves of one game's own practice are the yardstick, since even they agree little. Games that agree less than that don't help each other; only under 0 do they work against each other.</p><div class="grid" id="both"></div></section>
 </main><div id="tip" role="status"></div>
 <script>
 {

@@ -1,0 +1,623 @@
+{
+  "schema": 1,
+  "experiment": "2026-12-27-two-games",
+  "date": "2026-12-28",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "003be3d534b17fb634fa2d53b75b485f39a13c5e",
+      "dirty": false
+    },
+    {
+      "repo": "game-transformer-harness",
+      "sha": "993122e25bfa6c8a2817238352a67f538c3afd50",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "lib": {
+      "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+      "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+    },
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "run.sh": "01f8694b11d9b472e8311796b7b3d935465c4e01",
+    "src": "7c5d744ef040627ab871416c1e95d49f7dd689dd"
+  },
+  "exploratory": true,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "ships_per_min[gunbird, agent 1, 20M]": {
+      "value": 2.4334,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 2.3612,
+        "high": 2.5194,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 1, 20M]": {
+      "value": 19.3618,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 19.0518,
+        "high": 19.622,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 1, 20M]": {
+      "value": 24063.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 22925.0,
+        "high": 25252.0,
+        "level": 0.95
+      }
+    },
+    "bombs[gunbird, agent 1, 20M]": {
+      "value": 6.22,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 6.11,
+        "high": 6.33,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 1, 20M]": {
+      "value": 97,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunbird, agent 1, 40M]": {
+      "value": 1.7178,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.6715,
+        "high": 1.7708,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 1, 40M]": {
+      "value": 21.2286,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 20.9574,
+        "high": 21.4458,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 1, 40M]": {
+      "value": 30929.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 29564.0,
+        "high": 32417.0,
+        "level": 0.95
+      }
+    },
+    "bombs[gunbird, agent 1, 40M]": {
+      "value": 6.54,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 6.42,
+        "high": 6.65,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 1, 40M]": {
+      "value": 99,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunbird, agent 2, 20M]": {
+      "value": 2.1234,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 2.0508,
+        "high": 2.2038,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 2, 20M]": {
+      "value": 19.7478,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 19.498,
+        "high": 19.9506,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 2, 20M]": {
+      "value": 23655.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 22520.0,
+        "high": 24828.0,
+        "level": 0.95
+      }
+    },
+    "bombs[gunbird, agent 2, 20M]": {
+      "value": 6.27,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 6.18,
+        "high": 6.36,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 2, 20M]": {
+      "value": 99,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunbird, agent 2, 40M]": {
+      "value": 1.9052,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.8446,
+        "high": 1.967,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 2, 40M]": {
+      "value": 20.3514,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 20.2094,
+        "high": 20.5058,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 2, 40M]": {
+      "value": 26108.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 24900.0,
+        "high": 27289.0,
+        "level": 0.95
+      }
+    },
+    "bombs[gunbird, agent 2, 40M]": {
+      "value": 6.25,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 6.15,
+        "high": 6.34,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 2, 40M]": {
+      "value": 100,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunhed, agent 1, 20M]": {
+      "value": 1.5488,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.4648,
+        "high": 1.6423,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 1, 20M]": {
+      "value": 33.9486,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 29.6218,
+        "high": 38.6808,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 1, 20M]": {
+      "value": 20533.9,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 16090.9,
+        "high": 25447.9,
+        "level": 0.95
+      }
+    },
+    "bombs[gunhed, agent 1, 20M]": {
+      "value": 10.52,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 9.92,
+        "high": 11.18,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 1, 20M]": {
+      "value": 8,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunhed, agent 1, 40M]": {
+      "value": 1.0521,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 0.9971,
+        "high": 1.1177,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 1, 40M]": {
+      "value": 61.1916,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 55.27,
+        "high": 67.4466,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 1, 40M]": {
+      "value": 76924.2,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 64857.4,
+        "high": 89007.2,
+        "level": 0.95
+      }
+    },
+    "bombs[gunhed, agent 1, 40M]": {
+      "value": 17.02,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 15.58,
+        "high": 18.52,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 1, 40M]": {
+      "value": 52,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 1, 40M]": {
+      "value": 8,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunhed, agent 2, 20M]": {
+      "value": 1.2978,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.2404,
+        "high": 1.3631,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 2, 20M]": {
+      "value": 43.7726,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 39.0546,
+        "high": 48.6496,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 2, 20M]": {
+      "value": 31416.2,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 26068.5,
+        "high": 37228.5,
+        "level": 0.95
+      }
+    },
+    "bombs[gunhed, agent 2, 20M]": {
+      "value": 11.8,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 11.13,
+        "high": 12.52,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 2, 20M]": {
+      "value": 7,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "ships_per_min[gunhed, agent 2, 40M]": {
+      "value": 1.1527,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.108,
+        "high": 1.2025,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 2, 40M]": {
+      "value": 57.1336,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 52.2592,
+        "high": 61.5446,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 2, 40M]": {
+      "value": 53625.9,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 46364.9,
+        "high": 61211.1,
+        "level": 0.95
+      }
+    },
+    "bombs[gunhed, agent 2, 40M]": {
+      "value": 13.67,
+      "unit": "a game",
+      "n": 100,
+      "ci": {
+        "low": 12.94,
+        "high": 14.43,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 2, 40M]": {
+      "value": 16,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "single_game_differences": {
+      "value": 0.0,
+      "unit": "values",
+      "n": 48
+    },
+    "pay_on_covered_ground": {
+      "value": 0.0,
+      "unit": "steps",
+      "n": 47830
+    },
+    "reward_differences": {
+      "value": 0.0,
+      "unit": "steps",
+      "n": 105528
+    },
+    "entry_differences": {
+      "value": 0.0,
+      "unit": "reads",
+      "n": 104512
+    },
+    "gradient_cosine[agent 1, gunbird against gunhed]": {
+      "value": -0.001,
+      "unit": "cosine",
+      "n": 195
+    },
+    "gradient_cosine[agent 1, two halves of gunbird]": {
+      "value": 0.0405,
+      "unit": "cosine",
+      "n": 195
+    },
+    "gradient_cosine[agent 1, two halves of gunhed]": {
+      "value": 0.0571,
+      "unit": "cosine",
+      "n": 195
+    },
+    "gradient_cosine_each_step[agent 1]": {
+      "value": 0.0273,
+      "unit": "cosine, the parts as they are used",
+      "n": 195
+    },
+    "gradient_cosine[agent 2, gunbird against gunhed]": {
+      "value": 0.0037,
+      "unit": "cosine",
+      "n": 195
+    },
+    "gradient_cosine[agent 2, two halves of gunbird]": {
+      "value": 0.019,
+      "unit": "cosine",
+      "n": 195
+    },
+    "gradient_cosine[agent 2, two halves of gunhed]": {
+      "value": 0.059,
+      "unit": "cosine",
+      "n": 195
+    },
+    "gradient_cosine_each_step[agent 2]": {
+      "value": 0.0475,
+      "unit": "cosine, the parts as they are used",
+      "n": 195
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "wall_clock_s": 28896.0,
+  "invocations": [
+    {
+      "start": "2026-12-28T00:49:27Z",
+      "wall_s": 28896.0,
+      "sha": "003be3d534b17fb634fa2d53b75b485f39a13c5e",
+      "dirty": false
+    }
+  ],
+  "env": {
+    "python": "3.12.16",
+    "os": "macOS 26.6.2 arm64",
+    "packages": [
+      "cloudpickle==3.1.3",
+      "farama-notifications==0.0.6",
+      "filelock==4.3.2",
+      "fsspec==2026.9.0",
+      "gymnasium==1.4.0",
+      "hypothesis==6.170.36",
+      "imageio-ffmpeg==0.6.0",
+      "iniconfig==2.3.1",
+      "jinja2==3.1.6",
+      "markupsafe==3.0.4",
+      "maturin==1.16.0",
+      "mpmath==1.3.0",
+      "networkx==3.7",
+      "numpy==2.4.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "psutil==7.2.2",
+      "pygments==2.21.0",
+      "pytest==9.2.0",
+      "setuptools==84.2.1",
+      "sortedcontainers==2.4.0",
+      "sympy==1.14.0",
+      "torch==2.10.0",
+      "typing-extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of env is the Mac's)",
+    "memory": null
+  },
+  "reading": {
+    "gunbird": {
+      "at": "40M frames of the game",
+      "ships_per_min": [
+        1.7178093833900987,
+        1.9051784464660602
+      ],
+      "alone": [
+        1.66,
+        1.55
+      ],
+      "reading": "some loss or a split, size not readable with two agents"
+    },
+    "gunhed": {
+      "at": "40M frames of the game",
+      "ships_per_min": [
+        1.0520915741759587,
+        1.1526570282487247
+      ],
+      "alone": [
+        1.22,
+        1.18
+      ],
+      "reading": "no loss"
+    }
+  }
+}
