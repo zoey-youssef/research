@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Does knowing one game help with the next?</title>
-<meta name="claude:search" content="Progress of agents that know one shooter, Gunbird or Gunhed, and now learn the other, beside agents that learned it from nothing. Ships lost, return, score, and every training curve.">
+<title>Can our agent learn Batsugun?</title>
+<meta name="claude:search" content="Progress of two agents that learn Batsugun Special Version from nothing: ships lost, return, score, stages, bosses and every training curve, beside random play and the best ship that never looks.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#14476b);--soft:light-dark(#e8f4fb,#132338);--mute:light-dark(#4a5d73,#9fb2c7);--line:light-dark(#d5e3ee,#24384f);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#1d8a5b,#3aa676);--n:light-dark(#6b7a8c,#8fa1b5);--bad:light-dark(#b3261e,#ff8a80)}
@@ -28,17 +28,14 @@ svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}svg
 button:focus-visible,summary:focus-visible{outline:3px solid var(--a);outline-offset:2px}
 .tab{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}th,td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600}
 summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);margin-top:14px}
-.pick{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.pick button{font:600 16px Outfit,Inter,sans-serif;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;padding:8px 18px;cursor:pointer}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 [hidden]{display:none!important}
 </style></head><body>
 <header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
 <main class="w">
-<section><h2>Does knowing one game help with the next?</h2>
-<p>Each agent begins with the finished network of an agent that learned the other game for 80M frames, and then trains on this one. The green agents learned this game from nothing, with the same settings. All see only the picture.</p>
-<p>The answer is read at 10M frames, from the ships lost in a minute of training play between 8M and 10M, where fewer is better: both agents must be on the same side of a mark. Two agents show only large effects, so the likeliest answer to a small one is "unclear".</p>
-<div class="key" id="key"></div><div class="grid" id="answer"></div><div id="reads"></div><p>Two agents that are trained alike already differ by about 5.5%, often by more. So the frames saved are a wide range, and a range that holds the agents' own frames shows no saving.</p></section>
-<div class="pick" id="pick" role="group" aria-label="Game"></div>
+<section><h2>Does it learn Batsugun?</h2>
+<p>Two agents learn Batsugun Special Version from nothing, for up to 40M frames each. They see only the picture.</p>
+<p id="rule"></p>
+<div class="key" id="key"></div><div class="grid" id="answer"></div><div id="reads"></div><p>Two agents trained alike can differ by up to a quarter, so two of them give a lead, not a finding.</p></section>
 <div id="games"></div>
 </main><div id="tip" role="status"></div>
 <script>
@@ -49,7 +46,7 @@ const sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.set
 const M=n=>n==null?"–":Math.abs(n)>=1e6?+(n/1e6).toFixed(1)+"M":Math.abs(n)>=1e4?Math.round(n/1e3)+"k":String(Math.round(n));
 const pct=x=>x==null?"–":(Math.abs(x)<.1?+(100*x).toFixed(1):Math.round(100*x))+"%",num=d=>x=>x==null?"–":x.toFixed(d),sci=x=>x==null?"–":x.toExponential(1);
 const dur=s=>s>=172800?(s/86400).toFixed(1)+" days":s>=7200?(s/3600).toFixed(1)+" h":Math.max(0,Math.round(s/60))+" min";
-const COL={1:"var(--a)",2:"var(--b)"},WEAPON=["I","II","III","IV"],tip=$("tip");
+const COL={1:"var(--a)",2:"var(--b)"},tip=$("tip");
 function nice(lo,hi){const r=hi-lo||1,p=10**Math.floor(Math.log10(r/3)),s=[1,2,5,10].map(k=>k*p).find(k=>r/k<=4.5),o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+s*1e-6;v+=s)o.push(Math.abs(v)<s*1e-6?0:v);return o}
 /* series: [{name,color,pts:[{x,y,lo,hi,say}]}] */
 function chart(title,note,series,o){
@@ -84,9 +81,8 @@ function put(box,title,note,series,o){
  if(!flat[box]){flat[box]=el("p","","The same for every agent at every point.");$(box).after(flat[box])}
  flat[box].append(` ${title}: `,el("b","",o.fmt(v[0]).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")),".")}
 const table=(head,rows)=>{const t=el("table"),h=el("tr");head.forEach(x=>h.append(el("th","",x)));t.append(h);rows.forEach(r=>{const l=el("tr");r.forEach(x=>l.append(el("td","",x)));t.append(l)});return t};
-function show(ds,alone){
- const d=ds.reduce((a,b)=>(b.status_t||0)>=(a.status_t||0)?b:a),runsOf=d=>Object.entries(d.runs).map(([k,r])=>({key:k,...r,name:`agent ${r.seed}`,color:COL[r.seed],dash:""})),cap=g=>g[0].toUpperCase()+g.slice(1);
- const R=runsOf(d),now=Date.now()/1e3,begun=d.status_t!=null,age=begun?now-d.status_t:0,over=d.stage==="done",H=`${cap(d.knows)} agents learn ${cap(d.game)}`;
+function show(d){
+ const R=Object.entries(d.runs).map(([k,r])=>({key:k,...r,name:`agent ${r.seed}`,color:COL[r.seed],dash:""})),now=Date.now()/1e3,begun=d.status_t!=null,age=begun?now-d.status_t:0,over=d.stage==="done",H="Our agent learns Batsugun";
  const done=R.reduce((a,r)=>a+Math.min(d.check,r.frames),0)/(d.check*R.length),live=R.filter(r=>r.running),sps=live.reduce((a,r)=>a+(r.sps||0),0),left=R.reduce((a,r)=>a+(r.stopped?0:Math.max(0,d.check-r.frames)),0),stopped=R.filter(r=>r.stopped);
  $("title").textContent=!begun?`${H}: not started yet`:over||!left?`${H}: the training is over`:`${H}: ${pct(done)} of the way`;
  const say=$("say");say.className="";
@@ -96,91 +92,65 @@ function show(ds,alone){
  const paused=d.pauses.reduce((a,[f,t])=>a+(t||d.status_t)-f,0);
  for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the end"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]].filter(x=>!over||x[1]==="trained"||x[1]==="paused so far")){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
  for(const r of R){const x=el("div","run"),b=el("div","bar"),i=el("i");i.style.cssText=`width:${Math.min(100,100*r.frames/d.check)}%;background:var(--ink)`;b.append(i);x.append(el("b","",r.name),b,el("span","",`${M(r.frames)} frames${r.stopped?", stopped by a fault":r.running?", training":r.done?", at its end":""}`));$("runs").append(x)}
- const ALONE=[1,2].map(n=>({name:`from nothing, agent ${n}`,color:"var(--c)",dash:n>1?"5 4":""}));
- for(const r of [...R,...ALONE]){const k=el("span"),c=sv("svg",{viewBox:"0 0 26 4",style:"display:inline-block;width:26px;height:4px;margin-right:7px;vertical-align:middle"});c.append(sv("line",{x1:0,x2:26,y1:2,y2:2,stroke:r.color,"stroke-width":3,"stroke-dasharray":r.dash||"none"}));k.append(c,r.name);$("key").append(k)}
- const n1=num(1),n2=num(2),SHOW={};
- for(const d of ds){
-  const g=d.game,D=d,R=runsOf(d),over=d.stage==="done",own=d.check,at=r=>t=>{let b=0;for(const p of r.pace)if(p.t<=t)b=p.x;return b};
+ for(const r of R){const k=el("span"),i=el("i");i.style.background=r.color;k.append(i,r.name);$("key").append(k)}
+ const n1=num(1),n2=num(2),own=d.check,at=r=>t=>{let b=0;for(const p of r.pace)if(p.t<=t)b=p.x;return b};
   const pauses=R.flatMap(r=>d.pauses.filter(([f])=>r.pace.length&&f>r.pace[0].t&&f<r.pace.at(-1).t).map(([f,t])=>[at(r)(f),at(r)(t||d.status_t)]));
-  const bird=g==="gunbird",boss=bird?"first boss":"first mini-boss",area=bird?"stage 1":"area 1",id=x=>g+"-"+x,box=el("div");box.id=id("all");SHOW[g]=box;
-  /* All four agents of a game: the two that know the other one, and the two that learned this one from nothing. */
-  const A=[...R,...ALONE.map((a,k)=>({...a,...((alone[g]||[])[k]||{curve:[],tests:[]})}))],ser=f=>A.map(r=>({name:r.name,color:r.color,dash:r.dash,pts:f(r)}));
-  const part=(k,t,text)=>{const s=el("section"),b=el("div","grid");b.id=id(k);s.append(el("h2","",`${cap(g)}: ${t}`),el("p","",text),b);box.append(s);return s};
-  const refs=k=>D.refs&&D.refs.random[k]!=null?{refs:[[D.refs.random[k],"random play"],[D.refs.still[k],"a still ship that shoots"]]}:{};
-  const mark={mark:d.at};
-  $("answer").append(chart(`${cap(g)}, in training`,`ships lost a minute; read at the dotted line, from the 2M frames before it`,ser(r=>r.curve.map(p=>({x:p.x,y:p.ships}))),{length:own,fmt:n2,min:0,pauses,...mark,refs:[[d.marks.helps,"it helps, under this",1],[d.marks.hurts,"it hurts, over this",1]]}),
-   chart(`${cap(g)}, how sure the agent is`,"entropy of its choices; 3.58 is pure chance. It starts low when the agent brings habits along",ser(r=>r.curve.map(p=>({x:p.x,y:p.entropy}))),{length:own,fmt:n2,pauses}));
-  part("tests","the test games","100 games of each saved network, on the same 100 seeds as the green agents. A graph with fewer lines has a number that the older games didn't record, and some green agents have no test games this early.");
-  $("games").append(box);
+  const box=$("games"),id=x=>x,ser=f=>R.map(r=>({name:r.name,color:r.color,dash:r.dash,pts:f(r)}));
+  const part=(k,t,text)=>{const s=el("section"),b=el("div","grid");b.id=id(k);s.append(el("h2","",t[0].toUpperCase()+t.slice(1)),el("p","",text),b);box.append(s);return s};
+  const refs=k=>({refs:[[d.refs.random[k],"random play"],[d.refs.blind[k],"best blind ship",1]]});
+  $("rule").textContent=`They learn it if, at 40M frames, both lose at most ${n2(d.marks.learns)} ships a minute in 100 test games and reach the first boss in at least ${d.marks.reached} of them. They don't if both lose more than ${n2(d.marks.doesnt)}. Anything else is unclear. The best ship that never looks at the screen loses ${n2(d.refs.blind.ships)}, random play ${n2(d.refs.random.ships)}, and neither ever got past stage 1. If both agents still lose more than ${n2(d.marks.stop)} in the training between 18M and 20M frames, the run stops there.`;
+  const marks=[[d.marks.learns,"it learns, up to here",1],[d.marks.doesnt,"it doesn't, over this",1]];
+  $("answer").append(chart("In the test games","ships lost a minute, 100 games of each saved network. The answer is read at 40M frames. Shaded: what luck alone can do",ser(r=>r.tests.map(s=>({x:s.x,y:s.ships,...(s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{})}))),{length:own,fmt:n2,min:0,dots:true,refs:[...marks,[d.refs.blind.ships,"best blind ship"]]}),
+   chart("In training","ships lost a minute; at the dotted line it stops if both agents were over the upper mark for the 2M frames before",ser(r=>r.curve.map(p=>({x:p.x,y:p.ships}))),{length:own,fmt:n2,min:0,pauses,mark:d.at,refs:marks}));
+  part("tests","the test games","100 games of each saved network, on the same 100 starts, at most 10 minutes long.");
   const test=(t,n,f,fmt,o={},more=()=>({}))=>{const q=ser(r=>r.tests.map(s=>({x:s.x,y:f(s),...more(s)})));if(over&&!q.some(x=>x.pts.some(p=>p.y!=null)))return;$(id("tests")).append(chart(t,n,q,{length:own,fmt,min:0,dots:true,...o}))};
   test("Ships lost a minute","all stages. An agent that hides loses few",s=>s.ships,n2,{wide:true,...refs("ships")},s=>s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{});
-  test(`Ships lost a minute in ${area}`,"an agent that dies early sees only the easy part",s=>s.ships1,n2);
-  test(`Ships lost a minute before the ${boss}`,"all of the way up to it",s=>s.boss.before,n2);
-  test(`Ships lost a minute at the ${boss}`,"only games that got there count",s=>s.boss.at,n2);
-  test("Distance","frames of new ground a game",s=>s.distance,M,refs("distance"));
+  test("Ships lost a minute in stage 1","random play and the blind ship never leave it, so this compares like with like",s=>s.ships1,n2,refs("ships"));
+  test("Ships lost a minute before the first boss","all of the way up to it",s=>s.boss.before,n2);
+  test("Ships lost a minute at the first boss","only games that got there count",s=>s.boss.at,n2);
+  test("Stages passed","a game",s=>s.stages,n2);test("Past stage 1","share of the test games",s=>s.past1/s.games,pct);
+  test("Reaches the first boss","share of the test games; the best blind ship does in 32%",s=>s.at_boss==null?null:s.at_boss/s.games,pct,{refs:[[d.marks.reached/100,"needed for \"it learns\"",1]]});
+  test("Bosses beaten","a game",s=>s.beaten,n2);test("Bosses that left by themselves","a game; the stage counts as passed all the same",s=>s.waited,n2);
+  test("New ground","frames a game",s=>s.distance,M,refs("distance"));
   test("Score","points",s=>s.score,M,refs("score"));
-  test(`Past ${area}`,"share of the test games",s=>s.past1/s.games,pct);
-  test("Bombs","a game",s=>s.bombs,n1);
-  for(const [k,t] of [["before",`before the ${boss}`],["at",`at the ${boss}`],["after","after it"]])test(`Shot presses a second ${t}`,"in the test games",s=>s.presses[k],n1);
+  test("Bombs","used in a game",s=>s.bombs,n1);
+  for(const [k,t] of [["before","before the first boss"],["at","at the first boss"],["after","after it"]])test(`Shot presses a second ${t}`,"in the test games; holding it fires best here",s=>s.presses[k],n1);
   test("Games cut off at the time limit","share of the test games",s=>s.cut/s.games,pct);
   test("Decisions with the shot button","share of them, in the test games",s=>s.shot,pct,{min:0});
-  test("Decisions without a direction","share of them; from 24% on, an agent may be parking",s=>s.still,pct,{min:0});test("Spread of its places","points; at 24 or less, an agent may be parking",s=>s.places,n1,{min:0});
-  if(d.held.length||d.held_stored.length){const q=(name,color,dash,v)=>({name,color,dash,pts:v.map(([m,run,y,c])=>({x:+run.slice(-1),y,say:`${n2(y)}${c==null?"":`; it would have picked the shot in ${pct(c)}`}`}))});
-   $(id("tests")).append(chart("With the shot held for them",`ships lost a minute at ${M(d.at)} frames, agent 1 and agent 2`,[q("knows the other game","var(--a)","",d.held),q("from nothing","var(--c)","5 4",d.held_stored)],{length:3,ticks:3,at:x=>`Agent ${x}`,tick:x=>x===1||x===2?`agent ${x}`:"",fmt:n2,min:0,dots:true}))}
-  if(!bird){
-   test("Reaches the first mini-boss","share of the test games",s=>s.reached==null?null:s.reached/s.games,pct,{max:1,refs:[[.74,"a still ship that shoots"]]});
-   test("Gets past the first mini-boss","share of the test games",s=>s.past==null?null:s.past/s.games,pct);
-   test("At area 1's boss","share of the test games that get to it",s=>s.at_boss==null?null:s.at_boss/s.games,pct);
-   test("Mean place of the lost ships","frames of new ground; behind the distance when ships are lost on the way",s=>s.lost_at,M);
-   test("Ways covered again","frames a game on the way back to its furthest point; never paid",s=>s.again,M);
-   test("Play spent at a mini-boss","over a third looks like hiding",s=>s.hidden,pct,{refs:[[1/3,"a third"]]});
-   test("Ships that came back in place","a game; an item gives them",s=>s.in_place,n2)}
-  test(`Mean shot level before the ${boss}`,"over the play",s=>s.level,n2);
-  test(`Shot level as the ${boss} comes`,"mean over the games that get there",s=>s.level_in,n2);
-  test(`Shot level at the ${boss}`,"mean over the fights",s=>s.level_at,n2);
-  test("Power-ups taken",`rough: share of those seen before the ${boss}${bird?"":"; some are taken before they show"}`,s=>s.share,pct,{},s=>s.share==null?{}:{say:`${pct(s.share)} of ${s.of}`});
+  test("Decisions without a direction","share of them; a high one can mean that it parks",s=>s.still,pct,{min:0});test("Spread of its places","points; a small one can mean that it parks",s=>s.places,n1,{min:0});
+  test("Mean place of the lost ships","frames of new ground",s=>s.lost_at,M);
   const seen="share of the decisions, one looked at every 4 frames";
   test("Bomb pressed when it can go off",seen,s=>s.bomb.usable,pct,{max:1});test("Bomb pressed right after another",`one is left, but nothing happens yet; ${seen}`,s=>s.bomb.waiting,pct,{max:1});
   test("Bomb pressed with none left",`it does nothing then; ${seen}`,s=>s.bomb.none,pct,{max:1});test("A new ship keeps its first bomb","seconds, median",s=>s.first_bomb_s,n2);
-  if(!bird)$(id("tests")).append(chart("Weapons","share of the play with each, each agent's newest test games",ser(r=>{const l=r.tests.at(-1);return l&&l.weapons?l.weapons.map((y,x)=>({x,y,say:`${pct(y)} (${l.mark})`})):[]}),{length:3,ticks:3,at:x=>`Weapon ${WEAPON[x]}`,tick:x=>WEAPON[x],fmt:pct,min:0,dots:true}));
-  for(const [k,t] of [["before",`before the ${boss}`],["at",`at the ${boss}`]])$(id("tests")).append(chart("Time to a lost ship by shot level",`${t}; seconds in play for each ship lost, newest test games. Levels with fewer than 5 lost ships are left out`,ser(r=>{const l=r.tests.at(-1);return l?l.life[k].map(([x,y,n])=>({x,y,say:`${n1(y)} s (${n} ships, ${l.mark})`})):[]}),{length:6,ticks:6,at:x=>`Shot level ${x}`,fmt:n1,min:0,dots:true}));
-  if(D.told.length){const s=el("section");s.append(el("h2","",`${cap(g)}: results as they came`));for(const x of [...D.told].reverse()){const p=el("p");p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));s.append(p)}box.append(s)}
+  if(d.told.length){const s=el("section");s.append(el("h2","","Results as they came"));for(const x of [...d.told].reverse()){const p=el("p");p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name),x.text));s.append(p)}box.append(s)}
  const line=(k,t,n,f,fmt,o={})=>put(id(k),t,n,ser(r=>r.curve.map(p=>({x:p.x,y:f(p)}))),{length:own,fmt,pauses,...o});
   part("training","the training",`Every point is a mean over the training's own games. Shaded: paused.`);
   line("training","Return","reward of a mean training game: what the training pushes up",p=>p.returned,n1,{wide:true,...refs("return")});
-  line("training","Ships lost a minute","a ship that hides loses few",p=>p.ships,n2,{min:0,...refs("ships")});line("training",`Ships lost a minute in ${area}`,"in training games",p=>p.ships1,n2,{min:0});
+  line("training","Ships lost a minute","a ship that hides loses few",p=>p.ships,n2,{min:0,...refs("ships")});line("training","Ships lost a minute in stage 1","in training games",p=>p.ships1,n2,{min:0});
   line("training","Score of a game","points",p=>p.score,M,{min:0,...refs("score")});line("training","New ground","a game; this distance is paid",p=>p.paid,M,{min:0,...refs("distance")});
   line("training","Length of a game","minutes of play",p=>p.length_s==null?null:p.length_s/60,n1,{min:0});
-  line("training","Randomness of move and shot","entropy; 2.89 is pure chance, under 1.0 sends a word",p=>p.entropy_move_shot,n2);line("training","Randomness of the bomb button","entropy; 0.69 is a coin flip",p=>p.entropy_bomb,n2,{min:0});
+  line("training","Randomness of all choices","entropy; 3.58 is pure chance",p=>p.entropy,n2);line("training","Randomness of move and shot","entropy; 2.89 is pure chance, under 1.0 sends a word",p=>p.entropy_move_shot,n2);line("training","Randomness of the bomb button","entropy; 0.69 is a coin flip",p=>p.entropy_bomb,n2,{min:0});
   line("training","Shot button","share of all decisions with it",p=>p.shot_share,pct,{min:0});line("training","Bomb button","share of all decisions with it",p=>p.bomb_share,pct,{min:0});
   line("training","Commonest action","share of all decisions",p=>p.commonest_action,pct,{min:0});
   line("training","Critic","share of the returns it explains",p=>p.explained,pct,{min:0,max:1});line("training","Critic's error","typical size, in reward",p=>p.value_off,n2,{min:0});
-  if(!bird){line("training","Critic on new ground","likewise, where distance and scoring pay",p=>p.explained_new,pct,{min:0,max:1});line("training","Critic on ground covered again","likewise, where neither pays",p=>p.explained_covered,pct,{min:0,max:1})}
   line("training","Spread of the advantages","before they are brought to one size",p=>p.adv_std,n2,{min:0});
   line("training","Change of the policy per update","KL divergence",p=>p.approx_kl,num(4),{min:0});line("training","Decisions at the limit of change","share of them that an update leaves out",p=>p.clipfrac,pct,{min:0});
   line("training","Pull on the network","length of the gradient before it is cut to 0.5",p=>p.grad_norm,n1,{min:0});line("training","Steps that are cut","share",p=>p.grad_clipped,pct,{min:0,max:1});
   line("training","The policy's part of the pull","length of its gradient",p=>p.grad_policy,n2,{min:0});line("training","The critic's part of the pull","length of its gradient",p=>p.grad_critic,n2,{min:0});
-  if(!bird){line("training","Ways covered again","a game; this distance isn't paid",p=>p.unpaid,M,{min:0});line("training","Play spent at a mini-boss","over a third for 2M frames sends an alarm",p=>p.hidden,pct,{min:0,refs:[[1/3,"a third"]]});
-   line("training","Mini-bosses reached","a game",p=>p.reached,n2,{min:0});line("training","Mini-bosses passed","a game",p=>p.passed,n2,{min:0})}
-  part("pace","settings and speed","Of the new agents only.");
+  part("pace","settings and speed","Set and measured while it trains.");
   const pace=(t,n,f,fmt,o={})=>put(id("pace"),t,n,R.map(r=>({name:r.name,color:r.color,pts:r.pace.map(p=>({x:p.x,y:f(p)}))})),{length:own,fmt,pauses,...o});
   pace("Learning rate","by plan",p=>p.lr,sci,{min:0,setting:true});pace("Randomness bonus","by plan",p=>p.ent_coef,num(4),{min:0,setting:true});
-  pace("Speed","game frames a second of one run",p=>p.sps,M,{min:0});pace("Share of the time spent playing","against learning",p=>p.rollout_s==null||p.update_s==null?null:p.rollout_s/(p.rollout_s+p.update_s),pct,{min:0,max:1});pace("Waiting for the card","seconds an iteration, for the other run's turn",p=>p.turn_wait_s,n2,{min:0});
-  part("pay","what a game earns","The reward of a mean training game, by part. Distance and scoring pay only on new ground.");
-  for(const [k,t] of [["distance","Distance"],["stages cleared",bird?"Stages cleared":"Areas cleared"],["scoring","Scoring"],["lost ships","Lost ships"],["game over","Game over"]])line("pay",t,"reward per game",p=>p.pay?p.pay[k]:null,n1,{part:true,...(k==="lost ships"||k==="game over"?{max:0}:{min:0})});
-  part("hands","shooting, bombs and power-ups","Logged only, never paid.");
-  for(const [k,t] of [["before",`before the ${boss}`],["at",`at the ${boss}`],["after","after it"]])line("hands","Shot presses a second",t,p=>p.presses[k],n1,{min:0});
-  line("hands","Bombs used","per game",p=>p.bombs,n1,{min:0});line("hands","Power-ups picked up","per game, shot and bombs",p=>p.got,n1,{min:0});line("hands",`Shot level before the ${boss}`,"in training games",p=>p.level,n2,{min:0});
-  if(!bird){line("hands","Ships that came back in place","per game",p=>p.in_place,n2,{min:0});WEAPON.forEach((w,k)=>line("hands",`Weapon ${w}`,"share of the play with it",p=>p.weapons?p.weapons[k]:null,pct,{min:0}))}
- }
- const G=ds.map(d=>d.game);
- for(const x of ds.flatMap(d=>d.read.map(r=>[`${cap(d.game)} after ${M(r.own)} frames: ${r.reading||"no mark here"}`,r.text]))){const p=el("p");p.append(el("b","",x[0]+" "),el("br"),x[1]);$("reads").append(p)}
- if(!$("reads").children.length)$("reads").append(el("p","none","The answer comes once the agents are at 10M frames and their test games are played."));
- const pick=g=>{for(const h of G)SHOW[h].hidden=h!==g;for(const b of $("pick").children)b.setAttribute("aria-pressed",b.dataset.g===g);history.replaceState(null,"","#"+g)};
- for(const g of G){const b=el("button","",cap(g));b.dataset.g=g;b.onclick=()=>pick(g);$("pick").append(b)}
- pick(G.includes(location.hash.slice(1))?location.hash.slice(1):d.game);
+  pace("Speed","game frames a second of one run",p=>p.sps,M,{min:0});pace("Share of the time spent playing","against learning",p=>p.rollout_s==null||p.update_s==null?null:p.rollout_s/(p.rollout_s+p.update_s),pct,{min:0,max:1});pace("Playing","seconds an iteration",p=>p.rollout_s,n2,{min:0});pace("Learning","seconds an iteration",p=>p.update_s,n2,{min:0});pace("Waiting for the card","seconds an iteration, for the other run's turn",p=>p.turn_wait_s,n2,{min:0});
+  part("pay","what a game earns","The reward of a mean training game, by part. A stage pays however its boss ended.");
+  for(const [k,t] of [["distance","Distance"],["stages cleared","Stages passed"],["scoring","Scoring"],["lost ships","Lost ships"],["game over","Game over"]])line("pay",t,"reward per game",p=>p.pay?p.pay[k]:null,n1,{part:true,...(k==="lost ships"||k==="game over"?{max:0}:{min:0})});
+  part("hands","shooting, bombs and bosses","Logged only, never paid.");
+  for(const [k,t] of [["before","before the first boss"],["at","at the first boss"],["after","after it"]])line("hands","Shot presses a second",t,p=>p.presses[k],n1,{min:0});
+  line("hands","Bombs used","per game",p=>p.bombs,n1,{min:0});line("hands","Bombs picked up","per game; the three of a new ship don't count",p=>p.got,n1,{min:0});
+  line("hands","Bosses beaten","per game",p=>p.beaten,n2,{min:0});line("hands","Bosses that left by themselves","per game",p=>p.waited,n2,{min:0});
+ for(const r of d.read){const p=el("p");p.append(el("b","",`After ${M(r.own)} frames: ${r.reading||"no reading yet"} `),el("br"),r.text);$("reads").append(p)}
+ if(!d.read.length)$("reads").append(el("p","none","The first test games come at 10M frames, the answer at 40M."));
 }
 const get=f=>fetch(f,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all(["data-b.json","data-a.json","alone.json"].map(f=>get(f).catch(()=>null))).then(([b,a,alone])=>{const ds=[b,a].filter(Boolean);if(!ds.length)throw Error("no data");show(ds,alone||{})}).catch(e=>{$("title").textContent="No data could be read";console.error(e)});
+get("data-batsugun.json").then(show).catch(e=>{$("title").textContent="No data could be read";console.error(e)});
 }
 </script></body></html>
