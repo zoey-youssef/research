@@ -16,17 +16,21 @@ approved:
 
 **In short**
 
-- **What:** two agents learn Gunhed from nothing, 40M frames each. The controls hold the shot; the agent only moves and bombs. Nothing else changes.
-- **Compared with:** our two stored agents that had to learn to fire, at equal frames, and **a ship that never moves and holds the shot, which has the same automatic fire.** That ship loses only 1.00 ships a minute.
-- **Cost:** about 3.2 hours on the PC, 1.5 hours of test games on the Mac.
-- **Two agents can't carry the 15% mark.** Agents trained alike lie 3 to 27% apart in Gunhed. A true gain of 15% reads "helps" about 1 time in 3, one of 25% 2 times in 3, and **no gain at all 4 to 9 times in 100.** So this run can show a large effect or give a lead, not more.
+- **What:** four agents learn Gunhed from nothing, 20M frames each, two at a time. The controls hold the shot; the agent only moves and bombs. Nothing else changes. **After the first two it stops if they show nothing,** by a mark fixed below.
+- **Compared with:** our two stored agents that had to learn to fire, at 20M frames, and **a ship that never moves and holds the shot, which has the same automatic fire.** That ship loses only 1.00 ships a minute.
+- **Cost:** 1.6 hours on the PC if it stops, 3.2 if not; 1 to 1.5 hours of test games on the Mac.
+- **What it can find:** a true gain of 15% reads "helps" about 1 time in 3, one of 25% 3 times in 4, and **no gain at all 3 to 6 times in 100.** The stored side has only two agents, which limits any design.
+- **What it changes:** only "helps, and better than the ship that never moves" would make held fire Gunhed's setting, and at 20M frames that is out of reach unless the effect is over 40%. Every other result is a lead, or leaves things as they are.
+- **Approved is another shape,** two agents to 40M frames, with the same cost. The change to four at 20M came out of the plan's review and is Zoey's to decide. Both are built, as one setting, and both have marks here.
+- **First comes a free check on the Mac,** without training (below).
 
 ## Hypothesis
 
-**I expect a gain, most likely between 8 and 20% fewer ships lost, and "unclear" as the likeliest reading.**
+**I expect a gain, most likely between 8 and 20% fewer ships lost. At that size every reading is possible, and none is likely.**
 
 - **For it:** the stored agents still held the shot in only 56% and 47% of their decisions after 80M frames, and holding it for the 40M agents took 8% off the ships they lost (P1, P2). An agent trained this way also has 18 choices instead of 36.
 - **Against it:** ships lost hardly moved in Gunhed for long stretches, whatever we changed. A ship that only shoots is as good as our 80M agents by this measure (P3), so better firing may just bring the agents to that level.
+- **Why at 20M frames:** having to learn to fire should cost most early. That is a guess.
 
 No paper's claim is under test. I found none in the knowledge base about firing by itself or about fewer buttons that fits; the nearest, exploration with the fire action removed, is about another question (`savinov2019episodic#C4`).
 
@@ -46,17 +50,32 @@ No paper's claim is under test. I found none in the knowledge base about firing 
 
 No claim is tested, so there are no verdict lines. The marks are fixed now, before any training. They advise; Zoey decides.
 
+### First, for free: the stored agents with the shot held for them
+
+The stored agents at 80M frames play 100 games each on their stored starts, with their own direction and bomb and the shot held for them. Fixed before the first game was played:
+
+| | Rule |
+|---|---|
+| A gain | at least 5% fewer ships lost a minute in both agents |
+| None | under 5% in both; between: mixed |
+| Better than the ship that never moves | both at most 0.85 |
+
+The first mini-boss reached and the score are told beside it, with ranges, and carry no mark. **It says what the shot button costs a trained agent, not what learning without it brings.**
+
 ### The marks
 
-Ships lost a minute in 100 normal test games of each agent, after 40M frames.
+Ships lost a minute in 100 normal test games of each agent, after its last frame.
 
-| Reading | Rule | Why there |
+| Reading | **Four agents to 20M: their mean** | Two agents to 40M (the approved shape): each of them |
 |---|---|---|
-| **Helps** | both at most **1.02** | 15% under the stored pair's 1.20; also under the stored agents with the shot held for them (1.13, 1.09) |
-| **Not worth it** | both at least **1.09** | training added nothing to holding it for them |
-| **Unclear** | everything else | say how much, look at score and new ground, and don't repeat it for this alone |
+| **Helps** | at most **1.18** (19% under the stored pair's 1.45) | at most 1.02 (15% under 1.20) |
+| **Not worth it** | at least **1.34** (8% under: what holding the shot for the finished agents gave) | at least 1.09 |
+| **Unclear** | everything else | everything else |
+| **Early stop,** read on the first two agents at 20M | their mean at **1.40** or more | both at 1.45 or more |
 
-**These are the marks of the design that Zoey agreed to; I left them there.** Moving them can't mend the odds: at this spread a mark that is safe from luck needs an effect of 30 to 40%.
+- **Why the mean:** it uses all four. "Every agent under the mark" would get harder with each one.
+- **Why 1.18:** luck alone gets there in 3 to 6 of 100 runs. A milder mark would let more through.
+- A run that stops early reads **"unclear, stopped"**, not "not worth it".
 
 ### Two more lines beside the reading
 
@@ -64,34 +83,40 @@ They don't change the reading's name, but neither may be left out where it is to
 
 | Line | It holds if | Otherwise it is told as |
 |---|---|---|
-| **Better than the ship that never moves** (1.00, same automatic fire) | both at most **0.85**, 15% under it | "not shown to be better than a ship that only shoots" |
-| **Not parking** | of both agents: under 0.24 of the decisions without a direction, and places that spread by over 24 points (second-game's marks) | "perhaps only by parking" |
+| **Better than the ship that never moves** (1.00, same automatic fire) | at most **0.85**, 15% under it, by the same rule as "helps" | "not shown to be better than a ship that only shoots" |
+| **Not parking** | of every agent: under 0.24 of the decisions without a direction, and places that spread by over 24 points (second-game's marks) | "perhaps only by parking" |
 
-**"Helps" alone therefore doesn't mean that it plays well.** An agent at 1.01 would be a help by the first table and still behind the ship that never moves.
+**"Helps" alone therefore doesn't mean that it plays well.** At 20M frames agents at 1.15 would be a help by the first table and lose more ships than one that never moves.
+
+**Two numbers are shown without a mark:**
+- **Games of 100 that reach the first mini-boss.** The ship that never moves: 74. The stored pair: 1 and 2 at 20M frames, 6 and 25 at 40M, 54 and 55 at 80M. It tells "lives as long" from "gets as far". Steady fire alone may raise it, and it varies a lot between agents.
+- **The share of the play in the most used square of the picture,** 64 by 64 points, about a twelfth of the ship's space. An agent that sits in a corner can pass "not parking": stored agent 1 spends 91% of its play at 80M in one such square, at the bottom right. The stored pair: 81 and 72% at 20M, 84 and 42% at 40M, 91 and 36% at 80M.
 
 ### The odds
 
-Simulated: the stored pair's own luck included, so nobody knows its true level better than two agents tell. Each cell: helps / not worth it / unclear, in 100 runs.
+Simulated by `analysis/odds.py`, with the stored pair's own luck included. Each cell: helps / not worth it / unclear / stopped after the first two, in 100 runs.
 
-| True effect on ships lost | Spread 5.5% (the design's) | **Spread 11%** | **Spread 14%** | Spread 17% |
+| True effect on ships lost | **Four to 20M, spread 11%** | **Four to 20M, spread 14%** | Two to 40M, spread 11% | Two to 40M, spread 14% |
 |---|---|---|---|---|
-| none | 0 / 85 / 15 | **4 / 58 / 38** | **7 / 52 / 41** | 9 / 48 / 42 |
-| 8% fewer | 3 / 38 / 59 | 13 / 33 / 54 | 16 / 32 / 52 | 19 / 31 / 50 |
-| 15% fewer | 31 / 5 / 64 | 32 / 13 / 55 | 32 / 16 / 52 | 32 / 17 / 50 |
-| 20% fewer | 71 / 0 / 29 | 51 / 5 / 44 | 48 / 8 / 44 | 46 / 10 / 44 |
-| 25% fewer | 95 / 0 / 5 | 72 / 1 / 27 | 65 / 3 / 32 | 60 / 5 / 36 |
-| 40% fewer | 100 / 0 / 0 | 99 / 0 / 1 | 98 / 0 / 2 | 95 / 0 / 5 |
+| none | **3 / 18 / 18 / 61** | **6 / 16 / 19 / 59** | 4 / 59 / 38 | 6 / 53 / 41 |
+| 8% fewer | 12 / 17 / 38 / 33 | 17 / 16 / 32 / 36 | 13 / 33 / 54 | 16 / 32 / 52 |
+| 15% fewer | 34 / 9 / 45 / 12 | 37 / 10 / 36 / 17 | 31 / 14 / 55 | 31 / 16 / 52 |
+| 20% fewer | 57 / 3 / 35 / 4 | 56 / 5 / 31 / 8 | 50 / 5 / 44 | 47 / 8 / 45 |
+| 25% fewer | 80 / 1 / 18 / 1 | 76 / 2 / 20 / 3 | 71 / 1 / 27 | 65 / 3 / 32 |
+| 40% fewer | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 99 / 0 / 1 | 98 / 0 / 2 |
 
-- **"Better than the ship that never moves"** comes up in 0 to 1 of 100 runs with no effect, in 5 at 15% fewer and in 35 at 30% (spread 14%). It is hard to reach, and safe when it is.
-- **What would carry a 15% mark:** more agents, not a finer mark. That isn't proposed here.
+- **The spread at 20M is taken to be that of all our pairs.** The columns for two agents leave out their early stop, whose level is at 20M and not at 40M.
+- **The early stop** saves 1.6 PC hours in 6 of 10 runs without an effect. It also ends 12 to 17 of 100 runs with a true gain of 15%.
+- **"Better than the ship that never moves"** can't be expected at 20M frames: 0 to 1 of 100 runs at a true gain of 20%, about 4 in 10 at 40%.
+- **The price of 20M:** it says nothing about 40M, where the stored pair is far better (1.20 against 1.45).
 
 ### What each reading leads to
 
 | Reading | Then |
 |---|---|
 | Helps, and better than the ship that never moves | Held fire becomes Gunhed's setting |
-| Helps, no more | Held fire is an option for Gunhed. Two more agents only if a decision hangs on it |
-| Not worth it, unclear | The agents go on learning to fire by themselves |
+| Helps, no more | A lead: held fire speeds up learning early. The four can go on to 40M from their saved networks, if Zoey wants that |
+| Not worth it, unclear, stopped | The agents go on learning to fire by themselves |
 
 It teaches us about one game. A general agent should learn to fire, and every new game would need its own setting, found by hand.
 
@@ -117,19 +142,19 @@ Nothing is reproduced by a second training. What can be run again is exact.
 
 ### What stays as in the stored pair
 
-Picture, network, reward, 16 games a run, a decision every 4 frames, bonus 0.01, the learning rate line from 0.00025 to 0.0001 at 80M frames, seeds 1 and 2, 40M frames.
+Picture, network, reward, 16 games a run, a decision every 4 frames, bonus 0.01, the learning rate line from 0.00025 to 0.0001 at 80M frames, seeds 1 and 2 as the stored pair's, and 3 and 4.
 
 ### What is measured
 
 - **Every count and curve of the present pages,** with the stored pair beside it: return, ships lost, score, new ground, how far they get, randomness, critic, gradients, bombs, power-ups, and the time of each phase on processor and card.
-- **Test games,** 100 of each agent at 10M, 20M and 40M frames, on the stored games' starts, with their traces and each decision's probabilities.
-- **Beside them:** the ship that never moves, random play that holds the shot (1.85), and the stored agents with the shot held for them at 40M (1.13, 1.09).
+- **Test games,** 100 of each agent at 10M and 20M frames, on the stored games' starts, with their traces and each decision's probabilities.
+- **Beside them:** the ship that never moves, random play that holds the shot (1.85), and the stored agents with the shot held for them (at 40M 1.13 and 1.09; at 80M from the free check).
 - **Networks** are saved every 10M frames, with the optimizer.
 - **The page** is renewed every hour.
 
 ### Early stop
 
-**At 20M frames: if both agents lose more than 1.45 ships a minute in the test games, the pair stops.** That is the stored pair's level there. With no effect at all this stops the run about 29 times in 100, with a true gain of 15% 3 to 7 times. A run that stops so reads "unclear, stopped", not "not worth it".
+**After the first two agents' 20M frames,** by the mark above, from their test games on the Mac. The next two begin at once and have trained for about 20 minutes when the word comes; they then save and leave. The word goes to the PC by itself.
 
 ### Checks before the training
 
@@ -139,7 +164,7 @@ Each can fail, and each is tried with a planted fault.
 - With `fire: held` exactly 18 actions are allowed; each holds the shot, and each direction appears with and without a bomb.
 - **The shot reaches the emulator:** in real games of Gunhed the button is down in every decision, and the ship fires all the time. An action list with one action that lacks the shot is noticed.
 - The first weights equal the stored setting's for the same seed.
-- The marks, both extra lines and the early stop on made-up games, on both sides of each mark. The two settings' logs and test games can't be read as each other.
+- The marks of both shapes, both extra lines and the early stop on made-up games, on both sides of each mark. A shape without marks can't begin. The two settings' logs and test games can't be read as each other.
 - The automatic pause while the PC is used, on the card, with this code; pause by hand, also for a queued run.
 - **On the PC:** the checks on the card, then speed and memory. Limits: 9 GB on the card, 24 GB of RAM. Under 70% of 1,798 decisions a second it doesn't start without the supervisor's word.
 
@@ -156,15 +181,18 @@ flowchart LR
     B --> D[Review of the code]
     C --> D
     D --> E[Pause check, smoke and<br/>speed test on the PC]
-    E --> F[Training, 3.2 h]
-    F --> G[Test games on the Mac]
-    G --> H[Marks, page]
+    E --> F[Two agents, 1.6 h]
+    F --> S{Early stop}
+    S -->|goes on| F2[Two more, 1.6 h]
+    S -->|stops| H[Marks, page]
+    F2 --> H
 ```
 
 ### What it can't say
 
 - Anything sure about an effect under about 25%.
-- Whether the agents dodge better, unless they beat the ship that never moves.
+- What held fire does after 20M frames.
+- Whether the agents play better than only shooting, unless they beat the ship that never moves. Even then it may be the bombs, which that ship never uses.
 - Whether it would help in another game. Gunbird isn't touched.
 
 ## Budget
@@ -172,8 +200,8 @@ flowchart LR
 | | |
 |---|---|
 | Pause check, smoke and speed test on the PC | about 35 min |
-| Training, 2 x 40M frames side by side | 3.2 h at 6,900 frames a second |
-| Test games on the Mac | 6 sets of 100, 8 to 18 min each: 1 to 1.5 h, two thirds of it beside the training |
+| Training, 4 x 20M frames, two side by side | 1.6 h, or 3.2 h if it goes on, at 6,900 frames a second |
+| Test games on the Mac | 8 sets of 100, 8 to 18 min each: 1 to 2 h, most of it beside the training; the free check 0.5 to 1 h |
 | Checks on the Mac | about 25 min |
 
 - **The budget of 360 minutes** covers these. I stop and ask at twice the budget.
