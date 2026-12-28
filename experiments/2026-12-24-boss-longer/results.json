@@ -1,0 +1,1783 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-24-boss-longer",
+ "date": "2026-12-24",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "77c54eaf7db56fdcf866eb8583f8967041d3b98e",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "5bcc5488bc1109563ad9d0abcf05b4c21182d737",
+  "run.sh": "50d81aba966eab7e8b554205706acd6a0bbbffdd",
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "lib": {
+   "gthrl": "ecfd5197e61cff7bfdaf1634f4403a02b1a43c52",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": true,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "reach[whole-pair1-2M]": {
+   "value": 0.18,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.1406576554702192,
+    "high": 0.2274341397283316,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair1-2M]": {
+   "value": 0.5127215716777161,
+   "unit": "share of steps in the fight",
+   "n": 164563
+  },
+  "reach[whole-pair1-3M]": {
+   "value": 0.19333333333333333,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.15263659272359453,
+    "high": 0.24178471100834997,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair1-3M]": {
+   "value": 0.47729556245801585,
+   "unit": "share of steps in the fight",
+   "n": 174173
+  },
+  "reach[whole-pair1-4M]": {
+   "value": 0.15,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.1140318876347062,
+    "high": 0.19481851336370873,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair1-4M]": {
+   "value": 0.5050312262884492,
+   "unit": "share of steps in the fight",
+   "n": 171330
+  },
+  "reach[whole-pair1-5M]": {
+   "value": 0.20333333333333334,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.16167315823454487,
+    "high": 0.25249527689744494,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair1-5M]": {
+   "value": 0.4793999175362365,
+   "unit": "share of steps in the fight",
+   "n": 189174
+  },
+  "reach[whole-pair1-6M]": {
+   "value": 0.14666666666666667,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.11110461424509804,
+    "high": 0.19116340961996847,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair1-6M]": {
+   "value": 0.474721334114739,
+   "unit": "share of steps in the fight",
+   "n": 172339
+  },
+  "reach[whole-pair2-2M]": {
+   "value": 0.12666666666666668,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.09369172511697449,
+    "high": 0.16908203594800147,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair2-2M]": {
+   "value": 0.5154655039753783,
+   "unit": "share of steps in the fight",
+   "n": 155960
+  },
+  "reach[whole-pair2-3M]": {
+   "value": 0.12333333333333334,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.09081679971281557,
+    "high": 0.1653745842188119,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair2-3M]": {
+   "value": 0.4818693659046857,
+   "unit": "share of steps in the fight",
+   "n": 162515
+  },
+  "reach[whole-pair2-4M]": {
+   "value": 0.15666666666666668,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.11990622028482688,
+    "high": 0.20210893498028493,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair2-4M]": {
+   "value": 0.47049058840966357,
+   "unit": "share of steps in the fight",
+   "n": 168675
+  },
+  "reach[whole-pair2-5M]": {
+   "value": 0.12333333333333334,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.09081679971281557,
+    "high": 0.1653745842188119,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair2-5M]": {
+   "value": 0.5677849877458762,
+   "unit": "share of steps in the fight",
+   "n": 157498
+  },
+  "reach[whole-pair2-6M]": {
+   "value": 0.18666666666666668,
+   "unit": "share of games from 70 to 100 s before the clear that reach the last form",
+   "n": 300,
+   "ci": {
+    "low": 0.14663682127589442,
+    "high": 0.23461972818935325,
+    "level": 0.95
+   }
+  },
+  "bomb_share[whole-pair2-6M]": {
+   "value": 0.5170408719346049,
+   "unit": "share of steps in the fight",
+   "n": 183500
+  },
+  "late_kills[whole-pair1-6M]": {
+   "value": 0.18726235741444866,
+   "unit": "share of the fixed games",
+   "n": 1052,
+   "ci": {
+    "low": 0.16484082852248066,
+    "high": 0.21195963094037817,
+    "level": 0.95
+   }
+  },
+  "late_outlasted[whole-pair1-6M]": {
+   "value": 0.04847908745247148,
+   "unit": "share of the fixed games",
+   "n": 1052,
+   "ci": {
+    "low": 0.03706299687595948,
+    "high": 0.06318082757649629,
+    "level": 0.95
+   }
+  },
+  "iteration_s[whole-pair1]": {
+   "value": 2.0966638504864314,
+   "unit": "s",
+   "n": 1953
+  },
+  "late_kills[whole-pair2-6M]": {
+   "value": 0.2338403041825095,
+   "unit": "share of the fixed games",
+   "n": 1052,
+   "ci": {
+    "low": 0.2092588653329862,
+    "high": 0.2603585469758299,
+    "level": 0.95
+   }
+  },
+  "late_outlasted[whole-pair2-6M]": {
+   "value": 0.05228136882129278,
+   "unit": "share of the fixed games",
+   "n": 1052,
+   "ci": {
+    "low": 0.04038518390664153,
+    "high": 0.0674355346556883,
+    "level": 0.95
+   }
+  },
+  "iteration_s[whole-pair2]": {
+   "value": 2.0970779979518688,
+   "unit": "s",
+   "n": 1953
+  }
+ },
+ "seeds": [
+  1,
+  2
+ ],
+ "wall_clock_s": 3926.9,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128 (the training's machine)",
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-24T14:59:45Z",
+   "wall_s": 3926.9,
+   "sha": "77c54eaf7db56fdcf866eb8583f8967041d3b98e",
+   "dirty": false
+  }
+ ],
+ "training": {
+  "on": {
+   "checks": [
+    "- checks.check_arms (assertion): the learner's settings, the lengths, the snapshots on the way, the runs and the games are plan.md's; the shake-down goes on from the same checkpoints with the same settings; 18 settings of the learner; 3 snapshots on the way; 12 spans",
+    "- checks.check_as_before (identity): without a hold the learner has the weights of boss-coupling's learner after 8 iterations, bit for bit; its practice games, their pay and the pull's steps are the same step by step, and the windows move alike; the settings that both have are the same; the test games start from the same places with the same seeds; 23 copied files; 8 iterations; 25 practice games, 1991 steps; 27 settings; 1352 places",
+    "- checks.check_bomb (reference, gradient, identity): the entropies of \"bomb or not\" and of the rest add up to the whole entropy, and so do the two parts of the pull, against sums over the actions one by one; moving all bomb scores together changes neither the bonus nor the pull in the learner's own loss, and changes both without the bomb's change; every other score still feels them as it should; the constant keeps the choice beside the bomb and gives 5% of presses on the steps it was measured on; 100 policies within 4e-15; along all bomb scores the bonus slopes by -1e-08 and the pull by -1e-08, before the change by 0.13 and 0.072; presses 50.6% to 5.00%, 52.8% to 5.00%",
+    "- checks.check_bomb_use (hand-worked): a usable bomb's steps from the fight's start, after a bomb and after a lost ship, with a bomb dropped at once or sooner than usual counted as 0; the known waits of made-up players who press at random come back; a fall of the count without a press, a fight's end, and the Kaplan-Meier median against a second way to compute it; 14 fights, 54 medians; players who press at random, our wait for the true one: 50%: 1 for 1, 5%: 13 for 12, 2%: 32 for 31",
+    "- checks.check_continue (identity): a learner loaded from a finished run's checkpoint has the losses, rates and weights, bit for bit, of the one that went on in the same process; with the rate held, those of one whose optimizer was given the held rate by hand; the full run holds the rate its stored runs used last, and Adam's steps go on counting; on cpu a run that is loaded goes on as the one that stayed: bit for bit with the falling rate, bit for bit with the held one; 36 tensors of Adam's; the held rate is 0.00010002",
+    "- checks.check_critic_first (reference): the critic-first iterations leave the policy as it was, bit for bit; a saved and loaded learner goes on as the saved one; a step that isn't pulled adds nothing to the loss, one that is counts as much as when all are; the critic's error near a clear; as before: on cpu: 2 critic-first iterations left the policy as it was, bit for bit; a saved and loaded learner went on within 7.6e-06 (losses) and 3.7e-05 (weights); the bomb left alone: on cpu: 2 critic-first iterations left the policy as it was, bit for bit; a saved and loaded learner went on within 2.9e-06 (losses) and 7.3e-06 (weights); on cpu a run that is loaded goes on as the one that stayed: bit for bit with the falling rate, bit for bit with the held one; 22 of 64 steps pulled",
+    "- checks.check_discount (Hypothesis): discounted returns from a step equal the direct sum and the recursion; 500 examples",
+    "- checks.check_hold (Hypothesis, hand-worked): a stop never pays more than the limit; a clear after 10 s or more brings it to exactly the limit; a game over forfeits the rest; pauses pay nothing and use nothing up; a jerking stage collects once; 400 examples against a second implementation, 400 of single stops, 14 by hand",
+    "- checks.check_kill (hand-worked): killed, outlasted, lost and no boss on made-up fights; ships and bombs lost and left; the payments of the rest, with where; the limit of paid scoring steps; the game's return; and a run's numbers from its games; 7 games, 1 run",
+    "- checks.check_paths (hand-worked): a package built from a folder is listed by the folder's name, on macOS, Linux and Windows, and a folder left in the results is found; 5 lines, 6 folders",
+    "- checks.check_pull (hand-worked, identity): every step in play in stage 1 is pulled, as the training is set, or only those while the stage moves without a boss, as boss-practice's other arms were; none is pulled in stage 2 or out of play; with the pull at 0 two learners that would pull opposite steps stay the same bit for bit, and at 0.5 they don't; of the same 12 games' steps in stage 1 640 are pulled on the way and 1583 on the whole stage; none of 5144 in stage 2",
+    "- checks.check_release (hand-worked, simulation): no window moves before the release, and a game that began before it never counts, however it ends; the release is written at the first iteration past the critic's steps and no earlier; a resume at any iteration, before, at and after the release, gives the levels the run had there; an environment says in its game's terms what the file said when the game began; 20 simulated runs with 553 moves, resumed at 820 places; 3 games in the environment",
+    "- checks.check_resume_stop (reference): from any step of a made-up win, a late start pays what the whole game's reward pays from there on: the time and the scoring steps already used count, and the wait before the first observation counts and pays nothing; 210 late starts in made-up wins, 111 inside a stop, 111 with scoring steps used",
+    "- checks.check_rewards (hand-worked, reference): candidate rewards, the scroll clock, credits and progress; 13 candidates, 9 steps each; 500 random steps against ScoreRiseReward and ShipClock",
+    "- checks.check_rules (hand-worked): whether an agent meets its bars, one game on either side of each; what the two agents come to; the check at 4M stops at 52 games and not at 53; 17 cases",
+    "- checks.check_same_reward (reference): on made-up games the training reward is ten times what the scorer pays, step by step; the logged clears, kills and lost ships are the scorer's fights'; 24 games, 2473 steps, 6 stages cleared, 4 of them by a kill",
+    "- checks.check_schedule (identity): a learner that stops after 3 of 8 iterations has the losses, learning rates and pull of one that trains all 8, bit for bit, and the same weights there; continued, it keeps the long run's learning rates and pull, with new games as after any resume; the full runs' learning rate and pull at their marks; 8 iterations; the last falling learning rate of a full run is 0.0001",
+    "- checks.check_scored (Hypothesis, hand-worked): a step in play that scores is paid once, whatever the points; one stop pays for at most 100; no limit outside; a new stop starts a new count; a late start carries the old one on; 14 cases by hand, 300 examples against a second implementation, 7 versions on a table",
+    "- checks.check_sooner (SymPy): clearing a step later changes the return by -(1 - g)(R + S - r) g^n with the rest and by (r - (1 - g) S) g^n without it, and `Hold` gives those numbers; three formulas and both bars; 72 differences by the code",
+    "- checks.check_starts (hand-worked, Monte Carlo): each win's window is where plan.md says at every level; it moves on kills only, counted at its present place; lagging windows get more games; held-out wins are never used; 8 environments start late, 4 in each group; ten windows can reach the whole fight in a run's late games, and luck doesn't move them there; with the whole fight every win and point is drawn evenly and nothing moves; the reach games are where plan.md says; 6 windows, 9 moves; the whole fight's 77 points drawn evenly over 30,000 games; 300 reach games; over 6,000 late games ten windows go 0%, 4% and 100% of their way at a kill in 2%, 5% and 30% of games",
+    "- checks.check_stops (hand-worked): each stop's rows, length, pay, end and cause; each fight's rows and result; the kill's points on and beside the 12 s; a lost fight made longer; 15 stops, 4 fights, 12 markers, 6 stretches"
+   ],
+   "device": "cuda",
+   "dirty": false,
+   "env": {
+    "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, CUDA 12.8 via torch 2.10.0+cu128",
+    "memory": {
+     "hard_ceiling_bytes": 31500000000,
+     "peak_private_bytes": 18493231104,
+     "peak_rss_bytes": 7810134016,
+     "private_measure": "commit charge (memory_info().private)",
+     "ram_cap_bytes": 24000000000,
+     "stages": {
+      "start": {
+       "peak_private_bytes": 18493231104,
+       "peak_rss_bytes": 7810134016,
+       "peak_vram_bytes": null
+      }
+     }
+    },
+    "os": "Windows 10.0.26200 AMD64",
+    "packages": [
+     "cloudpickle==3.1.3",
+     "colorama==0.4.6",
+     "farama-notifications==0.0.6",
+     "filelock==4.3.2",
+     "fsspec==2026.9.0",
+     "gymnasium==1.4.0",
+     "hypothesis==6.170.36",
+     "imageio-ffmpeg==0.6.0",
+     "iniconfig==2.3.1",
+     "jinja2==3.1.6",
+     "markupsafe==3.0.4",
+     "maturin==1.16.0",
+     "mpmath==1.3.0",
+     "networkx==3.7",
+     "numpy==2.4.1",
+     "packaging==26.4",
+     "pluggy==1.7.0",
+     "psutil==7.2.2",
+     "pygments==2.21.0",
+     "pytest==9.2.0",
+     "setuptools==84.2.1",
+     "sortedcontainers==2.4.0",
+     "sympy==1.14.0",
+     "torch==2.10.0+cu128",
+     "typing-extensions==4.16.0",
+     "zstandard==0.25.0"
+    ],
+    "python": "3.12.16"
+   },
+   "harness": {
+    "dirty": false,
+    "repo": "game-transformer-harness",
+    "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13"
+   },
+   "inputs": {
+    "lib": {
+     "gthrl": "ecfd5197e61cff7bfdaf1634f4403a02b1a43c52",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    },
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "run.sh": "50d81aba966eab7e8b554205706acd6a0bbbffdd",
+    "src": "5bcc5488bc1109563ad9d0abcf05b4c21182d737"
+   },
+   "invocations": [
+    {
+     "dirty": false,
+     "sha": "77c54eaf7db56fdcf866eb8583f8967041d3b98e",
+     "start": "2026-12-24T13:40:06Z",
+     "wall_s": 4593.9
+    }
+   ],
+   "scale": "full",
+   "sha": "77c54eaf7db56fdcf866eb8583f8967041d3b98e"
+  },
+  "judged": {
+   "result": "not shown",
+   "meaning": "Neither agent meets its bars: more steps of this kind don't show a gain by 6M. A true gain of about 6 points could still have been missed.",
+   "stopped": []
+  },
+  "before": {
+   "dirty": false,
+   "each": 100,
+   "inputs": {
+    "lib": {
+     "gthrl": "ecfd5197e61cff7bfdaf1634f4403a02b1a43c52",
+     "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    },
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "run.sh": "50d81aba966eab7e8b554205706acd6a0bbbffdd",
+    "src": "5bcc5488bc1109563ad9d0abcf05b4c21182d737"
+   },
+   "machine": {
+    "agent C-seed1": "5879cd72c3d6624d7475f6e5600ce6829ed80baa749d02a172582e7a68c8bdbd",
+    "agent LR-seed1": "9fa11465de80b0159b429fc597a7f905487f258fb5f9f4b3e8537f91e6e41b32",
+    "data cores/fbneo_libretro.dylib": "bbdce875eb2e61fa596605f1b4f0820d1a345c5b1a6ae5c21e27544512a3e281",
+    "data system/bios_CD_U.bin": "807384678ef259494d943eddb6954dfc7069693d0dde0c424e2028488d88e81a",
+    "data system/syscard3.pce": "e11527b3b96ce112a037138988ca72fd117a6b0779c2480d9e03eaebece3d9ce",
+    "form": "f6a6f5a41088a26d39530958490018eb15bf5476eaead3e4868fd78f8daf71ca",
+    "harness": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+    "rom": "10e87959911e656b7c14faea7e5efedf652b43a44431b17d093db21505b9cc5f",
+    "starts": "fd80762b9ca894ee2c05f719a7230dcb77cbc472f8d5b569dce59cb53fc87366"
+   },
+   "peak_gb": 2.282675064,
+   "reached": {
+    "whole-pair1-2M": [
+     54,
+     300
+    ],
+    "whole-pair2-2M": [
+     38,
+     300
+    ]
+   },
+   "wall_min": 11.486970070997874
+  },
+  "runs": {
+   "whole-pair1": {
+    "agent": "C-seed1",
+    "marks": {
+     "2M": {
+      "step": 2000896,
+      "reached": [
+       54,
+       300
+      ],
+      "parts": {
+       "P6": [
+        32,
+        100
+       ],
+       "P7": [
+        14,
+        100
+       ],
+       "P8": [
+        8,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 84375,
+       "steps": 164563,
+       "dropped": 5.3933333333333335,
+       "usable": 1664,
+       "kept": 1,
+       "by_chance": 0.9641511827116436,
+       "kept_long": false
+      }
+     },
+     "3M": {
+      "step": 3000320,
+      "reached": [
+       58,
+       300
+      ],
+      "parts": {
+       "P6": [
+        34,
+        100
+       ],
+       "P7": [
+        14,
+        100
+       ],
+       "P8": [
+        10,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 83132,
+       "steps": 174173,
+       "dropped": 5.403333333333333,
+       "usable": 1663,
+       "kept": 2,
+       "by_chance": 1.0684529060523495,
+       "kept_long": false
+      }
+     },
+     "4M": {
+      "step": 4001792,
+      "reached": [
+       45,
+       300
+      ],
+      "parts": {
+       "P6": [
+        30,
+        100
+       ],
+       "P7": [
+        9,
+        100
+       ],
+       "P8": [
+        6,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 86527,
+       "steps": 171330,
+       "dropped": 5.37,
+       "usable": 1667,
+       "kept": 2,
+       "by_chance": 0.9856192409637892,
+       "kept_long": false
+      }
+     },
+     "5M": {
+      "step": 5001216,
+      "reached": [
+       61,
+       300
+      ],
+      "parts": {
+       "P6": [
+        32,
+        100
+       ],
+       "P7": [
+        15,
+        100
+       ],
+       "P8": [
+        14,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 1,
+       "outlasted": 0,
+       "lost": 299,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 90690,
+       "steps": 189174,
+       "dropped": 5.443333333333333,
+       "usable": 1673,
+       "kept": 2,
+       "by_chance": 1.061850052961119,
+       "kept_long": false
+      }
+     },
+     "6M": {
+      "step": 6000640,
+      "reached": [
+       44,
+       300
+      ],
+      "parts": {
+       "P6": [
+        27,
+        100
+       ],
+       "P7": [
+        13,
+        100
+       ],
+       "P8": [
+        4,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 81813,
+       "steps": 172339,
+       "dropped": 5.383333333333334,
+       "usable": 1669,
+       "kept": 2,
+       "by_chance": 1.0766057716629729,
+       "kept_long": false
+      }
+     }
+    },
+    "last": "6M",
+    "reached": [
+     44,
+     300
+    ],
+    "kills": [
+     197,
+     1052
+    ],
+    "fixed": {
+     "games": 1052,
+     "killed": 197,
+     "outlasted": 51,
+     "lost": 804,
+     "no boss": 0
+    },
+    "final": {
+     "games": 40,
+     "clears": 0,
+     "clear_rate": 0.0,
+     "kills": 0,
+     "distance": 2049.0583333333334,
+     "reach": 2322.525,
+     "stage": 0.0,
+     "score": 41980.0,
+     "rests_away": 0,
+     "limit": 0.0,
+     "longest": 8135,
+     "truncated": 0,
+     "lost_at_boss": 2.15,
+     "ships_left": null,
+     "bombs_left": null,
+     "ships_left_killed": null,
+     "ships_left_waited": null,
+     "at_boss": 40,
+     "ships_at_boss": 2.15,
+     "boss_seconds": 52.62944847360431,
+     "boss_points": 16260.0,
+     "long_fights": 0.0,
+     "parts": {
+      "6000": 1.75,
+      "1000": 0.025,
+      "10000": 0.0
+     },
+     "presses_per_s": 3.646247596461992,
+     "shot_share": 0.48147673375208305
+    },
+    "final_ended": {
+     "games": 40,
+     "killed": 0,
+     "outlasted": 0,
+     "lost": 40,
+     "no boss": 0
+    },
+    "practice": [
+     {
+      "from": 0,
+      "to": 500000,
+      "games": 464,
+      "killed": 67,
+      "outlasted": 7,
+      "lost": 390,
+      "near": 137,
+      "near_killed": 65,
+      "start_s": 62.96551724137931,
+      "full_games": 170,
+      "full_steps": 1432.5470588235294,
+      "full_spread": 17.347114604057367
+     },
+     {
+      "from": 500000,
+      "to": 1000000,
+      "games": 471,
+      "killed": 57,
+      "outlasted": 9,
+      "lost": 405,
+      "near": 126,
+      "near_killed": 57,
+      "start_s": 64.24373673036094,
+      "full_games": 177,
+      "full_steps": 1423.9943502824858,
+      "full_spread": 13.943398718414915
+     },
+     {
+      "from": 1000000,
+      "to": 1500000,
+      "games": 456,
+      "killed": 77,
+      "outlasted": 4,
+      "lost": 375,
+      "near": 139,
+      "near_killed": 73,
+      "start_s": 62.90482456140351,
+      "full_games": 177,
+      "full_steps": 1401.0225988700565,
+      "full_spread": 16.333520606511307
+     },
+     {
+      "from": 1500000,
+      "to": 2000000,
+      "games": 464,
+      "killed": 70,
+      "outlasted": 5,
+      "lost": 389,
+      "near": 130,
+      "near_killed": 65,
+      "start_s": 66.4875,
+      "full_games": 188,
+      "full_steps": 1335.595744680851,
+      "full_spread": 15.753882465519151
+     },
+     {
+      "from": 2000000,
+      "to": 2500000,
+      "games": 451,
+      "killed": 66,
+      "outlasted": 5,
+      "lost": 380,
+      "near": 127,
+      "near_killed": 61,
+      "start_s": 65.38447893569845,
+      "full_games": 178,
+      "full_steps": 1361.9213483146068,
+      "full_spread": 19.03920762516416
+     },
+     {
+      "from": 2500000,
+      "to": 3000000,
+      "games": 455,
+      "killed": 72,
+      "outlasted": 6,
+      "lost": 377,
+      "near": 129,
+      "near_killed": 71,
+      "start_s": 64.06307692307692,
+      "full_games": 186,
+      "full_steps": 1351.731182795699,
+      "full_spread": 17.59476071849394
+     },
+     {
+      "from": 3000000,
+      "to": 3500000,
+      "games": 454,
+      "killed": 60,
+      "outlasted": 3,
+      "lost": 391,
+      "near": 126,
+      "near_killed": 58,
+      "start_s": 64.89361233480176,
+      "full_games": 189,
+      "full_steps": 1318.164021164021,
+      "full_spread": 19.48906342669076
+     },
+     {
+      "from": 3500000,
+      "to": 4000000,
+      "games": 436,
+      "killed": 69,
+      "outlasted": 6,
+      "lost": 361,
+      "near": 142,
+      "near_killed": 64,
+      "start_s": 61.27064220183486,
+      "full_games": 185,
+      "full_steps": 1362.8972972972972,
+      "full_spread": 20.971185710429243
+     },
+     {
+      "from": 4000000,
+      "to": 4500000,
+      "games": 414,
+      "killed": 54,
+      "outlasted": 7,
+      "lost": 353,
+      "near": 116,
+      "near_killed": 52,
+      "start_s": 64.43623188405796,
+      "full_games": 181,
+      "full_steps": 1365.767955801105,
+      "full_spread": 20.63862995633761
+     },
+     {
+      "from": 4500000,
+      "to": 5000000,
+      "games": 421,
+      "killed": 75,
+      "outlasted": 5,
+      "lost": 341,
+      "near": 129,
+      "near_killed": 69,
+      "start_s": 64.05463182897863,
+      "full_games": 175,
+      "full_steps": 1414.4171428571428,
+      "full_spread": 20.41316146197411
+     },
+     {
+      "from": 5000000,
+      "to": 5500000,
+      "games": 412,
+      "killed": 63,
+      "outlasted": 5,
+      "lost": 344,
+      "near": 118,
+      "near_killed": 58,
+      "start_s": 64.92621359223301,
+      "full_games": 180,
+      "full_steps": 1411.2222222222222,
+      "full_spread": 22.715982548923055
+     },
+     {
+      "from": 5500000,
+      "to": 6000640,
+      "games": 430,
+      "killed": 64,
+      "outlasted": 11,
+      "lost": 355,
+      "near": 133,
+      "near_killed": 61,
+      "start_s": 62.98627906976744,
+      "full_games": 176,
+      "full_steps": 1428.4147727272727,
+      "full_spread": 21.934574144687552
+     }
+    ],
+    "curve": [
+     {
+      "from": 0,
+      "to": 500000,
+      "lr": 0.00011877943886954742,
+      "bomb_share": 0.5012387134989754,
+      "entropy": 2.736865656297715
+     },
+     {
+      "from": 500000,
+      "to": 1000000,
+      "lr": 0.00011253327872209708,
+      "bomb_share": 0.5014988633452869,
+      "entropy": 2.7524814683882917
+     },
+     {
+      "from": 1000000,
+      "to": 1500000,
+      "lr": 0.00010628711857464673,
+      "bomb_share": 0.4992215516137295,
+      "entropy": 2.769474127253548
+     },
+     {
+      "from": 1500000,
+      "to": 2000000,
+      "lr": 0.00010004095842719641,
+      "bomb_share": 0.5058913934426229,
+      "entropy": 2.8503336701236788
+     },
+     {
+      "from": 2000000,
+      "to": 2500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.4906946401127049,
+      "entropy": 2.8547146916389465
+     },
+     {
+      "from": 2500000,
+      "to": 3000000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.4932361039959016,
+      "entropy": 2.879069454357272
+     },
+     {
+      "from": 3000000,
+      "to": 3500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.5070440573770492,
+      "entropy": 2.8934387496260348
+     },
+     {
+      "from": 3500000,
+      "to": 4000000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.5122329400510204,
+      "entropy": 2.9212787229187636
+     },
+     {
+      "from": 4000000,
+      "to": 4500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.48367459656762296,
+      "entropy": 2.897993365272147
+     },
+     {
+      "from": 4500000,
+      "to": 5000000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.4882112096567623,
+      "entropy": 2.9091768929215727
+     },
+     {
+      "from": 5000000,
+      "to": 5500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.46015104700307374,
+      "entropy": 2.8960767124519973
+     },
+     {
+      "from": 5500000,
+      "to": 6000640,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.47330795599489794,
+      "entropy": 2.920776974425024
+     }
+    ],
+    "done": {
+     "checkpoint_sha256": "13575b9f56537976337c672c0bdb6b80b8c864bb18ca00d3c7f8255bd243d986",
+     "iteration": 2930,
+     "step": 6000640,
+     "stopped_early": null,
+     "windows": {
+      "games": {
+       "human-gunbird-20261216T140742Z-88658-0000": {
+        "games": 528,
+        "kills": 132,
+        "waits": 2
+       },
+       "human-gunbird-20261216T141238Z-90068-0000": {
+        "games": 552,
+        "kills": 25,
+        "waits": 7
+       },
+       "human-gunbird-20261216T141711Z-90491-0000": {
+        "games": 520,
+        "kills": 112,
+        "waits": 7
+       },
+       "human-gunbird-20261217T012002Z-31818-0000": {
+        "games": 550,
+        "kills": 126,
+        "waits": 3
+       },
+       "human-gunbird-20261217T123909Z-88184-0000": {
+        "games": 553,
+        "kills": 11,
+        "waits": 0
+       },
+       "human-gunbird-20261217T124223Z-89547-0000": {
+        "games": 535,
+        "kills": 50,
+        "waits": 33
+       },
+       "human-gunbird-20261217T124559Z-90168-0000": {
+        "games": 483,
+        "kills": 85,
+        "waits": 10
+       },
+       "human-gunbird-20261217T125011Z-90595-0000": {
+        "games": 518,
+        "kills": 97,
+        "waits": 7
+       },
+       "human-gunbird-20261217T125331Z-91209-0000": {
+        "games": 566,
+        "kills": 124,
+        "waits": 4
+       },
+       "human-gunbird-20261218T014516Z-90956-0000": {
+        "games": 523,
+        "kills": 32,
+        "waits": 0
+       }
+      },
+      "levels": {
+       "human-gunbird-20261216T140742Z-88658-0000": 23,
+       "human-gunbird-20261216T141238Z-90068-0000": 25,
+       "human-gunbird-20261216T141711Z-90491-0000": 22,
+       "human-gunbird-20261217T012002Z-31818-0000": 23,
+       "human-gunbird-20261217T123909Z-88184-0000": 29,
+       "human-gunbird-20261217T124223Z-89547-0000": 29,
+       "human-gunbird-20261217T124559Z-90168-0000": 26,
+       "human-gunbird-20261217T125011Z-90595-0000": 27,
+       "human-gunbird-20261217T125331Z-91209-0000": 23,
+       "human-gunbird-20261218T014516Z-90956-0000": 25
+      },
+      "moves": 0,
+      "reach_s": {
+       "human-gunbird-20261216T140742Z-88658-0000": 109.968,
+       "human-gunbird-20261216T141238Z-90068-0000": 117.996,
+       "human-gunbird-20261216T141711Z-90491-0000": 105.988,
+       "human-gunbird-20261217T012002Z-31818-0000": 111.992,
+       "human-gunbird-20261217T123909Z-88184-0000": 132.029,
+       "human-gunbird-20261217T124223Z-89547-0000": 133.985,
+       "human-gunbird-20261217T124559Z-90168-0000": 121.977,
+       "human-gunbird-20261217T125011Z-90595-0000": 124.001,
+       "human-gunbird-20261217T125331Z-91209-0000": 111.992,
+       "human-gunbird-20261218T014516Z-90956-0000": 117.996
+      },
+      "released": true
+     }
+    },
+    "early": null,
+    "deaths": 0,
+    "time": {
+     "iterations": [
+      978,
+      2930
+     ],
+     "wall_s": 2.0966638504864314,
+     "cpu_s": {
+      "act": 0.020970843881208397,
+      "act_wait": 0.294644318484383,
+      "details": 0.003305112083973374,
+      "games": 0.37259983051715306,
+      "log": 0.01827306093189964,
+      "other": 0.013383326164874552,
+      "record": 0.0002327721454173067,
+      "returns": 0.0001822032258064516,
+      "save": 0.0004018522785458269,
+      "send": 0.035558318279569893,
+      "store": 0.12386808806963646,
+      "timing": 0.00042511930363543267,
+      "turn": 0.16800788540706604,
+      "update": 1.0230719559651817,
+      "update_wait": 0.021739054685099846
+     },
+     "shares": {
+      "games": 0.17771080968974068,
+      "acting": 0.22668123015997543,
+      "update": 0.5801150294478256,
+      "rest": 0.015492878685068774
+     },
+     "limit": "update",
+     "ahead_of": "acting",
+     "by": 0.3534337992878501,
+     "gpu_s": {
+      "act": 0.15466120686123913,
+      "details": 0.001452913019969278,
+      "idle": 0.5862464848950333,
+      "record": 0.00023257552483358935,
+      "returns": 0.0047248424065540195,
+      "span": 2.0967170353302613,
+      "store": 0.3041093045570916,
+      "update": 1.0452896118791604,
+      "epochs": [
+       0.2755821059907834,
+       0.27475570506912445,
+       0.27468818074756784,
+       0.22026167383512543
+      ]
+     },
+     "gpu_shares": {
+      "act": 0.07376350945557034,
+      "details": 0.0006929466377614586,
+      "idle": 0.2796020993851903,
+      "record": 0.00011092365870769755,
+      "returns": 0.0022534478076627028,
+      "store": 0.14504069907038758,
+      "update": 0.49853632810996507
+     },
+     "gpu_estimated": [
+      "act",
+      "store"
+     ],
+     "workers": {
+      "busy_s": 5.725476466973887,
+      "count": 16.0,
+      "cpu_s": 5.801234521249359,
+      "for_slowest_s": 1.899697670250896,
+      "idle_s": 8.044948315412187,
+      "reset_s": 0.0305415547875064,
+      "resets": 2.5192012288786483,
+      "slowest_env_share": 0.37626008704557096,
+      "slowest_s": 0.9518393149001536,
+      "busy_share": 0.4157806717986955
+     }
+    },
+    "bars": {
+     "reach": false,
+     "kills": false,
+     "passes": false
+    }
+   },
+   "whole-pair2": {
+    "agent": "LR-seed1",
+    "marks": {
+     "2M": {
+      "step": 2000896,
+      "reached": [
+       38,
+       300
+      ],
+      "parts": {
+       "P6": [
+        27,
+        100
+       ],
+       "P7": [
+        9,
+        100
+       ],
+       "P8": [
+        2,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 80392,
+       "steps": 155960,
+       "dropped": 5.373333333333333,
+       "usable": 1658,
+       "kept": 2,
+       "by_chance": 0.9566368803214531,
+       "kept_long": false
+      }
+     },
+     "3M": {
+      "step": 3000320,
+      "reached": [
+       37,
+       300
+      ],
+      "parts": {
+       "P6": [
+        25,
+        100
+       ],
+       "P7": [
+        10,
+        100
+       ],
+       "P8": [
+        2,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 78311,
+       "steps": 162515,
+       "dropped": 5.376666666666667,
+       "usable": 1661,
+       "kept": 2,
+       "by_chance": 1.0541715454901606,
+       "kept_long": false
+      }
+     },
+     "4M": {
+      "step": 4001792,
+      "reached": [
+       47,
+       300
+      ],
+      "parts": {
+       "P6": [
+        25,
+        100
+       ],
+       "P7": [
+        19,
+        100
+       ],
+       "P8": [
+        3,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 79360,
+       "steps": 168675,
+       "dropped": 5.43,
+       "usable": 1662,
+       "kept": 2,
+       "by_chance": 1.0901894456748122,
+       "kept_long": false
+      }
+     },
+     "5M": {
+      "step": 5001216,
+      "reached": [
+       37,
+       300
+      ],
+      "parts": {
+       "P6": [
+        25,
+        100
+       ],
+       "P7": [
+        9,
+        100
+       ],
+       "P8": [
+        3,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 89425,
+       "steps": 157498,
+       "dropped": 5.3933333333333335,
+       "usable": 1661,
+       "kept": 2,
+       "by_chance": 0.8263240995777216,
+       "kept_long": false
+      }
+     },
+     "6M": {
+      "step": 6000640,
+      "reached": [
+       56,
+       300
+      ],
+      "parts": {
+       "P6": [
+        29,
+        100
+       ],
+       "P7": [
+        20,
+        100
+       ],
+       "P8": [
+        7,
+        100
+       ]
+      },
+      "ended": {
+       "games": 300,
+       "killed": 0,
+       "outlasted": 0,
+       "lost": 300,
+       "no boss": 0
+      },
+      "bombs": {
+       "pressed": 94877,
+       "steps": 183500,
+       "dropped": 5.44,
+       "usable": 1669,
+       "kept": 2,
+       "by_chance": 0.9523564693242411,
+       "kept_long": false
+      }
+     }
+    },
+    "last": "6M",
+    "reached": [
+     56,
+     300
+    ],
+    "kills": [
+     246,
+     1052
+    ],
+    "fixed": {
+     "games": 1052,
+     "killed": 246,
+     "outlasted": 55,
+     "lost": 751,
+     "no boss": 0
+    },
+    "final": {
+     "games": 40,
+     "clears": 0,
+     "clear_rate": 0.0,
+     "kills": 0,
+     "distance": 2065.258333333333,
+     "reach": 2322.525,
+     "stage": 0.0,
+     "score": 40912.5,
+     "rests_away": 0,
+     "limit": 0.0,
+     "longest": 7876,
+     "truncated": 0,
+     "lost_at_boss": 2.0,
+     "ships_left": null,
+     "bombs_left": null,
+     "ships_left_killed": null,
+     "ships_left_waited": null,
+     "at_boss": 40,
+     "ships_at_boss": 2.0,
+     "boss_seconds": 43.97706189913983,
+     "boss_points": 14825.0,
+     "long_fights": 0.0,
+     "parts": {
+      "6000": 1.75,
+      "1000": 0.0,
+      "10000": 0.0
+     },
+     "presses_per_s": 3.5319549167753315,
+     "shot_share": 0.4920994093733221
+    },
+    "final_ended": {
+     "games": 40,
+     "killed": 0,
+     "outlasted": 0,
+     "lost": 40,
+     "no boss": 0
+    },
+    "practice": [
+     {
+      "from": 0,
+      "to": 500000,
+      "games": 477,
+      "killed": 68,
+      "outlasted": 4,
+      "lost": 405,
+      "near": 133,
+      "near_killed": 64,
+      "start_s": 65.77253668763103,
+      "full_games": 176,
+      "full_steps": 1382.3920454545455,
+      "full_spread": 13.707309109196201
+     },
+     {
+      "from": 500000,
+      "to": 1000000,
+      "games": 455,
+      "killed": 64,
+      "outlasted": 4,
+      "lost": 387,
+      "near": 124,
+      "near_killed": 62,
+      "start_s": 65.8876923076923,
+      "full_games": 183,
+      "full_steps": 1371.7978142076502,
+      "full_spread": 13.463684771860638
+     },
+     {
+      "from": 1000000,
+      "to": 1500000,
+      "games": 465,
+      "killed": 77,
+      "outlasted": 6,
+      "lost": 382,
+      "near": 142,
+      "near_killed": 75,
+      "start_s": 63.384086021505375,
+      "full_games": 183,
+      "full_steps": 1360.0765027322404,
+      "full_spread": 14.722598510198676
+     },
+     {
+      "from": 1500000,
+      "to": 2000000,
+      "games": 459,
+      "killed": 74,
+      "outlasted": 7,
+      "lost": 378,
+      "near": 146,
+      "near_killed": 72,
+      "start_s": 62.41830065359477,
+      "full_games": 198,
+      "full_steps": 1264.388888888889,
+      "full_spread": 14.889986985994984
+     },
+     {
+      "from": 2000000,
+      "to": 2500000,
+      "games": 440,
+      "killed": 60,
+      "outlasted": 4,
+      "lost": 376,
+      "near": 128,
+      "near_killed": 59,
+      "start_s": 65.78363636363636,
+      "full_games": 202,
+      "full_steps": 1199.2623762376238,
+      "full_spread": 15.954251111139621
+     },
+     {
+      "from": 2500000,
+      "to": 3000000,
+      "games": 455,
+      "killed": 75,
+      "outlasted": 5,
+      "lost": 375,
+      "near": 135,
+      "near_killed": 68,
+      "start_s": 63.989230769230765,
+      "full_games": 211,
+      "full_steps": 1196.3127962085307,
+      "full_spread": 16.205675173184922
+     },
+     {
+      "from": 3000000,
+      "to": 3500000,
+      "games": 450,
+      "killed": 53,
+      "outlasted": 11,
+      "lost": 386,
+      "near": 131,
+      "near_killed": 52,
+      "start_s": 65.35666666666667,
+      "full_games": 209,
+      "full_steps": 1189.8181818181818,
+      "full_spread": 14.242318932544098
+     },
+     {
+      "from": 3500000,
+      "to": 4000000,
+      "games": 434,
+      "killed": 55,
+      "outlasted": 13,
+      "lost": 366,
+      "near": 118,
+      "near_killed": 51,
+      "start_s": 65.60437788018433,
+      "full_games": 205,
+      "full_steps": 1219.5658536585365,
+      "full_spread": 16.134466318134272
+     },
+     {
+      "from": 4000000,
+      "to": 4500000,
+      "games": 428,
+      "killed": 64,
+      "outlasted": 9,
+      "lost": 355,
+      "near": 121,
+      "near_killed": 63,
+      "start_s": 65.7731308411215,
+      "full_games": 210,
+      "full_steps": 1202.5904761904762,
+      "full_spread": 15.303551754670195
+     },
+     {
+      "from": 4500000,
+      "to": 5000000,
+      "games": 428,
+      "killed": 64,
+      "outlasted": 13,
+      "lost": 351,
+      "near": 124,
+      "near_killed": 60,
+      "start_s": 64.96355140186917,
+      "full_games": 206,
+      "full_steps": 1204.3640776699028,
+      "full_spread": 17.52313966534954
+     },
+     {
+      "from": 5000000,
+      "to": 5500000,
+      "games": 421,
+      "killed": 50,
+      "outlasted": 13,
+      "lost": 358,
+      "near": 102,
+      "near_killed": 49,
+      "start_s": 67.21710213776723,
+      "full_games": 196,
+      "full_steps": 1280.4489795918366,
+      "full_spread": 18.393425959265805
+     },
+     {
+      "from": 5500000,
+      "to": 6000640,
+      "games": 437,
+      "killed": 64,
+      "outlasted": 6,
+      "lost": 367,
+      "near": 114,
+      "near_killed": 61,
+      "start_s": 64.45697940503433,
+      "full_games": 190,
+      "full_steps": 1311.1947368421052,
+      "full_spread": 18.997483157649324
+     }
+    ],
+    "curve": [
+     {
+      "from": 0,
+      "to": 500000,
+      "lr": 0.00011877943886954742,
+      "bomb_share": 0.5200975762038934,
+      "entropy": 2.5755223631858826
+     },
+     {
+      "from": 500000,
+      "to": 1000000,
+      "lr": 0.00011253327872209708,
+      "bomb_share": 0.5170858414446722,
+      "entropy": 2.6029884668647267
+     },
+     {
+      "from": 1000000,
+      "to": 1500000,
+      "lr": 0.00010628711857464673,
+      "bomb_share": 0.5226410412397541,
+      "entropy": 2.649014901919443
+     },
+     {
+      "from": 1500000,
+      "to": 2000000,
+      "lr": 0.00010004095842719641,
+      "bomb_share": 0.4991715227971312,
+      "entropy": 2.7737559930222933
+     },
+     {
+      "from": 2000000,
+      "to": 2500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.5015488921618853,
+      "entropy": 2.858682390119209
+     },
+     {
+      "from": 2500000,
+      "to": 3000000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.45582655609631145,
+      "entropy": 2.878535165161383
+     },
+     {
+      "from": 3000000,
+      "to": 3500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.4585901479252049,
+      "entropy": 2.883664042246146
+     },
+     {
+      "from": 3500000,
+      "to": 4000000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.4511619100765306,
+      "entropy": 2.833130982457375
+     },
+     {
+      "from": 4000000,
+      "to": 4500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.49270980084528687,
+      "entropy": 2.8700546319367457
+     },
+     {
+      "from": 4500000,
+      "to": 5000000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.5380999455686475,
+      "entropy": 2.864904589340335
+     },
+     {
+      "from": 5000000,
+      "to": 5500000,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.5164654841188525,
+      "entropy": 2.870027280244671
+     },
+     {
+      "from": 5500000,
+      "to": 6000640,
+      "lr": 0.00010001535941019865,
+      "bomb_share": 0.4833446269132653,
+      "entropy": 2.8873276438031876
+     }
+    ],
+    "done": {
+     "checkpoint_sha256": "03f2de331d70309179720908bdb491270a70b592692880354d511f2c45f49462",
+     "iteration": 2930,
+     "step": 6000640,
+     "stopped_early": null,
+     "windows": {
+      "games": {
+       "human-gunbird-20261216T140742Z-88658-0000": {
+        "games": 555,
+        "kills": 121,
+        "waits": 9
+       },
+       "human-gunbird-20261216T141238Z-90068-0000": {
+        "games": 501,
+        "kills": 33,
+        "waits": 11
+       },
+       "human-gunbird-20261216T141711Z-90491-0000": {
+        "games": 519,
+        "kills": 103,
+        "waits": 8
+       },
+       "human-gunbird-20261217T012002Z-31818-0000": {
+        "games": 544,
+        "kills": 111,
+        "waits": 12
+       },
+       "human-gunbird-20261217T123909Z-88184-0000": {
+        "games": 562,
+        "kills": 19,
+        "waits": 1
+       },
+       "human-gunbird-20261217T124223Z-89547-0000": {
+        "games": 528,
+        "kills": 44,
+        "waits": 19
+       },
+       "human-gunbird-20261217T124559Z-90168-0000": {
+        "games": 593,
+        "kills": 109,
+        "waits": 14
+       },
+       "human-gunbird-20261217T125011Z-90595-0000": {
+        "games": 539,
+        "kills": 95,
+        "waits": 15
+       },
+       "human-gunbird-20261217T125331Z-91209-0000": {
+        "games": 510,
+        "kills": 109,
+        "waits": 5
+       },
+       "human-gunbird-20261218T014516Z-90956-0000": {
+        "games": 498,
+        "kills": 24,
+        "waits": 1
+       }
+      },
+      "levels": {
+       "human-gunbird-20261216T140742Z-88658-0000": 23,
+       "human-gunbird-20261216T141238Z-90068-0000": 25,
+       "human-gunbird-20261216T141711Z-90491-0000": 22,
+       "human-gunbird-20261217T012002Z-31818-0000": 23,
+       "human-gunbird-20261217T123909Z-88184-0000": 29,
+       "human-gunbird-20261217T124223Z-89547-0000": 29,
+       "human-gunbird-20261217T124559Z-90168-0000": 26,
+       "human-gunbird-20261217T125011Z-90595-0000": 27,
+       "human-gunbird-20261217T125331Z-91209-0000": 23,
+       "human-gunbird-20261218T014516Z-90956-0000": 25
+      },
+      "moves": 0,
+      "reach_s": {
+       "human-gunbird-20261216T140742Z-88658-0000": 109.968,
+       "human-gunbird-20261216T141238Z-90068-0000": 117.996,
+       "human-gunbird-20261216T141711Z-90491-0000": 105.988,
+       "human-gunbird-20261217T012002Z-31818-0000": 111.992,
+       "human-gunbird-20261217T123909Z-88184-0000": 132.029,
+       "human-gunbird-20261217T124223Z-89547-0000": 133.985,
+       "human-gunbird-20261217T124559Z-90168-0000": 121.977,
+       "human-gunbird-20261217T125011Z-90595-0000": 124.001,
+       "human-gunbird-20261217T125331Z-91209-0000": 111.992,
+       "human-gunbird-20261218T014516Z-90956-0000": 117.996
+      },
+      "released": true
+     }
+    },
+    "early": null,
+    "deaths": 0,
+    "time": {
+     "iterations": [
+      978,
+      2930
+     ],
+     "wall_s": 2.0970779979518688,
+     "cpu_s": {
+      "act": 0.020937913517665132,
+      "act_wait": 0.29715360675883257,
+      "details": 0.0033667903225806455,
+      "games": 0.3746937941628264,
+      "log": 0.018514855760368664,
+      "other": 0.013172354787506401,
+      "record": 0.00024159856630824372,
+      "returns": 0.0001813979006656426,
+      "save": 0.0003977120839733743,
+      "send": 0.03546722467997952,
+      "store": 0.12242969380440348,
+      "timing": 0.0004247234511008704,
+      "turn": 0.16650449871991807,
+      "update": 1.0219307071172554,
+      "update_wait": 0.021661119457245262
+     },
+     "shares": {
+      "games": 0.17867422886930034,
+      "acting": 0.2270921910354806,
+      "update": 0.5787312225405934,
+      "rest": 0.015502354282816454
+     },
+     "limit": "update",
+     "ahead_of": "acting",
+     "by": 0.3516390315051128,
+     "gpu_s": {
+      "act": 0.15300685407066053,
+      "details": 0.00145615140296979,
+      "idle": 0.5918671013824885,
+      "record": 0.00024185151049667178,
+      "returns": 0.004690770926779314,
+      "span": 2.0971311213517665,
+      "store": 0.3017437632872504,
+      "update": 1.04412466359447,
+      "epochs": [
+       0.2754480322580645,
+       0.27473327649769586,
+       0.2743286113671275,
+       0.2196127823860727
+      ]
+     },
+     "gpu_shares": {
+      "act": 0.0729600798504366,
+      "details": 0.0006943540096964397,
+      "idle": 0.28222703642916874,
+      "record": 0.00011532493511458616,
+      "returns": 0.0022367561470146616,
+      "store": 0.14388407106025528,
+      "update": 0.4978823941735457
+     },
+     "gpu_estimated": [
+      "act",
+      "store"
+     ],
+     "workers": {
+      "busy_s": 5.715830307219662,
+      "count": 16.0,
+      "cpu_s": 5.785212309267793,
+      "for_slowest_s": 1.9202843983614952,
+      "idle_s": 8.100083533026114,
+      "reset_s": 0.03182784316436252,
+      "resets": 2.622119815668203,
+      "slowest_env_share": 0.3526545647721454,
+      "slowest_s": 0.9522236697388633,
+      "busy_share": 0.41371351713047316
+     }
+    },
+    "bars": {
+     "reach": false,
+     "kills": false,
+     "passes": false
+    }
+   }
+  },
+  "reading": {
+   "look_at_4M": {
+    "games": 300,
+    "reached": 47,
+    "snapshot_id": "6912f49e4ec142bba2bfb077e0d21b2b"
+   },
+   "without_bombs": {
+    "whole-pair1-6M-nobomb": {
+     "games": 300,
+     "reached": 0,
+     "median_s": 16.663855624894587
+    },
+    "whole-pair2-6M-nobomb": {
+     "games": 300,
+     "reached": 0,
+     "median_s": 19.598583234946872
+    },
+    "start-C-seed1-nobomb": {
+     "games": 300,
+     "reached": 0,
+     "median_s": 16.8662506324844
+    },
+    "start-LR-seed1-nobomb": {
+     "games": 300,
+     "reached": 0,
+     "median_s": 17.237308146399055
+    }
+   }
+  }
+ }
+}
