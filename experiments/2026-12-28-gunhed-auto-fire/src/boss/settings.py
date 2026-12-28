@@ -69,6 +69,8 @@ GAMES = ("gunbird", "gunhed")
 """The two games. A run here learns one of them, `boss.start.PAIRS` says which; the code for a run of both stays as 2026-12-27-two-games had it."""
 TOY_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=2400)
 SHOT_SLOT, BOMB_SLOT = "shot", "bomb"
+AGENT, HELD = "agent", "held"
+"""Who fires (`env.Spec`): the policy, or the controls, which hold the shot by themselves."""
 
 # When it pauses or stops.
 DEATHS = 4
@@ -159,27 +161,39 @@ def mark_name(frames):
     return "%dM" % (frames // M) if frames % M == 0 else "%d" % frames
 
 
+AGENTS, FRAMES = 4, 20 * M
+"""How many agents, and how far each trains: a multiple of 10M. Two train at a time, one pair after the other. `boss.shared.PLANS` has marks for the two designs of plan.md, (4, 20M) and (2, 40M), and for no other."""
+
+
+def agents(every, n=2):
+    """The runs of the first ``n`` agents at a decision every so many frames."""
+    return tuple((OF_EVERY[every], seed) for seed in range(1, n + 1))
+
+
 def pair(every):
     """The two runs at a decision every so many frames."""
-    return tuple((OF_EVERY[every], seed) for seed in (1, 2))
+    return agents(every)
+
+
+SAVES = tuple(range(10 * M, FRAMES + 1, 10 * M))
 
 
 FULL = Scale(
-    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=20 * M, tests=(10 * M, 20 * M), keep=(10 * M, 20 * M), stop=10 * M,
+    runs=agents(4, AGENTS), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(m for m in SAVES if m < 80 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    trainer_threads=0, status_every_s=60.0, ends_at=FRAMES, tests=tuple(sorted({10 * M, 20 * M, FRAMES})), keep=SAVES, stop=20 * M,
 )
 TODAY, SLOW = 1798.0, 0.7
 """Decisions a second of two single-game runs side by side on TheaterPC, and the share of it under which the training starts only once the supervisor has agreed (`--slow-agreed`)."""
 MEASURED = 30 * 8192
-MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), keep=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
+MEASURE = dataclasses.replace(FULL, runs=pair(4), check=MEASURED, ends_at=MEASURED, early=(), tests=(), keep=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
 """The speed test: 30 iterations of each run."""
 SMOKE = Scale(
     runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(128, 192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
     trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(128, 192, 320), keep=(), stop=192,
 )
 SCALES = {
-    **{"full-%d" % e: dataclasses.replace(FULL, runs=pair(e)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
-    "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-stop": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 5000, ends_at=64 * 5000), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
+    **{"full-%d" % e: dataclasses.replace(FULL, runs=agents(e, AGENTS)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
+    "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
 """By name: the pair at 4 or 2 frames, the speed test of either, and the smoke's."""
 

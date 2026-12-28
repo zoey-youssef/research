@@ -84,7 +84,7 @@ class Run:
             tr = self.tr = learner.Learner(
                 envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-28-second-game", "start": net and net["snapshot_id"], "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-28-gunhed-auto-fire", "fire": ctx.spec.fire, "start": net and net["snapshot_id"], "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -110,7 +110,7 @@ class Run:
             envs.close()
 
     def net(self):
-        """The network that the run begins from (`start.given`), or None for new weights. A run that began otherwise is refused."""
+        """The network that the run begins from (the context's "start"), or None for new weights. A run that began otherwise is refused."""
         given, path = self.ctx.d.get("start"), self.file(STARTED)
         net = given[self.name] if given else None
         if os.path.exists(path) and progress.read_json(path)["from"] != (net and net["snapshot_id"]):

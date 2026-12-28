@@ -14,7 +14,7 @@ import time
 import psutil
 from gthrun import pcuse
 
-from . import alone, blind, context, control, course, games, pausing, progress, reading, scheduler, settings, shared, stage, strength
+from . import alone, blind, context, control, course, games, pausing, progress, reading, scheduler, settings, stage, strength
 
 STUBS = [
     "`boss.toy` stands in for the emulator and the ROM: that Gunhed is read and paid right, and Gunbird as before, shows only in `--stage look` (the Mac); so does the start from the four real files.",
@@ -23,7 +23,7 @@ STUBS = [
     "Windows: signals, renames onto open files, the priority classes, the launcher and the two buttons' .cmd files differ there. A trainer's kill is tried by `--stage measure`.",
 ]
 _GAMES = {"games": 1, "steps": 1, "covered": 1, "paid_there": 0, "different": 0, "stops": 1, "over": 0, "most": 1, "lost": 1, "new_ground": 1.0, "read_otherwise": 0, "first": []}
-LOOKED = {"passed": True, "why": [], "control": {"differences": 0, "games": 1, "decisions": 1}, "stored": {"credits": 1, "steps": 1, "different": 0, "paid": 1.0}, "gunhed": {"four": {"random": _GAMES, "still": _GAMES}}, "alike": {"differences": 0}}
+LOOKED = {"passed": True, "why": [], "control": {"differences": 0, "games": 1, "decisions": 1}, "stored": {"credits": 1, "steps": 1, "different": 0, "paid": 1.0}, "gunhed": {"four": {"random": _GAMES, "still": _GAMES}}, "alike": {"differences": 0}, "held": {"decisions": 1, "without": 0}}
 """Stands in for `look.run`'s, to write results from."""
 
 
@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "begun", "begun-plain", "begun-before", "judged", "pausing", "pausing-live", "pausing-measure"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "begun", "begun-plain", "begun-before", "fires", "pausing", "pausing-live", "pausing-measure"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -142,7 +142,7 @@ def run(run):
     dropped(d, os.path.join(work, "drops"), run.invocations.beat)
     tested(d, state, os.path.join(work, "games"))
     begun(scenario, d, state, os.path.join(work, "begun"))
-    judged(d, os.path.join(work, "judged"), run.invocations.beat)
+    fires(scenario, d, os.path.join(work, "begun-plain"), os.path.join(work, "fires"))
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
@@ -220,8 +220,8 @@ def asserts(s, iterations):
 
 
 def begun(scenario, d, old, state):
-    """What this experiment does: agents trained on `toy-back` (``old``: their state folder) go on in `toy`. One is killed before its first save and one is paused, and both have begun with the old weights, an empty
-    optimizer and the random numbers of a run from scratch; then the test games, also with the shot held, for them and for the agents that stand in for the stored ones."""
+    """What second-game did, whose code this is: agents trained on `toy-back` (``old``: their state folder) go on in `toy`. One is killed before its first save and one is paused, and both have begun with the old weights, an empty
+    optimizer and the random numbers of a run from scratch; then the test games, also with the shot held for them."""
     names, nets = settings.SCALES["smoke-games"].names, {}
     for n in names:
         side = context.sidecar(os.path.join(old, "runs", n), "640")
@@ -248,27 +248,10 @@ def begun(scenario, d, old, state):
     quiet = dict(log=lambda _: None, guard=lambda _: None)
     make = lambda d: context.Context(games.one_game(d, "toy"))  # noqa: E731
     of = context.Context({**d, "state": state, "held": "320"})
-    ctx, done = make({**d, "state": os.path.join(state, "games"), "lock": os.path.join(state, "test-working.json")}), None
+    ctx = make({**d, "state": os.path.join(state, "games"), "lock": os.path.join(state, "test-working.json")})
     done = games.catch_up(ctx, of, each={games.MEASURED: 2, games.HELD: 2}, **quiet)
     need(len(done) == 10 and sorted(done[8:]) == ["%s-320-held" % n for n in names], "played: %s" % done)
-    old_ctx = make({**d, "state": ctx.path("stored")})
-    played, n = ctx.path("games"), {games.HELD: 2}
-    need(games.both_held(ctx, "320") is None, "half of the games with the shot held pass for all")
-    need(games.stored(old_ctx, of, played, "320", each=n, **quiet) == dict.fromkeys(names, 0) and not os.path.exists(old_ctx.path(games.MEASURED)), "the same games went otherwise")
-    pair = games.both_held(ctx, "320")
-    need(pair and pair[0] == pair[1] and None not in pair[0], pair)
-    file = os.path.join(played, names[0] + "-320", "1001.json")
-    was = progress.read_json(file)
-    progress.write_json(file, {**was, "score": was["score"] + 1})
-    differs = games.stored(old_ctx, of, played, "320", each=n, **quiet)
-    try:
-        games.both_held(ctx, "320")
-    except shared.Differs as e:
-        need("1 and 0 of" in str(e), e)
-    else:
-        raise AssertionError("read beside a stored game that goes otherwise")
-    need(differs == {names[0]: 1, names[1]: 0} and os.listdir(old_ctx.path(games.MEASURED)) == [names[0] + "-320.json"], "a stored game that differs isn't noticed")
-    progress.write_json(file, was)
+    played = ctx.path("games")
     import numpy as np
 
     for name in ("%s-320" % names[0], "%s-320-held" % names[0]):
@@ -289,7 +272,7 @@ def begun(scenario, d, old, state):
     need(all("chose_shot" in x for x in games.summaries(ctx)) and all(x["with_shot"] == 1 for x in games.summaries(ctx, games.HELD)), "the summaries lack the shot's share")
 
 
-BEFORE = os.path.normpath(os.path.join(os.path.dirname(stage.MAIN), "..", "..", "2026-12-27-two-games", "src", "main.py"))
+BEFORE = os.path.normpath(os.path.join(os.path.dirname(stage.MAIN), "..", "..", "2026-12-28-second-game", "src", "main.py"))
 
 
 def as_before(d, state, plain, names):
@@ -305,26 +288,35 @@ def as_before(d, state, plain, names):
     print("smoke: a run from new weights is what it was before this experiment, bit for bit", flush=True)
 
 
-def judged(d, state, beat):
-    """The plan's early stop, by the scheduler itself: two runs that would go on for long are stopped once both logs and snapshots are there up to the mark, and aren't started again; with a mark that nobody
-    reaches, `check_shared` has them go on."""
-    was, names = (shared.STEP, shared.AT, dict(shared.MARKS), dict(shared.FPS)), settings.SCALES["smoke-stop"].names
-    shared.STEP, shared.AT = 128, 256
-    shared.MARKS["toy-back"], shared.FPS["toy-back"] = {256: (-1, 0)}, 60
+def fires(scenario, d, plain, state):
+    """What this experiment does: two agents train from new weights on the made-up game with the shot held, one of them killed and one paused; they begin with the weights of those that fire by themselves (``plain``: their
+    state folder), never let go of the shot, in training or in the test games, and are told apart from them."""
+    names = settings.SCALES["smoke-games"].names
+    d = {**d, "scale": "smoke-games", "state": state, "games": ["toy"], "pair": "held", "spec": {**d["spec"], "game": "toy", "fire": settings.HELD}}
+    os.environ["BOSS_TOY_SLOW_S"] = "0.02"  # so that the pause comes before the end
     try:
-        d = {**d, "scale": "smoke-stop", "state": state, "judged": "toy-back"}
-        for again in (False, True):
-            s, outcome, _, why, _ = stage.schedule(d, beat, free_fn=lambda _: 500.0)
-            need(outcome == scheduler.DONE, "%s (%s)" % (outcome, why))
-            at, stop = {n: s.reached(n) for n in names}, progress.read_json(s.ctx.path("stop", "four.json"))
-            need(stop["stop"] and all(192 <= x < s.ctx.scale.ends_at and s.dropped(n) and not s.halted(n) for n, x in at.items()), "the pair wasn't stopped: %s, %s" % (at, stop))
-            need(not again or at == first, "a stopped pair went on")
-            first = at
-        need([x["kind"] for x in progress.read_jsonl(s.ctx.path("alarms.jsonl"))] == ["mark"], "its word didn't come once")
+        s = scenario("the shot held", scheduler.DONE, d=d, hooks=(names[0] + "-die-3", names[1] + "-pause-3"), paused=(control.USER,))
     finally:
-        shared.STEP, shared.AT = was[:2]
-        shared.MARKS, shared.FPS = was[2:]
-    print("smoke: a pair stopped by the plan's mark, at %s frames" % sorted(at.values()), flush=True)
+        os.environ.pop("BOSS_TOY_SLOW_S")
+    need(sum(s.ctx.mask) == 4 and progress.read_json(os.path.join(state, "status.json"))["fire"] == settings.HELD != progress.read_json(os.path.join(plain, "status.json"))["fire"], "the status doesn't say who fires")
+    for n in names:
+        rows, theirs = rows_of(state, n), rows_of(plain, n)
+        need([r["iteration"] for r in rows] == list(range(1, 11)) and all(r["exact"] is True for r in rows_of(state, n, "resumes.jsonl")) and rows_of(state, n, "resumes.jsonl"), "%s: a gap, a repeat, or a load that wasn't exact" % n)
+        need(all(r["shot_share"] == 1 for r in rows) and all(0 < r["shot_share"] < 1 for r in theirs) and all(r["entropy"] < 1.387 < t["entropy"] for r, t in zip(rows[:3], theirs)), "%s: it lets go of the shot, or chooses among more than 4: %s" % (n, rows[0]))
+        a, b = (progress.read_json(os.path.join(at, "runs", n, "started.json")) for at in (state, plain))
+        need(a["weights"] == b["weights"] and a["from"] is b["from"] is None, "%s begins with other weights than the agents that fire by themselves" % n)
+    of = context.Context({**d})
+    ctx = context.Context(games.one_game({**d, "state": os.path.join(state, "games"), "lock": os.path.join(state, "test-working.json")}, "toy"))
+    done = games.catch_up(ctx, of, each={games.MEASURED: 2}, log=lambda _: None, guard=lambda _: None)
+    need(len(done) == 8 and all(x["with_shot"] == 1 and x["fire"] == settings.HELD and 0 < x["parking"]["most_used"] <= 1 for x in games.summaries(ctx)), "the test games: %s" % done)
+    # With the other setting's actions its snapshots don't give their own answers: nothing is played.
+    wrong = context.Context(games.one_game({**d, "spec": {**d["spec"], "fire": settings.AGENT}, "state": os.path.join(state, "wrong")}, "toy"))
+    try:
+        games.catch_up(wrong, of, each={games.MEASURED: 1}, log=lambda _: None, guard=lambda _: None)
+    except games.Stop as e:
+        need("reference outputs" in str(e), e)
+    else:
+        raise AssertionError("agents trained with the shot held were played with all actions")
 
 
 def dropped(d, state, beat):
@@ -431,7 +423,7 @@ def tested(d, trained, state):
             need(other["games"] == 3 and other["distance"] > 0 and other["snapshot_id"] == got["snapshot_id"], other)
     need(any(progress.read_json(os.path.join(state, "measured", n + ".json"))["reached_mini"] for n in due), "no game came to the mini-boss")
     need(len(games.compared(make(), "320")) == len(unseen) == 4 and not games.compared(make(), "128"), unseen)
-    # The readings of both pairs at the last mark, one of them without a return, and what a stop would send.
+    # The readings at the last mark, one agent without a return, and what a stop would send.
     listed = lambda what: {f[:-5]: progress.read_json(os.path.join(state, what, f)) for f in (os.listdir(os.path.join(state, what)) if os.path.isdir(os.path.join(state, what)) else [])}  # noqa: E731
     read, stop, drops = map(listed, ("read", "stop", "drops"))
     need(set(read) == {"four-320", "two-320"}, read)
@@ -464,7 +456,7 @@ def tested(d, trained, state):
         raise AssertionError("a snapshot with other weights was played")
     finally:
         os.replace(path + ".good", path)
-    print("smoke: the test games: %d snapshots, one mark's also without looking, a worker that dies, the limits, both pairs' readings, one agent's return missing, and a snapshot with other weights" % len(due), flush=True)
+    print("smoke: the test games: %d snapshots, one mark's also without looking, a worker that dies, the limits, the readings, one agent's return missing, and a snapshot with other weights" % len(due), flush=True)
 
 
 ORPHAN = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"
@@ -554,7 +546,7 @@ def measured(scenario, d, state):
     need(good["passed"] and set(good["arms"]) == {"four", "two"}, good)
     for arm, decisions, gpu in (("four", 32, 3.0), ("two", 64, 4.0)):
         x = good["arms"][arm]
-        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(2 * settings.FULL.ends_at / 128 / 3600, 2)), (arm, x))
+        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(settings.AGENTS * settings.FULL.ends_at / 128 / 3600, 2)), (arm, x))
     need("killed" in " ".join(stage.verdict(s, scheduler.DONE, "", settings.SMOKE.names[1])["why"]), "a run that wasn't killed passed for one")
     rd = s.ctx.run_dir(dies)
     for name, word in (("times.jsonl", "time log"), (os.path.join("snapshots", "640.json"), "snapshot"), (os.path.join("kept", "640.pt"), "kept"), ("curve.jsonl", "gap")):

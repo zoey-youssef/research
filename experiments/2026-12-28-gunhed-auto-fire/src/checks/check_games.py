@@ -115,9 +115,9 @@ def run(smoke):
 
     M = 1_000_000
     full = settings.SCALES["full-4"]
-    assert [full.tested("four-seed1", k * M) for k in (9, 11, 21)] == [[], ["10M"], ["10M", "20M"]] and settings.mark_name(full.stop) == "10M"
-    full = dataclasses.replace(full, early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
-    assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed1", "two-seed2"]
+    assert [full.tested("four-seed1", k * M) for k in (9, 11, 21)] == [[], ["10M"], ["10M", "20M"]] and settings.mark_name(full.stop) == "20M"
+    full = dataclasses.replace(full, runs=settings.agents(4), early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
+    assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed%d" % k for k in range(1, settings.AGENTS + 1)]
     with tempfile.TemporaryDirectory() as folder:
         of = types.SimpleNamespace(scale=full, runs={settings.run_name(*r): r for r in full.runs}, run_dir=lambda n: os.path.join(folder, "mine", "runs", n), d={})
         for run, mark in (("four-seed1", "20M"), ("four-seed1", "10M"), ("four-seed2", "10M"), ("four-seed2", "15M")):

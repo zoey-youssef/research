@@ -7,7 +7,7 @@ from __future__ import annotations
 import dataclasses
 import os
 
-from . import progress
+from . import progress, settings
 
 
 @dataclasses.dataclass(frozen=True)
@@ -19,43 +19,22 @@ class Net:
 
 @dataclasses.dataclass(frozen=True)
 class Pair:
-    """Two agents that know one game and learn the other. ``nets``: {the run: the network it begins from}, of the agent of the same seed."""
+    """Agents that learn one game. ``fire``: `env.Spec`'s. ``nets``: {the run: the network it begins from}; here none, all begin from new weights (what follows is second-game's, and only its checks use it)."""
 
     learns: str
-    knows: str
-    trained_by: str
+    fire: str
     nets: dict
 
 
-MARK = "80M"
-PAIRS = {
-    "b": Pair("gunbird", "gunhed", "2026-12-27-gunhed-longer", {
-        "four-seed1": Net("80M-6ebc894b.pt", "6ebc894b418e43bba3c041221161944c", "504cceef1e4112213285fc7634fdde0e73a0d62b43ab520f1b98533794623033"),
-        "four-seed2": Net("80M-2397594d.pt", "2397594dc687425a93a68523f4665fa2", "db366b2819cf9ceac7c0757643a062e36d35e58ff4e4d2e47cb7b310f3934119"),
-    }),
-    "a": Pair("gunhed", "gunbird", "2026-12-25-color-timing", {
-        "four-seed1": Net("80M-325d6b27.pt", "325d6b27251f46598728ff0d259c936b", "287034dd4b9be4ba86038beed1e794faa6c3645b11a8be2eface4ccceac3d04c"),
-        "four-seed2": Net("80M-13f2e459.pt", "13f2e459fe404033adcd0f77ce3fb54b", "4c02ed137af00cff8f3fa8a105fa58edc26589e0ee2bb6c32412ca6b0da38f18"),
-    }),
-}
-"""By name; `b` runs first."""
+HELD = "held"
+PAIRS = {HELD: Pair("gunhed", settings.HELD, {})}
+"""By name, which is in the names of the folders and files: here one group of `settings.AGENTS` agents."""
 BUFFERS = {"masks"}
 """What the network holds besides its weights: which buttons are allowed. It is the new game's own, and no file has it."""
 
 
 class Refused(RuntimeError):
     pass
-
-
-def given(pair, state):
-    """{run: {"path", "sha256", "snapshot_id", "probe": the pictures of its own game}} of a pair, whose files lie in the state folder ``state`` of the training that made them. Only read. Raises `Refused`."""
-    out = {}
-    for run, net in PAIRS[pair].nets.items():
-        out[run] = {"path": os.path.join(state, "runs", run, "snapshots", net.file), "sha256": net.sha256, "snapshot_id": net.snapshot_id, "probe": os.path.join(state, "probe.npy")}
-        same_file(out[run])
-        if not os.path.exists(out[run]["probe"]):
-            raise Refused("%s isn't there" % out[run]["probe"])
-    return out
 
 
 def same_file(net):

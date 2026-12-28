@@ -19,16 +19,22 @@ from .meters import PARTS, Meters
 
 @dataclasses.dataclass(frozen=True)
 class Spec:
-    """``game``: a name of `scoring.game.GAMES`. ``protocol``: `settings.PROTOCOL`'s items, sorted."""
+    """``game``: a name of `scoring.game.GAMES`. ``protocol``: `settings.PROTOCOL`'s items, sorted. ``fire``: a setting of the game, `settings.AGENT` (the policy may hold the shot or not) or `settings.HELD` (every
+    action it may take holds it)."""
 
     game: str
     protocol: tuple
     data_dir: str = None
     rom_dir: str = None
+    fire: str = settings.AGENT
+
+    def __post_init__(self):
+        if self.fire not in (settings.AGENT, settings.HELD):
+            raise ValueError("no such way to fire: %r" % (self.fire,))
 
     @staticmethod
-    def of(game, protocol, data_dir=None, rom_dir=None):
-        return Spec(game, tuple(sorted((k, tuple(v) if isinstance(v, list) else v) for k, v in protocol.items())), data_dir, rom_dir)
+    def of(game, protocol, data_dir=None, rom_dir=None, fire=settings.AGENT):
+        return Spec(game, tuple(sorted((k, tuple(v) if isinstance(v, list) else v) for k, v in protocol.items())), data_dir, rom_dir, fire)
 
     @property
     def settings(self):
@@ -100,14 +106,17 @@ def directions(spec):
 
 
 def allowed(spec):
-    """bool per action: whether the policy may take it."""
+    """bool per action: whether the policy may take it. With the shot held, only those that hold it: the network keeps all its outputs, and the others are masked."""
     if spec.about.backend == "toy":
         from . import toy
 
-        return tuple([True] * toy.Env.n_actions)
-    from gthrl import envs
+        may = [True] * toy.Env.n_actions
+    else:
+        from gthrl import envs
 
-    return tuple(bool(x) for x in envs.distinct_actions_mask(envs.game_config(spec.game)))
+        may = envs.distinct_actions_mask(envs.game_config(spec.game))
+    shot = holds(spec, settings.SHOT_SLOT)
+    return tuple(bool(x and (spec.fire == settings.AGENT or s)) for x, s in zip(may, shot))
 
 
 def alike(specs):

@@ -14,7 +14,7 @@ from gthrun import results as RES
 
 from scoring import game as G
 
-from . import alone, context, control, progress, records, scheduler, settings, start
+from . import alone, context, control, progress, records, scheduler, settings, shared, start
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 MEASURED = "measured-%s.json"
@@ -204,7 +204,7 @@ def verdict(sched, outcome, why, dies=None):
             bad.append("the runs of %s didn't train side by side" % arm)
             continue
         peaks = [r["gpu_peak_bytes"] for n in names for r in progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))]
-        arms[arm] = {**got, "update_ms": update_ms([x for n in names for x in progress.read_jsonl(os.path.join(ctx.run_dir(n), "times.jsonl")) if x.get("kind") == "iteration"]), "hours": round(len(names) * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
+        arms[arm] = {**got, "update_ms": update_ms([x for n in names for x in progress.read_jsonl(os.path.join(ctx.run_dir(n), "times.jsonl")) if x.get("kind") == "iteration"]), "hours": round(settings.AGENTS * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
     for name, (arm, _) in ctx.runs.items():
         rd = ctx.run_dir(name)
         read = lambda f, rd=rd: progress.read_jsonl(os.path.join(rd, f)) if os.path.exists(os.path.join(rd, f)) else []  # noqa: E731
@@ -238,14 +238,12 @@ def verdict(sched, outcome, why, dies=None):
 
 
 def context_dict(args, state, scale, deadline=None):
-    """`context.Context`'s dict of ``args.pair``. The networks that its runs begin from are asked for where they train, and looked at here (`start.given`)."""
-    game = start.PAIRS[args.pair or "b"].learns  # the pause's check has no pair, and plays a made-up game
-    try:
-        begins = start.given(args.pair, os.path.abspath(args.start)) if getattr(args, "start", None) else None
-    except start.Refused as e:
-        raise SystemExit("this may not begin: %s" % e) from e
+    """`context.Context`'s dict of ``args.pair``."""
+    group = start.PAIRS[args.pair]
+    if scale.startswith("full") and (settings.AGENTS, settings.FRAMES) not in shared.PLANS:
+        raise SystemExit("this may not begin: the plan has no marks for %d agents to %s frames" % (settings.AGENTS, settings.mark_name(settings.FRAMES)))
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "pair": args.pair, "judged": game if scale.startswith("full") else None, "start": begins, "games": [game], "spec": dict(game=game, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "pair": args.pair, "start": None, "games": [group.learns], "spec": dict(game=group.learns, fire=group.fire, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
 
 
 def clean(exp_dir):
@@ -276,7 +274,6 @@ def _measure(args, exp_dir, runs, harness, began):
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.SCALES["measure-%d" % args.every].names[0]
-    context_dict(args, "", "measure-%d" % args.every)  # its start files, before anything is made
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S, runs=runs)
@@ -294,7 +291,7 @@ def _measure(args, exp_dir, runs, harness, began):
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
         print("  that is %.0f%% of two single-game runs: %s" % (100 * x["decisions_per_s"] / settings.TODAY, "fast enough" if x["decisions_per_s"] >= settings.SLOW * settings.TODAY else "too slow to start without the supervisor's word"))
-        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 20M frames each from the start; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h for all %d to %s frames each; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], settings.AGENTS, settings.mark_name(settings.FRAMES), x["gpu_gb"], x["ram_gb"]))
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))

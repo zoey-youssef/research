@@ -13,7 +13,7 @@ from gthrun import memguard, pcuse
 
 from scoring import stages
 
-from . import context, control, course, progress, settings, shared, tail, unheard
+from . import context, control, course, progress, settings, tail, unheard
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -215,24 +215,6 @@ class Scheduler:
             return None
         return found if found.get("stop") is True and found.get("arm") == self.ctx.runs[name][0] else None
 
-    def judge(self):
-        """The plan's early stop: once the logs of both runs of an arm and their snapshots are there up to the scale's `stop`, says in ``stop/<arm>.json`` what they show, and in ``drops/<arm>.json`` when it is to end.
-        Looked at once: what the course says of a run goes before it (`dropped`)."""
-        game, mark = self.ctx.d.get("judged"), settings.mark_name(self.ctx.scale.stop)
-        for arm in dict.fromkeys(a for a, _ in self.ctx.runs.values()) if game else ():
-            path, runs = self.ctx.path("stop", arm + ".json"), [n for n, (a, _) in self.ctx.runs.items() if a == arm]
-            if os.path.exists(path) or not all(context.sidecar(self.ctx.run_dir(n), mark) for n in runs):
-                continue
-            found = shared.stops(game, [progress.read_jsonl(self.file(n, "feed.jsonl")) for n in runs])
-            if found is None:
-                continue
-            found = {"arm": arm, "mark": mark, "t": time.time(), **found}
-            if found["stop"]:  # first: a kill between the two is made good at the next start
-                progress.write_json(self.ctx.path("drops", arm + ".json"), found)
-                self.alarm("mark", "the pair stops at %s, by the plan's mark: %s" % (mark, found["why"]))
-            progress.write_json(path, found)
-            self.log("the mark at %s: %s, %s" % (mark, "it stops" if found["stop"] else "it goes on", found["why"]))
-
     def drop(self):
         """Asks the trainers of a dropped arm to save and leave. They aren't started again: the next arm gets their places."""
         for name, t in self.trainers.running.items():
@@ -279,13 +261,11 @@ class Scheduler:
                 time.sleep(POLL_S)
                 continue
             control.card_free(self.ctx.state, False)
-            self.judge()
             self.drop()
             for name, code in self.trainers.poll():
                 self.ended(name, code)
             if control.paused(self.ctx.state):
                 continue
-            self.judge()  # both may have come to their end since: no turn is given to a pair that is to stop
             waiting = self.next_up()
             for name, until in waiting[: self.ctx.scale.at_once - len(self.trainers.running)]:
                 self.trainers.start({"name": name, "until": until, "gpu_cap_gb": settings.GPU_CAP_GB})
@@ -331,7 +311,7 @@ class Scheduler:
                 "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "dropped": self.dropped(name), "halted": self.halted(name),
             })
         progress.publish_json(self.ctx.path("status.json"), {
-            "t": time.time(), "pair": self.ctx.d.get("pair"), "games": self.ctx.names, "begun_from": {r: n["snapshot_id"] for r, n in (self.ctx.d.get("start") or {}).items()}, "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
+            "t": time.time(), "pair": self.ctx.d.get("pair"), "games": self.ctx.names, "fire": self.ctx.spec.fire, "begun_from": {r: n["snapshot_id"] for r, n in (self.ctx.d.get("start") or {}).items()}, "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
         }, self.log)
         self.last_status = time.time()
 
