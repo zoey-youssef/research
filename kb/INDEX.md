@@ -841,5 +841,6 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-27-gunhed-longer | done |  |  |
 | 2026-12-27-two-games | done |  |  |
 | 2026-12-27-two-games-taught | done |  |  |
+| 2026-12-28-batsugun-alone | proposed |  |  |
 | 2026-12-28-retries-copy | done |  |  |
 | 2026-12-28-second-game | done |  |  |
