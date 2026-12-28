@@ -143,7 +143,7 @@ Nothing is reproduced by a second training. What can be run again is exact.
 ### The game
 
 - **Batsugun Special Version** (`batsugunsp`), the version that Zoey plays, Japanese region, first plane, one credit.
-- **Harness:** main at 664eaab2, before 993122e2. The games Gunbird and Gunhed, the emulator cores and the Python code are the same in both; the check above shows it on played games.
+- **Harness:** main at 664eaab2; until now it was 993122e2. The games Gunbird and Gunhed, the emulator cores and the Python code are the same in both; the check above shows it on played games.
 
 ### Settings, found by measuring
 
@@ -229,7 +229,9 @@ Each can fail, and each is tried with a planted fault.
 - The agent's shot presses the third button in every action, and nothing else changes.
 - The marks and the early stop on made-up logs, on both sides of each mark.
 - Killed, paused and restarted runs go on with exactly the saved network, optimizer and random state; their 16 games begin anew, as in the earlier runs. The stored probabilities are the network's.
-- The automatic pause while the PC is used, and both buttons, on the card with this code.
+- The automatic pause on the card with this code, with a made-up watcher.
+- **What was never seen with the PC's own watcher:** the runs coming back after 5 idle minutes. That they leave the card when the screen is filled was seen live on 2026-12-27, with an earlier run. The live test of the return was put off by Zoey, so for now only the made-up watcher shows it.
+- **Both buttons** are pressed on the PC in the training's first minutes: the card must be free after the first, and both runs back with 0 iterations lost after the second.
 - **On the PC:** the checks on the card, then speed and memory. Limits: 9 GB on the card, 24 GB of RAM. Under 70% of 1,798 decisions a second it doesn't start without the supervisor's word. I expect 76 to 100%.
 
 ### What stops it besides
