@@ -6,7 +6,7 @@ import tempfile
 import types
 
 KIND = "hand-worked, planted fault"
-WHAT = "the weight at the start, half way and from the end on; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; one run that fails only gives an alarm, a game that fails in both runs pauses them, once, and doesn't take over from another pause; the pull ends at 16M frames, which are 4M decisions"
+WHAT = "the weight at the start, half way and from the floor on, as the training is given it; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; one run that fails only gives an alarm, a game that fails in both runs pauses them, once, and doesn't take over from another pause; the pull comes to its floor at 12M frames, which are 3M decisions"
 
 
 def refused(f, *errors):
@@ -150,15 +150,19 @@ def pause():
 
 
 def run(smoke):
-    from boss import settings, teaching
+    from boss import settings, stage, teaching
 
     M, full = 1_000_000, settings.FULL
     assert (teaching.WEIGHT, full.fade, full.judged, teaching.LAST, teaching.UNDER) == (1.0, 16 * M, 4 * M, 50, 0.75), "not the plan's"
-    assert [teaching.weight(1.0, full.fade, f * M) for f in (0, 4, 8, 16, 17, 80)] == [1, 0.75, 0.5, 0, 0, 0]
+    line = lambda floor, *at: [teaching.weight(1.0, full.fade, floor, f * M) for f in at]  # noqa: E731
+    assert teaching.FLOOR == 0.25 and line(teaching.FLOOR, 0, 4, 8, 11, 12, 13, 16, 40, 80) == [1, 0.75, 0.5, 0.3125, 0.25, 0.25, 0.25, 0.25, 0.25] and line(0.0, 0, 4, 8, 13, 16, 17, 80) == [1, 0.75, 0.5, 0.1875, 0, 0, 0], "not the plan's line"
     assert teaching.MARKS == {"gunbird": ("80M",), "gunhed": ("80M", "40M")} and settings.MEASURE.fade == full.fade
     files()
     look()
     pause()
-    ends = full.fade // settings.FOUR.every
-    assert ends == 4 * M and teaching.weight(1.0, full.fade, (ends - 2048) * settings.FOUR.every) > 0 == teaching.weight(1.0, full.fade, ends * settings.FOUR.every) and teaching.weight(1.0, full.fade, ends) == 0.75, "the pull must end at 4M decisions; read in decisions it wouldn't end in this run"
+    given = stage.context_dict(types.SimpleNamespace(device="cpu", data_dir=None, rom_dir=None, ram_cap_gb=1), "", "full-4", files={"one": {}})["teach"]
+    assert (given["weight"], given["floor"]) == (1.0, 0.25), "the training isn't given the plan's pull"
+    ends = 12 * M // settings.FOUR.every
+    pull = lambda decisions: teaching.weight(1.0, full.fade, teaching.FLOOR, decisions * settings.FOUR.every)  # noqa: E731
+    assert pull(ends - 2048) > 0.25 == pull(ends) and pull(ends // 4) == 0.8125, "the line must come to the floor at 3M decisions; read in decisions it would at 12M"
     return "the rule with whole, cut off, spoilt and missing files; the early look on both sides; an alarm for one run, a pause when a game fails in both"

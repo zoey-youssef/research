@@ -52,7 +52,7 @@ class Run:
     def go(self):
         sc, ctx, arm = self.scale, self.ctx, self.arm
         taught = ctx.d.get("teach")
-        teach = taught and {"policies": teaching.load(taught["files"][self.name], ctx.names, ctx.picture_hwc, ctx.mask, self.device), "weight": taught["weight"], "fade": sc.fade}  # before the seed: loading draws random numbers
+        teach = taught and {"policies": teaching.load(taught["files"][self.name], ctx.names, ctx.picture_hwc, ctx.mask, self.device), "weight": taught["weight"], "fade": sc.fade, "floor": taught["floor"]}  # before the seed: loading draws random numbers
         entry.seed_all(self.seed)
         policy = model.make_policy(ctx.picture_hwc, ctx.mask, "+".join(ctx.names)).to(self.device)  # the same weights in both arms of a seed
         entry.seed_all(self.seed)

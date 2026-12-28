@@ -3,11 +3,11 @@
 import json
 
 KIND = "reference, planted fault"
-WHAT = "whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; and one network on two games, with teachers of weight 0, against the untaught build, which a weight of 0.001 is told from"
+WHAT = "whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; and one network on two games, with teachers of weight 0, against the untaught build, which a weight of 0.001 is told from; and with a pull that falls to a floor of 0 against the stored taught build, which this plan's floor equals up to where the line reaches it, and not after"
 
 
 def run(smoke):
-    from boss import look
+    from boss import look, teaching
 
     said, n = [], 4 if smoke else 12
     for game, code in (("toy", look.HABIT), ("toy-back", look.COLOR)):
@@ -24,6 +24,16 @@ def run(smoke):
     pulled = look.beside({**spec, "weights": {look.SRC: 1e-3}}, "together", src=(look.SRC,))[0]
     assert all(pulled[arm]["weights"] != untaught[arm]["weights"] for arm in untaught), "teachers with a small weight change nothing: the comparison is blind to them"
     said.append("two games at weight 0: %d iterations without a difference from the untaught build" % sum(len(x["rows"]) for x in untaught.values()))
+    # The stored taught build, over the end of its pull. The line is at 1, 2/3, 1/3 and 0 in the first four iterations: a floor of a quarter changes the fourth and nothing before it.
+    spec = {**spec, "weights": {look.SRC: 1.0, look.TAUGHT: 1.0}, "fade": 3 * 64}
+    none, was = look.beside({**spec, "floor": 0.0}, "together", src=(look.SRC, look.TAUGHT))
+    found = look.differs(none, was)
+    assert not found and all([r["each"][0]["pull_weight"] for r in x["rows"][:4]] == [1.0, 1 - 1 / 3, 1 - 2 / 3, 0.0] for x in was.values()), (found[:5], [[r["each"][0]["pull_weight"] for r in x["rows"]] for x in was.values()])
+    stays = look.beside({**spec, "floor": teaching.FLOOR}, "together", src=(look.SRC,))[0]
+    for arm, x in stays.items():
+        assert not look.differs(x["rows"][:3], was[arm]["rows"][:3]), "%s: the floor changes something before the line reaches it" % arm
+        assert look.differs(x["rows"][3], was[arm]["rows"][3]) and x["weights"] != was[arm]["weights"], "%s: the comparison is blind to the floor" % arm
+    said.append("a pull with a floor of 0: %d iterations without a difference from the stored taught build; with a quarter, none before the line reaches it" % sum(len(x["rows"]) for x in was.values()))
     # A comparison that can't fail shows nothing.
     wrong = json.loads(json.dumps(ours))
     wrong["two"]["training"]["rows"][2]["v_loss"] += 1e-12

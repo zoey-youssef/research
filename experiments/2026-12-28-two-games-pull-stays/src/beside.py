@@ -57,8 +57,8 @@ def train(spec, arm, iterations, env, settings):
     return {"rows": plain(rows), "weights": model.digest(policy.state_dict())}
 
 
-def together(names, arm, iterations, env, settings, taught):
-    """`train` with one network on two games, by the untaught two-game build and by this one, whose teachers (``taught``) have weight 0."""
+def together(names, arm, iterations, env, settings, taught, fade, floor):
+    """`train` with one network on two games. ``taught``: None for a build without teachers, or their weight, whose line comes to 0 at ``fade`` frames and stays at ``floor``. The stored taught build, which has no floor, doesn't look at it."""
     import torch
     from boss import course, learner, model
 
@@ -67,7 +67,8 @@ def together(names, arm, iterations, env, settings, taught):
     torch.set_num_threads(1)
     sc, a, rows, specs = settings.SMOKE, settings.ARMS[arm], [], [env.Spec.of(n, settings.TOY_PROTOCOL) for n in names]
     make = lambda: model.make_policy((*specs[0].settings["obs_size"], 3), env.allowed(specs[0]), "+".join(names))  # noqa: E731
-    more = {"teach": {"policies": [make(), make()], "weight": taught, "fade": 10**9}} if taught is not None else {}
+    entry.seed_all(2)  # both builds get the same teachers
+    more = {"teach": {"policies": [make(), make()], "weight": taught, "fade": fade, "floor": floor}} if taught is not None else {}
     entry.seed_all(1)
     policy = make()
     entry.seed_all(1)
@@ -117,7 +118,7 @@ def main(src, spec, out, *what):
     if "together" in what:
         weight = d["weights"][src]
         with open(out, "w", encoding="utf-8") as f:
-            json.dump({arm: together(d["games"], arm, d["iterations"], env, settings, weight) for arm in ("four", "two")}, f)
+            json.dump({arm: together(d["games"], arm, d["iterations"], env, settings, weight, d.get("fade", 10**9), d.get("floor", 0.0)) for arm in ("four", "two")}, f)
         return
     if "stored" in what:
         from boss import pay, reward

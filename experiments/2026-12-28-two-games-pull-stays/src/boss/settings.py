@@ -125,7 +125,7 @@ class Scale:
     keep: tuple
     """Marks before `check` whose whole checkpoint is kept too, optimizer included, so that training can branch off there."""
     fade: int
-    """Frames at which the teachers' pull has fallen to nothing (`boss.teaching`)."""
+    """Frames at which the line of the teachers' pull comes to 0; the pull stays at its floor (`boss.teaching`)."""
     judged: int
     """Frames at which the early look says whether the network follows them."""
     stop: int

@@ -277,9 +277,9 @@ def outputs(policy, obs):
 
 def taught(device):
     """Each picture gets its own game's teacher; the step is the mean of the games' own gradients, each with its teacher's part before its cut; a teacher that is the student pulls with nothing; what is
-    measured of the reward's and the critic's part is as without teachers; and the weight is the plan's at every iteration, down to none."""
+    measured of the reward's and the critic's part is as without teachers; and the weight is the line's at every iteration, down to none where there is no floor."""
     per, pair = ENVS * STEPS * settings.FOUR.every, [frozen(device, 101, 1000), frozen(device, 102, 1000)]
-    how = lambda policies, weight=1.0, fade=4 * per: {"teach": {"policies": policies, "weight": weight, "fade": fade}}  # noqa: E731
+    how = lambda policies, weight=1.0, fade=4 * per: {"teach": {"policies": policies, "weight": weight, "fade": fade, "floor": 0.0}}  # noqa: E731
     tr = two_games(device, 13, lambda row: None, measure=False, **how(pair))
     b = rollout(tr)
     adv, ret = b["adv"].reshape(STEPS, ENVS), b["ret"].reshape(STEPS, ENVS)
@@ -347,9 +347,9 @@ def taught(device):
 
 
 def taught_goes_on(device):
-    """A run saved while the teachers pull, and loaded, goes on as the one that stayed, over the end of the pull."""
+    """A run saved while the teachers pull, and loaded, goes on as the one that stayed, from the falling line on to the floor, where the teachers go on pulling."""
     batch, per, rows = ENVS * STEPS, ENVS * STEPS * settings.FOUR.every, ([], [])
-    how = lambda: {"teach": {"policies": [frozen(device, 101), frozen(device, 102)], "weight": 1.0, "fade": 4 * per}}  # noqa: E731
+    how = lambda: {"teach": {"policies": [frozen(device, 101), frozen(device, 102)], "weight": 1.0, "fade": 4 * per, "floor": 0.375}}  # noqa: E731
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "a.pt")
         a = two_games(device, 7, rows[0].append, **how())
@@ -361,8 +361,9 @@ def taught_goes_on(device):
         b.train(until_step=6 * batch)
     far = farthest(a, b)
     pulls = [[(x["pull_weight"], x["pull_distance"]) for r in y for x in r["each"]] for y in (rows[0][2:], rows[1])]
+    assert [p[0] for p in pulls[0]] == [w for w in (0.5, 0.375, 0.375, 0.375) for _ in range(2)] and all(p[1] > 0 for y in pulls for p in y), "the pull doesn't stay at its floor: %s" % pulls
     assert far <= (0 if device.type == "cpu" else 1e-4) and [p[0] for p in pulls[0]] == [p[0] for p in pulls[1]] and (device.type != "cpu" or pulls[0] == pulls[1]), "after a load in the pull the weights differ by %g: %s" % (far, pulls)
-    return "a loaded run goes on %s over the end of the pull" % ("bit for bit" if far == 0 else "within %.2g" % far)
+    return "a loaded run goes on %s from the falling pull to its floor" % ("bit for bit" if far == 0 else "within %.2g" % far)
 
 
 def same_kernels(device):

@@ -251,7 +251,7 @@ def together(scenario, d, state):
 
 
 def taught(scenario, d, state, made):
-    """What this experiment does: the snapshots of the runs in ``made`` teach new ones. A trainer is killed and the user pauses while they pull; both runs go on exactly, over the end of the pull; the early look
+    """What this experiment does: the snapshots of the runs in ``made`` teach new ones. A trainer is killed and the user pauses while they pull; both runs go on exactly, on to the pull's floor; the early look
     lets one start pass, and pauses the runs of another, in which every game fails in both, until a person says otherwise."""
     pair, runs = ["toy-back", "toy"], settings.SCALES["smoke-games"].names
     files = teaching.choose({g: {"640": made, "320": None} for g in pair}, runs, {g: ("320", "640") for g in pair})
@@ -260,16 +260,16 @@ def taught(scenario, d, state, made):
     for what, under, hooks, paused in (("teachers", 1e9, (runs[0] + "-die-5", runs[1] + "-pause-3"), (control.USER,)), ("teachers that aren't followed", 0.0, (), (teaching.WHY,))):
         at = state + ("-not" if under == 0 else "")
         shutil.rmtree(at, ignore_errors=True)
-        s = scenario(what, scheduler.DONE, d={**d, "scale": "smoke-games", "state": at, "games": pair, "teach": {"files": files, "weight": 1.0, "under": under}}, hooks=hooks, paused=paused)
+        s = scenario(what, scheduler.DONE, d={**d, "scale": "smoke-games", "state": at, "games": pair, "teach": {"files": files, "weight": 1.0, "floor": teaching.FLOOR, "under": under}}, hooks=hooks, paused=paused)
         for name in runs:
             rows, feed = rows_of(at, name), rows_of(at, name, "feed.jsonl")
             need([r["iteration"] for r in rows] == list(range(1, 11)) and all(r["exact"] is True for r in rows_of(at, name, "resumes.jsonl")), "%s: a gap, a repeat or a load that wasn't exact" % name)
             for game in pair:
                 own = [r["by_game"][game] for r in rows]
-                need([x["pull_weight"] for x in own] == [max(0.0, 1 - k / 8) for k in range(10)], "%s: the pull's weight in %s: %s" % (name, game, [x["pull_weight"] for x in own]))
-                need(all((x["pull_distance"] is None) == (k >= 8) and (k >= 8 or x["pull_distance"] > 0 < x["pull_even"]) for k, x in enumerate(own)) and own[3]["grad_pull"] > 0 and "grad_pull" not in own[9], "%s: its distance in %s" % (name, game))
+                need([x["pull_weight"] for x in own] == [max(0.25, 1 - k / 8) for k in range(10)], "%s: the pull's weight in %s: %s" % (name, game, [x["pull_weight"] for x in own]))
+                need(all(x["pull_distance"] > 0 < x["pull_even"] for x in own) and own[3]["grad_pull"] > 0, "%s: its distance in %s" % (name, game))
                 short = progress.of_game(feed, game)
-                need(abs(short[0]["pull_distance"] - (own[0]["pull_distance"] + own[1]["pull_distance"]) / 2) < 1e-12 and short[-1]["pull_distance"] is None, "%s: the feed's distance" % name)
+                need(abs(short[0]["pull_distance"] - (own[0]["pull_distance"] + own[1]["pull_distance"]) / 2) < 1e-12 and short[-1]["pull_distance"] > 0, "%s: the feed's distance" % name)
             found = progress.read_json(os.path.join(at, "runs", name, teaching.FOUND))
             need(found["passed"] == (under > 0) and found["frames"] == 448 and os.path.exists(os.path.join(at, "runs", name, teaching.SEEN)), found)
         alarms = [r["run"] for r in progress.read_jsonl(os.path.join(at, "alarms.jsonl")) if r["kind"] == teaching.WHY] if os.path.exists(os.path.join(at, "alarms.jsonl")) else []

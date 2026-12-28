@@ -22,7 +22,8 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
 COLOR = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-gunhed-color", "src"))
 UNTAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games", "src"))
-"""The code that trained the agents which learned one game alone, Gunbird's and Gunhed's; and the untaught pair's."""
+TAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games-taught", "src"))
+"""The code that trained the agents which learned one game alone, Gunbird's and Gunhed's; the untaught pair's; and that of the taught pair, whose pull ended."""
 STILL, STEER = "still", "steered"
 
 

@@ -41,8 +41,8 @@ class Learner(OverlapTrainer):
     bomb: the two parts of the entropy are logged. ``at_once``: a minibatch of more decisions is worked out in parts of so many. ``norms_every``: 0, or every how many iterations the policy's
     and the critic's share of the gradient is measured on so many decisions, which changes nothing. ``plays``: None, or the number of each environment's game, 0 and up, as many environments of each. It
     goes into the log and the step only: the network has one head for all (`game_of_env`), and never gets it. The row of an iteration then has "each": [a game's own numbers].
-    ``teach``: None, or {"policies": [the frozen teacher of each game], "weight", "fade"}: each game's loss also has the distance of the network's probabilities from that game's teacher's, KL(teacher || network), times a weight
-    that falls to 0 at ``fade`` frames (`boss.teaching.weight`). The teachers see the rollout's pictures once, after it was played; at weight 0 they aren't run, and every number is as without them."""
+    ``teach``: None, or {"policies": [the frozen teacher of each game], "weight", "fade", "floor"}: each game's loss also has the distance of the network's probabilities from that game's teacher's, KL(teacher || network), times a weight
+    that falls towards 0 at ``fade`` frames and stays at ``floor`` (`boss.teaching.weight`). The teachers see the rollout's pictures once, after it was played; at weight 0 they aren't run, and every number is as without them."""
 
     def __init__(self, *args, every, rates, bomb=None, at_once, norms_every=0, plays=None, teach=None, **kw):
         plays = np.zeros(len(kw["game_of_env"]), dtype=np.int64) if plays is None else np.asarray(plays, dtype=np.int64)
@@ -134,7 +134,7 @@ class Learner(OverlapTrainer):
             self.cfg = cfg  # what a checkpoint is checked by
 
     def _measured_update(self, advantages, returns):
-        self.pull = teaching.weight(self.teach["weight"], self.teach["fade"], self.frames - self.batch_size * self.every) if self.teach else 0.0
+        self.pull = teaching.weight(self.teach["weight"], self.teach["fade"], self.teach["floor"], self.frames - self.batch_size * self.every) if self.teach else 0.0
         self.tlogits = None
         if self.pull:
             with self.times.span("teachers"), self.times.gpu("teachers"):
