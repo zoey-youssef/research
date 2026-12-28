@@ -3,7 +3,7 @@ id: 2026-12-27-gunhed-longer
 title: gunhed-longer - are the two Gunhed agents still learning between 40M and 80M frames, with nothing changed?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 360
 budget_downloads_mb: 0

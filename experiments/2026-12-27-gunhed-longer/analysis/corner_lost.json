@@ -1,0 +1,476 @@
+{
+ "four-seed1-40M": {
+  "minutes": [
+   216.7,
+   55.9
+  ],
+  "ships": [
+   265,
+   88
+  ],
+  "per_min": [
+   1.223,
+   1.575
+  ],
+  "alike": [
+   1.162,
+   3.206
+  ],
+  "difference": [
+   -2.044,
+   -2.911,
+   -1.281
+  ],
+  "without": [
+   {
+    "difference": [
+     -2.511,
+     -3.499,
+     -1.626
+    ],
+    "corner_minutes": 29.0,
+    "corner_ships": 12
+   },
+   {
+    "difference": [
+     -2.366,
+     -3.359,
+     -1.491
+    ],
+    "corner_minutes": 34.5,
+    "corner_ships": 20
+   },
+   {
+    "difference": [
+     -1.939,
+     -2.904,
+     -1.063
+    ],
+    "corner_minutes": 34.1,
+    "corner_ships": 11
+   },
+   {
+    "difference": [
+     -2.729,
+     -3.717,
+     -1.869
+    ],
+    "corner_minutes": 32.9,
+    "corner_ships": 69
+   },
+   {
+    "difference": [
+     -1.036,
+     -1.829,
+     -0.353
+    ],
+    "corner_minutes": 43.3,
+    "corner_ships": 24
+   },
+   {
+    "difference": [
+     -1.681,
+     -2.512,
+     -0.977
+    ],
+    "corner_minutes": 43.0,
+    "corner_ships": 129
+   }
+  ]
+ },
+ "four-seed2-40M": {
+  "minutes": [
+   102.7,
+   183.2
+  ],
+  "ships": [
+   93,
+   233
+  ],
+  "per_min": [
+   0.905,
+   1.272
+  ],
+  "alike": [
+   2.336,
+   1.127
+  ],
+  "difference": [
+   1.209,
+   0.867,
+   1.593
+  ],
+  "without": [
+   {
+    "difference": [
+     1.32,
+     0.902,
+     1.783
+    ],
+    "corner_minutes": 30.0,
+    "corner_ships": 23
+   },
+   {
+    "difference": [
+     1.405,
+     0.984,
+     1.907
+    ],
+    "corner_minutes": 26.3,
+    "corner_ships": 11
+   },
+   {
+    "difference": [
+     -0.698,
+     -0.936,
+     -0.399
+    ],
+    "corner_minutes": 2.8,
+    "corner_ships": 32
+   },
+   {
+    "difference": [
+     1.497,
+     1.093,
+     1.932
+    ],
+    "corner_minutes": 15.6,
+    "corner_ships": 9
+   },
+   {
+    "difference": [
+     1.787,
+     1.427,
+     2.254
+    ],
+    "corner_minutes": 27.2,
+    "corner_ships": 18
+   },
+   {
+    "difference": [
+     1.943,
+     1.521,
+     2.331
+    ],
+    "corner_minutes": 0.9,
+    "corner_ships": 0
+   }
+  ]
+ },
+ "four-seed1-60M": {
+  "minutes": [
+   278.8,
+   77.7
+  ],
+  "ships": [
+   206,
+   113
+  ],
+  "per_min": [
+   0.739,
+   1.455
+  ],
+  "alike": [
+   0.692,
+   2.743
+  ],
+  "difference": [
+   -2.051,
+   -2.602,
+   -1.52
+  ],
+  "without": [
+   {
+    "difference": [
+     -2.431,
+     -3.132,
+     -1.778
+    ],
+    "corner_minutes": 36.8,
+    "corner_ships": 6
+   },
+   {
+    "difference": [
+     -1.889,
+     -2.526,
+     -1.33
+    ],
+    "corner_minutes": 53.8,
+    "corner_ships": 20
+   },
+   {
+    "difference": [
+     -2.507,
+     -3.203,
+     -1.846
+    ],
+    "corner_minutes": 29.9,
+    "corner_ships": 16
+   },
+   {
+    "difference": [
+     -1.738,
+     -2.373,
+     -1.172
+    ],
+    "corner_minutes": 54.2,
+    "corner_ships": 10
+   },
+   {
+    "difference": [
+     -1.968,
+     -2.578,
+     -1.414
+    ],
+    "corner_minutes": 49.2,
+    "corner_ships": 43
+   },
+   {
+    "difference": [
+     -1.772,
+     -2.247,
+     -1.301
+    ],
+    "corner_minutes": 54.9,
+    "corner_ships": 111
+   }
+  ]
+ },
+ "four-seed1-80M": {
+  "minutes": [
+   340.4,
+   52.4
+  ],
+  "ships": [
+   256,
+   54
+  ],
+  "per_min": [
+   0.752,
+   1.031
+  ],
+  "alike": [
+   0.742,
+   1.53
+  ],
+  "difference": [
+   -0.788,
+   -1.251,
+   -0.348
+  ],
+  "without": [
+   {
+    "difference": [
+     -0.954,
+     -1.499,
+     -0.432
+    ],
+    "corner_minutes": 51.8,
+    "corner_ships": 10
+   },
+   {
+    "difference": [
+     -0.955,
+     -1.498,
+     -0.412
+    ],
+    "corner_minutes": 52.0,
+    "corner_ships": 22
+   },
+   {
+    "difference": [
+     -0.931,
+     -1.486,
+     -0.407
+    ],
+    "corner_minutes": 57.3,
+    "corner_ships": 3
+   },
+   {
+    "difference": [
+     -0.282,
+     -0.657,
+     0.044
+    ],
+    "corner_minutes": 62.5,
+    "corner_ships": 10
+   },
+   {
+    "difference": [
+     -0.722,
+     -1.243,
+     -0.244
+    ],
+    "corner_minutes": 59.1,
+    "corner_ships": 90
+   },
+   {
+    "difference": [
+     -0.882,
+     -1.378,
+     -0.419
+    ],
+    "corner_minutes": 57.7,
+    "corner_ships": 121
+   }
+  ]
+ },
+ "four-seed2-60M": {
+  "minutes": [
+   70.8,
+   175.8
+  ],
+  "ships": [
+   64,
+   135
+  ],
+  "per_min": [
+   0.904,
+   0.768
+  ],
+  "alike": [
+   1.478,
+   0.713
+  ],
+  "difference": [
+   0.766,
+   0.414,
+   1.13
+  ],
+  "without": [
+   {
+    "difference": [
+     0.902,
+     0.475,
+     1.347
+    ],
+    "corner_minutes": 16.1,
+    "corner_ships": 11
+   },
+   {
+    "difference": [
+     0.937,
+     0.529,
+     1.355
+    ],
+    "corner_minutes": 24.0,
+    "corner_ships": 9
+   },
+   {
+    "difference": [
+     -0.07,
+     -0.273,
+     0.14
+    ],
+    "corner_minutes": 3.5,
+    "corner_ships": 21
+   },
+   {
+    "difference": [
+     0.864,
+     0.449,
+     1.297
+    ],
+    "corner_minutes": 14.8,
+    "corner_ships": 8
+   },
+   {
+    "difference": [
+     0.857,
+     0.446,
+     1.257
+    ],
+    "corner_minutes": 11.4,
+    "corner_ships": 15
+   },
+   {
+    "difference": [
+     1.103,
+     0.675,
+     1.529
+    ],
+    "corner_minutes": 1.0,
+    "corner_ships": 0
+   }
+  ]
+ },
+ "four-seed2-80M": {
+  "minutes": [
+   84.3,
+   170.1
+  ],
+  "ships": [
+   65,
+   137
+  ],
+  "per_min": [
+   0.771,
+   0.805
+  ],
+  "alike": [
+   1.17,
+   0.637
+  ],
+  "difference": [
+   0.533,
+   0.193,
+   0.877
+  ],
+  "without": [
+   {
+    "difference": [
+     0.535,
+     0.122,
+     0.914
+    ],
+    "corner_minutes": 26.5,
+    "corner_ships": 19
+   },
+   {
+    "difference": [
+     0.699,
+     0.297,
+     1.107
+    ],
+    "corner_minutes": 30.0,
+    "corner_ships": 13
+   },
+   {
+    "difference": [
+     0.212,
+     -0.033,
+     0.456
+    ],
+    "corner_minutes": 4.7,
+    "corner_ships": 15
+   },
+   {
+    "difference": [
+     0.565,
+     0.131,
+     0.986
+    ],
+    "corner_minutes": 14.8,
+    "corner_ships": 13
+   },
+   {
+    "difference": [
+     0.656,
+     0.237,
+     1.045
+    ],
+    "corner_minutes": 8.3,
+    "corner_ships": 5
+   },
+   {
+    "difference": [
+     0.533,
+     0.183,
+     0.876
+    ],
+    "corner_minutes": 0.0,
+    "corner_ships": 0
+   }
+  ]
+ }
+}
