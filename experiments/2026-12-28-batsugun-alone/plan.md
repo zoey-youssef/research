@@ -20,7 +20,8 @@ approved:
 - **What for:** the comparison for a network that learns three games. Without it, a bad Batsugun result there could simply mean that today's setup doesn't learn this game.
 - **It learns** if, at 40M frames, both agents lose at most **1.92** ships a minute in 100 test games and reach the first boss in at least **50** of them. It doesn't if both lose more than **2.48**. The marks come from the best ship we found that never looks at the screen: 2.75.
 - **What "learns" means here:** it lives longer in stage 1 than any ship that doesn't look. It doesn't mean that it beats the first boss.
-- **It stops at 20M frames** if both agents are still over 2.48.
+- **In between it is "unclear",** the likely answer for agents at 0.7 to 0.9 times the blind ship. Batsugun then still joins the three games, but we don't claim that it was learned.
+- **It stops at 20M frames** if both agents still lose more than **2.80** in training. That is higher than the marks, as our agents went on improving after 20M frames.
 - **A warning about the game:** that blind ship loses 0.75 times as many ships as random play. The design asked for at least 0.8 of a next game, and Batsugun was chosen when we had measured 0.93. The other games were never tried with bombs spread out like this.
 - **Cost:** 3.3 to 4.1 hours on the PC. The game's emulator takes about 1.6 times Gunbird's processor time.
 
@@ -44,6 +45,7 @@ No paper's claim is under test.
 - P7: New ground pays random play 39.9 reward for 1,000 decisions in Batsugun, 25.8 in Gunbird and 19.3 in Gunhed; all of its pay together is 50, 21 and 19, since lost ships cost (prior: our random games of 2026-12-28)
 - P8: The emulator needs 1.6 times Gunbird's instructions for a decision (prior: counted on the Mac, 34.7 against 21.8 million)
 - P9: On the PC an iteration of one run takes 1.04 s of play and 1.2 s of learning, with two runs side by side (prior: the logs of 2026-12-28)
+- P10: Eight agents trained alone from nothing lost 1.22 times as many ships a minute in the logs from 18M to 20M frames as in 100 test games at 40M, 1.03 to 1.40 times, a spread of 9% (prior: recomputed from the stored logs and test games of 2026-12-25 to 2026-12-27)
 
 ## Success criteria
 
@@ -57,7 +59,7 @@ Read from each agent's 100 test games at 40M frames. Ships lost are a minute of 
 |---|---|
 | **It learns** | both agents lose at most **1.92** (0.7 times 2.75), **and** each reaches the first boss in at least **50** of its 100 games |
 | **It doesn't** | both lose more than **2.48** (0.9 times 2.75). We look at its play before any mixing |
-| **Unclear** | anything else. It joins the three games, and we say so |
+| **Unclear** | anything else. What follows is below |
 
 **Shown beside it for each agent:** in how many of the 100 games it reaches the first boss, and in how many it passes the stage.
 
@@ -91,11 +93,32 @@ How often the ships' marks are met, by the agents' true level (simulated, each a
 | 1.00 | 0% | 57% | 43% |
 | 1.10 | 0% | 83% | 17% |
 
-**So "it learns" is sure only for agents clearly better than the mark,** and an agent no better than the blind ship is still called "unclear" in about 4 of 10 cases.
+**Between 0.7 and 0.9 times the blind ship the answer is mostly "unclear",** in 72 to 93% of cases, and at the blind ship's own level still in 43%. Two agents can't tell more.
+
+**What we do when it is unclear:**
+
+- We say "not shown to learn, not shown to fail", with both agents' numbers beside the blind ship's.
+- Batsugun still joins the three games. This pair stays the comparison at 40M frames, and the three-game network is only called better or worse than it, never "has learned Batsugun".
+- The supervisor looks at the videos and at where ships are lost before the three-game run is planned.
+- The pair doesn't train on by itself. More frames or more agents are Zoey's decision.
 
 ### Early stop
 
-**At 20M frames: if both agents lose more than 2.48 ships a minute in the training logs from 18M to 20M frames, the pair stops.** The program on the PC decides it by itself, from both whole logs. The test games at 20M are shown beside it. They would come up to an hour late.
+**At 20M frames: if both agents lose more than 2.80 ships a minute in the training logs from 18M to 20M frames, the pair stops.** The program on the PC decides it by itself, from both whole logs. The test games at 20M are shown beside it. They would come up to an hour late.
+
+**Why 2.80, and not a mark of the 40M reading:** agents go on improving. Our eight agents that learned one game alone from nothing (six on Gunbird, two on Gunhed) lost 1.22 times as many ships in these logs as in their test games at 40M frames, 1.03 to 1.40 times. That ratio already holds the difference between logs and test games, and the luck of both. An agent that ends exactly at 1.92 is therefore at about 2.35 here, and under 2.80 in 95% of cases.
+
+How often the stop fires, if Batsugun's agents improve as those did:
+
+| Both agents end at 40M frames at | One agent is over 2.80 | The pair stops |
+|---|---|---|
+| 1.65 | under 1% | under 1% |
+| **1.92** | 5% | **1 to 5%** |
+| 2.20 | 34% | 13 to 34% |
+| 2.48 | 80% | 65 to 80% |
+| 2.75, the blind ship | 96% | 92 to 96% |
+
+The lower number is for agents with luck of their own, the higher for two that always go alike. **What this can't say:** the ratio comes from two other games. If agents improve later in Batsugun than there, the stop is too strict.
 
 **What follows a stop:** there is no 40M comparison then, only 10M and 20M. Batsugun doesn't join the three games as it is, and Zoey decides between another game and a changed setup.
 
@@ -220,7 +243,7 @@ flowchart LR
     A[Plan and build] --> B[Independent review]
     B --> C[Pause check, smoke and<br/>speed test on the PC]
     C --> D[To 20M frames]
-    D -->|both over 2.48| S[Stop]
+    D -->|both over 2.80 in training| S[Stop]
     D -->|else| F[To 40M frames]
     D --> T[Test games on the Mac]
     F --> T
