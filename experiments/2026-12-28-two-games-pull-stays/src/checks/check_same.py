@@ -84,10 +84,19 @@ def full_card():
         assert "goes on from its last checkpoint" in s.said[-1] and not os.path.exists(os.path.join(c, "runs")), s.said
 
 
+def speed():
+    """The plan's limit: 80% of the stored taught pair's speed, on both sides."""
+    from boss import stage
+
+    slow = lambda now: stage.too_slow({"stored_decisions_per_s": 1282.9, "arms": {"four": {"decisions_per_s": now}}})  # noqa: E731
+    assert slow(1026.0) and not slow(1026.5), "the speed limit isn't the plan's"
+
+
 def run(smoke):
     now = settings_now()
     assert changed(now) == [], "these settings aren't 2026-12-26-gunhed-color's: %s" % changed(now)
     for group, key in (("rest", "RATE"), ("scale", "check"), ("protocol", "sticky_prob"), ("arm", "gamma")):
         assert changed({**now, group: {**now[group], key: 0.5}}) == ["%s.%s" % (group, key)], "a changed %s isn't noticed" % key
     full_card()
+    speed()
     return "0 changed settings, 3 full cards"

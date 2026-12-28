@@ -204,11 +204,11 @@ def teachers(args, runs):
     return teaching.choose({"gunbird": {"80M": of(args.teach_gunbird)}, "gunhed": {"80M": of(args.teach_gunhed), "40M": of(args.teach_gunhed_else)}}, runs)
 
 
-def untaught(path):
-    """Decisions a second of the untaught pair, from its own speed test's result (`MEASURED`), which must have passed."""
+def stored_speed(path):
+    """Decisions a second of the stored taught pair, from its own speed test's result (`MEASURED`), which must have passed."""
     found = progress.read_json(path)
     if not found["passed"]:
-        raise SystemExit("the untaught pair's speed test didn't pass: %s" % path)
+        raise SystemExit("the stored pair's speed test didn't pass: %s" % path)
     return found["arms"]["four"]["decisions_per_s"]
 
 
@@ -234,7 +234,7 @@ def measure(args, exp_dir, runs, harness, began):
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.SCALES["measure-%d" % args.every].names[0]
-    before, files = untaught(args.untaught), teachers(args, settings.SCALES["measure-%d" % args.every].names)
+    before, files = stored_speed(args.stored_speed), teachers(args, settings.SCALES["measure-%d" % args.every].names)
     print("teachers: %s" % ", ".join("%s %s at %s" % (run, game, x["mark"]) for run, games in files.items() for game, x in games.items()), flush=True)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
@@ -248,11 +248,11 @@ def measure(args, exp_dir, runs, harness, began):
     ledger.end()
     found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
-    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "teachers": files, "untaught_decisions_per_s": before, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "teachers": files, "stored_decisions_per_s": before, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, MEASURED % args.every), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
-        print("  that is %.0f%% of the untaught pair's speed: %s" % (100 * x["decisions_per_s"] / before, "too slow: the training doesn't start" if too_slow(found) else "fast enough"))
+        print("  that is %.0f%% of the stored pair's speed: %s" % (100 * x["decisions_per_s"] / before, "too slow: the training doesn't start" if too_slow(found) else "fast enough"))
         print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 40M frames each from the start if they were taught all the way; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
@@ -261,8 +261,8 @@ def measure(args, exp_dir, runs, harness, began):
 
 
 def too_slow(found):
-    """Whether the speed test's result ``found`` is under the plan's share of the untaught pair's speed."""
-    return any(x["decisions_per_s"] < settings.SLOW * found["untaught_decisions_per_s"] for x in found["arms"].values())
+    """Whether the speed test's result ``found`` is under the plan's share of the stored pair's speed."""
+    return any(x["decisions_per_s"] < settings.SLOW * found["stored_decisions_per_s"] for x in found["arms"].values())
 
 
 def pause_check(args, exp_dir, runs):
@@ -326,7 +326,7 @@ def refuse(args, exp_dir, runs, harness):
     if why:
         raise SystemExit("the training may not begin: %s" % why)
     if too_slow(got):
-        raise SystemExit("the training may not begin: it is under %.0f%% of the untaught pair's speed" % (100 * settings.SLOW))
+        raise SystemExit("the training may not begin: it is under %.0f%% of the stored pair's speed" % (100 * settings.SLOW))
     if os.path.exists(state_of(runs)) and not args.resume:
         raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
     begun = os.path.join(state_of(runs), "runs")

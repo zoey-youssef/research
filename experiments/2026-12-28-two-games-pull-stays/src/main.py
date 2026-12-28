@@ -129,13 +129,13 @@ def training(args, began):
 
 def main():
     began = time.time()
-    p = entry.parser("One network on Gunbird and Gunhed, taught at first by the agents of each, two agents (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "compare"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained; compare: the plan's marks, on both pairs' test games and logs (the Mac)")
+    p = entry.parser("One network on Gunbird and Gunhed, taught to the end by the agents of each, two agents (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "compare"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained; compare: 2026-12-27-two-games-taught's marks, not this plan's, on both pairs' test games and logs (the Mac)")
     p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
     p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
     p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; 'none' if that training hasn't begun (measure)")
     p.add_argument("--teach-gunhed-else", metavar="STATE", help="the same for Gunhed's agents of 40M frames, which teach if those aren't both there (measure)")
-    p.add_argument("--untaught", metavar="JSON", help="the result of the untaught pair's speed test, measured-4.json (measure)")
+    p.add_argument("--stored-speed", metavar="JSON", help="the result of the stored taught pair's speed test, measured-4.json (measure)")
     p.add_argument("--of", choices=("taught", "untaught"), default="taught", help="whose snapshots --trained has (games): the untaught pair's are played at 20M only, which its own plan leaves out")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
     p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
@@ -172,7 +172,7 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("games_of_taught", "games_of_untaught", "trained", "trained_untaught") if args.stage == "compare" else ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb") + (("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "untaught") if args.stage == "measure" else ()))
+    needs = ("games_of_taught", "games_of_untaught", "trained", "trained_untaught") if args.stage == "compare" else ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb") + (("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "stored_speed") if args.stage == "measure" else ()))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))

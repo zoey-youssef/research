@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What runs on the Mac while the taught pair trains on TheaterPC: the untaught run's chain (`2026-12-27-two-games/chain/chain.py`, whose docstring has the config and the commands), with this run's own
+"""What runs on the Mac while the pair whose pull stays trains on TheaterPC: the untaught run's chain (`2026-12-27-two-games/chain/chain.py`, whose docstring has the config and the commands), with this run's own
 settings, files, watches and one more alarm. `taught_chain.py <config.json> start | stop | tick | ...`. Standard library only, Python 3.9.
 
 - `trial <a state folder on the PC>`: before the training. It copies that folder's logs and sends the alarms in them, as those of the training would come: the speed test's folder has one, as a trainer is
@@ -21,8 +21,8 @@ import chain  # noqa: E402
 
 assert chain.settings is settings, "the chain took the untaught run's settings"
 chain.__file__ = os.path.abspath(__file__)  # what the chain starts for its jobs and its watches: this file
-chain.TASK = "research-exp-two-games-taught"
-chain.TRAINS = chain.re.compile(r"\d{8}T\d{6}Z-two-games-taught-train-")
+chain.TASK = "research-exp-two-games-pull-stays"
+chain.TRAINS = chain.re.compile(r"\d{8}T\d{6}Z-two-games-pull-stays-train-")
 chain.OF_RUN += ("job.json", teaching.FOUND)  # which agents taught, for `--stage compare`, and the early look
 chain.LEAST_GB = 3.5
 TRIAL_LASTS = 12 * 60 * chain.MIN

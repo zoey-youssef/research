@@ -93,10 +93,10 @@ def through_the_watch_job(new):
         for _ in range(3):
             turn()
         said = open(messages).read()
-        assert said.count("The early look has stopped both runs") == 1 and "research-exp-two-games-taught-alarm-" in said, said
+        assert said.count("The early look has stopped both runs") == 1 and "research-exp-two-games-pull-stays-alarm-" in said, said
         assert not os.path.exists(a.c.at("page")) and a.c.job("along") is None and a.c.job("publish") is None
         listed = subprocess.run([*a.c.watcher(), "list"], capture_output=True, text=True).stdout
-        assert "research-exp-two-games-taught-chain-stale" in listed and "research-exp-two-games-chain" not in listed, listed
+        assert "research-exp-two-games-pull-stays-chain-stale" in listed and "research-exp-two-games-chain" not in listed, listed
         C.write(a.c.at("tick.json"), {"t": time.time() - 21 * MIN})
         C.write(a.c.at("started.json"), {"t": time.time() - 21 * MIN})
         p = subprocess.run([*me, "stale"], capture_output=True, text=True)
@@ -108,7 +108,7 @@ def through_the_watch_job(new):
 
 def main(watch):
     ours, theirs = C.TRAINS, "20261227T010000Z-two-games-train-1ca2665f"
-    assert ours.match("20261227T010000Z-two-games-taught-train-b7fe6353") and not ours.match(theirs) and not ours.match("20261227T010000Z-two-games-taught-measure-b7fe6353")
+    assert ours.match("20261227T010000Z-two-games-pull-stays-train-b7fe6353") and not ours.match(theirs) and not ours.match("20261227T010000Z-two-games-pull-stays-measure-b7fe6353")
     assert not K.buttons(os.path.join(T.HERE, "pc")), K.buttons(os.path.join(T.HERE, "pc"))
     root = tempfile.mkdtemp(prefix="taught-chain-")
     new = lambda: K.Case(root, watch)  # noqa: E731

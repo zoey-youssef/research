@@ -172,8 +172,8 @@ FULL = Scale(
     runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(k * 10 * M for k in range(1, 8)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
     trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(20 * M, 40 * M), keep=(40 * M,), fade=16 * M, judged=4 * M, stop=20 * M,
 )
-SLOW = 0.6
-"""The share of the untaught pair's speed, by its own speed test on TheaterPC, under which the training doesn't start."""
+SLOW = 0.8
+"""The share of the stored taught pair's speed, by its own speed test on TheaterPC, under which the training doesn't start."""
 MEASURED = 30 * 8192
 MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), keep=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
 """The speed test: 30 iterations of each run."""

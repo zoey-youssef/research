@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# two-games-taught at @SHA@ on TheaterPC, through the launcher: tt-@SHA@.sh made-up | measure <80M | 40M> | train [--resume]. made-up comes first: it makes the checkout.
+# two-games-pull-stays at @SHA@ on TheaterPC, through the launcher: ps-@SHA@.sh made-up | measure <80M | 40M> | train [--resume]. made-up comes first: it makes the checkout.
 # measure's word is the mark that Gunhed's teachers are expected to have. The code picks them by the plan's rule; another mark than the expected one ends the job with 98 and
 # puts the speed test's result aside, so that no training can start on it. With 40M, a folder of the 80M agents that isn't there counts as none.
 set -u
-D=/d/research/boss-survival; R=$D/tt-@SHA@; E=2026-12-27-two-games-taught; MODE=$1; shift
+D=/d/research/boss-survival; R=$D/ps-@SHA@; E=2026-12-28-two-games-pull-stays; MODE=$1; shift
 LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which Zoey put off; only read, as the next four
-UNTAUGHT='D:\research\boss-survival\tg-003be3d5\runs\2026-12-27-two-games\measured-4.json'
+STORED='D:\research\boss-survival\tt-361d9e96\runs\2026-12-27-two-games-taught\measured-4.json'                # the stored run's speed test
 BIRD='D:\research\boss-survival\ct-1ca2665f\runs\2026-12-25-color-timing\state'
 HED80='D:\research\boss-survival\gl-b129e011\runs\2026-12-27-gunhed-longer\state'
 HED40='D:\research\boss-survival\gc-a70fc787\runs\2026-12-26-gunhed-color\state'
 if [ "$MODE" = made-up ] && [ ! -e "$R" ]; then
-  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-two-games-taught "$D/tt-@SHA@.bundle" "$R" || exit 91
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-two-games-pull-stays "$D/ps-@SHA@.bundle" "$R" || exit 91
   git -C "$R" config core.autocrlf false
 fi
 cd "$R" || exit 91
@@ -32,7 +32,7 @@ date -u +"$MODE start %FT%TZ $*"
 ARGS=(--device cuda --data-dir 'D:\research\boss-survival\data-9f89893' --rom-dir 'D:\research\roms' --ram-cap-gb 24)
 case "$MODE" in
   made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24; S=$? ;;
-  measure) bash experiments/$E/run.sh --stage measure --every 4 "${ARGS[@]}" --teach-gunbird "$BIRD" --teach-gunhed "$HED80" --teach-gunhed-else "$HED40" --untaught "$UNTAUGHT"; S=$?
+  measure) bash experiments/$E/run.sh --stage measure --every 4 "${ARGS[@]}" --teach-gunbird "$BIRD" --teach-gunhed "$HED80" --teach-gunhed-else "$HED40" --stored-speed "$STORED"; S=$?
     if [ $S = 0 ] && ! "runs/$E/.venv/Scripts/python.exe" -I -c 'import json, sys; t = json.load(open(sys.argv[1]))["teachers"]; m = sorted({x["gunhed"]["mark"] for x in t.values()}); print("Gunhed teachers:", m); sys.exit(m != [sys.argv[2]])' "runs/$E/measured-4.json" "$WANT"; then
       echo "the teachers aren't the expected ones ($WANT)"; mv "runs/$E/measured-4.json" "runs/$E/measured-4-other-teachers.json"; S=98
     fi ;;
