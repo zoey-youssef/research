@@ -844,3 +844,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-28-batsugun-alone | done |  |  |
 | 2026-12-28-retries-copy | done |  |  |
 | 2026-12-28-second-game | done |  |  |
+| 2026-12-28-two-games-pull-stays | proposed |  |  |
