@@ -43,7 +43,7 @@ for a in "$@"; do
   esac
 done
 
-# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+# The full run installs from uv's cache only: a missing package stops it instead of being downloaded.
 if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.

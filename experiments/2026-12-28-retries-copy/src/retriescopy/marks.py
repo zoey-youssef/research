@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 SHIPS_BETTER, SHIPS_SAME, POINTS, GAIN = 0.8, 0.95, 0.9, 0.5
 IMPROVE, HIDE, NO_USE, UNCLEAR, GO_ON = "retries improve the agent that made them", "they teach hiding", "no use for copying", "unclear", "a second round"
 ROUNDS = 2
@@ -14,15 +16,20 @@ def game(ships, points_times, agent, random, blind=None):
     (`counting.same_places`). The rest: ships a minute."""
     if len(ships["retry"]) != len(ships["plain"]):
         raise ValueError("both sides need the same rounds")
+    numbers = [*ships["retry"], *ships["plain"], points_times, agent, random, *([] if blind is None else [blind])]
+    if not ships["retry"] or not all(x is not None and math.isfinite(x) and x >= 0 for x in numbers) or not agent or not min(ships["plain"]):
+        raise ValueError("a number is missing: %s, points %s, agent %s, random %s, blind %s" % (ships, points_times, agent, random, blind))
     retry, plain = mean(ships["retry"]), mean(ships["plain"])
     return {
         "ships_times": retry / plain, "points_times": points_times, "apart": max(ships["retry"]) < min(ships["plain"]), "at_least_as_many": retry >= plain, "under_agent": retry < agent,
-        "plain_gain": (random - plain) / (random - agent) if random > agent else 0.0, "blind_as_good": blind is not None and blind <= retry, "plain_over_agent": plain / agent, "rounds": len(ships["retry"]),
+        "plain_gain": (random - plain) / (random - agent) if random > agent else 0.0, "has_blind": blind is not None, "blind_as_good": blind is not None and blind <= retry, "plain_over_agent": plain / agent, "rounds": len(ships["retry"]),
     }
 
 
 def reading(games):
     """``games``: {name: `game`'s dict}, both games after the same rounds."""
+    if set(games) != {"gunbird", "gunhed"} or not games["gunhed"]["has_blind"]:
+        raise ValueError("the reading needs both games, and Gunhed's blind player: %s" % games)
     g = list(games.values())
     (rounds,) = {x["rounds"] for x in g}
     if rounds < ROUNDS and not all(x["at_least_as_many"] for x in g):

@@ -161,6 +161,8 @@ Training on the Mac's graphics card doesn't repeat bit for bit, and no criterion
 
 - **Marks:** the three changes that wait for a yes, above.
 - **Training:** one learning rate; the averaged weights at the end play instead of the version with the lowest error; round two has no other first weights.
+- **Pictures in memory:** 6,144 a side, always topped up to three quarters, so that a batch doesn't depend on the playback's speed. The second try held 8,192.
+- **Blind player:** draws from the shares of round one's learning games, also after round two. The two rounds' shares differ by 0.5% in total.
 - **Data:** the larger side is thinned at random. In Gunhed that takes about 12% off the side with retries. In Gunbird the sides are within about 1% of each other.
 - **Agents:** Gunbird's at 80M frames, because it made the games with retries.
 

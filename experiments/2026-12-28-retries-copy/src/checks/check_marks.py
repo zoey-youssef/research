@@ -3,10 +3,10 @@
 from retriescopy import marks as M
 
 KIND = "examples"
-WHAT = "every reading, the stop rule, the guard, the blind rule and the comparison with the agent, at and beside each limit"
+WHAT = "every reading, the stop rule, the guard, the blind rule and the comparison with the agent, at and beside each limit; a missing or non-finite number is refused"
 
 
-def one(ships, points=1.0, plain=(1.0, 1.0), agent=1.0, random=3.0, blind=None):
+def one(ships, points=1.0, plain=(1.0, 1.0), agent=1.0, random=3.0, blind=99.0):
     """``ships``: the retry side's, a number a round."""
     return M.game({"retry": list(ships), "plain": list(plain)[: len(ships)]}, points, agent, random, blind)
 
@@ -48,4 +48,16 @@ def run(smoke):
             got = M.reading(pair)
             if got != want:
                 raise AssertionError("case %d reads %r, not %r" % (i, got, want))
-    return "%d cases, both ways round" % len(cases)
+    nan = float("nan")
+    wrong = [
+        lambda: one((0.8, nan)), lambda: one((0.8, 0.8), nan), lambda: one((0.8, 0.8), None), lambda: one((0.8, 0.8), agent=nan), lambda: one((0.8, 0.8), random=float("inf")), lambda: one((0.8, 0.8), blind=nan),
+        lambda: one((0.8, 0.8), plain=(1.0, nan)), lambda: one((0.8, 0.8), plain=(0.0, 1.0)), lambda: one((0.8, 0.8), plain=(1.0,)), lambda: one(()),
+        lambda: M.reading({"gunhed": good}), lambda: M.reading({}), lambda: M.reading({"gunbird": good, "gunhed": one((0.8, 0.8), blind=None)}),
+    ]
+    for i, f in enumerate(wrong):
+        try:
+            f()
+        except (ValueError, ZeroDivisionError):
+            continue
+        raise AssertionError("missing number %d wasn't refused" % i)
+    return "%d cases, both ways round; %d missing numbers refused" % (len(cases), len(wrong))

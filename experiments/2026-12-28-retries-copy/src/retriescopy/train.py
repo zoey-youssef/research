@@ -39,7 +39,10 @@ class Recipe:
 FULL = Recipe()
 SMALL = Recipe(updates=6, batch=8, slots=96, look=3, aside=24)
 WAIT_S = 300
-"""Longest wait for a picture: the first games are played to a random place before they give any."""
+FIRST_WAIT_S = 1200
+"""Longest wait for the next picture, and for the first one: before it, 16 games are played to a random place."""
+SAME = 1e-3
+"""Largest difference of a log probability between the card and the processor, for the saved network."""
 
 
 class WorkerDied(RuntimeError):
@@ -80,25 +83,29 @@ class Pool:
         self.process.start()
         self.have, self.uses, self.rng, self.played, self.waited = [], {}, np.random.default_rng([seed, 2]), 0, 0.0
 
-    def fill(self, need):
-        t = time.time()
-        while len(self.have) < need or len(self.have) < self.recipe.slots and not self.ready.empty():
+    def fill(self):
+        """Tops the stock up to three quarters of the slots, never more: what a batch is drawn from must not depend on how fast the playback was."""
+        t, need = time.time(), self.recipe.slots * 3 // 4
+        last = t
+        while len(self.have) < need:
             if not self.process.is_alive():
                 raise WorkerDied("the %s side's playback ended with exit code %s" % (self.side, self.process.exitcode))
-            if time.time() - t > WAIT_S:
-                raise WorkerDied("the %s side's playback gave nothing for %d s" % (self.side, WAIT_S))
+            limit = WAIT_S if self.played else FIRST_WAIT_S
+            if time.time() - last > limit:
+                raise WorkerDied("the %s side's playback gave nothing for %d s" % (self.side, limit))
             try:
-                slot, j, k = self.ready.get(timeout=1 if len(self.have) < need else 0.001)
+                slot, j, k = self.ready.get(timeout=1)
             except Empty:
                 continue
             self.have.append((slot, j, k))
             self.uses[slot] = self.recipe.uses
             self.played += 1
+            last = time.time()
         self.waited += time.time() - t
 
-    def batch(self, first):
+    def batch(self):
         """(pictures [n, H, W, C], [(game, decision)])."""
-        self.fill(self.recipe.slots * 3 // 4 if first else max(self.recipe.batch, self.recipe.slots // 2))
+        self.fill()
         rows = [self.have[i] for i in self.rng.choice(len(self.have), self.recipe.batch, replace=False)]
         x = self.buf[[r[0] for r in rows]]
         gone = set()
@@ -249,7 +256,9 @@ def train(places, work, game, round_, seeds, recipe, device):
                     for s in SIDES:
                         for version, n in (("trained", nets[s]), ("averaged", mean[s])):
                             r = look(n, s)
-                            row = {"update": u, "side": s, "version": version, **r, "learning_error": sums[s] / max(1, (u - 1) % recipe.look + 1) if u else None, "seconds": round(time.time() - t0, 1), "waited_s": round(pools[s].waited, 1), **{k: round(v, 1) for k, v in spent.items()}, "played": pools[s].played}
+                            if not u and max(r["from_agent_on_retry"], r["from_agent_on_plain"], r["weights_moved"]) > 1e-6:
+                                raise ValueError("%s, %s side doesn't start as the agent: %s" % (game, s, r))
+                            row = {"update": u, "side": s, "version": version, **r, "learning_error": sums[s] / max(1, (u - 1) % recipe.look + 1) if u else None, "seconds": round(time.time() - t0, 1), "waited_s": round(pools[s].waited, 1), **{k: round(v, 1) for k, v in spent.items()}, "played": pools[s].played, "card_gb": round(torch.mps.driver_allocated_memory() / 1e9, 2) if str(device) == "mps" else None}
                             log.write(json.dumps(row) + "\n")
                             if u and (s not in best or r["error"] < best[s]["error"]):
                                 best[s] = row
@@ -260,7 +269,7 @@ def train(places, work, game, round_, seeds, recipe, device):
                 if u == recipe.updates:
                     break
                 for s in SIDES:
-                    x, who = pools[s].batch(u == 0)
+                    x, who = pools[s].batch()
                     t = time.time()
                     x, b = chw(x), label(s, who)
                     x = shifted(x, shifts[s].integers(-recipe.shift, recipe.shift + 1, (len(x), 2)))
@@ -284,8 +293,18 @@ def train(places, work, game, round_, seeds, recipe, device):
     for s in SIDES:
         path, weights = net_path(work, game, s, round_), {k: v.detach().to("cpu", copy=True) for k, v in mean[s].state_dict().items()}
         torch.save(weights, path + ".pt.tmp")
+        again = player.network(spec)
+        again.load_state_dict(torch.load(path + ".pt.tmp", map_location="cpu", weights_only=True))
+        x = aside[s][0][:256]
+        with torch.no_grad():
+            there = out(mean[s].eval(), chw(x)).cpu()
+            here = F.log_softmax(again.eval()(torch.from_numpy(np.ascontiguousarray(x.transpose(0, 3, 1, 2))), None, torch.zeros(len(x)), torch.zeros(len(x), dtype=torch.long))[0][:, torch.from_numpy(can)], -1)
+        off = float((there - here).abs().max())
+        print("%s round %d, %s side: saved, largest difference of a log probability on the processor %.1e" % (game, round_, s, off), flush=True)
+        if not off <= SAME:
+            raise NotFinite("%s, %s side: the saved network differs by %s on the processor" % (game, s, off))
         os.replace(path + ".pt.tmp", path + ".pt")
-        data.save(path + ".json", {"game": game, "side": s, "round": round_, "played": last[s], "lowest_error": best[s], "decisions": sides[s].decisions, "learning_games": len(sides[s].learn), "aside_games": [games[s][j].name for j in sides[s].aside], "agent_load_gap": gap, "device": str(device), "recipe": dataclasses.asdict(recipe)})
+        data.save(path + ".json", {"game": game, "side": s, "round": round_, "played": last[s], "lowest_error": best[s], "decisions": sides[s].decisions, "learning_games": len(sides[s].learn), "aside_games": [games[s][j].name for j in sides[s].aside], "agent_load_gap": gap, "off_on_processor": off, "device": str(device), "recipe": dataclasses.asdict(recipe)})
     os.remove(aside_path(work, game, round_))  # up to 0.4 GB, and quick to make again
 
 
@@ -305,11 +324,11 @@ def dead_worker(places, work, game, seeds, recipe):
     """Raises unless a pool notices that its playback process has died."""
     pool = Pool(places, work, game, "retry", 1, seeds, recipe, 0)
     try:
-        pool.batch(True)
+        pool.batch()
         pool.process.kill()
         pool.process.join()
         while True:
-            pool.batch(False)
+            pool.batch()
     except WorkerDied as x:
         print("as it must: %s" % x, flush=True)
     finally:

@@ -1,5 +1,8 @@
 """Rates, places and the stop when a job fails or the disk runs low."""
 
+import tempfile
+import time
+
 import numpy as np
 from retriescopy import counting as C
 from retriescopy import jobs
@@ -47,4 +50,17 @@ def run(smoke):
         pass
     else:
         raise AssertionError("too little disk went unnoticed")
-    return "all equal, both stops seen"
+    # the disk is looked at while a job runs, too
+    with tempfile.TemporaryDirectory() as folder:
+        give_up, before = jobs.claim(folder), (jobs.FREE_GB, jobs.DISK_S)
+        try:
+            jobs.FREE_GB, jobs.DISK_S = 1e9, 0.0
+            jobs.run([("sleeps", time.sleep, (600,))])
+        except jobs.DiskLow:
+            pass
+        else:
+            raise AssertionError("too little disk beside a job went unnoticed")
+        finally:
+            jobs.FREE_GB, jobs.DISK_S = before
+            give_up()
+    return "all equal, all stops seen"

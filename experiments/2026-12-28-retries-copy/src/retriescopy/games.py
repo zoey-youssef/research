@@ -75,7 +75,7 @@ def table(work, game, who, starts):
     return {
         "games": len(g), "ships_per_min": whole["ships_per_min"], "points_per_min_stretch": stretch["points_per_min"], "ships_per_min_stretch": stretch["ships_per_min"], "shot_held_share_stretch": stretch["shot_held_share"],
         "shot_down_share_stretch": stretch["shot_down_share"], "presses_per_min_stretch": stretch["presses_per_min"], "score": sum(x["score"] for x in g) / len(g), "minutes": sum(x["whole"]["minutes"] for x in g) / len(g),
-        "past_stretch": sum(any(x["terms"].get(k, 0) for k in (("frames_stage2",) if game == "gunbird" else ("frames_after",))) for x in g) / len(g), "cut": sum(x["truncated"] for x in g),
+        "past_stretch": sum(any(x["terms"].get(k, 0) for k in (("frames_stage2",) if game == "gunbird" else ("frames_at", "frames_after"))) for x in g) / len(g), "cut": sum(x["truncated"] for x in g),
     }
 
 

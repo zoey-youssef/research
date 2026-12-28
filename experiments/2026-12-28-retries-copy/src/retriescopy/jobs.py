@@ -17,6 +17,8 @@ import time
 AT_ONCE = 3
 FREE_GB = 4.5
 """Disk that must stay free."""
+DISK_S = 5.0
+"""Seconds between two looks at the disk while jobs run."""
 
 
 class JobFailed(RuntimeError):
@@ -131,7 +133,7 @@ def disk(path, need_gb=0.0):
 def run(jobs, at_once=AT_ONCE, look=0.2):
     """``jobs``: [(name, function, args)]. Functions are module-level: a job starts as a fresh interpreter."""
     ctx = mp.get_context("spawn")
-    left, going = list(jobs), {}
+    left, going, looked = list(jobs), {}, 0.0
     try:
         while left or going:
             while left and len(going) < at_once:
@@ -140,6 +142,9 @@ def run(jobs, at_once=AT_ONCE, look=0.2):
                 p.start()
                 going[name] = p
             time.sleep(look)
+            if _shared and time.time() - looked > DISK_S:
+                disk(os.path.dirname(_shared))
+                looked = time.time()
             for name, p in list(going.items()):
                 if p.exitcode is not None:
                     p.join()
