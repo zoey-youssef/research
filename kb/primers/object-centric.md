@@ -1,7 +1,7 @@
 ---
 id: object-centric
 title: "Object-centric representation: a primer"
-updated: 2026-12-08
+updated: 2026-12-27
 ---
 
 # Object-centric representation: a primer
@@ -54,27 +54,24 @@ movers without labels, the flow-only one puts every independently moving object 
 ([[yang2021grouping#C1]], [[choudhury2022guess#C1]], [[yang2021grouping#C9]]).
 
 ### Slots over frozen features
-DINOSAUR runs Slot Attention on top of a frozen self-supervised vision network and rebuilds its features
-instead of pixels; it beats pixel-trained slot models by far on synthetic scenes and gives usable masks on
-real photos ([[seitzer2023bridging#C1]], [[seitzer2023bridging#C2]]), and which self-supervised network
-supplies the features matters little ([[seitzer2023bridging#C5]]). VideoSAUR brings it to video, learning from
-how features stay similar over time rather than from flow ([[zadaianchuk2023videosaur#C3]],
-[[zadaianchuk2023videosaur#C5]]). SOLV, which rebuilds a short clip's middle-frame features with slots that
-can merge, scores 80.8 FG-ARI on MOVi-E against DINOSAUR's 65.1 ([[aydemir2023self#C1]]). Fine-tuning the
-feature network improves it further, and a model trained on COCO transfers to unseen datasets
-([[didolkar2025transfer#C4]], [[didolkar2025transfer#C11]]).
+DINOSAUR runs Slot Attention on top of a frozen self-supervised vision network and rebuilds its features instead of pixels; it beats pixel-trained slot models by far on synthetic
+scenes and gives usable masks on real photos ([[seitzer2023bridging#C1]], [[seitzer2023bridging#C2]]), and which self-supervised network supplies the features matters little
+([[seitzer2023bridging#C5]]). VideoSAUR brings it to video, learning from how features stay similar over time rather than from flow ([[zadaianchuk2023videosaur#C3]],
+[[zadaianchuk2023videosaur#C5]]). SOLV, which rebuilds a short clip's middle-frame features with slots that can merge, scores 80.8 FG-ARI on MOVi-E against DINOSAUR's 65.1
+([[aydemir2023self#C1]]). Fine-tuning the feature network improves it further, and a model trained on COCO transfers to unseen datasets ([[didolkar2025transfer#C4]],
+[[didolkar2025transfer#C11]]). A loss that keeps each slot like its previous self helps objects already there but costs new arrivals; starting it only after a slot first becomes
+active raised idle slots' pick-up of entering objects from 27.5% to 50.9% (all slots together: 52.7% to 58.2%) on synthetic video ([[tran2027consistency#C1]],
+[[tran2027consistency#C3]]).
 
 ### Objects for agents
-Relational agents attend over a set of entities and generalise to longer puzzles than they were trained on
-([[zambaldi2018relational#C1]], [[zambaldi2018relational#C5]]). In football, attention over players lets a
-team of agents start beating a self-play opponent, but hurts a single agent ([[shang2021agentcentric#C1]],
-[[shang2021agentcentric#C7]]). A controlled study found pretrained slots as good as true object states on
-tasks that compare objects ([[yoon2023investigation#C3]]); on a task where the agent pushes objects, only one
-slot model (SLATE) came close and the others failed ([[yoon2023investigation#C2]]); a reach-the-goal task
-needs no objects ([[yoon2023investigation#C1]]); how the agent pools the slots matters a lot
-([[yoon2023investigation#C9]]). ORBiT, a transformer over objects, reaches about human level on 13 Atari games
-once object positions are given relative to a decision-relevant anchor such as the player
-([[derstroff2026relative#C1]], [[derstroff2026relative#C2]], [[derstroff2026relative#C15]]).
+Relational agents attend over a set of entities and generalise to longer puzzles than they were trained on ([[zambaldi2018relational#C1]], [[zambaldi2018relational#C5]]). In
+football, attention over players lets a team of agents start beating a self-play opponent, but hurts a single agent ([[shang2021agentcentric#C1]], [[shang2021agentcentric#C7]]). A
+controlled study found pretrained slots as good as true object states on tasks that compare objects ([[yoon2023investigation#C3]]); on a task where the agent pushes objects, only
+one slot model (SLATE) came close and the others failed ([[yoon2023investigation#C2]]); a reach-the-goal task needs no objects ([[yoon2023investigation#C1]]); how the agent pools
+the slots matters a lot ([[yoon2023investigation#C9]]). ORBiT, a transformer over objects, reaches about human level on 13 Atari games once object positions are given relative to a
+decision-relevant anchor such as the player ([[derstroff2026relative#C1]], [[derstroff2026relative#C2]], [[derstroff2026relative#C15]]). At 100k frames on 26 Atari games, adding a
+frozen segmenter's object features (prompted with a few annotated frames) to a STORM world model raised the mean score from 114.2% to 134.8% of human but the median barely, and mostly on
+games whose objects the segmenter finds reliably ([[zhang2026objectcentric#C1]], [[zhang2026objectcentric#C3]]).
 
 ### Atari objects
 Linear probes for RAM variables on 22 games put contrastive encoders such as ST-DIM generally above generative
@@ -148,11 +145,14 @@ locatello2020slot status=read tldr=63778e89 related=6c41d16d limitations=794ecfa
 seitzer2023bridging status=read tldr=4aefdcda related=08394660 limitations=dca4e633 experiments=a1b90c36 C1=0dda0ff1 C2=18451761 C3=529a62b0 C4=c4aff6d8 C5=cd298eb0 C6=77dabb3a C7=69e007bd C8=b70c5bad C9=306d1d0d C10=a473d296 C11=d2c423d4 C12=4b031d76 C13=fa5300fa C14=1b2c9f40 C15=babd2252 C16=ba93ffb5 A1=0fc536f9 A2=1e813282 A3=a1b4dbfc A4=03a5d12a A5=ce395d7e
 shang2021agentcentric status=read tldr=5986d556 related=a1d5002d limitations=c9b14fe7 experiments=d789759b C1=f3fddecc C2=e3fbf1e3 C3=48329b8e C4=5bf5c6db C5=7d94824f C6=ef7055c1 C7=152ac8ee C8=10e051d9 C9=6af67740 C10=a8f01628 C11=6032338a C12=20bfd9dc C13=d5b0d9cf A1=19a9df5c A2=1da4f76a A3=4fb03268 A4=25004045 A5=56b306fb A6=9927e3f1 A7=e6ee69b8 A8=9544d2d4 A9=1ca15d29 A10=9e0740c8
 singh2022illiterate status=read tldr=b8115a48 related=59cb44ae limitations=09c3bbf6 experiments=d789759b C1=c3512c96 C2=0ad24516 C3=43d827fc C4=4b9fa953 C5=c11236c6 C6=af159979 C7=1adae6ca C8=76b2ffa6 C9=752c6f07 C10=0ea0340e C11=0674f402 C12=0ac18761 C13=8a079caf C14=1633dd2f A1=98d3b645 A2=731f7473 A3=15f989c3 A4=a5c8dc96 A5=0f2336fe A6=2a6935ff
+tran2027consistency status=read tldr=f2c93744 related=6a2c57a6 limitations=a1863e39 experiments=d789759b C1=6186b424 C2=1e6c9231 C3=0660a7a9 C4=00db32c0 C5=bce022c2 C6=48dabc25 C7=aae0f452 C8=56476101 C9=f9d920fe C10=94302c80 C11=8a7ff62b C12=1d5a76f1 C13=31ebbfa0 C14=832698ac C15=2b2f99c6 A1=67515780 A2=442e5bac A3=752fa4ed A4=c172f461 A5=75397216
+vanseijen2017hybrid status=read tldr=4d0bbd86 related=53539130 limitations=98dd84e2 experiments=d789759b C1=73f59fe8 C2=48a4d715 C3=d9ae9983 C4=b5184f9b C5=51890c34 C6=3550db57 C7=ba1f69a0 C8=97218ee5 A1=78b25423 A2=80fcd7d5 A3=25faa743 A4=1a9e62a1 A5=f5d6547b
 wu2023slotformer status=read tldr=0fa574fb related=648388e8 limitations=2db4565f experiments=d789759b C1=fc3e1f4a C2=a2c1b93a C3=eb5b5367 C4=81e85d1c C5=15d00d64 C6=d0d05f80 C7=de21bcbe C8=b40de6af C9=737ce209 C10=0c90271e C11=b8c3a01b C12=e547354f C13=91279ce6 C14=a6967da0 C15=286fa292 A1=e94bc92c A2=cfd99d04 A3=86e3f0dc A4=d8415c78 A5=104d0f27 A6=71dc33c0 A7=ef1f3d5e
 yang2021grouping status=read tldr=cd178a1c related=ddafcc75 limitations=d64e02e7 experiments=d789759b C1=dc2f9efa C2=c671cde1 C3=41288757 C4=89513dfc C5=73191ebc C6=002f1792 C7=9218b8eb C8=f3608b4d C9=0ce53501 C10=a8133137 A1=33315d33 A2=ab292e74 A3=08c2733b A4=7507803d
 yoon2023investigation status=read tldr=23605f9e related=c1022cdc limitations=04072adf experiments=d789759b C1=164523f0 C2=da37366a C3=19b1119a C4=41ec572e C5=5e57dd81 C6=8f4376d1 C7=d9191c73 C8=16076fa3 C9=e61c21d9 C10=dea62406 C11=4c7861d2 C12=97e113ce C13=f54de850 C14=54e2b6f3 A1=58452aa3 A2=952ed6e2 A3=9a256ece A4=aabbcac1 A5=88764092
 zadaianchuk2023videosaur status=read tldr=aabeb20a related=a65baf92 limitations=e12d7ef3 experiments=ccfd07fa C1=e73e52e3 C2=745b438c C3=e8ae5988 C4=a43bc2bd C5=8895125c C6=72e9b0ac C7=b0b5ce4c C8=92f59092 C9=ed8e144c C10=f68fa543 C11=f8d6ba88 C12=81283162 C13=2660ee3e C14=ed0991aa C15=8df0f90d C16=48ef2da3 C17=f0ac1b31 C18=8f99a8b0 C19=2ac4d7dd C20=a012664c C21=ca04e08c A1=8aa215b9 A2=2ea0821f A3=13eab37a A4=27039758 A5=a65a59dd A6=9bf3b6fd
 zambaldi2018relational status=read tldr=34ce2fab related=3a968990 limitations=cdc9e1d2 experiments=d789759b C1=65769616 C2=ba3b29d8 C3=5f2a3425 C4=0934d2e2 C5=e4b0b847 C6=e5c775e2 C7=4670ed42 C8=35a07625 C9=515eecc1 C10=02a44d9b C11=bf22ca30 A1=86142552 A2=0414f704 A3=8f46252b A4=718f727f A5=bc2c9887 A6=a6bfcda5
+zhang2026objectcentric status=read tldr=822b9577 related=7dff4106 limitations=eceb434c experiments=d789759b C1=17311598 C2=0b79bef3 C3=48bee2cc C4=9b6898fa C5=02df4d46 C6=3852552a C7=e4f46325 C8=dfdaf062 C9=f4165748 C10=18d1b33d A1=7589b856 A2=7ac81304 A3=28ad41e1 A4=c8a9ef19 A5=9e7081fc
 2026-11-24-occam-hackatari-mac-smoke status=done plan=550e7e2a results=31c4e1c3
 2026-11-27-sprite-grouping status=done plan=f6ee255b results=931a70b6
 2026-11-28-object-encoder status=done plan=b57b377a results=a923e940
