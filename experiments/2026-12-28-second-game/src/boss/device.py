@@ -10,9 +10,9 @@ import tempfile
 import numpy as np
 import torch
 from gthrl import device as devices
-from gthrun import entry
+from gthrun import entry, resume
 
-from . import course, learner, model, settings
+from . import course, learner, model, progress, settings, start
 
 BOMB = tuple(a & 2 > 0 for a in range(8))
 ENVS, STEPS, PART = 4, 16, 16
@@ -63,12 +63,18 @@ FALL = 5
 """Iterations until the learning rate has fallen."""
 
 
-def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games=None, **more):
+def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games=None, begin=None, **more):
+    """``begin``: None, or what is done to the new network on the CPU, as `boss.trainer` does it: before it goes to the device, and with the seed set again after it."""
     from gthrl.overlap import EnvGroups
 
     entry.seed_all(seed)
     hw = picture(device)
-    policy = model.make_policy((*hw, 3), (True,) * 8, "toy").to(device)
+    policy = model.make_policy((*hw, 3), (True,) * 8, "toy")
+    if begin:
+        begin(policy)
+    policy = policy.to(device)
+    if begin:
+        entry.seed_all(seed)
     per = ENVS * STEPS * arm.every
     rates = lambda f: (course.value(f, (settings.RATE, settings.RATE_THEN, FALL * per), changes, "lr"), course.value(f, (settings.ENTROPY, settings.ENTROPY, per), changes, "entropy"))  # noqa: E731
     cfg = dataclasses.replace(settings.ppo_config(settings.FULL, arm), num_steps=STEPS, num_minibatches=2)
@@ -82,7 +88,7 @@ def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games
 def run(name, quick=False):
     """``quick``: one load per arm instead of two. Returns what was found; raises when a check fails."""
     device = devices.resolve(name)
-    found = [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device)]
+    found = [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), begins(device)]
     if device.type == "cuda":
         found.append(same_kernels(device))
     return "on %s: %s" % (device.type, "; ".join(found))
@@ -119,6 +125,85 @@ def gradient(tr, b, mb):
 def off(a, b):
     """The length of the difference as a share of ``b``'s."""
     return float((a - b).norm() / b.norm())
+
+
+def flip(tensor):
+    """Turns over the last bit of the last number."""
+    with torch.no_grad():
+        x = tensor.detach().reshape(-1)[-1:].cpu().numpy().copy()
+        x.view(np.int32)[0] ^= 1
+        tensor.reshape(-1)[-1:].copy_(torch.from_numpy(x))
+
+
+def refused(f, words, kind=start.Refused):
+    try:
+        f()
+    except kind as e:
+        assert words in str(e), "refused for another reason: %s" % e
+        return
+    raise AssertionError("not refused: %s" % words)
+
+
+def begins(device):
+    """A learner that begins from another training's network has its weights bit for bit on the device that trains, and nothing else of it; its random numbers are those of a run from scratch; every other
+    start is refused."""
+    arm, hw = settings.FOUR, picture(device)
+    games = lambda: [_Game(hw, arm), _Game(hw, arm)]  # noqa: E731
+    random = lambda: model.digest_all([resume.rng_state(), devices.rng_state(device)])  # noqa: E731
+    with tempfile.TemporaryDirectory() as tmp:
+        old = make(device, 3, lambda row: None, arm=arm, games=games(), measure=False)
+        old.train(until_step=2 * old.batch_size)
+        pictures = np.random.default_rng(1).integers(0, 255, (settings.PICTURES + 3, *hw, 3), dtype=np.uint8)
+        np.save(os.path.join(tmp, "probe.npy"), pictures)
+        state, answers, _ = model.reference(old.policy, lambda: model.make_policy((*hw, 3), (True,) * 8, "toy"), model.probe_batch(pictures, 4), device)
+
+        def file(name, weights=state, said=answers, holds="a"):
+            path = os.path.join(tmp, name)
+            resume.save_ckpt(path, {"policy": weights, "ref_logits": said, "snapshot_id": holds})
+            return {"path": path, "sha256": progress.sha256(path), "snapshot_id": "a", "probe": os.path.join(tmp, "probe.npy")}
+
+        net, digests = file("good.pt"), []
+        rows, plain = [], make(device, 7, lambda row: None, arm=arm, games=games(), begin=lambda policy: None, measure=False)
+        dice = random()
+        tr = make(device, 7, rows.append, arm=arm, games=games(), begin=lambda policy: digests.append(start.load(policy, net)), measure=False)
+        assert random() == dice, "the start took random numbers"
+        (digest,) = digests
+        assert start.wrong(tr, digest) == [] and digest == model.digest(state) == whole(old) != whole(plain) and len(start.wrong(plain, digest)) == 1, start.wrong(tr, digest)
+        start.begin(tr, digest)
+        # Faults, each noticed by itself: one bit of each layer, an optimizer with a past, counters that aren't 0, an optimizer over other weights.
+        for p in tr.policy.parameters():
+            flip(p)
+            assert start.wrong(tr, digest) == ["its weights aren't the file's"], "a changed bit isn't noticed"
+            flip(p)
+        tr.global_step = 4
+        assert len(start.wrong(tr, digest)) == 1
+        tr.global_step, groups = 0, tr.optimizer.param_groups[0]["params"]
+        tr.optimizer.param_groups[0]["params"] = groups[:-1]
+        assert start.wrong(tr, digest) == ["its optimizer steps other weights"]
+        tr.optimizer.param_groups[0]["params"] = groups
+        assert start.wrong(tr, digest) == []
+        warm = make(device, 7, lambda row: None, arm=arm, games=games(), measure=False)
+        warm.train(until_step=warm.batch_size)
+        warm.policy.load_state_dict(state)
+        warm.iteration = warm.global_step = 0
+        refused(lambda: start.begin(warm, digest), "its optimizer isn't empty")
+        # It learns from there, at the first rate of the line.
+        tr.train(until_step=2 * tr.batch_size)
+        assert rows[0]["lr"] == settings.RATE and whole(tr) != digest and all(np.isfinite(r["entropy"]) for r in rows)
+        # Files that aren't the one.
+        fresh = lambda: model.make_policy((*hw, 3), (True,) * 8, "toy")  # noqa: E731
+        load = lambda n: (lambda: start.load(fresh(), n))  # noqa: E731
+        name = next(k for k in state if k.startswith("actors") and k.endswith("weight"))
+        refused(load({**net, "sha256": "0" * 64}), "isn't the file that the plan names")
+        refused(load({**net, "path": net["path"] + "x"}), "isn't there")
+        refused(load(file("other.pt", holds="b")), "holds snapshot b")
+        refused(load(file("less.pt", {k: v for k, v in state.items() if k != name})), "doesn't fit")
+        refused(load(file("more.pt", {**state, "mean_return": torch.zeros(1)})), "doesn't fit")
+        refused(load(file("answers.pt", {**state, name: state[name] + 1.0})), "logits differ", model.LoadCheckFailed)
+        odd = fresh()
+        odd.register_buffer("mean_return", torch.zeros(1), persistent=False)
+        refused(lambda: start.load(odd, net), "more state than its weights")
+    return "a start from another network has every bit of it, an empty optimizer and the random numbers of a run from scratch; 12 other starts are refused"
 
 
 def in_parts(device):

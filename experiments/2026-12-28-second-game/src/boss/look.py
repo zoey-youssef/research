@@ -16,7 +16,7 @@ from hold import reward as H
 from scoring import game as G
 from scoring import steps
 
-from . import context, env, ground, pay, progress, reward, same, scheduler, settings, stage, trace
+from . import env, ground, pay, progress, reward, same, scheduler, settings, stage, start, trace
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
@@ -270,33 +270,32 @@ def filmed(spec, seed=1000):
         return {"frames": made["frames"], "of": ended["frames"], "bytes": size, "noticed": False, "left": []}
 
 
-def together(specs, state):
-    """A short training of one network on the real games, on the CPU, by the real scheduler and trainer: one environment a game, about 50 s of each game. {"why": [what is wrong], ...}"""
-    d = {"scale": "look-games", "device": "cpu", "state": state, "games": [s.game for s in specs], "spec": dict(game=specs[0].game, protocol=settings.PROTOCOL, data_dir=specs[0].data_dir, rom_dir=specs[0].rom_dir), "ram_cap_gb": 8.0, "silence_s": 600.0, "deadline": None, "hooks": {}}
+def begins(spec, pair, folder, state):
+    """A short training on a real game on the CPU, by the real scheduler and trainer, about 50 s of play: from the other game's network (``folder``: the state folder that has it), or from new weights without one.
+    {"why": [what is wrong], "entropy": of the first and the last ten iterations, ...}"""
+    given = start.given(pair, folder) if folder else None
+    d = {"scale": "look-games", "device": "cpu", "state": state, "games": [spec.game], "start": given, "spec": dict(game=spec.game, protocol=settings.PROTOCOL, data_dir=spec.data_dir, rom_dir=spec.rom_dir), "ram_cap_gb": 8.0, "silence_s": 600.0, "deadline": None, "hooks": {}}
     s, outcome, _, why, _ = stage.schedule(d, lambda: None, free_fn=lambda _: 500.0)
     name = s.ctx.scale.names[0]
     read = lambda f: progress.read_jsonl(os.path.join(s.ctx.run_dir(name), f))  # noqa: E731
     rows, feed, bad = read("curve.jsonl"), read("feed.jsonl"), [] if outcome == scheduler.DONE else ["it ended %s: %s" % (outcome, why)]
     if not feed:
         return {"why": bad or ["it logged nothing"]}
-    add = lambda x, k: sum(r["counted"].get(k, 0) for r in x)  # noqa: E731
-    own = {g: progress.of_game(feed, g) for g in d["games"]}
-    seen = {g: {k: add(x, k) for k in ("frames_before", "scroll", "scored-steps", "ships_before", "bosses_reached")} for g, x in own.items()}
-    bad += ["%s: it never %s" % (g, w) for g, x in seen.items() for k, w in (("frames_before", "played"), ("scroll", "was paid for ground"), ("scored-steps", "was paid for a score")) if not x[k]]
-    weapons = {g: any(k.startswith("weapon_frames:") for r in x for k in r["counted"]) for g, x in own.items()}
-    if weapons != {g: "weapon" in G.GAMES[g].columns for g in own}:
-        bad.append("the games' counts are exchanged: %s" % weapons)
-    if any(not np.isfinite(x[k]) for r in rows for x in r["by_game"].values() for k in ("pg_loss", "v_loss", "entropy", "grad_norm")):
+    seen = {k: sum(r["counted"].get(k, 0) for r in feed) for k in ("frames_before", "scroll", "scored-steps", "ships_before")}
+    bad += ["it never %s" % w for k, w in (("frames_before", "played"), ("scroll", "was paid for ground"), ("scored-steps", "was paid for a score")) if not seen[k]]
+    if any(k.startswith("weapon_frames:") for r in feed for k in r["counted"]) != ("weapon" in spec.about.columns):
+        bad.append("the counts are of another game")
+    if any(not np.isfinite(r[k]) for r in rows for k in ("pg_loss", "v_loss", "entropy", "grad_norm")):
         bad.append("a loss isn't finite")
-    pictures = np.load(s.ctx.path("probe.npy"))
-    halves = [p.reshape(len(p), -1).mean() for p in np.array_split(pictures, len(specs))]
-    if pictures.shape[1:] != context.Context(d).picture_hwc or min(halves) <= 0:
-        bad.append("the pictures: %s, %s" % (pictures.shape, halves))
-    return {"why": bad, "iterations": len(rows), "picture": list(pictures.shape[1:]), "counted": seen, "actions": sum(s.ctx.mask)}
+    began = progress.read_json(os.path.join(s.ctx.run_dir(name), "started.json"))
+    if (began["from"], began["optimizer"]) != (given and given[name]["snapshot_id"], 0) or abs(rows[0]["lr"] - settings.RATE) > 1e-12:
+        bad.append("it began otherwise: %s, rate %s" % (began, rows[0]["lr"]))
+    mean = lambda xs: round(sum(r["entropy"] for r in xs) / len(xs), 3)  # noqa: E731
+    return {"why": bad, "from": began["from"], "iterations": len(rows), "counted": seen, "actions": sum(s.ctx.mask), "entropy": [mean(rows[:10]), mean(rows[-10:])]}
 
 
-def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
-    """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`)."""
+def run(gunhed, gunbird, *, stored=(), starts=None, games=6, most=4000, log=print):
+    """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`); ``starts``: None, or {pair: the state folder of its networks}."""
     why, where = [], {"game": gunbird.game, "data_dir": gunbird.data_dir, "rom_dir": gunbird.rom_dir}
     ours, theirs = beside({**where, "seeds": list(range(games)), "most": 2 * most})
     control, every = differs(ours, theirs), [g for a in theirs.values() for g in a["games"]]
@@ -330,12 +329,14 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("Gunhed, the video of a game: %s" % video)
     if not video["noticed"] or not video["bytes"] or video["frames"] < video["of"] // 2 or video["left"] != ["game.mp4"]:
         why.append("the video of a test game: %s" % video)
-    with tempfile.TemporaryDirectory() as tmp:
-        joint = together([env.Spec.of(g, settings.PROTOCOL, gunhed.data_dir, gunhed.rom_dir) for g in settings.GAMES], os.path.join(tmp, "state"))
-    log("one network on both games: %s" % joint)
-    why += ["one network on both games: %s" % w for w in joint["why"]]
+    begun = {}
+    for pair, spec in (("b", gunbird), ("a", gunhed)):
+        with tempfile.TemporaryDirectory() as tmp:
+            begun[pair] = begins(spec, pair, (starts or {}).get(pair), os.path.join(tmp, "state"))
+        log("pair %s, a short training on %s: %s" % (pair, spec.game, begun[pair]))
+        why += ["pair %s: %s" % (pair, w) for w in begun[pair]["why"]]
     alike = same.play(gunhed, range(2), most)
     log("Gunhed, the same buttons at both frame rates: %s" % alike)
     if alike["differences"] or not alike["ended"]:
         why.append("Gunhed counts differently at the two frame rates: %s" % alike["differences"][:3])
-    return {"passed": not why, "why": why, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
+    return {"passed": not why, "why": why, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "begins": begun, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}

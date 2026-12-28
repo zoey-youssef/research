@@ -1,8 +1,8 @@
 """The test games on the Mac (plan.md, "What is measured"): `EACH` full games of every snapshot that is due, on the same seeds for all runs; what they show, and what
 the plan's marks say of it. Only when asked for a mark (`unseen`), `BLIND` games each of its snapshots' two versions that don't look (`boss.blind`), which no mark reads. Torch-free; `boss.play` is the workers'. Every finished game is on disk, so the same call goes on where it stopped.
 
-Under ``state``: ``games/<run>-<mark>[-shuffled|-displaced]/<seed>.json`` and, for normal games, ``.npz`` (its trace), ``measured/<run>-<mark>.json`` (`summary` and `strength.summary`), ``shuffled/`` and
-``displaced/`` likewise, ``ships/<run>-<mark>.json`` (a row per ship), ``read/<arm>-<mark>.json`` (`reading.late`), ``stop/<arm>.json`` (`reading.early`), ``drops/<arm>.json`` for the PC, ``told.jsonl``
+Under ``state``: ``games/<run>-<mark>[-held|-shuffled|-displaced]/<seed>.json`` and, for normal games, ``.npz`` (its trace), ``measured/<run>-<mark>.json`` (`summary` and `strength.summary`), ``shuffled/`` and
+``displaced/`` likewise, ``held/`` (the shot held for the agent), ``stored/`` (`stored`), ``ships/<run>-<mark>.json`` (a row per ship), ``read/<arm>-<mark>.json`` (`shared.settle`), ``told.jsonl``
 (for the chat), and ``videos/<run>-<mark>.mp4`` (`boss.film`), which never leaves this machine but for Zoey's chat."""
 
 from __future__ import annotations
@@ -13,16 +13,20 @@ import time
 
 from scoring import stages
 
-from . import blind, film, progress, reading, settings, shared, strength, tasks
+from . import blind, env, film, parking, progress, reading, settings, shared, strength, tasks
 from .alone import Alone
 
 EACH, BLIND, SEED = 100, 300, 1000
 """The normal games have the seeds 1000 to 1099, as the full games of every run before; those that don't look 1000 to 1299."""
 WORKERS, TRIES, TIMEOUT_S, POLL_S = 2, 3, 3600.0, 1.0
 LOCK, TOLD, MEASURED = "working.json", "told.jsonl", "measured"
-KINDS = {MEASURED: None, blind.SHUFFLED: blind.SHUFFLED, blind.DISPLACED: blind.DISPLACED}
-"""{the kind of games: how they are played without looking}."""
-MEMORY_GB, LEAST_GB = 4.0, 4.0
+HELD = "held"
+KINDS = {MEASURED: None, HELD: None, blind.SHUFFLED: blind.SHUFFLED, blind.DISPLACED: blind.DISPLACED}
+"""{the kind of games: how they are played without looking}. `HELD`: the policy looks and picks, and the shot is held whatever it picks."""
+UNSEEN = (blind.SHUFFLED, blind.DISPLACED)
+AGAIN = 5
+"""So many of the stored agents' normal games are played again, to see that this code plays them as they are stored."""
+MEMORY_GB, LEAST_GB = 4.0, 4.5
 """The most private memory that this and its workers may take, and the least free disk: people use this machine."""
 
 
@@ -44,7 +48,7 @@ def look(folder, free=stages.free_gb, memory=stages.memory_gb):
 
 def waiting(ctx, of, unseen=None):
     """[(kind, run, mark, its sidecar, the snapshot's path)] of the snapshots in the copied state folder ``of`` (its context) whose games are due and not all played: the normal games of every snapshot
-    first, the earliest marks first; then those without looking of the mark ``unseen``."""
+    first, the earliest marks first; then those with the shot held, of the mark that the context ``of`` names ("held"); then those without looking of the mark ``unseen``."""
     out = []
     for run in of.runs:
         folder = os.path.join(of.run_dir(run), "snapshots")
@@ -55,10 +59,10 @@ def waiting(ctx, of, unseen=None):
             path = os.path.join(folder, side["file"])
             if mark not in of.scale.tested(run, side["frames"]) or not os.path.exists(path):
                 continue
-            for kind in KINDS if mark == unseen else (MEASURED,):
+            for kind in (MEASURED, *((HELD,) if mark == of.d.get("held") else ()), *(UNSEEN if mark == unseen else ())):
                 done = ctx.path(kind, "%s-%s.json" % (run, mark))
                 if not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
-                    out.append(((kind != MEASURED, side["frames"] // of.scale.early[0], run, list(KINDS).index(kind)), (kind, run, mark, side, path)))
+                    out.append(((min(2, list(KINDS).index(kind)), side["frames"] // of.scale.early[0], run, list(KINDS).index(kind)), (kind, run, mark, side, path)))
     return [x for _, x in sorted(out, key=lambda x: x[0])]
 
 
@@ -69,7 +73,7 @@ def rate(ships, frames, fps):
 
 def summary(games, fps):
     """What some games show together. ``ships_per_min``: over all their time in play, by stage and by part; ``distance``: the mean new ground of a game; ``reached_mini``, ``past_mini``: the games that got
-    to a mini-boss, and past one; ``reached_boss``, ``past_stage1``: to an area's boss, and past area 1; ``share_mini``: of all play, the time spent at one; ``truncated``: the games cut off at the limit."""
+    to a mini-boss, and past one; ``reached_boss``, ``past_stage1``: to an area's boss, and past area 1; ``share_mini``: of all play, the time spent at one; ``with_shot``, ``chose_shot``: the share of the decisions that held the shot, and that picked it; ``truncated``: the games cut off at the limit."""
     add = lambda k: sum(g["terms"].get(k, 0) for g in games)  # noqa: E731
     stages, parts = [k[len("frames_") :] for k in games[0]["terms"] if k.startswith("frames_stage")], ("before", "at", "after")
     n, frames, ships = len(games), sum(add("frames_" + p) for p in parts), sum(add("ships_" + p) for p in parts)
@@ -82,7 +86,7 @@ def summary(games, fps):
         "by": {w: {"ships": add("ships_" + w), "frames": add("frames_" + w), "ships_per_min": one(w)} for w in (*parts, *stages)}, "presses_per_s": {p: add("presses_" + p) / (add("frames_" + p) / fps) if add("frames_" + p) else None for p in parts},
         "reached_mini": sum(g["terms"]["minis_reached"] > 0 for g in games), "past_mini": sum(g["terms"]["minis_passed"] > 0 for g in games), "share_mini": add("frames_mini") / frames if frames else None, "in_place": add("in_place"),
         "reached_boss": sum(g["terms"]["bosses_reached"] > 0 for g in games), "past_stage1": sum(g["stage"] > 0 for g in games), "clears": add("clears"), "bombs_per_game": add("bombs_used") / n, "p_per_game": add("got_p") / n, "b_per_game": add("got_b") / n, "truncated": sum(bool(g["truncated"]) for g in games),
-        "lives": strength.lives(terms), "weapons": strength.weapons(terms),
+        "lives": strength.lives(terms), "weapons": strength.weapons(terms), **{k: sum(g[k] for g in games) / sum(g["decisions"] for g in games) for k in ("with_shot", "chose_shot") if all(k in g for g in games)},
     }
 
 
@@ -132,8 +136,8 @@ def film_all(ctx, *, log, how=film_one):
         log("%s: the video of its median game (seed %d) is there" % (name, g["seed"]))
 
 
-def play(ctx, of, kind, run, mark, side, path, *, each, guard, log):
-    """All the games of one kind of one snapshot: [a game]."""
+def play(ctx, of, kind, run, mark, side, path, *, each, guard, log, yields=True):
+    """All the games of one kind of one snapshot: [a game]. ``yields``: whether they make way for normal games that become due."""
     name = name_of(run, mark, kind)
     at = lambda seed, end="json": ctx.path("games", name, "%d.%s" % (seed, end))  # noqa: E731
     have = lambda seed: os.path.exists(at(seed)) and progress.read_json(at(seed))["snapshot_id"] == side["snapshot_id"]  # noqa: E731
@@ -147,11 +151,11 @@ def play(ctx, of, kind, run, mark, side, path, *, each, guard, log):
             die = "always" if "always-" + hook in ctx.hooks else ctx.path("hooks", hook) if hook in ctx.hooks else None
             if die:
                 os.makedirs(ctx.path("hooks"), exist_ok=True)
-            job = {"spec": spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "arm": side["arm"], "blind": KINDS[kind], "own": (ctx.path("games", name_of(run, mark)), range(*first)), "trace": at(seed, "npz"), "die": die}
+            job = {"spec": spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "arm": side["arm"], "blind": KINDS[kind], "held": kind == HELD, "own": (ctx.path("games", name_of(run, mark)), range(*first)), "trace": at(seed, "npz"), "die": die}
             pool.submit(seed, tasks.game, job, priority=n)
         while pool.pending():
             guard(ctx.state)
-            if kind != MEASURED and waiting(ctx, of):
+            if yields and kind != MEASURED and any(w[0] == MEASURED for w in waiting(ctx, of)):
                 raise Later
             for seed, how, value in pool.pump(wait_s=POLL_S):
                 if how == "done":
@@ -170,7 +174,7 @@ def play(ctx, of, kind, run, mark, side, path, *, each, guard, log):
 def catch_up(ctx, of, *, log, each=None, guard=look, about=None, unseen=None):
     """The games of every snapshot that is here and due: the names of those done now. One at a time works here; `alone.Busy` for a second. ``about``: kept beside each summary.
     ``each``: {kind: how many games}. ``unseen``: a mark whose snapshots also play without looking."""
-    done, each = [], each or {k: EACH if k == MEASURED else BLIND for k in KINDS}
+    done, each = [], each or {k: BLIND if k in UNSEEN else EACH for k in KINDS}
     with Alone(ctx.path(LOCK)):
         settle(ctx, of, log)
         films = ctx.spec.about.backend == "harness"  # the made-up game can't be recorded
@@ -188,6 +192,7 @@ def catch_up(ctx, of, *, log, each=None, guard=look, about=None, unseen=None):
             if kind == MEASURED:
                 traces = strength.load(ctx.path("games", name), ctx.spec.about)
                 found["strength"] = strength.summary(traces)
+                found["parking"] = parking.summary(ctx.path("games", name), env.directions(ctx.spec))
                 progress.write_json(ctx.path("ships", name + ".json"), {seed: strength.ships(g) for seed, g in traces.items()})
             progress.write_json(ctx.path(kind, "%s-%s.json" % (run, mark)), found)
             settle(ctx, of, log)
@@ -208,9 +213,9 @@ def settle(ctx, of, log):
     """All that follows from the summaries that are here, and isn't there yet: the word for the PC, the readings and the notes for the chat. Also for a summary that a stop came right after.
     ``of``: the copied state folder's context, for the training's returns."""
     found = {(s["run"], s["mark"]): s for s in summaries(ctx)}
-    if getattr(ctx, "along", None):  # a network of several games has this experiment's readings, and nothing stops for them
-        for mark in shared.settle(ctx, of, found, fresh):
-            log("%s at %s: the training log isn't whole yet, so the reading waits" % (ctx.spec.game, mark))
+    if getattr(ctx, "along", None):  # this experiment's readings; what follows them here is gunhed-color's, for a game by itself
+        for mark in shared.settle(ctx, of, found, fresh, held=lambda m: both_held(ctx, m)):
+            log("%s at %s: the training log isn't whole yet, or games with the shot held are missing, so the reading waits" % (ctx.spec.game, mark))
         return tell(ctx, list(found.values()))
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs, every = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm], settings.ARMS[arm].every
@@ -233,6 +238,37 @@ def settle(ctx, of, log):
                 progress.write_json(path, got)
                 log("%s at %s: %s" % (arm, mark, got["reading"]))
     tell(ctx, list(found.values()))
+
+
+def both_held(ctx, mark):
+    """((both new agents' ships lost a minute with the shot held), (both stored agents')), or None before all four are there. ``stored/``, beside the games' folder, holds the second (`stored`)."""
+    names = [name_of(r, mark) + ".json" for r in ctx.runs]
+    files = [[os.path.join(at, HELD, f) for f in names] for at in (ctx.state, ctx.path("stored"))]
+    return None if not all(os.path.exists(f) for fs in files for f in fs) else tuple(tuple(progress.read_json(f)["ships_per_min"] for f in fs) for fs in files)
+
+
+SAME = ("seed", "return", "decisions", "frames", "truncated", "distance", "score", "stage", "snapshot_id")
+
+
+def stored(ctx, of, played, mark, *, log, guard=look, each=None):
+    """The agents that learned the game from nothing, from their copied state folder ``of`` (its context): their games with the shot held, and the first `AGAIN` of their normal games once more. ``played``: the
+    folder that holds the normal ones as stored, ``<run>-<mark>/<seed>.json``. {run: how many of the replayed games differ}; where one does, all are played here, for the comparison. The summaries go into ``ctx``, the ``stored`` folder."""
+    out, n = {}, (each or {}).get(HELD, EACH)
+    with Alone(ctx.path(LOCK)):
+        for run in of.runs:
+            side = progress.read_json(os.path.join(of.run_dir(run), "snapshots", mark + ".json"))
+            path, name = os.path.join(of.run_dir(run), "snapshots", side["file"]), name_of(run, mark)
+            was = lambda seed, name=name: progress.read_json(os.path.join(played, name, "%d.json" % seed))  # noqa: E731
+            again = play(ctx, of, MEASURED, run, mark, side, path, each={MEASURED: min(n, AGAIN)}, guard=guard, log=log)
+            out[run] = sum(any(g[k] != was(g["seed"])[k] for k in SAME) for g in again)
+            log("%s: %d of %d stored games go otherwise here" % (name, out[run], len(again)))
+            for kind in (HELD, *((MEASURED,) if out[run] else ())):
+                file = ctx.path(kind, name + ".json")
+                if os.path.exists(file) and progress.read_json(file)["snapshot_id"] == side["snapshot_id"]:
+                    continue
+                got = play(ctx, of, kind, run, mark, side, path, each={MEASURED: n, HELD: n}, guard=guard, log=log, yields=False)
+                progress.write_json(file, {"t": time.time(), "run": run, "arm": side["arm"], "seed": side["seed"], "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "kind": kind, "again": {"played": len(again), "differ": out[run]}, **summary(got, ctx.spec.about.fps), "game": ctx.spec.game})
+    return out
 
 
 def fresh(path, of):
@@ -264,7 +300,7 @@ def whole(v):
 
 def told_of(s):
     """What a summary says whatever the game."""
-    return "%s at %s frames in all, %d test games of %s: %s ships lost a minute (%s in the first stage), mean return %.1f, mean score %s, past the first stage in %d, %.1f bombs a game, %d games cut off at 10 minutes." % (
+    return "%s at %s frames, %d test games of %s: %s ships lost a minute (%s in the first stage), mean return %.1f, mean score %s, past the first stage in %d, %.1f bombs a game, %d games cut off at 10 minutes." % (
         s["run"], s["mark"], s["games"], s["game"], number(s["ships_per_min"]), number(s["stage1_ships_per_min"]), s["return"], whole(s["score"]), s["past_stage1"], s["bombs_per_game"], s["truncated"])
 
 
@@ -289,7 +325,7 @@ def told_return(r):
 
 
 def told_read(r):
-    if "price" in r:
+    if "levels" in r:
         return shared.told(r)
     each = "; ".join("agent %d: past the first mini-boss in %d of %d games, at area 1's boss in %d, past it in %d, %s%s" % (k + 1, past, n, boss, area, told_return(far), ", reaches the mini-boss and hides" if h else "")
                      for k, (n, past, boss, area, far, h) in enumerate(zip(*(r[k] for k in ("games", "past_mini", "reached_boss", "past_stage1", "returned", "hides")))))
@@ -298,9 +334,9 @@ def told_read(r):
 
 def compared(ctx, mark):
     """[a line] for every snapshot of the mark whose games without looking are all played."""
-    at, out = {k: {s["run"]: s for s in summaries(ctx, k) if s["mark"] == mark} for k in KINDS}, []
+    at, out = {k: {s["run"]: s for s in summaries(ctx, k) if s["mark"] == mark} for k in (MEASURED, *UNSEEN)}, []
     for run, s in sorted(at[MEASURED].items()):
-        others = [at[k].get(run) for k in KINDS if k != MEASURED]
+        others = [at[k].get(run) for k in UNSEEN]
         if all(o and o["snapshot_id"] == s["snapshot_id"] for o in others):
             out.append("%s at %s: new ground %s with the pictures, %s shuffled, %s from another game: %s" % (run, mark, *map(whole, [s["distance"], *(o["distance"] for o in others)]), "it plays by what it sees" if blind.sees(s, others) else "no sign that it looks"))
     return out
@@ -311,6 +347,19 @@ def main(args, state, inputs, log):
     from . import context, stage
 
     of, late = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every)), []
+    game, at = of.names[0], settings.mark_name(settings.FULL.stop)
+    of.d["held"] = at if game in shared.MORE else None
+    if args.stored_agents:
+        if not of.d["held"]:
+            log("%s has no games with the shot held" % game)
+            return 1
+        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game, "stored"), "full-%d" % args.every), game))
+        try:
+            log("the stored agents: %s" % stored(ctx, of, os.path.abspath(args.played), at, log=log))
+        except Stop as e:
+            log("the stored agents stopped: %s" % e)
+            return settings.GAMES_EXIT
+        return 0
     for game in of.names:  # a folder of its own for each: games, summaries, readings
         ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), "full-%d" % args.every), game))
         try:
@@ -322,7 +371,7 @@ def main(args, state, inputs, log):
             log("%s: %s" % (game, line))
         log("%s, played now: %s" % (game, ", ".join(done) or "nothing was due"))
         settle(ctx, of, log)
-        late += shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh)
+        late += shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh, held=lambda m: both_held(ctx, m))
     return settings.GAMES_EXIT if late else 0  # not 0 while a reading is missing, so that it is started again
 
 

@@ -1,5 +1,5 @@
 """Pausing and going on, through files in the state folder, and the clock that a pause stops. Standard library only: the PC's two buttons run this file by itself
-(`python control.py pause|go-on|status <state folder>`), so it imports nothing of the package.
+(`python control.py pause|go-on|status <the experiment's folder of runs>`: every pair in it that isn't over), so it imports nothing of the package.
 
 ``PAUSE``: while it is there nothing trains, whatever restarts in the meantime; it holds who asked and why. ``CARD-FREE`` is there while a pause is on and no trainer lives.
 ``pauses.jsonl``: a line per beginning and end."""
@@ -190,5 +190,24 @@ def button(what, state, wait_s=WAIT_S, say=print):
     return 1
 
 
+def press(what, runs, wait_s=WAIT_S, say=print):
+    """`button` for every pair in the folder ``runs`` (its ``state-*``) whose training isn't over: the worst exit code."""
+    states = [os.path.join(runs, n) for n in sorted(os.listdir(runs) if os.path.isdir(runs) else []) if n.startswith("state-")]
+    going = [s for s in states if paused(s) or not over(s)]
+    if not going:
+        say("No training is going on in %s." % runs)
+        return 0 if states else 2
+    return max(button(what, s, wait_s, say) for s in going)
+
+
+def over(state):
+    """Whether the training there has come to its end, as its last status says."""
+    try:
+        with open(os.path.join(state, "status.json"), encoding="utf-8") as f:
+            return json.load(f)["stage"] == "done"
+    except (OSError, ValueError, KeyError):  # nothing yet, or being written
+        return False
+
+
 if __name__ == "__main__":
-    sys.exit(button(*sys.argv[1:3]) if len(sys.argv) == 3 else button("", "."))
+    sys.exit(press(*sys.argv[1:3]) if len(sys.argv) == 3 else button("", "."))

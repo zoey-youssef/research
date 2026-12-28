@@ -74,6 +74,31 @@ def shot_alone(spec):
     return next(a for a in range(config.n_actions) if config.decode(a) == (0, 1 << config.slots.index(settings.SHOT_SLOT)))
 
 
+def with_shot(spec):
+    """[per action, the one with the same direction and the same bomb that also holds the shot]."""
+    if spec.about.backend == "toy":
+        from . import toy
+
+        return [a | 1 for a in range(toy.Env.n_actions)]
+    from gthrl import envs
+
+    config = envs.game_config(spec.game)
+    code, shot = {config.decode(a): a for a in range(config.n_actions)}, 1 << config.slots.index(settings.SHOT_SLOT)
+    return [code[move, buttons | shot] for move, buttons in map(config.decode, range(config.n_actions))]
+
+
+def directions(spec):
+    """[per action, the number of its direction, 0 for none]."""
+    if spec.about.backend == "toy":
+        from . import toy
+
+        return [a >> 2 for a in range(toy.Env.n_actions)]
+    from gthrl import envs
+
+    config = envs.game_config(spec.game)
+    return [config.decode(a)[0] for a in range(config.n_actions)]
+
+
 def allowed(spec):
     """bool per action: whether the policy may take it."""
     if spec.about.backend == "toy":

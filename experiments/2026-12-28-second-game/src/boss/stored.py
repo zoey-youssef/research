@@ -2,7 +2,7 @@
 
     python src/boss/stored.py --gunbird <an agent's feed.jsonl> <the other's> --gunhed <...> <...> [--out <file>]
 
-Gunbird's are four-seed1 and four-seed2 of 2026-12-25-color-timing, Gunhed's those of 2026-12-26-gunhed-color. Standard library only."""
+Gunbird's are four-seed1 and four-seed2 of 2026-12-25-color-timing, Gunhed's those of 2026-12-27-gunhed-longer, whose logs begin at the first frame. Standard library only."""
 
 from __future__ import annotations
 

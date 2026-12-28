@@ -11,10 +11,10 @@ from powerups.layout import COLUMNS
 
 
 class Trace:
-    """``about``: the `scoring.game.Game`."""
+    """``about``: the `scoring.game.Game`. ``decisions``: the buttons that went to the game; ``chosen``: what the policy had picked, only of a game in which the shot was held for it."""
 
     def __init__(self, about):
-        self.about, self.rows, self.items, self.decisions = about, [], [], []
+        self.about, self.rows, self.items, self.decisions, self.chosen = about, [], [], [], []
 
     def add(self, memory, **more):
         now = dict(zip(self.about.columns, self.about.read(memory)))
@@ -27,6 +27,6 @@ class Trace:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path + ".tmp", "wb") as f:
             np.savez_compressed(
-                f, steps=np.array(self.rows, dtype=np.float64).reshape(-1, len(COLUMNS)), items=np.array(self.items, dtype=np.int64).reshape(-1, 5), decisions=np.array(self.decisions, dtype=np.int16),
+                f, steps=np.array(self.rows, dtype=np.float64).reshape(-1, len(COLUMNS)), items=np.array(self.items, dtype=np.int64).reshape(-1, 5), decisions=np.array(self.decisions, dtype=np.int16), **({"chosen": np.array(self.chosen, dtype=np.int16)} if self.chosen else {}),
             )
         os.replace(path + ".tmp", path)

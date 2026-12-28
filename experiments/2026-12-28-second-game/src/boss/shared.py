@@ -1,5 +1,5 @@
-"""This experiment's readings (plan.md, "Success criteria"): each game's ships lost a minute against the agents that learned that game alone, and the price of sharing in frames. ``alone.json`` beside this
-file holds what the four stored agents' training logs say, by stretches of `STEP` frames (stored.py made it from them). Standard library only; it stops nothing."""
+"""This experiment's readings (plan.md, "Success criteria"): the ships that both agents lose a minute in the training logs against the stored agents that learned the same game from nothing, the frames that the
+start saved, and the early stop. ``alone.json`` beside this file holds what the four stored agents' logs say, by stretches of `STEP` frames (stored.py made it from them). Standard library only."""
 
 from __future__ import annotations
 
@@ -9,33 +9,61 @@ import os
 from . import progress
 
 M = 1_000_000
-STEP = 4 * M
+STEP = 2 * M
 FPS = {"gunbird": 59.29, "gunhed": 59.82}
 """Pictures a second, as `scoring.game` has them."""
 PARTS = ("before", "at", "after")
-AT = 40 * M
-"""Frames of a game at which the marks hold."""
-MARKS = {
-    "gunbird": {"of": "stage1_ships_per_min", "alone": {20: (2.02, 1.90), 40: (1.66, 1.55)}, "none": 1.77, "heavy": 1.96, "gain": 1.36},
-    "gunhed": {"of": "ships_per_min", "alone": {20: (1.43, 1.47), 40: (1.22, 1.18)}, "none": 1.32, "heavy": 1.45, "gain": 1.02},
-}
-"""Ships lost a minute in the test games. ``alone``: the stored agents at so many million frames; the marks: "none" and "gain" when both agents have at most so many, "heavy" when both have at least."""
-GAIN, NONE, HEAVY, UNCLEAR = "a gain", "no loss", "heavy loss", "some loss or a split, size not readable with two agents"
+EARLY, AT = 6 * M, 10 * M
+"""The ends of the two stretches with marks: 4M to 6M, and 8M to 10M, which is the main one."""
+MARKS = {"gunbird": {EARLY: (2.24, 3.03), AT: (2.15, 2.91)}, "gunhed": {EARLY: (1.33, 1.80), AT: (1.30, 1.75)}}
+"""{game: {the end of a stretch: (it helps when both agents lose at most so many ships a minute, it hurts when both lose at least so many)}}: 15% either way of the stored pair's mean."""
+HELPS, HURTS, UNCLEAR, SHORT = "helps", "hurts", "unclear", "a short head start"
+DISAGREE, TRIGGER, PARKS = "unclear: the logs and the test games disagree", "helps, not shown to be more than the trigger", "helps, perhaps only by parking"
+WAITS = "helps, if the test games of the stored agents agree"
+"""All but the first two count as unclear. `WAITS`: the games with the shot held aren't all there yet."""
+MORE = ("gunhed",)
+"""The game that needs more than the logs to count as a help (`reading`)."""
+HELD_MOST = 0.90
+"""With the shot held for both, the new pair must lose at most this share of the stored pair's ships."""
+STORED_TESTS = {"gunhed": (1.5163, 1.4796)}
+"""The stored agents' ships lost a minute in their 100 normal test games at `AT`."""
+STILL_UNDER, PLACES_OVER = 0.24, 24.0
+"""An agent parks unless it takes under so large a share of its decisions without a direction, and its places spread by over so many points (`boss.parking`): a quarter beyond the most extreme of the stored
+agents' at 10M, 20M, 40M, 60M and 80M frames, 0.195 and 29.9."""
 SLACK = 1e-9
-SPREAD = 0.055
-"""How far two agents trained alike lie apart in ships lost a minute at 40M frames, as a share (our own pairs)."""
+LUCK = {"5.5%": 0.055, "11%": 0.11}
+"""The luck between agents trained alike, as a share of the ships lost a minute (our own pairs), and twice that."""
+FOR_PLANNING = ("gunbird",)
+"""Gunhed's stored curve is too flat for its frames saved to be used."""
 
 
-def read(game, values):
-    """The reading of one game from both agents' ships lost a minute."""
+def mark(game, at, values):
+    """What both agents' ships lost a minute say in the stretch that ends at ``at``."""
     if len(values) != 2 or any(v is None for v in values):
         raise ValueError("two agents are needed")
-    m = MARKS[game]
-    if all(v <= m["gain"] + SLACK for v in values):
-        return GAIN
-    if all(v <= m["none"] + SLACK for v in values):
-        return NONE
-    return HEAVY if all(v >= m["heavy"] - SLACK for v in values) else UNCLEAR
+    helps, hurts = MARKS[game][at]
+    return HELPS if all(v <= helps + SLACK for v in values) else HURTS if all(v >= hurts - SLACK for v in values) else UNCLEAR
+
+
+def reading(game, early, main, tests=None, parked=None, held=None):
+    """The plan's reading. ``early``, ``main``: both agents' ships lost a minute in the two stretches of the logs. The rest is for `MORE` only and at `AT`: ``tests``, the same in their normal test games; ``parked``,
+    [(share of decisions without a direction, spread of the places)] of both; ``held``, None or the new pair's and the stored pair's ships with the shot held. What follows the logs only turns "helps" or
+    "hurts" into something that counts as unclear."""
+    says = mark(game, AT, main)
+    if says == UNCLEAR:
+        return SHORT if mark(game, EARLY, early) == HELPS else UNCLEAR
+    if game not in MORE:
+        return says
+    if (sum(tests) < sum(STORED_TESTS[game])) != (says == HELPS):
+        return DISAGREE
+    if says == HURTS:
+        return says
+    if any(still >= STILL_UNDER or places <= PLACES_OVER for still, places in parked):
+        return PARKS
+    if held is None:
+        return WAITS
+    new, stored = (sum(x) / 2 for x in held)
+    return HELPS if new <= HELD_MOST * stored + SLACK else TRIGGER
 
 
 def stretches(feed, fps, step=STEP):
@@ -50,79 +78,99 @@ def stretches(feed, fps, step=STEP):
     return out
 
 
-def price(level, alone):
-    """How many frames the agents that learned the game alone needed for ``level`` ships lost a minute: {"from", "to"} in frames, over both. ``alone``: [an agent's `stretches`]. Two agents trained alike differ by
-    `SPREAD`, so ``level`` stands for anything within that: "from" is the end of the first stretch that is as good as the worst of it, "to" of the last one that is no better than the best of it. "from" None: never so
-    good by the end of a log. "to" None: better from the first stretch on. "open": a log ends no better than the best of it, so the price may be larger than "to"."""
-    good = [s["to"] for a in alone for s in a if s["ships"] <= level * (1 + SPREAD) + SLACK]
-    bad = [s["to"] for a in alone for s in a if s["ships"] >= level * (1 - SPREAD) - SLACK]
-    return {"from": min(good, default=None), "to": max(bad, default=None), "open": any(a[-1]["ships"] >= level * (1 - SPREAD) - SLACK for a in alone), "log_ends": [a[-1]["to"] for a in alone]}
+def mean_curve(alone):
+    """[(the end of a stretch, both stored agents' mean ships lost a minute in it)]."""
+    return [(a["to"], (a["ships"] + b["ships"]) / 2) for a, b in zip(*alone)]
+
+
+def price(level, alone, own):
+    """How many frames the stored pair needed to get as good as ``level`` ships lost a minute, which the new pair has at ``own`` frames. {"5.5%": {"from", "to", "none"}, "11%": likewise}: from the first
+    stretch in which the stored pair's mean is within that much luck of the level, to the first in which it is better than the level by as much; None when it never was by the end of its log. "none": whether
+    the range contains ``own``, and so shows no saving. ``alone``: both stored agents' `stretches`."""
+    curve, out = mean_curve(alone), {}
+    for name, luck in LUCK.items():
+        low, high = (next((to for to, ships in curve if ships <= level * k + SLACK), None) for k in (1 + luck, 1 - luck))
+        out[name] = {"from": low, "to": high, "none": low is not None and low <= own and (high is None or own <= high)}
+    return out
+
+
+def by_luck(game, at):
+    """What `price` says at ``at`` frames of a new pair that is exactly as good as the stored one."""
+    return price(dict(mean_curve(stored()[game]))[at], stored()[game], at)
 
 
 def words(p):
-    """`price` as a phrase."""
+    """One range of `price` as a phrase."""
     m = lambda f: "%dM" % (f // M)  # noqa: E731
     if p["from"] is None:
-        return "more than %s frames alone" % m(min(p["log_ends"]))
-    if p["to"] is None:
-        return "less than %s frames alone" % m(STEP)
-    low, high = sorted((p["from"], p["to"]))
-    return "%s to %s%s frames alone" % (m(low), "over " if p["open"] else "", m(high))
-
-
-def factor(p, own):
-    """The price as a factor, {"from", "to"}: the frames of the game that the shared network had, ``own``, over the frames alone. 2 means that sharing cost a doubling; None where a log doesn't say."""
-    if p["from"] is None or p["to"] is None:
-        return {"from": None, "to": None}
-    low, high = sorted((p["from"], p["to"]))
-    return {"from": None if p["open"] else round(own / high, 2), "to": round(own / low, 2)}
+        return "more than the stored logs have"
+    return "%s to %s frames%s" % (m(p["from"]), "over 80M" if p["to"] is None else m(p["to"]), ", which shows no saving" if p["none"] else "")
 
 
 def stored():
-    """{game: [the `stretches` of each agent that learned it alone]}."""
+    """{game: [the `stretches` of each agent that learned it from nothing]}."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "alone.json"), encoding="utf-8") as f:
         return json.load(f)
 
 
-def prices(game, feeds, frames, alone=None):
-    """[(the agent's last stretch by ``frames`` of the game, its `price`)] of both agents' feeds; None for one whose log has no whole stretch there."""
-    out = []
-    for feed in feeds:
-        last = [s for s in stretches(progress.of_game(feed, game), FPS[game]) if s["to"] <= frames]
-        out.append((last[-1], price(last[-1]["ships"], (alone or stored())[game])) if last else None)
-    return out
+def levels(game, feeds, at):
+    """[each agent's ships lost a minute in the stretch that ends at ``at``], None for one whose log isn't whole there."""
+    return [next((s["ships"] for s in stretches(progress.of_game(f, game), FPS[game], STEP) if s["to"] == at), None) for f in feeds]
 
 
-def settle(ctx, of, found, fresh):
-    """Writes ``read/<arm>-<mark>.json`` for each test mark at which both agents' games of ``ctx``'s game are there. ``found``: {(run, mark): summary}. The marks hold at `AT` frames of a game only.
-    Returns the marks whose reading waits, because a training log hasn't come whole up to there: its price would be that of an earlier stretch."""
+def stops(game, feeds):
+    """The early stop, from both agents' training logs: None before both are whole up to `AT`, else {"stop", "why"}."""
+    found = levels(game, feeds, AT)
+    if None in found:
+        return None
+    return {"stop": mark(game, AT, found) == HURTS, "why": "from 8M to 10M frames the agents lost %.2f and %.2f ships a minute; both at %.2f or more is the mark" % (*found, MARKS[game][AT][1])}
+
+
+def settle(ctx, of, found, fresh, *, held=None):
+    """Writes ``read/<arm>-<mark>.json`` for each test mark at which both agents' games are there. ``found``: {(run, mark): summary}. ``held``: a function, mark -> `reading`'s ``held`` or None.
+    Returns the marks whose reading waits, because a training log hasn't come whole up to there or games with the shot held are missing."""
     from . import settings
 
-    game, share = ctx.spec.game, len(ctx.along)
+    game = ctx.spec.game
     if game not in MARKS:  # the smoke's
         return []
     late = []
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm]
         for at in ctx.scale.tests:
-            mark = settings.mark_name(at)
-            pair = [found.get((r, mark)) for r in runs]
-            path = ctx.path("read", "%s-%s.json" % (arm, mark))
-            if len(pair) != 2 or None in pair or not fresh(path, [s["snapshot_id"] for s in pair]):
+            name = settings.mark_name(at)
+            pair, path = [found.get((r, name)) for r in runs], ctx.path("read", "%s-%s.json" % (arm, name))
+            if None in pair:
                 continue
-            own, values = at // share, [s[MARKS[game]["of"]] for s in pair]
+            more = at == AT and game in MORE
+            both = held(name) if held and more else None
+            of_what = [s["snapshot_id"] for s in pair] + ([] if both is None else ["held " + " ".join("%.6f" % x for two in both for x in two)])
+            if not fresh(path, of_what):
+                continue
             feeds = [progress.read_jsonl(os.path.join(of.run_dir(r), "feed.jsonl")) for r in runs]
-            got = prices(game, feeds, own)
-            if any(p is None or p[0]["to"] != own for p in got):
-                late.append(mark)
+            got = {k: levels(game, feeds, k) for k in (*MARKS[game], at) if k <= at}
+            if any(None in v for v in got.values()):
+                late.append(name)
                 continue
+            tests = [s["ships_per_min"] for s in pair]
+            parked = [(s["parking"]["still"], s["parking"]["places"]) for s in pair] if more else None
+            says = reading(game, got[EARLY], got[AT], tests, parked, both) if at == AT else None
+            late += [name] if says == WAITS else []
             progress.write_json(path, {
-                "arm": arm, "mark": mark, "game": game, "own_frames": own, "of": [s["snapshot_id"] for s in pair], "ships": values, "alone": MARKS[game]["alone"].get(own // M), "reading": read(game, values) if own == AT else None,
-                "price": [None if p is None else {"level": p[0]["ships"], **p[1], "words": words(p[1]), "factor": factor(p[1], own)} for p in got],
+                "arm": arm, "mark": name, "game": game, "own_frames": at, "of": of_what, "ships": tests, "stored_ships": STORED_TESTS.get(game) if at == AT else None, "reading": says, "parked": parked, "held": both,
+                "levels": [{"to": k, "ships": v, "alone": [next(x["ships"] for x in a if x["to"] == k) for a in stored()[game]], "price": price(sum(v) / 2, stored()[game], k), "by_luck": by_luck(game, k)} for k, v in sorted(got.items())],
             })
     return late
 
 
 def told(r):
-    each = "; ".join("agent %d: %.2f ships lost a minute, as after %s" % (k + 1, v, p["words"] if p else "an unknown number of frames") for k, (v, p) in enumerate(zip(r["ships"], r["price"])))
-    return "%s after %dM frames of it, one network for both games: %s. %s. Alone, two agents lost %s. Two agents give a lead, not a finding." % (r["game"].capitalize(), r["own_frames"] // M, r["reading"] or "no mark here", each[0].upper() + each[1:], " and ".join("%.2f" % v for v in r["alone"]) if r["alone"] else "an unknown number")
+    """A reading in words."""
+    each = "; ".join("%dM to %dM: %.2f and %.2f ships lost a minute in training, from nothing %.2f and %.2f" % ((x["to"] - STEP) // M, x["to"] // M, *x["ships"], *x["alone"]) for x in r["levels"])
+    last = r["levels"][-1]
+    more = " As good as from nothing after %s (with twice the luck: %s); with no effect at all this would say %s.%s" % (
+        words(last["price"]["5.5%"]), words(last["price"]["11%"]), words(last["by_luck"]["5.5%"]), "" if r["game"] in FOR_PLANNING else " Not used for planning: the stored curve is too flat.")
+    if r["parked"]:
+        more += " Decisions without a direction: %.0f%% and %.0f%%; its places spread by %.0f and %.0f points." % (*(100 * x[0] for x in r["parked"]), *(x[1] for x in r["parked"]))
+    if r["held"]:
+        more += " With the shot held: %.2f and %.2f, the stored agents %.2f and %.2f." % (*r["held"][0], *r["held"][1])
+    return "%s after %s frames, begun from the other game's agents: %s. %s.%s Two agents give a lead, not a finding." % (r["game"].capitalize(), r["mark"], r["reading"] or "no mark here", each, more)

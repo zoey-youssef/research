@@ -28,7 +28,7 @@ def logger(path):
 
 
 class Context:
-    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "ram_cap_gb", "silence_s", "games" (left out, or the names of a run's games: then "spec" is the first's, and the others differ in the name only), "along" (left out, or for the test games of one game: all the games that the run was trained on), "deadline" (None, or when the speed test ends: then a fault ends it too), "pc" (`gthrun.pcuse.Watch`'s settings, or None: nothing pauses for the PC's use), "hooks"}."""
+    """``d``: {"scale", "spec" (`env.Spec.of`'s arguments), "device", "state", "ram_cap_gb", "silence_s", "games" (left out, or the names of a run's games: then "spec" is the first's, and the others differ in the name only), "pair" (its name, for the records), "judged" (left out, None, or the game by whose marks the early stop is read), "start" (left out or None: new weights; or `boss.start.given`'s: each run's network), "along" (left out, or for the test games of one game: all the games that the run was trained on), "deadline" (None, or when the speed test ends: then a fault ends it too), "pc" (`gthrun.pcuse.Watch`'s settings, or None: nothing pauses for the PC's use), "hooks"}."""
 
     def __init__(self, d):
         self.d, self.state = d, d["state"]

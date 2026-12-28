@@ -66,7 +66,7 @@ PROTOCOL = dict(
 TEST_FRAMES = 36_000
 """A test game ends after so many frames, 10 minutes: a ship that hides at a mini-boss could otherwise play for 80."""
 GAMES = ("gunbird", "gunhed")
-"""The games of a run, each in as many of its environments, in the order of their numbers in the log. The network isn't told them."""
+"""The two games. A run here learns one of them, `boss.start.PAIRS` says which; the code for a run of both stays as 2026-12-27-two-games had it."""
 TOY_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=2400)
 SHOT_SLOT, BOMB_SLOT = "shot", "bomb"
 
@@ -165,8 +165,8 @@ def pair(every):
 
 
 FULL = Scale(
-    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(k * 10 * M for k in range(1, 8)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=80 * M, tests=(40 * M, 80 * M), keep=(40 * M,), stop=20 * M,
+    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    trainer_threads=0, status_every_s=60.0, ends_at=20 * M, tests=(10 * M, 20 * M), keep=(10 * M, 20 * M), stop=10 * M,
 )
 TODAY, SLOW = 1798.0, 0.7
 """Decisions a second of two single-game runs side by side on TheaterPC, and the share of it under which the training starts only once the supervisor has agreed (`--slow-agreed`)."""
@@ -179,7 +179,7 @@ SMOKE = Scale(
 )
 SCALES = {
     **{"full-%d" % e: dataclasses.replace(FULL, runs=pair(e)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
-    "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
+    "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-stop": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 5000, ends_at=64 * 5000), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
 """By name: the pair at 4 or 2 frames, the speed test of either, and the smoke's."""
 

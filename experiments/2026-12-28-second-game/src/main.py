@@ -77,7 +77,7 @@ def put_first(path, paragraphs):
         f.write("%s\n\n%s\n%s" % (title, "\n\n".join("**%s**" % p for p in paragraphs), rest))
 
 
-REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage measure --every <4 or 2>`, then `--stage train --every <4 or 2> --exploratory --gates-clear`."]
+REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage measure --pair <b or a>`, then `--stage train --pair <b or a> --exploratory --gates-clear`."]
 
 
 def write_look(run, found, checks):
@@ -115,26 +115,30 @@ def training(args, began):
     if args.stage == "measure":
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
     live = stage.refuse(args, exp_dir, RUNS, harness_commit())
-    run = entry.Run(__file__, args)
-    d = stage.context_dict(args, stage.state_of(run.work), "full-%d" % args.every)
+    ledger = RES.Invocations(os.path.join(RUNS, "invocations-%s.jsonl" % args.pair), exp_dir, fresh=not args.resume, exploratory=True).start()  # one a pair: a new ledger removes the old one
+    d = stage.context_dict(args, stage.state_of(RUNS, args.pair), "full-%d" % args.every)
     if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
-        checks = run_checks(run)
+        checks = run_checks(types.SimpleNamespace(work=RUNS, smoke=False))
         os.makedirs(d["state"], exist_ok=True)
         RES.save_json(os.path.join(d["state"], "checks.json"), checks)
     progress.append(os.path.join(d["state"], "live-pause-test.jsonl"), {"t": time.time(), "live_pause_test": live})  # at every start
-    code = stage.schedule(d, run.invocations.beat)[2]
-    run.invocations.end()
+    code = stage.schedule(d, ledger.beat)[2]
+    ledger.end()
     sys.exit(code)
 
 
 def main():
     began = time.time()
-    p = entry.parser("One network on Gunbird and Gunhed, two agents (run.sh's header lists the modes).")
+    p = entry.parser("The agents of one game learn the other (run.sh's header lists the modes).")
     p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
-    p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
+    p.add_argument("--pair", choices=("b", "a"), help="b: Gunhed's agents learn Gunbird; a: Gunbird's learn Gunhed (measure, train, games)")
+    p.add_argument("--start", help="the state folder of the training that made the networks which the pair begins from; it is only read (measure, train; look: both pairs' folders, b's and a's, with a comma between)")
+    p.add_argument("--every", type=int, choices=(4,), default=4, help="frames per decision")
     p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 70%% of today's speed (train)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
-    p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
+    p.add_argument("--stored-agents", action="store_true", help="--trained is the state folder of the agents that learned the game from nothing: play their games with the shot held (games, pair a)")
+    p.add_argument("--played", help="the folder of those agents' normal test games as they are stored, to play a few again (with --stored-agents)")
+    p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 20M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
     p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
@@ -145,8 +149,10 @@ def main():
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
-    if args.without_looking and (args.stage != "games" or args.without_looking not in ("40M", "80M")):
-        p.error("--without-looking is for --stage games, with 40M or 80M")
+    if args.without_looking and (args.stage != "games" or args.without_looking not in ("10M", "20M")):
+        p.error("--without-looking is for --stage games, with 10M or 20M")
+    if args.stored_agents and not args.played:
+        p.error("--stored-agents needs --played")
     if args.trainer:
         from boss import trainer
 
@@ -165,14 +171,14 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb"))
+    needs = ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("pair", "trained") if args.stage == "games" else ("pair", "start", "device", "ram_cap_gb"))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
     if not args.smoke and args.stage == "games":
         from boss import context, games
 
-        state, prov = os.path.join(RUNS, "games-%d" % args.every), RES.provenance(os.path.dirname(_SRC))
+        state, prov = os.path.join(RUNS, "games-" + args.pair), RES.provenance(os.path.dirname(_SRC))
         if prov[1]:
             sys.exit("the test games may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
         sys.exit(games.main(args, state, prov[2], context.logger(os.path.join(state, "log.txt"))))
@@ -193,7 +199,7 @@ def main():
         found = boss_smoke.LOOKED
     else:
         gunhed, gunbird = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in ("gunhed", "gunbird"))
-        found = look.run(gunhed, gunbird, stored=sorted(args.stored))
+        found = look.run(gunhed, gunbird, stored=sorted(args.stored), starts=dict(zip("ba", map(os.path.abspath, args.start.split(",")))) if args.start else None)
     write_look(run, found, checks)
     sys.exit(0 if found["passed"] else settings.LOOK_EXIT)
 

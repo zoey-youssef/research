@@ -12,11 +12,11 @@ WHAT = "ships lost a minute from games of different lengths, by part and stage; 
 
 
 def videos(games, progress, settings):
-    """The median game of each snapshot from 20M on is asked for, once; a video that fails is asked for again and stops nothing."""
+    """The median game of each snapshot from 10M on is asked for, once; a video that fails is asked for again and stops nothing."""
     with tempfile.TemporaryDirectory() as folder:
         about = types.SimpleNamespace(backend="harness")
         ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, *p), scale=settings.SCALES["full-4"], spec=None)
-        for run, mark, id in (("four-seed1", 10, "a"), ("four-seed1", 20, "b"), ("four-seed2", 40, "c")):
+        for run, mark, id in (("four-seed1", 5, "a"), ("four-seed1", 20, "b"), ("four-seed2", 40, "c")):
             name = "%s-%dM" % (run, mark)
             progress.write_json(ctx.path("measured", name + ".json"), {"run": run, "arm": "four", "mark": "%dM" % mark, "frames": mark * 1_000_000 + 4096, "games": 4, "snapshot_id": id, "t": mark})
             for k, far in enumerate((900, 100, 300, 300)):  # the middle: 300, of the lower seed
@@ -115,11 +115,11 @@ def run(smoke):
 
     M = 1_000_000
     full = settings.SCALES["full-4"]
-    assert [full.tested("four-seed1", k * M) for k in (39, 41, 81)] == [[], ["40M"], ["40M", "80M"]]
-    full = dataclasses.replace(full, tests=(10 * M, 20 * M, 40 * M))
+    assert [full.tested("four-seed1", k * M) for k in (9, 11, 21)] == [[], ["10M"], ["10M", "20M"]] and settings.mark_name(full.stop) == "10M"
+    full = dataclasses.replace(full, early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
     assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed1", "two-seed2"]
     with tempfile.TemporaryDirectory() as folder:
-        of = types.SimpleNamespace(scale=full, runs={settings.run_name(*r): r for r in full.runs}, run_dir=lambda n: os.path.join(folder, "mine", "runs", n))
+        of = types.SimpleNamespace(scale=full, runs={settings.run_name(*r): r for r in full.runs}, run_dir=lambda n: os.path.join(folder, "mine", "runs", n), d={})
         for run, mark in (("four-seed1", "20M"), ("four-seed1", "10M"), ("four-seed2", "10M"), ("four-seed2", "15M")):
             rd = os.path.join(of.run_dir(run), "snapshots")
             progress.write_json(os.path.join(rd, mark + ".json"), {"file": mark + ".pt", "snapshot_id": run + mark, "frames": int(mark[:-1]) * M + 4096})
@@ -127,6 +127,9 @@ def run(smoke):
         ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, "games", *p))
         due = lambda *a: [games.name_of(run, mark, kind) for kind, run, mark, _, _ in games.waiting(ctx, of, *a)]  # noqa: E731
         normal = ["four-seed1-10M", "four-seed2-10M", "four-seed1-20M"]
+        of.d["held"] = "10M"
+        assert due() == normal + ["four-seed1-10M-held", "four-seed2-10M-held"], due()
+        of.d["held"] = None
         assert due() == normal and due("20M") == normal + ["four-seed1-20M-shuffled", "four-seed1-20M-displaced"], due("20M")
         progress.write_json(ctx.path("measured", "four-seed1-10M.json"), {"snapshot_id": "four-seed110M"})
         progress.write_json(ctx.path("measured", "four-seed2-10M.json"), {"snapshot_id": "an older one"})
