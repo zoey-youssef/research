@@ -10,8 +10,8 @@ KIND = "reference, planted fault"
 WHAT = "every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
-MAY = {"early": tuple(k * 10 * M for k in range(1, 8)), "ends_at": 40 * M, "tests": (20 * M, 40 * M), "keep": (40 * M,), "fade": 16 * M, "judged": 4 * M}
-"""{a field of `Scale`: this experiment's}: the only ones that differ. From the untaught pair's only the end, the tests and the teachers' two do."""
+MAY = {"early": tuple(k * 10 * M for k in range(1, 8)), "ends_at": 40 * M, "tests": (20 * M, 40 * M), "keep": (10 * M, 20 * M, 40 * M), "fade": 16 * M, "judged": 4 * M}
+"""{a field of `Scale`: this experiment's}: the only ones that differ. From the stored taught pair's only `keep` does."""
 WAS = {
     "scale": dict(runs=(("four", 1), ("four", 2)), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0, stop=20 * M),
     "arm": dict(name="four", every=4, gamma=0.999, lam=0.95, steps=128, minibatches=4),

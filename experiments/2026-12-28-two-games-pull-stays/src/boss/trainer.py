@@ -20,7 +20,7 @@ from gthrl import device as devices
 from gthrl.turns import Turns, gpu_path
 from gthrun import entry, memguard, resume
 
-from . import context, control, course, env, learner, model, progress, settings, tail, teaching
+from . import context, control, course, env, learner, model, progress, settings, shared, tail, teaching
 from .alone import alive
 from .tail import cut
 
@@ -120,8 +120,8 @@ class Run:
 
         return noted
 
-    def note(self):
-        progress.write_json(self.file("checkpoint.json"), {"iteration": self.tr.iteration, "frames": self.tr.frames, "state": self.state(), "changes": self.changes, "t": time.time()})
+    def note(self, *file):
+        progress.write_json(self.file(*(file or ("checkpoint.json",))), {"iteration": self.tr.iteration, "frames": self.tr.frames, "state": self.state(), "changes": self.changes, "t": time.time()})
 
     def mark(self, frames):
         """A snapshot at the first iteration that reaches each of the scale's marks, and at every multiple of `Scale.check` and at `Scale.keep` the whole checkpoint is kept, so that training can branch off there. The run
@@ -130,10 +130,19 @@ class Run:
             state = torch.get_rng_state()
             self.snapshot(self.tr.policy, frames, settings.mark_name(at))
             torch.set_rng_state(state)
+            self.compare(settings.mark_name(at))
             if at % self.scale.check == 0 or at in self.scale.keep:
                 os.makedirs(self.file("kept"), exist_ok=True)
                 self.tr.save(self.file("kept", settings.mark_name(at) + ".pt"))
+                self.note("kept", settings.mark_name(at) + ".json")  # the two are a run's checkpoint: put in its place, the run goes on from there, with new games as after any start
             self.tr.save(self.file("checkpoint.pt"))
+
+    def compare(self, mark):
+        """Says whether the network is the stored run's at ``mark``, number by number, if that one is known. It changes nothing; the scheduler passes the word on."""
+        stored = (self.ctx.d.get("stored") or {}).get(self.name, {}).get(mark)
+        if stored:
+            here = model.digest(self.tr.policy.state_dict())
+            progress.write_json(self.file(shared.SAME), {"t": time.time(), "mark": mark, "same": here == stored, "here": here, "stored": stored})
 
     def on_iteration(self, row):
         tr, it = self.tr, row["iteration"]

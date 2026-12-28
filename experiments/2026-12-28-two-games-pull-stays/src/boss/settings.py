@@ -129,7 +129,7 @@ class Scale:
     judged: int
     """Frames at which the early look says whether the network follows them."""
     stop: int
-    """The one of them at which the pair can be stopped (`boss.reading.early`). Those before it are looks."""
+    """The one of them at which the pair can be stopped, by its training's own games (`boss.shared.stops`). `boss.games` notes `boss.reading.early` there, which stops nothing here."""
 
     def steps(self, arm):
         return arm.steps // self.steps_over
@@ -170,7 +170,7 @@ def pair(every):
 
 FULL = Scale(
     runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(k * 10 * M for k in range(1, 8)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(20 * M, 40 * M), keep=(40 * M,), fade=16 * M, judged=4 * M, stop=20 * M,
+    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(20 * M, 40 * M), keep=(10 * M, 20 * M, 40 * M), fade=16 * M, judged=4 * M, stop=20 * M,
 )
 SLOW = 0.8
 """The share of the stored taught pair's speed, by its own speed test on TheaterPC, under which the training doesn't start."""
@@ -183,7 +183,7 @@ SMOKE = Scale(
 )
 SCALES = {
     **{"full-%d" % e: dataclasses.replace(FULL, runs=pair(e)) for e in OF_EVERY}, **{"measure-%d" % e: dataclasses.replace(MEASURE, runs=pair(e)) for e in OF_EVERY},
-    "untaught": dataclasses.replace(FULL, check=10**12, tests=(20 * M,)), "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(320,)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
+    "untaught": dataclasses.replace(FULL, check=10**12, tests=(20 * M,)), "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": dataclasses.replace(SMOKE, runs=pair(4), keep=(128, 320)), "smoke-pause": dataclasses.replace(SMOKE, runs=pair(4), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
 """By name: the pair at 4 or 2 frames, the speed test of either, the smoke's, and "untaught": the untaught pair, of whose snapshots only the one at 20M plays test games here."""
 

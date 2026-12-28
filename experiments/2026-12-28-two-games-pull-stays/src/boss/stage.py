@@ -13,7 +13,7 @@ from gthrun import results as RES
 
 from scoring import game as G
 
-from . import alone, context, progress, scheduler, settings, teaching
+from . import alone, context, progress, scheduler, settings, shared, teaching
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 MEASURED = "measured-%d.json"
@@ -192,7 +192,7 @@ def verdict(sched, outcome, why, dies=None):
 def context_dict(args, state, scale, deadline=None, files=None):
     """`context.Context`'s dict. ``files``: `teaching.choose`'s."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "floor": teaching.FLOOR, "under": teaching.UNDER}, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "floor": teaching.FLOOR, "under": teaching.UNDER}, "stops": shared.STOPS, "stored": shared.STORED, "hooks": {}}
 
 
 def teachers(args, runs):
@@ -202,6 +202,13 @@ def teachers(args, runs):
             raise SystemExit("no folder %s: pass \"none\" if there are no such agents" % folder)
     of = lambda folder: None if folder == "none" else folder  # noqa: E731
     return teaching.choose({"gunbird": {"80M": of(args.teach_gunbird)}, "gunhed": {"80M": of(args.teach_gunhed), "40M": of(args.teach_gunhed_else)}}, runs)
+
+
+def same_teachers(files):
+    """Raises SystemExit unless the teachers are the stored run's, file for file: then the two trainings are alike until the pull's floor."""
+    got = {run: {game: x["sha256"] for game, x in games.items()} for run, games in files.items()}
+    if got != shared.TEACHERS:
+        raise SystemExit("these aren't the stored run's teachers: %s, not %s" % (got, shared.TEACHERS))
 
 
 def stored_speed(path):
@@ -236,6 +243,7 @@ def measure(args, exp_dir, runs, harness, began):
     dies = settings.SCALES["measure-%d" % args.every].names[0]
     before, files = stored_speed(args.stored_speed), teachers(args, settings.SCALES["measure-%d" % args.every].names)
     print("teachers: %s" % ", ".join("%s %s at %s" % (run, game, x["mark"]) for run, games in files.items() for game, x in games.items()), flush=True)
+    same_teachers(files)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)

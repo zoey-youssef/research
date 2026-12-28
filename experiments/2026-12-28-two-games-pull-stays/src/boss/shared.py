@@ -1,5 +1,5 @@
 """This experiment's readings (plan.md, "Success criteria"): each game's ships lost a minute, the taught pair against the untaught one at equal frames, and the price in frames: after how many frames of a game
-the untaught pair was as good. `--stage compare` writes them. Standard library only; it stops nothing."""
+the untaught pair was as good. `--stage compare` writes them. Those are 2026-12-27-two-games-taught's. This plan's own are the early stop (`stops`) and what the stored run was (`STORED`, `TEACHERS`); analysis/ reads its marks. Standard library only."""
 
 from __future__ import annotations
 
@@ -96,6 +96,38 @@ def words(p):
         return "less than %s frames untaught" % m(STEP)
     low, high = sorted((p["from"], p["to"]))
     return "%s to %s%s frames untaught" % (m(low), "over " if p["open"] else "", m(high))
+
+
+STOPS = {"game": "gunhed", "ships": 1.35, "over": M}
+"""The early stop, when both agents have come to `Scale.stop`: both lose at least so many ships a minute of this game in training, over so many of its frames before that mark."""
+
+
+def stops(feeds, at, game, ships, over):
+    """The early stop: None while a log isn't whole up to ``at``, else {"stop", "lost", "why"}. ``feeds``: the rows of each agent's feed.jsonl; ``at`` and ``over`` in frames of ``game``."""
+    lost = []
+    for feed in feeds:
+        rows = progress.of_game(feed, game)
+        line, mine = rows[1]["frames"] - rows[0]["frames"] if len(rows) > 1 else 0, [r for r in rows if at - over < r["frames"] <= at]
+        add = lambda what, mine=mine: sum(r["counted"].get(what + p, 0) for r in mine for p in PARTS)  # noqa: E731
+        if not mine or mine[-1]["frames"] + line <= at or not add("frames_"):
+            return None
+        lost.append(add("ships_") / (add("frames_") / FPS.get(game, 60) / 60))
+    m = lambda f: "%gM" % (f / M)  # noqa: E731
+    return {"stop": min(lost) >= ships, "lost": lost, "why": "in training from %s to %s frames of %s the agents lost %s ships a minute; it stops if both lose %.2f or more" % (m(at - over), m(at), game, " and ".join("%.2f" % x for x in lost), ships)}
+
+
+STORED = {
+    "four-seed1": {"10M": "60ca80dd0516c9192eb3df32afa2f214311a771418a826a63c260cc0edba19da"},
+    "four-seed2": {"10M": "cc470d909b300ebf40ac0afe2f12d4b5975e504c4c5b51ff7674a11f406dfccd"},
+}
+"""{run: {mark: `model.digest` of the stored taught run's network there}}: 063818c7 and 28335793, in the frames of both games. Up to there the pull is the same, so every number should be."""
+TEACHERS = {
+    "four-seed1": {"gunbird": "4c02ed137af00cff8f3fa8a105fa58edc26589e0ee2bb6c32412ca6b0da38f18", "gunhed": "db366b2819cf9ceac7c0757643a062e36d35e58ff4e4d2e47cb7b310f3934119"},
+    "four-seed2": {"gunbird": "287034dd4b9be4ba86038beed1e794faa6c3645b11a8be2eface4ccceac3d04c", "gunhed": "504cceef1e4112213285fc7634fdde0e73a0d62b43ab520f1b98533794623033"},
+}
+"""{run: {game: the SHA-256 of its teacher's file}} of the stored taught run."""
+SAME = "same.json"
+"""In a run's folder: whether its network is the stored one's, number by number."""
 
 
 def summaries(folders, game, mark):

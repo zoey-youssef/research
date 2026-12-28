@@ -13,7 +13,7 @@ from gthrun import memguard, pcuse
 
 from scoring import stages
 
-from . import control, course, progress, settings, tail, teaching
+from . import context, control, course, progress, settings, shared, tail, teaching
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -180,6 +180,31 @@ class Scheduler:
             return None
         return found if found.get("stop") is True and found.get("arm") == self.ctx.runs[name][0] else None
 
+    def judge(self):
+        """The plan's early stop: once both runs of an arm are at the scale's `stop`, says in ``stop/<arm>.json`` what their logs show, and in ``drops/<arm>.json`` when they are to end. Looked at once."""
+        rule, mark = self.ctx.d.get("stops"), settings.mark_name(self.ctx.scale.stop)
+        for arm in dict.fromkeys(a for a, _ in self.ctx.runs.values()) if rule else ():
+            path, runs = self.ctx.path("stop", arm + ".json"), [n for n, (a, _) in self.ctx.runs.items() if a == arm]
+            if os.path.exists(path) or not all(context.sidecar(self.ctx.run_dir(n), mark) for n in runs):
+                continue
+            found = shared.stops([progress.read_jsonl(self.file(n, "feed.jsonl")) for n in runs], self.ctx.scale.stop // len(self.ctx.names), **rule)
+            if found is None:
+                continue
+            found = {"arm": arm, "mark": mark, "t": time.time(), **found}
+            if found["stop"]:  # first: a kill between the two is made good at the next start
+                progress.write_json(self.ctx.path("drops", arm + ".json"), found)
+            self.alarm("mark", "the early look at %s: %s: %s" % (mark, "both runs stop" if found["stop"] else "they go on", found["why"]))
+            progress.write_json(path, found)
+
+    def compared(self):
+        """Passes on, once, whether each run's network is the stored run's (`Run.compare`)."""
+        for name in self.ctx.runs:
+            path, seen = self.file(name, shared.SAME), self.file(name, shared.SAME + ".seen")
+            if os.path.exists(path) and not os.path.exists(seen):
+                x = progress.read_json(path)
+                self.alarm("stored", "%s at %s: every number of the network is the stored run's" % (name, x["mark"]) if x["same"] else "%s at %s: the network ISN'T the stored run's. The run goes on; the two share their seeds, but not their luck" % (name, x["mark"]), name)
+                open(seen, "w").close()
+
     def drop(self):
         """Asks the trainers of a dropped arm to save and leave. They aren't started again: the next arm gets their places."""
         for name, t in self.trainers.running.items():
@@ -243,12 +268,16 @@ class Scheduler:
                 time.sleep(POLL_S)
                 continue
             control.card_free(self.ctx.state, False)
+            self.judge()
             self.drop()
             self.follows()
+            self.compared()
             for name, code in self.trainers.poll():
                 self.ended(name, code)
             if control.paused(self.ctx.state):
                 continue
+            self.judge()  # both may have come to their end since: no turn is given to a pair that is to stop
+            self.compared()
             waiting = self.next_up()
             for name, until in waiting[: self.ctx.scale.at_once - len(self.trainers.running)]:
                 self.trainers.start({"name": name, "until": until, "gpu_cap_gb": settings.GPU_CAP_GB})

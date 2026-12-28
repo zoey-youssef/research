@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "taught", "pausing", "pausing-live", "pausing-measure"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "taught", "taught-not", "branch", "branch-spoilt", "stops", "pausing", "pausing-live", "pausing-measure"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -143,6 +143,8 @@ def run(run):
     tested(d, state, os.path.join(work, "games"))
     together(scenario, d, os.path.join(work, "together"))
     taught(scenario, d, os.path.join(work, "taught"), os.path.join(work, "together"))
+    branched(scenario, d, os.path.join(work, "taught"), os.path.join(work, "branch"))
+    stopped(d, os.path.join(work, "stops"), run.invocations.beat)
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
@@ -202,7 +204,7 @@ def asserts(s, iterations):
         for m in marks:
             side = context.sidecar(rd, str(m))
             need(side["frames"] == m and side["arm"] == arm.name and os.path.exists(os.path.join(rd, "snapshots", side["file"])), side)
-        need(sorted(os.listdir(os.path.join(rd, "kept")) if os.path.isdir(os.path.join(rd, "kept")) else []) == sorted("%d.pt" % m for m in marks if m % 640 == 0), "%s: the kept checkpoints" % name)
+        need(sorted(os.listdir(os.path.join(rd, "kept")) if os.path.isdir(os.path.join(rd, "kept")) else []) == sorted("%d.%s" % (m, x) for m in marks if m % 640 == 0 for x in ("pt", "json")), "%s: the kept checkpoints" % name)
         feed = rows_of(s.ctx.state, name, "feed.jsonl")
         need([r["iteration"] for r in feed] == list(range(2, n + 1, 2)), "%s: its feed" % name)
         frames = sum(v for r in feed for k, v in r["counted"].items() if k in ("frames_before", "frames_at", "frames_after"))
@@ -238,7 +240,7 @@ def together(scenario, d, state):
         need(all(add(feed, k) == add(back, k) + add(toy, k) for k in ("scroll", "frames_before", "lost", "scroll_again")), "%s: the games don't add up" % name)
         need([r["frames"] for r in toy] == [64 * k for k in range(1, 6)] and all(r["games"]["games"] == a["games"]["games"] + b["games"]["games"] for r, a, b in zip(feed, back, toy)), "%s: its feed" % name)
         need({e["env"]: e["game_name"] for e in rows_of(state, name, "episodes.jsonl")}.items() <= {0: "toy-back", 1: "toy"}.items(), "%s: a game's end has another game's name" % name)
-        need(sorted(os.listdir(os.path.join(state, "runs", name, "kept"))) == ["320.pt", "640.pt"], "%s: the kept checkpoints" % name)
+        need(sorted(os.listdir(os.path.join(state, "runs", name, "kept"))) == ["128.json", "128.pt", "320.json", "320.pt", "640.json", "640.pt"], "%s: the kept checkpoints" % name)
         need([("angles" in r) for r in rows] == [k % 4 == 0 for k in range(1, 11)] and [bool(r["angles"]) for r in feed] == [False, True, False, True, False] and feed[1]["angles"] == rows[3]["angles"], "%s: its angles" % name)
     need(not [w for w in stage.verdict(s, scheduler.DONE, "")["why"] if "never counted" not in w and "side by side" not in w], stage.verdict(s, scheduler.DONE, "")["why"])
     of = context.Context(d)
@@ -260,7 +262,7 @@ def taught(scenario, d, state, made):
     for what, under, hooks, paused in (("teachers", 1e9, (runs[0] + "-die-5", runs[1] + "-pause-3"), (control.USER,)), ("teachers that aren't followed", 0.0, (), (teaching.WHY,))):
         at = state + ("-not" if under == 0 else "")
         shutil.rmtree(at, ignore_errors=True)
-        s = scenario(what, scheduler.DONE, d={**d, "scale": "smoke-games", "state": at, "games": pair, "teach": {"files": files, "weight": 1.0, "floor": teaching.FLOOR, "under": under}}, hooks=hooks, paused=paused)
+        s = scenario(what, scheduler.DONE, d={**d, "scale": "smoke-games", "state": at, "games": pair, "teach": {"files": files, "weight": 1.0, "floor": teaching.FLOOR, "under": under}, "stops": {"game": "toy", "ships": 1e9, "over": 96}}, hooks=hooks, paused=paused)
         for name in runs:
             rows, feed = rows_of(at, name), rows_of(at, name, "feed.jsonl")
             need([r["iteration"] for r in rows] == list(range(1, 11)) and all(r["exact"] is True for r in rows_of(at, name, "resumes.jsonl")), "%s: a gap, a repeat or a load that wasn't exact" % name)
@@ -274,8 +276,52 @@ def taught(scenario, d, state, made):
             need(found["passed"] == (under > 0) and found["frames"] == 448 and os.path.exists(os.path.join(at, "runs", name, teaching.SEEN)), found)
         alarms = [r["run"] for r in progress.read_jsonl(os.path.join(at, "alarms.jsonl")) if r["kind"] == teaching.WHY] if os.path.exists(os.path.join(at, "alarms.jsonl")) else []
         need(sorted(alarms, key=str) == ([] if under else sorted([None, *runs], key=str)), alarms)
+        look = progress.read_json(os.path.join(at, "stop", "four.json"))  # the early stop's mark, far away: they went on to their end
+        need(look["stop"] is False and look["mark"] == "192" and not os.path.exists(os.path.join(at, "drops")), look)
     of = {**d, "scale": "smoke-games", "games": pair}
     need(len(teaching.hashes(files)) == 8 and not s.halted(runs[0]) and context.Context({**of, "state": state}).names == pair, files)
+
+
+def branched(scenario, d, was, state):
+    """The states kept on the way are whole: put back in their place, one from the falling pull and one from its floor, they load as what the run was at that moment (its weights, its optimizer, its random state,
+    by the hash taken then), and the run goes on to its end, with new games as after every start. One whose optimizer has a wrong number is refused, every time, until the run stops."""
+    from gthrun import resume
+
+    names, ctx = settings.SCALES["smoke-games"].names, progress.read_json(os.path.join(was, "runs", "four-seed1", "job.json"))["ctx"]
+    for at, spoilt in ((state, False), (state + "-spoilt", True)):
+        shutil.copytree(was, at)
+        for name, mark in zip(names, ("128", "320")):
+            rd = os.path.join(at, "runs", name)
+            for x in ("pt", "json"):
+                shutil.copy(os.path.join(rd, "kept", "%s.%s" % (mark, x)), os.path.join(rd, "checkpoint." + x))
+            os.remove(os.path.join(rd, "resumes.jsonl"))
+            if spoilt:
+                path = os.path.join(rd, "checkpoint.pt")
+                whole = resume.load_ckpt(path)
+                next(iter(whole["optimizer"]["state"].values()))["exp_avg"].view(-1)[0] += 1
+                resume.save_ckpt(path, whole)
+        s = scenario("on from the kept states%s" % (", spoilt" if spoilt else ""), scheduler.DONE, d={**ctx, "state": at, "hooks": {}})
+        for name, first in zip(names, (2, 5)):
+            resumes, rows = rows_of(at, name, "resumes.jsonl"), rows_of(at, name)
+            need({r["iteration"] for r in resumes} == {first} and {r["exact"] for r in resumes} == {not spoilt}, "%s from its kept state: %s" % (name, resumes))
+            need(bool(s.halted(name)) == spoilt and len(resumes) == (settings.DEATHS if spoilt else 1), "%s from its kept state, spoilt or not: %s" % (name, s.halted(name)))
+            need(len(rows) == (first if spoilt else 10) and rows[:first] == rows_of(was, name)[:first], "%s: its log from its kept state" % name)
+            need(spoilt or [r["by_game"]["toy"]["pull_weight"] for r in rows] == [max(teaching.FLOOR, 1 - k / 8) for k in range(10)], "%s: its pull from its kept state" % name)
+    print("smoke: both runs go on from the states kept at 128 and 320 frames; with one wrong number in the optimizer they are refused", flush=True)
+
+
+def stopped(d, state, beat):
+    """The plan's early stop: both runs of a pair lose more ships than its mark allows, here none, and leave by themselves, long before their end; started again they stay so."""
+    d, names = {**d, "scale": "smoke-drop", "state": state, "games": ["toy-back", "toy"], "stops": {"game": "toy", "ships": 0.0, "over": 96}}, settings.SCALES["smoke-drop"].names
+    s, outcome, _, why, _ = stage.schedule(d, beat, free_fn=lambda _: 500.0)
+    need(outcome == scheduler.DONE, "the early stop: %s (%s)" % (outcome, why))
+    at = {n: s.reached(n) for n in names}
+    need(all(192 <= x < s.ctx.scale.ends_at and s.dropped(n)["mark"] == "192" and s.finished(n) and not s.halted(n) for n, x in at.items()), "the early stop didn't end the pairs cleanly: %s" % at)
+    told = [r["text"] for r in progress.read_jsonl(os.path.join(state, "alarms.jsonl")) if r["kind"] == "mark"]
+    need(len(told) == 2 and all("both runs stop" in t for t in told), told)
+    s, outcome, *_ = stage.schedule(d, beat, free_fn=lambda _: 500.0)
+    need(outcome == scheduler.DONE and at == {n: s.reached(n) for n in names}, "a pair that stopped itself was started again")
+    print("smoke: two pairs stopped themselves by the early look, at %s frames" % sorted(at.values()), flush=True)
 
 
 def dropped(d, state, beat):
