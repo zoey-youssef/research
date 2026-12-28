@@ -33,7 +33,7 @@ approved: Zoey 2026-12-28
 - P4: A pull can also stop a weak older policy from improving [[wolczyk2024forgetting#C10]]
 - P5: While the weight fell from 0.25 to 0.12 (6M to 7M frames of Gunhed) the stored agents hardly lost more ships in training, 1.14 and 1.04 a minute against 1.08 and 1.02 before (prior: our own logs, two agents)
 - P6: Two agents trained alike lie 5 to 27% apart, so one agent's number has a spread of about 14% (prior: our own eight pairs, 5 to 18% at 20M frames of each game and 7 to 27% at 10M; so few pairs hardly fix a spread)
-- P7: The first 12M frames in all, where the pull is the same, give the same networks as the stored run's (prior: a paused run goes on exactly on the card; a whole second run is untested, and is checked at 10M)
+- P7: The first 12M frames in all, where the pull is the same, give the same networks as the stored run's (prior: on the card a paused run loads exactly what was saved, but begins new games, and the stored run was never paused; a whole second run is untested, and is checked at 10M)
 - P8: The same kind of pull failed in Montezuma's Revenge and on a robot task [[wolczyk2024forgetting#C6]]
 
 ## Success criteria
@@ -134,7 +134,11 @@ Numbers that differ from the old code on a one-game run, and from the untaught b
 
 **Is it the same run up to there?** At 10M frames in all, the networks are compared with the stored ones, number by number. If they differ, the run goes on and the page says so: then the runs share the seeds, but not their luck.
 
-**Code:** the weight's line, the early stop, that comparison, and saving everything needed to go on at 5M, 10M and 20M frames of each game, so that the next question doesn't need a fresh start. Each gets a check that fails with a planted fault. With the floor at 0 every number must be the stored code's. Then a code review, before anything runs on the PC.
+- **A pause before 10M frames in all makes them differ,** by hand or by a full-screen game: a run that goes on begins new games. Then this comparison says nothing about the code, the results say so, and the other marks still count.
+- **The log decides it:** every pause is recorded, with the frames that each run had.
+- **So the two pause buttons are tried in a start of its own:** the training begins, both are pressed in its first minutes, it ends, and its folder is set aside. Then the training begins again from zero.
+
+**Code:** the weight's line, the early stop, that comparison, and saving the networks, the optimizer and the random state at 5M, 10M and 20M frames of each game, so that the next question doesn't need a fresh start. The games in progress aren't saved: going on from there begins new ones. Each gets a check that fails with a planted fault. With the floor at 0 every number must be the stored code's. Then a code review, before anything runs on the PC.
 
 **Test games on the Mac:** 100 for each agent and game at 10M and 20M: 8 sets. No new games of the stored run or the teachers are needed.
 
@@ -159,4 +163,4 @@ Numbers that differ from the old code on a one-game run, and from the untaught b
 - **It doesn't start** below 80% of the stored run's speed (1,283 decisions a second), or above 9 GB on the card. The stored run took 8.0 GB.
 - **530 minutes** are the worst case of every line. No downloads. No reproduction run, as for the last two; the checks are reproduced on the Mac.
 - **The card is needed,** and the PC must be free for the whole run. A full-screen game still pauses it.
-- **The live test of that pause hasn't passed.** That the runs leave the card for a real game was seen live. That they come back by themselves was seen only with a made-up watcher. Zoey put the rest of the live test off. So both pause buttons are pressed in the training's first minutes.
+- **The live test of that pause hasn't passed.** That the runs leave the card for a real game was seen live. That they come back by themselves was seen only with a made-up watcher. Zoey put the rest of the live test off. So both pause buttons are pressed in the first minutes of a training that is then begun again ("Is it the same run up to there?").
