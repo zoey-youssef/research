@@ -3,13 +3,13 @@ id: 2026-12-28-retries-copy
 title: retries-copy - does an agent improve by learning from its own games with retries, more than from its plain games?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
-budget_wall_min: 660
+budget_wall_min: 1000
 budget_downloads_mb: 100
 ci_smoke: false
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-28
 ---
 
 # retries-copy - does an agent improve by learning from its own games with retries, more than from its plain games?
@@ -21,7 +21,7 @@ approved:
 - **Before any training:** the games with retries are played back from their stored sticky draws and checked, and points and shooting are compared on the same stretch of the game.
 - **One round first.** If the retry side loses at least as many ships a minute in both games, it stops there. Otherwise a second round.
 - **A pass is a lead, not a finding:** one agent a game and two trainings a side show only large effects. It takes about 30% fewer ships lost to pass reliably.
-- **Three marks changed after the plan's review and wait for Zoey's yes.** They are marked below. Nothing trains before it.
+- **Three marks changed after the plan's review,** before any training. They are listed below and approved with the plan.
 
 **Words used here**
 
@@ -76,11 +76,11 @@ No claim is tested, so there are no verdict lines. The marks were fixed before a
 2. **The table above.**
 3. **The blind player,** in Gunhed: if it loses no more ships a minute than the retry side, "improve" and "hiding" become "unclear". It doesn't touch "no use".
 
-**Changed after the review; each waits for Zoey's yes:**
+**Changed after the review, and approved with the plan:**
 
-| Change | Approved | Why |
+| Change | Before | Why |
 |---|---|---|
-| Points are read at the same places | On the stretch as a whole | Points a minute fall along Gunbird's stage 1 and rise along Gunhed's way. An agent that only lives longer would read as "hiding" in Gunbird, and real hiding could be covered up in Gunhed. The approved number is reported beside it |
+| Points are read at the same places | On the stretch as a whole | Points a minute fall along Gunbird's stage 1 and rise along Gunhed's way. An agent that only lives longer would read as "hiding" in Gunbird, and real hiding could be covered up in Gunhed. The number for the whole stretch is reported beside it |
 | "Improve" also needs fewer ships than the agent itself | Only the plain side is compared | If the training harms both sides, 0.8 times the plain side can still be worse than the agent |
 | The guard comes first, and the blind player blocks only "improve" and "hiding" | A game says nothing in both cases, without an order | The stop rule and the guard could contradict each other, and a retry side as bad as the blind player would have turned a clear "no use" into "unclear" |
 
@@ -153,13 +153,13 @@ Training on the Mac's graphics card doesn't repeat bit for bit, and no criterion
 - **One learning rate.** The second try had two and picked 0.0003 in both games, though from fresh weights. The design's time also fits one only.
 - **The version with the lowest button error** on the games kept aside is logged, but doesn't play. The two sides could pick it at different times, and then they would differ in training length too.
 - **Round two is dealt anew:** other games aside, other thinning, other batches and shifts. "Other first weights" can't be, since both sides start from the agent. The 40 games by one agent stay the same, so the two rounds don't show the luck of the data as a whole.
-- **Both sides mix equally many games.** A game with retries is about 2.5 times as long as a plain one, so a playback that finishes one game before the next would give that side's batches fewer different games. Here 16 games a side are open at once, 32 decisions in turn, from saved states.
+- **Both sides mix equally many games.** A game with retries is about 2.5 times as long as a plain one, so a playback that finishes one game before the next would give that side's batches fewer different games. Here 16 games a side are open at once, 32 decisions in turn, from saved states. A plain batch still mixes somewhat more games, 24 to 28 against 18 to 20, because plain games end sooner and make room for others.
 - **Distance to the agent,** logged for both sides at every look: how far the network's probabilities are from the agent's (KL), on both sides' games kept aside, and how far the weights have moved.
 - **Timing** is logged at every look: waiting for pictures, copying, and learning.
 
 ### Where this differs from the approved design
 
-- **Marks:** the three changes that wait for a yes, above.
+- **Marks:** the three changes above, approved since.
 - **Training:** one learning rate; the averaged weights at the end play instead of the version with the lowest error; round two has no other first weights.
 - **Pictures in memory:** 6,144 a side, always topped up to three quarters, so that a batch doesn't depend on the playback's speed. The second try held 8,192.
 - **Blind player:** draws from the shares of round one's learning games, also after round two. The two rounds' shares differ by 0.5% in total.
@@ -204,8 +204,8 @@ flowchart LR
 
 ## Budget
 
-- **One full run: about 5 hours.** Playback, the agent's replays, plain games and free check 40 minutes on 3 processes. Four pairs of trainings at about 40 minutes each on the Mac's graphics card (measured on 2026-12-27: 36 to 39). About 1,300 test games, 1.5 hours on 3 processes.
-- **660 minutes** cover that run, a second full one to reproduce it, and the smokes.
+- **One full run: about 4 hours with one round, 6 to 7 with two.** Playback, the agent's replays, plain games and free check 50 to 55 minutes on 3 processes. Four pairs of trainings at 45 to 60 minutes each on the Mac's graphics card (300 updates at full size took 0.54 to 0.78 seconds each). About 1,300 test games, 2 hours on 3 processes.
+- **1,000 minutes** cover that run, a second full one to reproduce it (up to 7 hours each), and 2.5 hours of smokes and card tests.
 - **Downloads:** at most 50 MB a run, for the build tool and the harness's source. Python packages come from the Mac's cache.
 - **Disk:** no pictures are stored: they are played back while the networks learn. The run stops before less than 4.5 GB stay free.
 - **Memory:** about 5 GB. At most 3 processes work at a time.

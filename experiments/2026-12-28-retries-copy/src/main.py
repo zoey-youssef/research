@@ -14,7 +14,7 @@ import dataclasses  # noqa: E402
 from gthrun import entry  # noqa: E402
 
 SEEDS = [1, 2]  # one a round
-EXPECTED_WALL_S = 5 * 3600
+EXPECTED_WALL_S = 6.5 * 3600
 FAULTY = 9
 """The round of the smoke's training that must fail."""
 WORK = ("playback", "plain", "free", "aside", "nets", "test")
