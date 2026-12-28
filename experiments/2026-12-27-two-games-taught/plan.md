@@ -3,7 +3,7 @@ id: 2026-12-27-two-games-taught
 title: two-games-taught - does one network learn Gunbird and Gunhed in fewer frames when our single-game agents teach it?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 510
 budget_downloads_mb: 0

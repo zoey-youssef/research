@@ -1,0 +1,3330 @@
+{
+ "status": {
+  "stage": "done",
+  "t": 1798464934.8051593,
+  "worked_min": 249.8,
+  "gpu_peak_gb": 7.955546112,
+  "paused": null
+ },
+ "frames": {
+  "four-seed1": 40001536,
+  "four-seed2": 40001536
+ },
+ "halted": [
+  null,
+  null
+ ],
+ "speed": {
+  "decisions_per_s": 1282.9,
+  "gpu_gb": 7.923040256,
+  "ram_gb": 15.844,
+  "hours": 4.33,
+  "untaught_decisions_per_s": 1455.6,
+  "job": "20261228T091637Z-two-games-taught-measure-361d9e96"
+ },
+ "early_look": {
+  "four-seed1": {
+   "bad": [],
+   "frames": 4005888,
+   "games": {
+    "gunbird": {
+     "distance": 0.31160142332315444,
+     "even": 1.0048473000526428,
+     "share": 0.3100982838953043
+    },
+    "gunhed": {
+     "distance": 0.15085551932454108,
+     "even": 0.5667288321256637,
+     "share": 0.2661864206885651
+    }
+   },
+   "passed": true,
+   "t": 1798451548.9680815,
+   "text": "the distance to the teachers is gunbird 0.312 (even buttons 1.005), gunhed 0.151 (even buttons 0.567)"
+  },
+  "four-seed2": {
+   "bad": [],
+   "frames": 4005888,
+   "games": {
+    "gunbird": {
+     "distance": 0.268627222776413,
+     "even": 0.627119854092598,
+     "share": 0.42835069089799316
+    },
+    "gunhed": {
+     "distance": 0.13439258962869643,
+     "even": 0.49908066511154175,
+     "share": 0.2692802968006393
+    }
+   },
+   "passed": true,
+   "t": 1798451547.4067962,
+   "text": "the distance to the teachers is gunbird 0.269 (even buttons 0.627), gunhed 0.134 (even buttons 0.499)"
+  }
+ },
+ "compared": {
+  "gunhed_teachers": "80M",
+  "inputs": {
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   },
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "run.sh": "e738b7ab55be2461b266e213f5fef41ab6c9c734",
+   "src": "da8a32a74384ce00455dcbac5238b402be05efa1"
+  },
+  "marks": {
+   "20M": {
+    "gunbird": {
+     "decides": false,
+     "of": [
+      [
+       "e925ddbbcfd64120b42dc94647c09ba3",
+       "6aa5538327c94a9084e2ff2e858fbfe1"
+      ],
+      [
+       "f32dfec511644deabf19a75018391800",
+       "2cf99a162e4c43bf8932f25615c739ed"
+      ]
+     ],
+     "own_frames": 10000000,
+     "price": [
+      {
+       "from": 40000000,
+       "level": 1.7659619140625,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": true,
+       "saved": {
+        "from": 30000000,
+        "to": null
+       },
+       "to": 40000000,
+       "words": "40M to over 40M frames untaught"
+      },
+      {
+       "from": 26000000,
+       "level": 1.9512431640624999,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": true,
+       "saved": {
+        "from": 16000000,
+        "to": null
+       },
+       "to": 40000000,
+       "words": "26M to over 40M frames untaught"
+      }
+     ],
+     "ratio": 0.778,
+     "reading": "a gain",
+     "taught": [
+      1.6614979356212753,
+      2.181847175427693
+     ],
+     "untaught": [
+      2.3821875,
+      2.5594033286968196
+     ]
+    },
+    "gunhed": {
+     "decides": false,
+     "of": [
+      [
+       "e925ddbbcfd64120b42dc94647c09ba3",
+       "6aa5538327c94a9084e2ff2e858fbfe1"
+      ],
+      [
+       "f32dfec511644deabf19a75018391800",
+       "2cf99a162e4c43bf8932f25615c739ed"
+      ]
+     ],
+     "own_frames": 10000000,
+     "price": [
+      {
+       "from": 4000000,
+       "level": 1.53055078125,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": false,
+       "saved": {
+        "from": -6000000,
+        "to": 10000000
+       },
+       "to": 20000000,
+       "words": "4M to 20M frames untaught"
+      },
+      {
+       "from": 6000000,
+       "level": 1.345560546875,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": false,
+       "saved": {
+        "from": -4000000,
+        "to": 14000000
+       },
+       "to": 24000000,
+       "words": "6M to 24M frames untaught"
+      }
+     ],
+     "ratio": 1.17,
+     "reading": "not readable",
+     "taught": [
+      1.467435833976328,
+      1.9187594649167086
+     ],
+     "untaught": [
+      1.5492812880673694,
+      1.3456109484224446
+     ]
+    }
+   },
+   "40M": {
+    "gunbird": {
+     "decides": true,
+     "of": [
+      [
+       "ea71424da20347f9bf88245e9b008ea7",
+       "ca6e5a70129b42859379a62f2b5c7af8"
+      ],
+      [
+       "41fb9d3ce9f04befb621f5acab831a6b",
+       "ddea711508dd4c2c965bee2bee301ac0"
+      ]
+     ],
+     "own_frames": 20000000,
+     "price": [
+      {
+       "from": null,
+       "level": 1.63800205078125,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": true,
+       "saved": {
+        "from": 20000000,
+        "to": null
+       },
+       "to": 40000000,
+       "words": "more than 40M frames untaught"
+      },
+      {
+       "from": 40000000,
+       "level": 1.7391869240492235,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": true,
+       "saved": {
+        "from": 20000000,
+        "to": null
+       },
+       "to": 40000000,
+       "words": "40M to over 40M frames untaught"
+      }
+     ],
+     "ratio": 0.761,
+     "reading": "a gain",
+     "taught": [
+      1.6915941771702465,
+      1.7779058687119753
+     ],
+     "untaught": [
+      2.433441869373683,
+      2.1234152281355203
+     ]
+    },
+    "gunhed": {
+     "decides": true,
+     "of": [
+      [
+       "ea71424da20347f9bf88245e9b008ea7",
+       "ca6e5a70129b42859379a62f2b5c7af8"
+      ],
+      [
+       "41fb9d3ce9f04befb621f5acab831a6b",
+       "ddea711508dd4c2c965bee2bee301ac0"
+      ]
+     ],
+     "own_frames": 20000000,
+     "price": [
+      {
+       "from": 4000000,
+       "level": 1.503678515625,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": false,
+       "saved": {
+        "from": -16000000,
+        "to": 4000000
+       },
+       "to": 24000000,
+       "words": "4M to 24M frames untaught"
+      },
+      {
+       "from": 4000000,
+       "level": 1.4195566406250002,
+       "log_ends": [
+        40000000,
+        40000000
+       ],
+       "open": false,
+       "saved": {
+        "from": -16000000,
+        "to": 4000000
+       },
+       "to": 24000000,
+       "words": "4M to 24M frames untaught"
+      }
+     ],
+     "ratio": 0.984,
+     "reading": "not readable",
+     "taught": [
+      1.5051508611479123,
+      1.294735070772873
+     ],
+     "untaught": [
+      1.5487958905242267,
+      1.2977574576880673
+     ]
+    }
+   }
+  },
+  "missing": [],
+  "proposal": "go on to 40M frames of each game, to see whether the lead lasts"
+ },
+ "untaught_stretches": {
+  "gunbird": [
+   [
+    {
+     "to": 2000000,
+     "ships": 2.8988795572916666,
+     "return": 18.40793587174321,
+     "games": 499
+    },
+    {
+     "to": 4000000,
+     "ships": 2.7201603515625004,
+     "return": 18.815431861803948,
+     "games": 521
+    },
+    {
+     "to": 6000000,
+     "ships": 2.6333097656250004,
+     "return": 19.133386138613584,
+     "games": 505
+    },
+    {
+     "to": 8000000,
+     "ships": 2.5638292968750003,
+     "return": 18.78682926829241,
+     "games": 492
+    },
+    {
+     "to": 10000000,
+     "ships": 2.420236328125,
+     "return": 19.39193317422407,
+     "games": 419
+    },
+    {
+     "to": 12000000,
+     "ships": 2.3658099609375003,
+     "return": 19.442737306842997,
+     "games": 453
+    },
+    {
+     "to": 14000000,
+     "ships": 2.3814430664062503,
+     "return": 19.22741228070149,
+     "games": 456
+    },
+    {
+     "to": 16000000,
+     "ships": 2.3814430664062503,
+     "return": 19.40834061135344,
+     "games": 458
+    },
+    {
+     "to": 18000000,
+     "ships": 2.223375,
+     "return": 19.49677922077895,
+     "games": 385
+    },
+    {
+     "to": 20000000,
+     "ships": 2.2268490234375,
+     "return": 19.655644028102774,
+     "games": 427
+    },
+    {
+     "to": 22000000,
+     "ships": 2.2893814453125003,
+     "return": 19.712665148063515,
+     "games": 439
+    },
+    {
+     "to": 24000000,
+     "ships": 2.0948361328125,
+     "return": 20.240348258706202,
+     "games": 402
+    },
+    {
+     "to": 26000000,
+     "ships": 1.9589632161458332,
+     "return": 20.396331360946483,
+     "games": 338
+    },
+    {
+     "to": 28000000,
+     "ships": 1.98540439453125,
+     "return": 20.367486910994504,
+     "games": 382
+    },
+    {
+     "to": 30000000,
+     "ships": 1.9767193359375002,
+     "return": 20.499999999999744,
+     "games": 378
+    },
+    {
+     "to": 32000000,
+     "ships": 1.9819303710937501,
+     "return": 20.686439790575655,
+     "games": 382
+    },
+    {
+     "to": 34000000,
+     "ships": 1.9506641601562502,
+     "return": 20.901122994652148,
+     "games": 374
+    },
+    {
+     "to": 36000000,
+     "ships": 2.01493359375,
+     "return": 20.657579250720204,
+     "games": 347
+    },
+    {
+     "to": 38000000,
+     "ships": 1.8742356445312502,
+     "return": 20.778277777777518,
+     "games": 360
+    },
+    {
+     "to": 40000000,
+     "ships": 1.8099662109375,
+     "return": 21.222063037249026,
+     "games": 349
+    }
+   ],
+   [
+    {
+     "to": 2000000,
+     "ships": 2.9278297526041666,
+     "return": 18.243107569720838,
+     "games": 502
+    },
+    {
+     "to": 4000000,
+     "ships": 2.7062642578125002,
+     "return": 18.706730769230496,
+     "games": 520
+    },
+    {
+     "to": 6000000,
+     "ships": 2.61767666015625,
+     "return": 18.954701195218853,
+     "games": 502
+    },
+    {
+     "to": 8000000,
+     "ships": 2.49608583984375,
+     "return": 19.3241753653442,
+     "games": 479
+    },
+    {
+     "to": 10000000,
+     "ships": 2.582357421875,
+     "return": 19.366726457398837,
+     "games": 446
+    },
+    {
+     "to": 12000000,
+     "ships": 2.6159396484375,
+     "return": 19.493956262425183,
+     "games": 503
+    },
+    {
+     "to": 14000000,
+     "ships": 2.501296875,
+     "return": 19.527374999999733,
+     "games": 480
+    },
+    {
+     "to": 16000000,
+     "ships": 2.34843984375,
+     "return": 19.58110864744984,
+     "games": 451
+    },
+    {
+     "to": 18000000,
+     "ships": 2.2600452473958335,
+     "return": 19.76751918158541,
+     "games": 391
+    },
+    {
+     "to": 20000000,
+     "ships": 2.22511201171875,
+     "return": 19.81270588235267,
+     "games": 425
+    },
+    {
+     "to": 22000000,
+     "ships": 2.105258203125,
+     "return": 19.75871604938245,
+     "games": 405
+    },
+    {
+     "to": 24000000,
+     "ships": 2.1382614257812502,
+     "return": 19.829829683698026,
+     "games": 411
+    },
+    {
+     "to": 26000000,
+     "ships": 1.9859833984375,
+     "return": 19.760349854227137,
+     "games": 343
+    },
+    {
+     "to": 28000000,
+     "ships": 1.9906154296875,
+     "return": 20.0113385826769,
+     "games": 381
+    },
+    {
+     "to": 30000000,
+     "ships": 2.01319658203125,
+     "return": 20.08475452196356,
+     "games": 387
+    },
+    {
+     "to": 32000000,
+     "ships": 1.9836673828125002,
+     "return": 20.023588390501057,
+     "games": 379
+    },
+    {
+     "to": 34000000,
+     "ships": 2.05488486328125,
+     "return": 20.012658227847837,
+     "games": 395
+    },
+    {
+     "to": 36000000,
+     "ships": 2.1230143229166667,
+     "return": 20.084153005464216,
+     "games": 366
+    },
+    {
+     "to": 38000000,
+     "ships": 1.9280830078125002,
+     "return": 20.467547169811063,
+     "games": 371
+    },
+    {
+     "to": 40000000,
+     "ships": 1.8655505859375001,
+     "return": 20.244469273742755,
+     "games": 358
+    }
+   ]
+  ],
+  "gunhed": [
+   [
+    {
+     "to": 2000000,
+     "ships": 1.81874609375,
+     "return": 18.99201320131986,
+     "games": 303
+    },
+    {
+     "to": 4000000,
+     "ships": 1.6053257812500001,
+     "return": 29.477800687285065,
+     "games": 291
+    },
+    {
+     "to": 6000000,
+     "ships": 1.57728515625,
+     "return": 32.02671586715869,
+     "games": 271
+    },
+    {
+     "to": 8000000,
+     "ships": 1.6789324218750001,
+     "return": 27.930779661016892,
+     "games": 295
+    },
+    {
+     "to": 10000000,
+     "ships": 1.454607421875,
+     "return": 39.74967136150254,
+     "games": 213
+    },
+    {
+     "to": 12000000,
+     "ships": 1.4844005859375002,
+     "return": 38.3436514522823,
+     "games": 241
+    },
+    {
+     "to": 14000000,
+     "ships": 1.503678515625,
+     "return": 36.00460317460334,
+     "games": 252
+    },
+    {
+     "to": 16000000,
+     "ships": 1.4598650390625,
+     "return": 36.25170731707326,
+     "games": 246
+    },
+    {
+     "to": 18000000,
+     "ships": 1.536392578125,
+     "return": 32.48025316455696,
+     "games": 237
+    },
+    {
+     "to": 20000000,
+     "ships": 1.5422343750000003,
+     "return": 29.126863468634593,
+     "games": 271
+    },
+    {
+     "to": 22000000,
+     "ships": 1.4370820312500001,
+     "return": 37.86444444444466,
+     "games": 234
+    },
+    {
+     "to": 24000000,
+     "ships": 1.430071875,
+     "return": 37.62241379310364,
+     "games": 232
+    },
+    {
+     "to": 26000000,
+     "ships": 1.193673828125,
+     "return": 50.324533333334095,
+     "games": 150
+    },
+    {
+     "to": 28000000,
+     "ships": 1.2635806640625002,
+     "return": 51.641405405406154,
+     "games": 185
+    },
+    {
+     "to": 30000000,
+     "ships": 1.1864689453125001,
+     "return": 55.040243902440025,
+     "games": 164
+    },
+    {
+     "to": 32000000,
+     "ships": 1.2372925781250002,
+     "return": 49.397333333334146,
+     "games": 180
+    },
+    {
+     "to": 34000000,
+     "ships": 1.1198724609375001,
+     "return": 61.50916666666808,
+     "games": 144
+    },
+    {
+     "to": 36000000,
+     "ships": 1.09436328125,
+     "return": 73.53165217391494,
+     "games": 115
+    },
+    {
+     "to": 38000000,
+     "ships": 1.160180859375,
+     "return": 59.86203821656181,
+     "games": 157
+    },
+    {
+     "to": 40000000,
+     "ships": 1.0445132812500002,
+     "return": 70.21819672131343,
+     "games": 122
+    }
+   ],
+   [
+    {
+     "to": 2000000,
+     "ships": 1.949212890625,
+     "return": 16.524984802431323,
+     "games": 329
+    },
+    {
+     "to": 4000000,
+     "ships": 1.489658203125,
+     "return": 30.108656716417727,
+     "games": 268
+    },
+    {
+     "to": 6000000,
+     "ships": 1.3985261718750002,
+     "return": 45.01286343612351,
+     "games": 227
+    },
+    {
+     "to": 8000000,
+     "ships": 1.4213091796875001,
+     "return": 41.83189655172418,
+     "games": 232
+    },
+    {
+     "to": 10000000,
+     "ships": 1.419556640625,
+     "return": 41.99707317073183,
+     "games": 205
+    },
+    {
+     "to": 12000000,
+     "ships": 1.3845058593750001,
+     "return": 44.35138888888919,
+     "games": 216
+    },
+    {
+     "to": 14000000,
+     "ships": 1.2898687500000001,
+     "return": 51.253936170213265,
+     "games": 188
+    },
+    {
+     "to": 16000000,
+     "ships": 1.2583230468750002,
+     "return": 47.567127659575014,
+     "games": 188
+    },
+    {
+     "to": 18000000,
+     "ships": 1.3007734375,
+     "return": 46.39045454545498,
+     "games": 176
+    },
+    {
+     "to": 20000000,
+     "ships": 1.349455078125,
+     "return": 43.946859903381956,
+     "games": 207
+    },
+    {
+     "to": 22000000,
+     "ships": 1.2460552734375,
+     "return": 48.42494623655967,
+     "games": 186
+    },
+    {
+     "to": 24000000,
+     "ships": 1.2600755859375001,
+     "return": 46.69721649484571,
+     "games": 194
+    },
+    {
+     "to": 26000000,
+     "ships": 1.205357421875,
+     "return": 54.00683544303867,
+     "games": 158
+    },
+    {
+     "to": 28000000,
+     "ships": 1.2004892578125002,
+     "return": 52.816959064328266,
+     "games": 171
+    },
+    {
+     "to": 30000000,
+     "ships": 1.1689435546875002,
+     "return": 58.40987341772252,
+     "games": 158
+    },
+    {
+     "to": 32000000,
+     "ships": 1.174201171875,
+     "return": 62.42534161490806,
+     "games": 161
+    },
+    {
+     "to": 34000000,
+     "ships": 1.1268826171875002,
+     "return": 59.290206896552725,
+     "games": 145
+    },
+    {
+     "to": 36000000,
+     "ships": 1.166412109375,
+     "return": 59.700139860140894,
+     "games": 143
+    },
+    {
+     "to": 38000000,
+     "ships": 1.2302824218750001,
+     "return": 53.260459770115816,
+     "games": 174
+    },
+    {
+     "to": 40000000,
+     "ships": 1.2513128906250002,
+     "return": 52.238453038674706,
+     "games": 181
+    }
+   ]
+  ]
+ },
+ "alone": {
+  "gunbird": {
+   "20M": [
+    {
+     "ships": 2.0238,
+     "return": 21.01,
+     "score": 36140,
+     "from": "2026-12-26-power-habit"
+    },
+    {
+     "ships": 1.9029,
+     "return": 20.6,
+     "score": 27157,
+     "from": "2026-12-26-power-habit"
+    }
+   ],
+   "80M": [
+    {
+     "ships": 1.3208,
+     "return": 26.98,
+     "score": 36964,
+     "from": "2026-12-25-color-timing"
+    },
+    {
+     "ships": 1.3322,
+     "return": 23.62,
+     "score": 26096,
+     "from": "2026-12-25-color-timing"
+    }
+   ]
+  },
+  "gunhed": {
+   "10M": [
+    {
+     "ships": 1.5163,
+     "return": 37.11,
+     "score": 15884,
+     "from": "2026-12-26-gunhed-color"
+    },
+    {
+     "ships": 1.4796,
+     "return": 25.22,
+     "score": 10646,
+     "from": "2026-12-26-gunhed-color"
+    }
+   ],
+   "20M": [
+    {
+     "ships": 1.4317,
+     "return": 30.3,
+     "score": 16504,
+     "from": "2026-12-26-gunhed-color"
+    },
+    {
+     "ships": 1.4718,
+     "return": 29.68,
+     "score": 10249,
+     "from": "2026-12-26-gunhed-color"
+    }
+   ],
+   "80M": [
+    {
+     "ships": 0.9285,
+     "return": 78.22,
+     "score": 89565,
+     "from": "2026-12-27-gunhed-longer"
+    },
+    {
+     "ships": 1.0052,
+     "return": 64.83,
+     "score": 36775,
+     "from": "2026-12-27-gunhed-longer"
+    }
+   ]
+  }
+ },
+ "fade": {
+  "gunbird": {
+   "taught 1": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.38585600000000003,
+     "distance": 0.2572460745871067,
+     "even": 1.0650326325893402,
+     "share": 0.24153820898584308,
+     "share_just_before_the_end": null,
+     "minutes": 569.3641423511554,
+     "games": 271,
+     "ships": 1.3757645224794892,
+     "ships_before": 0.4171542484836024,
+     "ships_at": 1.808560599687276,
+     "time_at": 0.6807612705484593,
+     "return": 23.73527675276726,
+     "minutes_a_game": 2.14023799877061,
+     "pay_a_minute": {
+      "scroll": 11.357722622461313,
+      "stage": 0.6674111903689836,
+      "over": -2.37984779723677,
+      "lost": -1.4296650235798753,
+      "scored-steps": 3.036545281655094
+     },
+     "pay_a_game": {
+      "scroll": 23.9290036900369,
+      "stage": 1.4022140221402215,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 6.404059040590406
+     },
+     "entropy_move_shot": 2.14472945857048,
+     "entropy_bomb": 0.6239258762598038,
+     "shot_share": 0.5280449218750001,
+     "bomb_share": 0.471744140625,
+     "commonest_action": 0.058900390625,
+     "grad_policy": 1.6561139951149624,
+     "grad_critic": 1.3475557185709477,
+     "grad_pull": 0.308495876689752,
+     "explained_variance": 0.9933138268502063
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.193856,
+     "distance": 0.28573414343595505,
+     "even": 1.036018860578537,
+     "share": 0.2758001367623698,
+     "share_just_before_the_end": null,
+     "minutes": 285.6681846292236,
+     "games": 140,
+     "ships": 1.4367185261817603,
+     "ships_before": 0.450721260815822,
+     "ships_at": 1.9047808355826779,
+     "time_at": 0.6707890686808969,
+     "return": 22.993571428571162,
+     "minutes_a_game": 2.0338610060316924,
+     "pay_a_minute": {
+      "scroll": 11.713169964457073,
+      "stage": 0.45507342782581994,
+      "over": -2.4503953806005687,
+      "lost": -1.4702372283603413,
+      "scored-steps": 3.0678950165119128
+     },
+     "pay_a_game": {
+      "scroll": 23.830000000000002,
+      "stage": 0.9285714285714286,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 6.235
+     },
+     "entropy_move_shot": 2.1802341876029967,
+     "entropy_bomb": 0.6285646736621857,
+     "shot_share": 0.52869921875,
+     "bomb_share": 0.46990625,
+     "commonest_action": 0.056085937499999995,
+     "grad_policy": 1.5699017663796744,
+     "grad_critic": 1.2213124245405198,
+     "grad_pull": 0.14756036686400573,
+     "explained_variance": 0.9963409328297695
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.065856,
+     "distance": 0.37707873725891117,
+     "even": 1.0055276272296905,
+     "share": 0.37500584474023196,
+     "share_just_before_the_end": null,
+     "minutes": 286.72176308539946,
+     "games": 154,
+     "ships": 1.5833584106002,
+     "ships_before": 0.6459045414311977,
+     "ships_at": 2.0817314189189187,
+     "time_at": 0.6500494125398045,
+     "return": 21.78857142857117,
+     "minutes_a_game": 1.8869391697861926,
+     "pay_a_minute": {
+      "scroll": 12.450118754803997,
+      "stage": 0.24413912375096078,
+      "over": -2.6855303612605685,
+      "lost": -1.6008551114527285,
+      "scored-steps": 3.1902008070714833
+     },
+     "pay_a_game": {
+      "scroll": 23.335324675324674,
+      "stage": 0.45454545454545453,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.998701298701299
+     },
+     "entropy_move_shot": 2.220372359275818,
+     "entropy_bomb": 0.6336736223697662,
+     "shot_share": 0.53099609375,
+     "bomb_share": 0.45816015624999995,
+     "commonest_action": 0.05753125,
+     "grad_policy": 1.4347823937733968,
+     "grad_critic": 0.8887377560138703,
+     "grad_pull": 0.06675087654342254,
+     "explained_variance": 0.9959877004063526
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 1.663999999999999e-05,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": 0.609820183416008,
+     "minutes": 230.28054196885364,
+     "games": 135,
+     "ships": 1.776094482421875,
+     "ships_before": 0.4088182340547788,
+     "ships_at": 2.6226631616397205,
+     "time_at": 0.6176025390625,
+     "return": 20.81333333333308,
+     "minutes_a_game": 1.6836016316535796,
+     "pay_a_minute": {
+      "scroll": 13.603407275390625,
+      "stage": 0.0,
+      "over": -2.931207275390625,
+      "lost": -1.7760944824218752,
+      "scored-steps": 3.418873315429688
+     },
+     "pay_a_game": {
+      "scroll": 23.04740740740741,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.765925925925926
+     },
+     "entropy_move_shot": 2.1214005589485168,
+     "entropy_bomb": 0.612911652624607,
+     "shot_share": 0.5161914062499999,
+     "bomb_share": 0.47486328125,
+     "commonest_action": 0.07142578125,
+     "grad_policy": 1.5749767248829207,
+     "grad_critic": 0.7663459454973539,
+     "grad_pull": 0.0021213775034993887,
+     "explained_variance": 0.9976966174573868
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 170,
+     "ships": 1.7578558593750002,
+     "ships_before": 0.44520197376486453,
+     "ships_at": 2.5704732601381264,
+     "time_at": 0.6176406249999999,
+     "return": 20.746823529411508,
+     "minutes_a_game": 1.7062825130052024,
+     "pay_a_minute": {
+      "scroll": 13.60205240625,
+      "stage": 0.0,
+      "over": -2.9529199218749995,
+      "lost": -1.7578558593749998,
+      "scored-steps": 3.3427053515624996
+     },
+     "pay_a_game": {
+      "scroll": 23.052705882352942,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.694117647058824
+     },
+     "entropy_move_shot": 1.9098917937278745,
+     "entropy_bomb": 0.5828474422693253,
+     "shot_share": 0.5292539062499999,
+     "bomb_share": 0.5028984375000001,
+     "commonest_action": 0.08496875,
+     "grad_policy": 1.4823211510976155,
+     "grad_critic": 0.8694395184516907,
+     "grad_pull": null,
+     "explained_variance": 0.9981783421224352
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 575.7013549221342,
+     "games": 313,
+     "ships": 1.6241059570312502,
+     "ships_before": 0.28140550232594286,
+     "ships_at": 2.3529621103001883,
+     "time_at": 0.64816015625,
+     "return": 20.705878594248947,
+     "minutes_a_game": 1.8396103985913537,
+     "pay_a_minute": {
+      "scroll": 12.515655796874999,
+      "stage": 0.0,
+      "over": -2.7184233398437496,
+      "lost": -1.6241059570312497,
+      "scored-steps": 3.0635675683593746
+     },
+     "pay_a_game": {
+      "scroll": 23.048051118210864,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.657827476038339
+     },
+     "entropy_move_shot": 1.732228454351425,
+     "entropy_bomb": 0.5541180866956711,
+     "shot_share": 0.474953125,
+     "bomb_share": 0.47511523437500003,
+     "commonest_action": 0.079654296875,
+     "grad_policy": 1.6296905954678853,
+     "grad_critic": 0.739985911299785,
+     "grad_pull": null,
+     "explained_variance": 0.9979719051894591
+    }
+   ],
+   "taught 2": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.38585600000000003,
+     "distance": 0.24287882074713707,
+     "even": 0.7336475897431374,
+     "share": 0.3310565237898118,
+     "share_just_before_the_end": null,
+     "minutes": 575.1290268173385,
+     "games": 327,
+     "ships": 1.701177881694425,
+     "ships_before": 1.34613311310684,
+     "ships_at": 1.9088261421911061,
+     "time_at": 0.6294284747923228,
+     "return": 21.713455657492098,
+     "minutes_a_game": 1.7563629692784941,
+     "pay_a_minute": {
+      "scroll": 13.18236368968369,
+      "stage": 0.1390992216871851,
+      "over": -2.842840343231846,
+      "lost": -1.7109204267523768,
+      "scored-steps": 3.584065320797434
+     },
+     "pay_a_game": {
+      "scroll": 23.174311926605505,
+      "stage": 0.24464831804281345,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 6.294495412844038
+     },
+     "entropy_move_shot": 2.424193632602692,
+     "entropy_bomb": 0.6570910725593567,
+     "shot_share": 0.506251953125,
+     "bomb_share": 0.515826171875,
+     "commonest_action": 0.0587890625,
+     "grad_policy": 1.522561115026474,
+     "grad_critic": 1.428768371542295,
+     "grad_pull": 0.2442681753387054,
+     "explained_variance": 0.9955026884214855
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.193856,
+     "distance": 0.2641014187932015,
+     "even": 0.7415351179838181,
+     "share": 0.35615497147495145,
+     "share_just_before_the_end": null,
+     "minutes": 287.3356946084219,
+     "games": 167,
+     "ships": 1.7111211892757856,
+     "ships_before": 1.5261380300146643,
+     "ships_at": 1.8233237448193638,
+     "time_at": 0.6203402963113696,
+     "return": 21.82227544910154,
+     "minutes_a_game": 1.732887741130995,
+     "pay_a_minute": {
+      "scroll": 13.505875089026462,
+      "stage": 0.20881498931682463,
+      "over": -2.9060086013258095,
+      "lost": -1.7296841615076974,
+      "scored-steps": 3.618067714896182
+     },
+     "pay_a_game": {
+      "scroll": 23.212694610778442,
+      "stage": 0.3592814371257485,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 6.250299401197604
+     },
+     "entropy_move_shot": 2.4172016553878786,
+     "entropy_bomb": 0.6561488025188446,
+     "shot_share": 0.5125859375,
+     "bomb_share": 0.51894921875,
+     "commonest_action": 0.058984375,
+     "grad_policy": 1.2800209720929465,
+     "grad_critic": 1.0332861080765725,
+     "grad_pull": 0.11411255535980065,
+     "explained_variance": 0.996126207527437
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.065856,
+     "distance": 0.3243388501405716,
+     "even": 0.700530461192131,
+     "share": 0.46299035960353024,
+     "share_just_before_the_end": null,
+     "minutes": 287.75959970765166,
+     "games": 171,
+     "ships": 1.797228487110833,
+     "ships_before": 1.550748970102378,
+     "ships_at": 1.9504402061267565,
+     "time_at": 0.6164723994701449,
+     "return": 21.064561403508513,
+     "minutes_a_game": 1.6851915963330861,
+     "pay_a_minute": {
+      "scroll": 13.643749866168593,
+      "stage": 0.034751229881329636,
+      "over": -2.971230154853684,
+      "lost": -1.8001137078528753,
+      "scored-steps": 3.5644336489279813
+     },
+     "pay_a_game": {
+      "scroll": 22.989707602339184,
+      "stage": 0.05847953216374269,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 6.016374269005848
+     },
+     "entropy_move_shot": 2.4276154298782346,
+     "entropy_bomb": 0.656696507692337,
+     "shot_share": 0.5091210937499999,
+     "bomb_share": 0.51739453125,
+     "commonest_action": 0.05870703125,
+     "grad_policy": 1.3233659466107686,
+     "grad_critic": 0.7115094035863876,
+     "grad_pull": 0.04773850670705239,
+     "explained_variance": 0.9968371635687319
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 1.663999999999999e-05,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": 0.6320664491783138,
+     "minutes": 230.28054196885364,
+     "games": 161,
+     "ships": 2.080071533203125,
+     "ships_before": 1.9150684257700632,
+     "ships_at": 2.213289619993999,
+     "time_at": 0.553291015625,
+     "return": 20.322732919254392,
+     "minutes_a_game": 1.4410482636666393,
+     "pay_a_minute": {
+      "scroll": 15.88983580078125,
+      "stage": 0.0,
+      "over": -3.4957360839843754,
+      "lost": -2.080071533203125,
+      "scored-steps": 3.774960717773438
+     },
+     "pay_a_game": {
+      "scroll": 22.897888198757762,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.424844720496895
+     },
+     "entropy_move_shot": 2.230436078310013,
+     "entropy_bomb": 0.6368231442570687,
+     "shot_share": 0.5308740234375,
+     "bomb_share": 0.5330175781250001,
+     "commonest_action": 0.0752734375,
+     "grad_policy": 1.3440496250987053,
+     "grad_critic": 0.8461609818041325,
+     "grad_pull": 0.001869612722657621,
+     "explained_variance": 0.9975360519726066
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 177,
+     "ships": 1.84818046875,
+     "ships_before": 1.7078543855886767,
+     "ships_at": 1.9420147444170675,
+     "time_at": 0.5992734375,
+     "return": 20.820112994350023,
+     "minutes_a_game": 1.6166825323770075,
+     "pay_a_minute": {
+      "scroll": 14.2522506328125,
+      "stage": 0.0,
+      "over": -3.0745107421874995,
+      "lost": -1.8481804687499999,
+      "scored-steps": 3.5650428515624997
+     },
+     "pay_a_game": {
+      "scroll": 23.01898305084746,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.801129943502825
+     },
+     "entropy_move_shot": 2.1284906640052794,
+     "entropy_bomb": 0.6271094632148743,
+     "shot_share": 0.48912890625000005,
+     "bomb_share": 0.53371875,
+     "commonest_action": 0.0748203125,
+     "grad_policy": 1.5013219912846885,
+     "grad_critic": 0.7997481380899748,
+     "grad_pull": null,
+     "explained_variance": 0.9979614593123577
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 575.6327655028954,
+     "games": 378,
+     "ships": 1.9738467189221713,
+     "ships_before": 2.0887390424814565,
+     "ships_at": 1.8886085426571333,
+     "time_at": 0.5739804937697656,
+     "return": 20.56798941798916,
+     "minutes_a_game": 1.5209431535962148,
+     "pay_a_minute": {
+      "scroll": 15.152229898484,
+      "stage": 0.01737218692070735,
+      "over": -3.283343328013689,
+      "lost": -1.9752176528844256,
+      "scored-steps": 3.6492015845637855
+     },
+     "pay_a_game": {
+      "scroll": 23.007407407407406,
+      "stage": 0.026455026455026454,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 5.534126984126984
+     },
+     "entropy_move_shot": 2.063156111717224,
+     "entropy_bomb": 0.619950743317604,
+     "shot_share": 0.5012519531249999,
+     "bomb_share": 0.476888671875,
+     "commonest_action": 0.0845703125,
+     "grad_policy": 1.517014592885971,
+     "grad_critic": 0.8279715724289417,
+     "grad_pull": null,
+     "explained_variance": 0.9969388993720081
+    }
+   ],
+   "untaught 1": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 575.7013549221342,
+     "games": 505,
+     "ships": 2.6333097656250004,
+     "ships_before": 2.4833752471142874,
+     "ships_at": 2.8321061095438624,
+     "time_at": 0.429943359375,
+     "return": 19.133386138613584,
+     "minutes_a_game": 1.137504474009553,
+     "pay_a_minute": {
+      "scroll": 20.279194933593747,
+      "stage": 0.0,
+      "over": -4.38595458984375,
+      "lost": -2.6333097656249995,
+      "scored-steps": 3.60638373046875
+     },
+     "pay_a_game": {
+      "scroll": 23.034376237623764,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.099009900990099
+     },
+     "entropy_move_shot": 2.328554382562637,
+     "entropy_bomb": 0.625810740172863,
+     "shot_share": 0.4635546875,
+     "bomb_share": 0.467693359375,
+     "commonest_action": 0.10696679687499999,
+     "grad_policy": 0.9823471407095591,
+     "grad_critic": 0.7083309133847554,
+     "grad_pull": null,
+     "explained_variance": 0.9993357703103006
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.85067746106705,
+     "games": 247,
+     "ships": 2.5777253906250004,
+     "ships_before": 2.3305950380266047,
+     "ships_at": 2.878005918388537,
+     "time_at": 0.451453125,
+     "return": 18.711255060728472,
+     "minutes_a_game": 1.1692385991770817,
+     "pay_a_minute": {
+      "scroll": 19.510254585937503,
+      "stage": 0.0,
+      "over": -4.2904189453125,
+      "lost": -2.5777253906250004,
+      "scored-steps": 3.3079651171875004
+     },
+     "pay_a_game": {
+      "scroll": 22.84566801619433,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 3.865587044534413
+     },
+     "entropy_move_shot": 2.3083679122924803,
+     "entropy_bomb": 0.6189131782054901,
+     "shot_share": 0.52083203125,
+     "bomb_share": 0.4852890625,
+     "commonest_action": 0.09649609375,
+     "grad_policy": 1.0362923036019007,
+     "grad_critic": 0.8123588586846987,
+     "grad_pull": null,
+     "explained_variance": 0.998682940570552
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 245,
+     "ships": 2.549933203125,
+     "ships_before": 2.3374032371569315,
+     "ships_at": 2.803453769851467,
+     "time_at": 0.45602343749999996,
+     "return": 18.863020408162992,
+     "minutes_a_game": 1.1797563687306596,
+     "pay_a_minute": {
+      "scroll": 19.349754703124997,
+      "stage": 0.0,
+      "over": -4.2556787109375,
+      "lost": -2.5499332031249997,
+      "scored-steps": 3.4437994335937496
+     },
+     "pay_a_game": {
+      "scroll": 22.806693877551023,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.056326530612245
+     },
+     "entropy_move_shot": 2.2726323771476746,
+     "entropy_bomb": 0.6301954116821289,
+     "shot_share": 0.57803125,
+     "bomb_share": 0.44983984374999997,
+     "commonest_action": 0.11732031250000001,
+     "grad_policy": 0.9039347211519877,
+     "grad_critic": 1.1509368399779,
+     "grad_pull": null,
+     "explained_variance": 0.9985580631955548
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 230.28054196885367,
+     "games": 188,
+     "ships": 2.43181640625,
+     "ships_before": 1.966985103476475,
+     "ships_at": 2.9464734388986633,
+     "time_at": 0.4745654296875,
+     "return": 19.173723404255046,
+     "minutes_a_game": 1.2268582481348438,
+     "pay_a_minute": {
+      "scroll": 18.6909408984375,
+      "stage": 0.0,
+      "over": -4.0819775390625,
+      "lost": -2.43181640625,
+      "scored-steps": 3.4874852783203125
+     },
+     "pay_a_game": {
+      "scroll": 22.895531914893617,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.278191489361703
+     },
+     "entropy_move_shot": 2.271683354973793,
+     "entropy_bomb": 0.6304479858279228,
+     "shot_share": 0.5267626953125,
+     "bomb_share": 0.49685546875000003,
+     "commonest_action": 0.0867333984375,
+     "grad_policy": 0.9857270419597626,
+     "grad_critic": 0.5295850615948439,
+     "grad_pull": null,
+     "explained_variance": 0.9988960558091163
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 231,
+     "ships": 2.4109722656250003,
+     "ships_before": 1.9122910357359175,
+     "ships_at": 2.9424911233053583,
+     "time_at": 0.48406249999999995,
+     "return": 19.569523809523535,
+     "minutes_a_game": 1.2437070996693196,
+     "pay_a_minute": {
+      "scroll": 18.344789203125,
+      "stage": 0.0,
+      "over": -4.0124970703125,
+      "lost": -2.410972265625,
+      "scored-steps": 3.7283219531249996
+     },
+     "pay_a_game": {
+      "scroll": 22.934025974025975,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.635497835497835
+     },
+     "entropy_move_shot": 2.27099701833725,
+     "entropy_bomb": 0.6328038227558136,
+     "shot_share": 0.47945312500000004,
+     "bomb_share": 0.47180859374999995,
+     "commonest_action": 0.09375390624999999,
+     "grad_policy": 1.0669109046459198,
+     "grad_critic": 0.6618066355586052,
+     "grad_pull": null,
+     "explained_variance": 0.9985677976964243
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 575.7013549221341,
+     "games": 453,
+     "ships": 2.3658099609375003,
+     "ships_before": 1.7315501281413763,
+     "ships_at": 3.027559364648601,
+     "time_at": 0.48939453125,
+     "return": 19.442737306842997,
+     "minutes_a_game": 1.2701664322890778,
+     "pay_a_minute": {
+      "scroll": 18.162680894531253,
+      "stage": 0.0,
+      "over": -3.93433154296875,
+      "lost": -2.3658099609375003,
+      "scored-steps": 3.4689861035156255
+     },
+     "pay_a_game": {
+      "scroll": 23.03302428256071,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.409713024282561
+     },
+     "entropy_move_shot": 2.180247187614441,
+     "entropy_bomb": 0.6105849298238754,
+     "shot_share": 0.42970703125,
+     "bomb_share": 0.47837890625,
+     "commonest_action": 0.101287109375,
+     "grad_policy": 1.1192573537429173,
+     "grad_critic": 0.6446626028666894,
+     "grad_pull": null,
+     "explained_variance": 0.9991448540179328
+    }
+   ],
+   "untaught 2": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 575.7013549221342,
+     "games": 502,
+     "ships": 2.61767666015625,
+     "ships_before": 2.3528186738883305,
+     "ships_at": 2.957271993830985,
+     "time_at": 0.43817773437499996,
+     "return": 18.954701195218853,
+     "minutes_a_game": 1.1513623921136726,
+     "pay_a_minute": {
+      "scroll": 19.985987355468747,
+      "stage": 0.0,
+      "over": -4.359899414062499,
+      "lost": -2.6176766601562496,
+      "scored-steps": 3.4540478027343746
+     },
+     "pay_a_game": {
+      "scroll": 22.98438247011952,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 3.970318725099602
+     },
+     "entropy_move_shot": 2.3353115558624267,
+     "entropy_bomb": 0.6559445742368698,
+     "shot_share": 0.49566406250000006,
+     "bomb_share": 0.5249902343749999,
+     "commonest_action": 0.09938085937499999,
+     "grad_policy": 1.036193603773912,
+     "grad_critic": 0.6201467089354992,
+     "grad_pull": null,
+     "explained_variance": 0.99900860564178
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 240,
+     "ships": 2.494348828125,
+     "ships_before": 2.4322676432385624,
+     "ships_at": 2.5676175268267754,
+     "time_at": 0.458671875,
+     "return": 19.264999999999727,
+     "minutes_a_game": 1.1929873877925827,
+     "pay_a_minute": {
+      "scroll": 19.257067757812496,
+      "stage": 0.0,
+      "over": -4.168828124999999,
+      "lost": -2.4943488281249997,
+      "scored-steps": 3.5469779296874995
+     },
+     "pay_a_game": {
+      "scroll": 23.018333333333334,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.246666666666667
+     },
+     "entropy_move_shot": 2.3878102712631226,
+     "entropy_bomb": 0.656760482788086,
+     "shot_share": 0.47258203125,
+     "bomb_share": 0.53644921875,
+     "commonest_action": 0.0871171875,
+     "grad_policy": 1.036187227567037,
+     "grad_critic": 0.6108078156908354,
+     "grad_pull": null,
+     "explained_variance": 0.9990504038318889
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 239,
+     "ships": 2.4978228515625003,
+     "ships_before": 2.5715648854961835,
+     "ships_at": 2.4111253229534944,
+     "time_at": 0.459625,
+     "return": 19.383598326359564,
+     "minutes_a_game": 1.1984823667701459,
+     "pay_a_minute": {
+      "scroll": 19.221771679687496,
+      "stage": 0.0,
+      "over": -4.1514580078125,
+      "lost": -2.4978228515625,
+      "scored-steps": 3.6487668164062494
+     },
+     "pay_a_game": {
+      "scroll": 23.00284518828452,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.380753138075314
+     },
+     "entropy_move_shot": 2.267424933433533,
+     "entropy_bomb": 0.644570006608963,
+     "shot_share": 0.45401171875,
+     "bomb_share": 0.49676953125,
+     "commonest_action": 0.10189843750000001,
+     "grad_policy": 1.0504806637763977,
+     "grad_critic": 0.6342094570398331,
+     "grad_pull": null,
+     "explained_variance": 0.9991264465359085
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 230.28054196885367,
+     "games": 202,
+     "ships": 2.6228876953125,
+     "ships_before": 2.619973486522315,
+     "ships_at": 2.6266504077774173,
+     "time_at": 0.4364599609375,
+     "return": 19.214752475247252,
+     "minutes_a_game": 1.1514194091023204,
+     "pay_a_minute": {
+      "scroll": 20.047373349609376,
+      "stage": 0.0,
+      "over": -4.38595458984375,
+      "lost": -2.6228876953125,
+      "scored-steps": 3.6277489746093754
+     },
+     "pay_a_game": {
+      "scroll": 23.049900990099008,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.164851485148515
+     },
+     "entropy_move_shot": 2.2330063688755035,
+     "entropy_bomb": 0.6600236767530441,
+     "shot_share": 0.44828125,
+     "bomb_share": 0.4935546875,
+     "commonest_action": 0.093203125,
+     "grad_policy": 1.08263128126661,
+     "grad_critic": 0.6026885282869141,
+     "grad_pull": null,
+     "explained_variance": 0.9992196143294411
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 287.8506774610671,
+     "games": 244,
+     "ships": 2.549933203125,
+     "ships_before": 2.6950192158232857,
+     "ships_at": 2.3741406121761366,
+     "time_at": 0.45215234374999996,
+     "return": 19.492540983606293,
+     "minutes_a_game": 1.1809370815119165,
+     "pay_a_minute": {
+      "scroll": 19.489132523437497,
+      "stage": 0.0,
+      "over": -4.238308593749999,
+      "lost": -2.5499332031249997,
+      "scored-steps": 3.813088125
+     },
+     "pay_a_game": {
+      "scroll": 23.001967213114757,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.490573770491803
+     },
+     "entropy_move_shot": 2.2981390562057498,
+     "entropy_bomb": 0.66229061627388,
+     "shot_share": 0.5224179687499999,
+     "bomb_share": 0.46933984375,
+     "commonest_action": 0.0836171875,
+     "grad_policy": 1.0789926469326019,
+     "grad_critic": 0.5140035137534141,
+     "grad_pull": null,
+     "explained_variance": 0.9989311942371006
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 575.7013549221342,
+     "games": 503,
+     "ships": 2.6159396484375,
+     "ships_before": 2.6027802791535346,
+     "ships_at": 2.632957181887401,
+     "time_at": 0.43607421874999996,
+     "return": 19.493956262425183,
+     "minutes_a_game": 1.1447836285821364,
+     "pay_a_minute": {
+      "scroll": 20.061095742187497,
+      "stage": 0.0,
+      "over": -4.3685844726562495,
+      "lost": -2.6159396484374997,
+      "scored-steps": 3.94336400390625
+     },
+     "pay_a_game": {
+      "scroll": 22.97924453280318,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.0,
+      "scored-steps": 4.514711729622267
+     },
+     "entropy_move_shot": 2.3001832962036133,
+     "entropy_bomb": 0.6484263039827347,
+     "shot_share": 0.518578125,
+     "bomb_share": 0.532125,
+     "commonest_action": 0.07151953125,
+     "grad_policy": 1.1363036225239436,
+     "grad_critic": 0.6736161197225253,
+     "grad_pull": null,
+     "explained_variance": 0.9989883640541951
+    }
+   ]
+  },
+  "gunhed": {
+   "taught 1": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.38585600000000003,
+     "distance": 0.1249302561879158,
+     "even": 0.5061376751661301,
+     "share": 0.24683058052714574,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617743,
+     "games": 163,
+     "ships": 1.0813166015625,
+     "ships_before": 0.8413082508777529,
+     "ships_at": 1.6048247195300405,
+     "time_at": 0.276287109375,
+     "return": 58.427116564418725,
+     "minutes_a_game": 3.513929655360082,
+     "pay_a_minute": {
+      "scroll": 16.0862756484375,
+      "stage": 0.0,
+      "over": -1.4283193359375,
+      "lost": -1.0813166015625,
+      "scored-steps": 3.17367298828125
+     },
+     "pay_a_game": {
+      "scroll": 56.20441717791411,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.8282208588957056,
+      "scored-steps": 11.050920245398775
+     },
+     "entropy_move_shot": 2.5203967247009276,
+     "entropy_bomb": 0.6709571343660354,
+     "shot_share": 0.473419921875,
+     "bomb_share": 0.563326171875,
+     "commonest_action": 0.06434375,
+     "grad_policy": 1.871266143520673,
+     "grad_critic": 8.78182534078757,
+     "grad_pull": 0.44690751905242604,
+     "explained_variance": 0.9728969157350529
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.193856,
+     "distance": 0.1501854599416256,
+     "even": 0.4997033363580704,
+     "share": 0.3005492439498299,
+     "share_just_before_the_end": null,
+     "minutes": 285.30034548088713,
+     "games": 87,
+     "ships": 1.14265546875,
+     "ships_before": 0.9400108482363639,
+     "ships_at": 1.7291516115045524,
+     "time_at": 0.24324609375,
+     "return": 55.85632183908186,
+     "minutes_a_game": 3.3766689596247232,
+     "pay_a_minute": {
+      "scroll": 15.9321223125,
+      "stage": 0.0,
+      "over": -1.524708984375,
+      "lost": -1.14265546875,
+      "scored-steps": 3.1331893359375
+     },
+     "pay_a_game": {
+      "scroll": 54.06436781609196,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.8045977011494254,
+      "scored-steps": 10.596551724137932
+     },
+     "entropy_move_shot": 2.5419467697143556,
+     "entropy_bomb": 0.6726871473789215,
+     "shot_share": 0.48169921875000005,
+     "bomb_share": 0.56041796875,
+     "commonest_action": 0.063765625,
+     "grad_policy": 1.7462142825126648,
+     "grad_critic": 6.754252783457439,
+     "grad_pull": 0.3071553707122803,
+     "explained_variance": 0.9698788326953217
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.065856,
+     "distance": 0.22498555985093116,
+     "even": 0.516270388841629,
+     "share": 0.43579016870546816,
+     "share_just_before_the_end": null,
+     "minutes": 285.3003454808871,
+     "games": 90,
+     "ships": 1.188221484375,
+     "ships_before": 0.9577231891442518,
+     "ships_at": 1.8410622268861496,
+     "time_at": 0.24940234375000003,
+     "return": 55.71911111111244,
+     "minutes_a_game": 3.159243161583516,
+     "pay_a_minute": {
+      "scroll": 16.82914190625,
+      "stage": 0.0,
+      "over": -1.57728515625,
+      "lost": -1.188221484375,
+      "scored-steps": 3.4058844140625006
+     },
+     "pay_a_game": {
+      "scroll": 53.53688888888889,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.7,
+      "scored-steps": 10.882222222222223
+     },
+     "entropy_move_shot": 2.507220803260803,
+     "entropy_bomb": 0.6715650236606597,
+     "shot_share": 0.4784453125,
+     "bomb_share": 0.5497500000000001,
+     "commonest_action": 0.06690625,
+     "grad_policy": 1.6913937489191693,
+     "grad_critic": 9.26275151570638,
+     "grad_pull": 0.1477001299460729,
+     "explained_variance": 0.9784467152036074
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 1.663999999999999e-05,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": 0.7749851807575941,
+     "minutes": 228.2402763847097,
+     "games": 97,
+     "ships": 1.4721328125,
+     "ships_before": 1.3420326438439576,
+     "ships_at": 2.153232902279696,
+     "time_at": 0.14650390625,
+     "return": 39.98804123711401,
+     "minutes_a_game": 2.3925269508410683,
+     "pay_a_minute": {
+      "scroll": 16.586204941406248,
+      "stage": 0.0,
+      "over": -2.12495361328125,
+      "lost": -1.4721328125,
+      "scored-steps": 3.1444932128906253
+     },
+     "pay_a_game": {
+      "scroll": 40.64577319587629,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.4536082474226806,
+      "scored-steps": 7.7958762886597945
+     },
+     "entropy_move_shot": 2.4029248374700547,
+     "entropy_bomb": 0.6743046551942825,
+     "shot_share": 0.528974609375,
+     "bomb_share": 0.50625,
+     "commonest_action": 0.08793945312500001,
+     "grad_policy": 1.8492954298853874,
+     "grad_critic": 11.704029490550358,
+     "grad_pull": 0.0037515691947191954,
+     "explained_variance": 0.9574312805139449
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.30034548088713,
+     "games": 145,
+     "ships": 1.5772851562499999,
+     "ships_before": 1.5512300437018305,
+     "ships_at": 2.46884028064383,
+     "time_at": 0.028394531249999997,
+     "return": 26.92675862068952,
+     "minutes_a_game": 1.9443387634166867,
+     "pay_a_minute": {
+      "scroll": 15.648491390625,
+      "stage": 0.0,
+      "over": -2.5411816406249996,
+      "lost": -1.5772851562499999,
+      "scored-steps": 2.8012584375
+     },
+     "pay_a_game": {
+      "scroll": 29.801931034482756,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.1310344827586207,
+      "scored-steps": 5.255862068965517
+     },
+     "entropy_move_shot": 2.4065939598083497,
+     "entropy_bomb": 0.6720264825820923,
+     "shot_share": 0.5589296874999999,
+     "bomb_share": 0.55308984375,
+     "commonest_action": 0.10991796875,
+     "grad_policy": 1.614320554335912,
+     "grad_critic": 7.732419713338215,
+     "grad_pull": null,
+     "explained_variance": 0.969945576190951
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617743,
+     "games": 243,
+     "ships": 1.4283193359375,
+     "ships_before": 1.329534812173968,
+     "ships_at": 2.064883088460115,
+     "time_at": 0.12136914062499998,
+     "return": 38.241481481481856,
+     "minutes_a_game": 2.329576750369994,
+     "pay_a_minute": {
+      "scroll": 16.7640175546875,
+      "stage": 0.0,
+      "over": -2.1293349609375,
+      "lost": -1.4283193359375,
+      "scored-steps": 3.34945265625
+     },
+     "pay_a_game": {
+      "scroll": 38.848888888888894,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.3497942386831276,
+      "scored-steps": 7.742386831275721
+     },
+     "entropy_move_shot": 2.2769286925792693,
+     "entropy_bomb": 0.6545975984930992,
+     "shot_share": 0.5500234374999999,
+     "bomb_share": 0.523572265625,
+     "commonest_action": 0.114767578125,
+     "grad_policy": 1.633131245772044,
+     "grad_critic": 7.178535244862239,
+     "grad_pull": null,
+     "explained_variance": 0.9743657041032201
+    }
+   ],
+   "taught 2": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.38585600000000003,
+     "distance": 0.11603179930150509,
+     "even": 0.4823511528968811,
+     "share": 0.24055462209356598,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617741,
+     "games": 121,
+     "ships": 1.0217302734375,
+     "ships_before": 0.8943806889492731,
+     "ships_at": 1.5380722030012726,
+     "time_at": 0.185728515625,
+     "return": 69.16066115702665,
+     "minutes_a_game": 4.726788261939169,
+     "pay_a_minute": {
+      "scroll": 13.7352094453125,
+      "stage": 0.0,
+      "over": -1.0602861328125002,
+      "lost": -1.0217302734375,
+      "scored-steps": 2.832103125
+     },
+     "pay_a_game": {
+      "scroll": 65.47471074380165,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -4.801652892561983,
+      "scored-steps": 13.487603305785123
+     },
+     "entropy_move_shot": 2.52896488571167,
+     "entropy_bomb": 0.6821258236169815,
+     "shot_share": 0.564462890625,
+     "bomb_share": 0.48939453125,
+     "commonest_action": 0.084642578125,
+     "grad_policy": 1.4710196395715078,
+     "grad_critic": 5.503604230284691,
+     "grad_pull": 0.3227925849457582,
+     "explained_variance": 0.9688816840211791
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.193856,
+     "distance": 0.13878872239589693,
+     "even": 0.5048504532575608,
+     "share": 0.2749105631189574,
+     "share_just_before_the_end": null,
+     "minutes": 285.3003454808871,
+     "games": 65,
+     "ships": 1.0375031250000002,
+     "ships_before": 0.9001532380159128,
+     "ships_at": 1.8089323098394976,
+     "time_at": 0.15113671875,
+     "return": 68.8258461538478,
+     "minutes_a_game": 4.558890346252433,
+     "pay_a_minute": {
+      "scroll": 14.537381625000004,
+      "stage": 0.0,
+      "over": -1.1391503906250002,
+      "lost": -1.0375031250000002,
+      "scored-steps": 2.9852750390625005
+     },
+     "pay_a_game": {
+      "scroll": 65.11815384615385,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -4.676923076923077,
+      "scored-steps": 13.384615384615385
+     },
+     "entropy_move_shot": 2.5203900413513187,
+     "entropy_bomb": 0.682082976102829,
+     "shot_share": 0.56473046875,
+     "bomb_share": 0.48914453125,
+     "commonest_action": 0.083296875,
+     "grad_policy": 1.411436597506205,
+     "grad_critic": 4.976570262511571,
+     "grad_pull": 0.18127142253021397,
+     "explained_variance": 0.9704509695424924
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.065856,
+     "distance": 0.2071140803396702,
+     "even": 0.4947988404035568,
+     "share": 0.41858238829086264,
+     "share_just_before_the_end": null,
+     "minutes": 285.3003454808871,
+     "games": 61,
+     "ships": 1.026987890625,
+     "ships_before": 0.9072126321423793,
+     "ships_at": 1.4579519517196025,
+     "time_at": 0.2019453125,
+     "return": 73.23114754098559,
+     "minutes_a_game": 4.55424561480434,
+     "pay_a_minute": {
+      "scroll": 15.057675421875002,
+      "stage": 0.0,
+      "over": -1.0690488281250001,
+      "lost": -1.026987890625,
+      "scored-steps": 3.1335398437500004
+     },
+     "pay_a_game": {
+      "scroll": 68.74098360655738,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -4.704918032786885,
+      "scored-steps": 14.195081967213117
+     },
+     "entropy_move_shot": 2.5045465450286866,
+     "entropy_bomb": 0.6821216950416564,
+     "shot_share": 0.58002734375,
+     "bomb_share": 0.48166015624999997,
+     "commonest_action": 0.08498828124999999,
+     "grad_policy": 1.384856649239858,
+     "grad_critic": 5.363796663284302,
+     "grad_pull": 0.09855420763293901,
+     "explained_variance": 0.9739040992353025
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 1.663999999999999e-05,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": 0.6074838214223088,
+     "minutes": 228.2402763847097,
+     "games": 62,
+     "ships": 1.14353173828125,
+     "ships_before": 1.0451785061919914,
+     "ships_at": 2.3098700320210965,
+     "time_at": 0.07776855468749999,
+     "return": 67.12645161290449,
+     "minutes_a_game": 3.759054942605595,
+     "pay_a_minute": {
+      "scroll": 17.01172142578125,
+      "stage": 0.0,
+      "over": -1.3582177734375,
+      "lost": -1.14353173828125,
+      "scored-steps": 3.494562890625
+     },
+     "pay_a_game": {
+      "scroll": 63.31032258064516,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -4.274193548387097,
+      "scored-steps": 13.09032258064516
+     },
+     "entropy_move_shot": 2.397029210329056,
+     "entropy_bomb": 0.6786978247761726,
+     "shot_share": 0.58029296875,
+     "bomb_share": 0.509140625,
+     "commonest_action": 0.0849072265625,
+     "grad_policy": 1.489008450259765,
+     "grad_critic": 5.796660989522934,
+     "grad_pull": 0.003377507906407118,
+     "explained_variance": 0.9763408718837379
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.3003454808871,
+     "games": 127,
+     "ships": 1.5071835937500002,
+     "ships_before": 1.476590539642374,
+     "ships_at": 2.7312880487023388,
+     "time_at": 0.024382812500000003,
+     "return": 39.98850393700803,
+     "minutes_a_game": 2.310404529423792,
+     "pay_a_minute": {
+      "scroll": 17.416312593750003,
+      "stage": 0.0,
+      "over": -2.2257246093750003,
+      "lost": -1.5071835937500002,
+      "scored-steps": 3.3869569921875007
+     },
+     "pay_a_game": {
+      "scroll": 40.501102362204726,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.4330708661417324,
+      "scored-steps": 7.920472440944883
+     },
+     "entropy_move_shot": 2.340873001098633,
+     "entropy_bomb": 0.6653689367771148,
+     "shot_share": 0.52727734375,
+     "bomb_share": 0.5708671875,
+     "commonest_action": 0.10471484375,
+     "grad_policy": 1.6771451632181804,
+     "grad_critic": 5.62496751944224,
+     "grad_pull": null,
+     "explained_variance": 0.9761206188989023
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617741,
+     "games": 292,
+     "ships": 1.6035732421875002,
+     "ships_before": 1.5942437672585765,
+     "ships_at": null,
+     "time_at": 0.0062402343750000006,
+     "return": 29.707876712328527,
+     "minutes_a_game": 1.9590315848611282,
+     "pay_a_minute": {
+      "scroll": 16.410986085937502,
+      "stage": 0.0,
+      "over": -2.5587070312500004,
+      "lost": -1.6035732421875002,
+      "scored-steps": 2.8266702539062503
+     },
+     "pay_a_game": {
+      "scroll": 32.278082191780825,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.1404109589041096,
+      "scored-steps": 5.570205479452055
+     },
+     "entropy_move_shot": 2.430507873058319,
+     "entropy_bomb": 0.6641834794282914,
+     "shot_share": 0.557134765625,
+     "bomb_share": 0.49390234375000003,
+     "commonest_action": 0.08449218750000001,
+     "grad_policy": 1.352741472919782,
+     "grad_critic": 5.7031657670935,
+     "grad_pull": null,
+     "explained_variance": 0.9668821805864098
+    }
+   ],
+   "untaught 1": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617741,
+     "games": 271,
+     "ships": 1.57728515625,
+     "ships_before": 1.518153302370772,
+     "ships_at": 2.397386304234187,
+     "time_at": 0.06725390625000001,
+     "return": 32.02671586715869,
+     "minutes_a_game": 2.086550755176559,
+     "pay_a_minute": {
+      "scroll": 16.525251632812502,
+      "stage": 0.0,
+      "over": -2.3746904296875004,
+      "lost": -1.57728515625,
+      "scored-steps": 2.9896563867187504
+     },
+     "pay_a_game": {
+      "scroll": 34.20974169741697,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.309963099630996,
+      "scored-steps": 6.126937269372694
+     },
+     "entropy_move_shot": 2.506077679157257,
+     "entropy_bomb": 0.6760345997810364,
+     "shot_share": 0.514826171875,
+     "bomb_share": 0.46333789062499997,
+     "commonest_action": 0.085158203125,
+     "grad_policy": 0.8923172096411387,
+     "grad_critic": 3.596960461139679,
+     "grad_pull": null,
+     "explained_variance": 0.9655393487767128
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.3003454808871,
+     "games": 171,
+     "ships": 1.8752167968750002,
+     "ships_before": 1.8583804790672942,
+     "ships_at": 2.5902699949057566,
+     "time_at": 0.02300390625,
+     "return": 21.930058479532015,
+     "minutes_a_game": 1.6819790104556684,
+     "pay_a_minute": {
+      "scroll": 15.181895390625,
+      "stage": 0.0,
+      "over": -2.9968417968750005,
+      "lost": -1.8752167968750002,
+      "scored-steps": 2.1472108593750003
+     },
+     "pay_a_game": {
+      "scroll": 26.174502923976608,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.128654970760234,
+      "scored-steps": 3.8842105263157896
+     },
+     "entropy_move_shot": 2.512538122177124,
+     "entropy_bomb": 0.6771551628112793,
+     "shot_share": 0.5586484374999999,
+     "bomb_share": 0.524703125,
+     "commonest_action": 0.085546875,
+     "grad_policy": 0.8547692745923996,
+     "grad_critic": 4.369808612267176,
+     "grad_pull": null,
+     "explained_variance": 0.9393676453526831
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.30034548088713,
+     "games": 124,
+     "ships": 1.4826480468749998,
+     "ships_before": 1.4442431583933069,
+     "ships_at": 1.8439249935782176,
+     "time_at": 0.06082812499999999,
+     "return": 36.20596774193556,
+     "minutes_a_game": 2.3176878305166393,
+     "pay_a_minute": {
+      "scroll": 16.026338812499997,
+      "stage": 0.0,
+      "over": -2.1731484374999996,
+      "lost": -1.4826480468749998,
+      "scored-steps": 3.167889609375
+     },
+     "pay_a_game": {
+      "scroll": 37.35354838709677,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.411290322580645,
+      "scored-steps": 7.263709677419355
+     },
+     "entropy_move_shot": 2.5482948207855225,
+     "entropy_bomb": 0.6825877492427825,
+     "shot_share": 0.5510039062500001,
+     "bomb_share": 0.4871875,
+     "commonest_action": 0.0761015625,
+     "grad_policy": 0.8246903856595358,
+     "grad_critic": 2.569345776240031,
+     "grad_pull": null,
+     "explained_variance": 0.9654107250984298
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 228.24027638470966,
+     "games": 85,
+     "ships": 1.3582177734375,
+     "ships_before": 1.2899544672345793,
+     "ships_at": 2.08060739735324,
+     "time_at": 0.08633789062500002,
+     "return": 44.54705882352968,
+     "minutes_a_game": 2.623071829868691,
+     "pay_a_minute": {
+      "scroll": 17.071833515625002,
+      "stage": 0.0,
+      "over": -1.8620727539062503,
+      "lost": -1.3582177734375,
+      "scored-steps": 3.7206404296875006
+     },
+     "pay_a_game": {
+      "scroll": 43.68235294117647,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.635294117647059,
+      "scored-steps": 9.5
+     },
+     "entropy_move_shot": 2.4364065396785737,
+     "entropy_bomb": 0.6787935522198677,
+     "shot_share": 0.574609375,
+     "bomb_share": 0.515732421875,
+     "commonest_action": 0.08966796875,
+     "grad_policy": 1.164281852543354,
+     "grad_critic": 6.639129559199015,
+     "grad_pull": null,
+     "explained_variance": 0.976767247889238
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.3003454808871,
+     "games": 128,
+     "ships": 1.5317191406250001,
+     "ships_before": 1.475646312991019,
+     "ships_at": 2.150079872204473,
+     "time_at": 0.083140625,
+     "return": 36.56390625000016,
+     "minutes_a_game": 2.301487796723504,
+     "pay_a_minute": {
+      "scroll": 15.935627390625003,
+      "stage": 0.0,
+      "over": -2.24325,
+      "lost": -1.5317191406250001,
+      "scored-steps": 3.2558670703125006
+     },
+     "pay_a_game": {
+      "scroll": 37.369375,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.453125,
+      "scored-steps": 7.647656250000001
+     },
+     "entropy_move_shot": 2.5334619512557985,
+     "entropy_bomb": 0.6761294915676117,
+     "shot_share": 0.532296875,
+     "bomb_share": 0.47559765625,
+     "commonest_action": 0.07224609374999999,
+     "grad_policy": 0.9857854217290878,
+     "grad_critic": 5.758462677399317,
+     "grad_pull": null,
+     "explained_variance": 0.963166629169405
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617741,
+     "games": 241,
+     "ships": 1.4844005859375002,
+     "ships_before": 1.4590243902439024,
+     "ships_at": 2.064268534978563,
+     "time_at": 0.03735546875000001,
+     "return": 38.3436514522823,
+     "minutes_a_game": 2.340229540627415,
+     "pay_a_minute": {
+      "scroll": 16.5594611953125,
+      "stage": 0.0,
+      "over": -2.1118095703125004,
+      "lost": -1.4844005859375002,
+      "scored-steps": 3.4966659375000004
+     },
+     "pay_a_game": {
+      "scroll": 38.66024896265561,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.4896265560165975,
+      "scored-steps": 8.173029045643153
+     },
+     "entropy_move_shot": 2.543247191429138,
+     "entropy_bomb": 0.6727738919258117,
+     "shot_share": 0.509130859375,
+     "bomb_share": 0.5189316406250001,
+     "commonest_action": 0.071900390625,
+     "grad_policy": 1.0722378696004549,
+     "grad_critic": 4.496098784605662,
+     "grad_pull": null,
+     "explained_variance": 0.966423697805052
+    }
+   ],
+   "untaught 2": [
+    {
+     "from": 4000000,
+     "x": 6000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617741,
+     "games": 227,
+     "ships": 1.3985261718750002,
+     "ships_before": 1.336318000033467,
+     "ships_at": 2.2755307855626326,
+     "time_at": 0.06623437500000001,
+     "return": 45.01286343612351,
+     "minutes_a_game": 2.5341074618863937,
+     "pay_a_minute": {
+      "scroll": 17.4793338984375,
+      "stage": 0.0,
+      "over": -1.9891318359375003,
+      "lost": -1.3985261718750002,
+      "scored-steps": 3.6181168945312505
+     },
+     "pay_a_game": {
+      "scroll": 44.3793832599119,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.5330396475770924,
+      "scored-steps": 9.166519823788548
+     },
+     "entropy_move_shot": 2.50679136800766,
+     "entropy_bomb": 0.6784103167057037,
+     "shot_share": 0.548974609375,
+     "bomb_share": 0.5099511718749999,
+     "commonest_action": 0.08595312499999999,
+     "grad_policy": 0.9886844123403231,
+     "grad_critic": 4.798043163617452,
+     "grad_pull": null,
+     "explained_variance": 0.9562082050456256
+    },
+    {
+     "from": 6000000,
+     "x": 7000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.30034548088713,
+     "games": 103,
+     "ships": 1.3424449218749999,
+     "ships_before": 1.281809234704683,
+     "ships_at": 2.4025070993914808,
+     "time_at": 0.04814453124999999,
+     "return": 44.876893203883704,
+     "minutes_a_game": 2.6806525293247594,
+     "pay_a_minute": {
+      "scroll": 16.637203828125,
+      "stage": 0.0,
+      "over": -1.8051152343749999,
+      "lost": -1.3424449218749999,
+      "scored-steps": 3.4998205078124998
+     },
+     "pay_a_game": {
+      "scroll": 44.274951456310674,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.6699029126213594,
+      "scored-steps": 9.271844660194175
+     },
+     "entropy_move_shot": 2.532360729217529,
+     "entropy_bomb": 0.6812536158561706,
+     "shot_share": 0.58189453125,
+     "bomb_share": 0.48032421875000003,
+     "commonest_action": 0.07809375,
+     "grad_policy": 1.0178096423546474,
+     "grad_critic": 5.558207829793295,
+     "grad_pull": null,
+     "explained_variance": 0.9599953350573458
+    },
+    {
+     "from": 7000000,
+     "x": 8000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.30034548088713,
+     "games": 129,
+     "ships": 1.5001734374999998,
+     "ships_before": 1.4923700691532114,
+     "ships_at": 1.9197689345314506,
+     "time_at": 0.018257812499999998,
+     "return": 39.400620155038666,
+     "minutes_a_game": 2.2846316727961664,
+     "pay_a_minute": {
+      "scroll": 17.42528559375,
+      "stage": 0.0,
+      "over": -2.2607753906249997,
+      "lost": -1.5001734374999998,
+      "scored-steps": 3.3498031640624997
+     },
+     "pay_a_game": {
+      "scroll": 39.989767441860465,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.364341085271318,
+      "scored-steps": 7.775193798449612
+     },
+     "entropy_move_shot": 2.543938823699951,
+     "entropy_bomb": 0.6860936565399169,
+     "shot_share": 0.57576953125,
+     "bomb_share": 0.48851171875,
+     "commonest_action": 0.074984375,
+     "grad_policy": 1.0822149952252706,
+     "grad_critic": 5.088573980331421,
+     "grad_pull": null,
+     "explained_variance": 0.9530294565932541
+    },
+    {
+     "from": 8000000,
+     "x": 9000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 228.24027638470966,
+     "games": 93,
+     "ships": 1.4370820312500001,
+     "ships_before": 1.4146246190459455,
+     "ships_at": 2.2316930182980994,
+     "time_at": 0.027485351562500003,
+     "return": 39.95677419354839,
+     "minutes_a_game": 2.3867420661027285,
+     "pay_a_minute": {
+      "scroll": 16.771273066406252,
+      "stage": 0.0,
+      "over": -2.0373266601562503,
+      "lost": -1.4370820312500001,
+      "scored-steps": 3.5186603027343755
+     },
+     "pay_a_game": {
+      "scroll": 40.07397849462366,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.4838709677419355,
+      "scored-steps": 8.366666666666667
+     },
+     "entropy_move_shot": 2.4458075976371765,
+     "entropy_bomb": 0.6788288280367851,
+     "shot_share": 0.5611474609375,
+     "bomb_share": 0.5483203125,
+     "commonest_action": 0.10314453125,
+     "grad_policy": 1.0098280298213165,
+     "grad_critic": 5.223778327306111,
+     "grad_pull": null,
+     "explained_variance": 0.9671827263518284
+    },
+    {
+     "from": 9000000,
+     "x": 10000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 285.30034548088713,
+     "games": 112,
+     "ships": 1.405536328125,
+     "ships_before": 1.3729817156076871,
+     "ships_at": 2.2397503900156006,
+     "time_at": 0.037558593749999994,
+     "return": 43.69125000000021,
+     "minutes_a_game": 2.556200347072965,
+     "pay_a_minute": {
+      "scroll": 17.059495640625,
+      "stage": 0.0,
+      "over": -1.9628437499999998,
+      "lost": -1.405536328125,
+      "scored-steps": 3.5243560546875
+     },
+     "pay_a_game": {
+      "scroll": 43.29392857142857,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.580357142857143,
+      "scored-steps": 8.977678571428571
+     },
+     "entropy_move_shot": 2.4542023606300356,
+     "entropy_bomb": 0.6745370557308197,
+     "shot_share": 0.6007578125,
+     "bomb_share": 0.5403828125000001,
+     "commonest_action": 0.10202343750000001,
+     "grad_policy": 1.1022254645824432,
+     "grad_critic": 5.305044972896576,
+     "grad_pull": null,
+     "explained_variance": 0.9738995546878811
+    },
+    {
+     "from": 10000000,
+     "x": 12000000,
+     "weight": 0.0,
+     "distance": null,
+     "even": null,
+     "share": null,
+     "share_just_before_the_end": null,
+     "minutes": 570.6006909617743,
+     "games": 216,
+     "ships": 1.384505859375,
+     "ships_before": 1.3397808417725077,
+     "ships_at": 2.0599043995094184,
+     "time_at": 0.062107421875,
+     "return": 44.35138888888919,
+     "minutes_a_game": 2.651859900689723,
+     "pay_a_minute": {
+      "scroll": 16.537940015624997,
+      "stage": 0.0,
+      "over": -1.8927421875,
+      "lost": -1.384505859375,
+      "scored-steps": 3.4418114648437497
+     },
+     "pay_a_game": {
+      "scroll": 43.89351851851852,
+      "stage": 0.0,
+      "over": -5.0,
+      "lost": -3.6712962962962963,
+      "scored-steps": 9.129166666666666
+     },
+     "entropy_move_shot": 2.4541016421318056,
+     "entropy_bomb": 0.6759325491189957,
+     "shot_share": 0.5340312500000001,
+     "bomb_share": 0.545568359375,
+     "commonest_action": 0.0855390625,
+     "grad_policy": 1.1300927023092906,
+     "grad_critic": 5.252778079112371,
+     "grad_pull": null,
+     "explained_variance": 0.9723006188621955
+    }
+   ]
+  }
+ },
+ "play": {
+  "taught 1, 5M": {
+   "shot_held": 0.4603528512418862,
+   "shot_presses_per_s": 3.6120925983048116,
+   "no_direction": 0.12709216243763746,
+   "in_the_corner": 0.316892199989271,
+   "ships_lost": 380,
+   "lost_in_first_section": 0.32894736842105265,
+   "lost_in_the_corner": 0.23421052631578948,
+   "median_place_of_a_lost_ship": 100810.5,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 258.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 879.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1334.0
+    },
+    "100000": {
+     "games": 66,
+     "score_there": 7430.606060606061
+    }
+   }
+  },
+  "taught 2, 5M": {
+   "shot_held": 0.564816206453902,
+   "shot_presses_per_s": 3.6124094460446017,
+   "no_direction": 0.1172538516691593,
+   "in_the_corner": 0.8628404165937767,
+   "ships_lost": 486,
+   "lost_in_first_section": 0.17695473251028807,
+   "lost_in_the_corner": 0.7942386831275721,
+   "median_place_of_a_lost_ship": 101413.5,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 240.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 863.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1507.0
+    },
+    "100000": {
+     "games": 87,
+     "score_there": 8539.425287356322
+    }
+   }
+  },
+  "taught 1, 10M": {
+   "shot_held": 0.5025501114177982,
+   "shot_presses_per_s": 3.4631819487212216,
+   "no_direction": 0.2643606639330749,
+   "in_the_corner": 0.40300269636389746,
+   "ships_lost": 337,
+   "lost_in_first_section": 0.5637982195845698,
+   "lost_in_the_corner": 0.2818991097922849,
+   "median_place_of_a_lost_ship": 5923.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 263.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 900.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1349.0
+    },
+    "100000": {
+     "games": 42,
+     "score_there": 6400.476190476191
+    }
+   }
+  },
+  "taught 2, 10M": {
+   "shot_held": 0.5257984094925524,
+   "shot_presses_per_s": 3.617578065829336,
+   "no_direction": 0.055486303963645546,
+   "in_the_corner": 0.6603998359000253,
+   "ships_lost": 305,
+   "lost_in_first_section": 0.9245901639344263,
+   "lost_in_the_corner": 0.4491803278688525,
+   "median_place_of_a_lost_ship": 5373.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 348.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 888.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1377.0
+    },
+    "100000": {
+     "games": 9,
+     "score_there": 7278.888888888889
+    }
+   }
+  },
+  "taught 1, 20M": {
+   "shot_held": 0.4986701971857389,
+   "shot_presses_per_s": 3.2622018488359834,
+   "no_direction": 0.17760776089325256,
+   "in_the_corner": 0.6586741807360195,
+   "ships_lost": 314,
+   "lost_in_first_section": 0.8471337579617835,
+   "lost_in_the_corner": 0.6624203821656051,
+   "median_place_of_a_lost_ship": 5833.5,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 325.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 929.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1363.0
+    },
+    "100000": {
+     "games": 14,
+     "score_there": 6212.857142857143
+    }
+   }
+  },
+  "taught 2, 20M": {
+   "shot_held": 0.636495460659045,
+   "shot_presses_per_s": 3.0612744199731003,
+   "no_direction": 0.19456960322797578,
+   "in_the_corner": 0.845691829186281,
+   "ships_lost": 373,
+   "lost_in_first_section": 0.3378016085790885,
+   "lost_in_the_corner": 0.7694369973190348,
+   "median_place_of_a_lost_ship": 100787.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 397.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 819.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1339.0
+    },
+    "100000": {
+     "games": 61,
+     "score_there": 6700.163934426229
+    }
+   }
+  },
+  "untaught 1, 10M": {
+   "shot_held": 0.516070731038986,
+   "shot_presses_per_s": 3.715230639622675,
+   "no_direction": 0.12773797100097364,
+   "in_the_corner": 0.5001253476210188,
+   "ships_lost": 326,
+   "lost_in_first_section": 0.6687116564417178,
+   "lost_in_the_corner": 0.647239263803681,
+   "median_place_of_a_lost_ship": 5816.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 299.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 1004.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1389.0
+    },
+    "100000": {
+     "games": 34,
+     "score_there": 8431.176470588236
+    }
+   }
+  },
+  "untaught 2, 10M": {
+   "shot_held": 0.5645958469195126,
+   "shot_presses_per_s": 3.6305719924489446,
+   "no_direction": 0.09490303758366227,
+   "in_the_corner": 0.326982152050798,
+   "ships_lost": 381,
+   "lost_in_first_section": 0.4015748031496063,
+   "lost_in_the_corner": 0.36220472440944884,
+   "median_place_of_a_lost_ship": 100608.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 331.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 1024.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1400.0
+    },
+    "100000": {
+     "games": 63,
+     "score_there": 8971.587301587302
+    }
+   }
+  },
+  "untaught 1, 20M": {
+   "shot_held": 0.5863990573716836,
+   "shot_presses_per_s": 3.3002828738779253,
+   "no_direction": 0.08694266246961788,
+   "in_the_corner": 0.5444133903312292,
+   "ships_lost": 334,
+   "lost_in_first_section": 0.6766467065868264,
+   "lost_in_the_corner": 0.45209580838323354,
+   "median_place_of_a_lost_ship": 5840.5,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 295.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 1019.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1409.0
+    },
+    "100000": {
+     "games": 28,
+     "score_there": 7331.785714285715
+    }
+   }
+  },
+  "untaught 2, 20M": {
+   "shot_held": 0.5685568646969476,
+   "shot_presses_per_s": 3.527221919489235,
+   "no_direction": 0.14484128686787207,
+   "in_the_corner": 0.5831452574851327,
+   "ships_lost": 366,
+   "lost_in_first_section": 0.5546448087431693,
+   "lost_in_the_corner": 0.7213114754098361,
+   "median_place_of_a_lost_ship": 5960.5,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 264.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 1055.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1367.0
+    },
+    "100000": {
+     "games": 44,
+     "score_there": 9909.545454545454
+    }
+   }
+  },
+  "alone 1, 10M": {
+   "shot_held": 0.4931668615716218,
+   "shot_presses_per_s": 3.6137563630735365,
+   "no_direction": 0.16906285111554425,
+   "in_the_corner": 0.5451376946183303,
+   "ships_lost": 324,
+   "lost_in_first_section": 0.5802469135802469,
+   "lost_in_the_corner": 0.3734567901234568,
+   "median_place_of_a_lost_ship": 5939.5,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 235.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 869.0
+    },
+    "5000": {
+     "games": 99,
+     "score_there": 1284.8484848484848
+    },
+    "100000": {
+     "games": 41,
+     "score_there": 6748.292682926829
+    }
+   }
+  },
+  "alone 2, 10M": {
+   "shot_held": 0.5737085133659371,
+   "shot_presses_per_s": 3.527678647737524,
+   "no_direction": 0.11193675513983192,
+   "in_the_corner": 0.7304318408432648,
+   "ships_lost": 304,
+   "lost_in_first_section": 0.9046052631578947,
+   "lost_in_the_corner": 0.3717105263157895,
+   "median_place_of_a_lost_ship": 5839.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 339.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 715.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 770.0
+    },
+    "100000": {
+     "games": 9,
+     "score_there": 4877.777777777777
+    }
+   }
+  },
+  "alone 1, 80M": {
+   "shot_held": 0.5587237004583765,
+   "shot_presses_per_s": 3.5943256348202377,
+   "no_direction": 0.12557189313598935,
+   "in_the_corner": 0.8611207489187098,
+   "ships_lost": 511,
+   "lost_in_first_section": 0.06457925636007827,
+   "lost_in_the_corner": 0.7514677103718199,
+   "median_place_of_a_lost_ship": 101878.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 263.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 837.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1302.0
+    },
+    "100000": {
+     "games": 99,
+     "score_there": 7275.555555555556
+    }
+   }
+  },
+  "alone 2, 80M": {
+   "shot_held": 0.46592588304474863,
+   "shot_presses_per_s": 3.5270654700786994,
+   "no_direction": 0.14624128990192284,
+   "in_the_corner": 0.3020221747595297,
+   "ships_lost": 392,
+   "lost_in_first_section": 0.27040816326530615,
+   "lost_in_the_corner": 0.2372448979591837,
+   "median_place_of_a_lost_ship": 100937.0,
+   "reached": {
+    "2000": {
+     "games": 100,
+     "score_there": 262.0
+    },
+    "4000": {
+     "games": 100,
+     "score_there": 883.0
+    },
+    "5000": {
+     "games": 100,
+     "score_there": 1348.0
+    },
+    "100000": {
+     "games": 78,
+     "score_there": 7837.179487179487
+    }
+   }
+  }
+ },
+ "look": {
+  "commits": [
+   {
+    "repo": "research",
+    "sha": "361d9e9637ea27f56c1e92d6c495b525874ae01d",
+    "dirty": false
+   },
+   {
+    "repo": "game-transformer-harness",
+    "sha": "993122e25bfa6c8a2817238352a67f538c3afd50",
+    "dirty": false
+   }
+  ],
+  "inputs": {
+   "src": "da8a32a74384ce00455dcbac5238b402be05efa1",
+   "run.sh": "e738b7ab55be2461b266e213f5fef41ab6c9c734",
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   }
+  },
+  "exploratory": false,
+  "wall_clock_s": 540.4,
+  "metrics": {
+   "untaught_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 24
+   },
+   "single_game_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 48
+   },
+   "pay_on_covered_ground": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 47830
+   },
+   "reward_differences": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 105528
+   },
+   "entry_differences": {
+    "value": 0.0,
+    "unit": "reads",
+    "n": 104512
+   }
+  },
+  "passed": true,
+  "why": [],
+  "control": {
+   "differences": 0,
+   "games": 48,
+   "decisions": 86368
+  },
+  "stored": {
+   "credits": 1016,
+   "steps": 1493721,
+   "different": 0,
+   "paid": 64256.0
+  }
+ },
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "checks": [
+  "- checks.check_arms (reference, planted fault): the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms; 24 games and 2436 comparisons without a difference; 183 stacks picture by picture; 29 of 40 games lost inside 4 frames",
+  "- checks.check_blind (reference, planted fault): the shuffled one chooses every button as often as the agent did; the displaced one plays stretches of the agent's other games in their order, never of the same one; and in a made-up test that only looking can solve, an agent that looks gets more than 500 further than both versions of itself, and one that only has habits doesn't; new ground with and without looking: 6212 and [169, 156] for the one that looks, 160 and [156, 171] for the one that doesn't",
+  "- checks.check_control (reference, planted fault): whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; and one network on two games, with teachers of weight 0, against the untaught build, which a weight of 0.001 is told from; toy: 8 games and 24 iterations without a difference; toy-back: 8 games and 24 iterations without a difference; two games at weight 0: 24 iterations without a difference from the untaught build",
+  "- checks.check_course (hand-worked): the learning rate at the start, half way, at 80M frames and long after; a bonus that falls by the same factor every frame, a second change inside the first; what a pause's command refuses; whose turn it is, from the start to runs without an end; 15 values, 10 refusals and 6 line-ups",
+  "- checks.check_games (hand-worked): ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point; the sums, 3 snapshots in order, and without looking only when asked for, 2 videos, the places of 3 lost ships",
+  "- checks.check_ground (reference, hand-worked, planted fault): whole games of the made-up game that sets ships back: the pay of every step is what the rule gives for the stored game, nothing is paid on covered ground, a stop never pays more than its best try scored, nor over 100 steps; a ship lost while the stage moves, half-way in the mini-boss, at its end and after it; a better try is paid for what it adds; a ship that comes back in place goes on; a rule without the furthest point is noticed; 6 made-up cases, 3476 steps of whole games, 1636 of them on covered ground, 44 stops",
+  "- checks.check_learner (reference, planted fault): each picture is taught by its own game's teacher, whose part goes into that game's gradient before its cut; a teacher that is the student pulls with nothing; the step of two games is the mean of the gradients that each gives alone, and one gradient for both is another; a minibatch in two halves has the gradient of one piece, and halves normalised by themselves don't; a saved and loaded run goes on bit for bit in both arms; the learning rate and the bonus are the plan's at every iteration, and a change of course begins at its frame; what is only measured changes nothing; the arms' settings are equal per frame of play; on cpu: a stored teacher's outputs are the stored ones within 0; a minibatch in two halves has the gradient of one piece within 5e-07 of its length; a loaded run goes on as the one that stayed: bit for bit, bit for bit, bit for bit, bit for bit; a change of course begins at its frame; measuring the entropy's and the gradient's parts left the weights as they were, bit for bit; two games' step is the mean of each one's own within 8e-07 of its length (one gradient for both: 0.072); a loaded run of two games goes on bit for bit; each picture has its own game's teacher; the taught step is by hand within 9e-07; the student as its own teacher: a distance of 0; a loaded run goes on bit for bit over the end of the pull",
+  "- checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 12 units and one of 58",
+  "- checks.check_put_off (planted fault): the gate before the card takes a live pause test that somebody put off, says that it hasn't passed and keeps it for the records; without who, when, words or what was seen it is refused, as is a made-up test that was put off, is of other code or wasn't on the card; a live test that was put off is taken and said; 20 others aren't",
+  "- checks.check_reading (hand-worked, planted fault): the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; the return of the training games before a snapshot; hiding, in the test games and in training; a pair is read only at the end, once both agents' games are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand; 40 cases of the marks, a stop on its way, a made-up trace",
+  "- checks.check_same (reference, planted fault): every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit; 0 changed settings, 3 full cards",
+  "- checks.check_shared (hand-worked, planted fault): the taught pair against the untaught one on both sides of the marks, from made-up folders, and a price that waits for a whole training log; each game's gradient apart in the time log, on a made-up card; the measuring takes every practice game, in two halves that share none, where the old choice left out half; the price in frames on made-up curves, with the luck between agents in its range; games whose buttons differ are refused; the groups of environments play the games in turn; the policy has one head and no input for the game; 11 cases of the marks, 9 prices",
+  "- checks.check_tail (reference): the last rows, and a log cut back to an iteration, against reading the whole file, at every block size, with a torn last line, empty and missing files, rows longer than a block, several rows an iteration and headers without one; a cut log goes on without a gap or a repeat; 1202 cases",
+  "- checks.check_teaching (hand-worked, planted fault): the weight at the start, half way and from the end on; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; one run that fails only gives an alarm, a game that fails in both runs pauses them, once, and doesn't take over from another pause; the pull ends at 16M frames, which are 4M decisions; the rule with whole, cut off, spoilt and missing files; the early look on both sides; an alarm for one run, a pause when a game fails in both",
+  "- checks.check_truth (reference, hand-worked): the returns against the sum written out; made-up games cut into rollouts anywhere give the score computed on whole games, and that of their steps on covered ground apart; a perfect critic scores 1, one off by a constant scores 1 with that bias, one that says the mean scores 0; an unfinished game counts for nothing; the learner hands over its own rollouts; 35 games in 15 rollouts"
+ ]
+}
