@@ -2,6 +2,7 @@
 # On the Mac: submit.sh prepare | made-up | measure <80M | 40M> | trial <the speed test's folder, measure-...> | train | resume   [dry, as the last word: prints what would go to the PC]
 # prepare: the job's script, the bundle, a checkout for the chain and its config, for this branch's head. Nothing goes to the PC.
 # The others queue one job of two-games-pull-stays on TheaterPC, only when the Supervisor says so; made-up copies the branch there first. measure's word is the mark that Gunhed's teachers should have.
+# train: one job, which first tries the two pause buttons in a start that is set aside (runs/<id>/state-buttons-tried-<time>). Start the chain only after that, when runs/<id>/buttons-tried.json is there.
 # trial: copies the speed test's logs from the PC and sends the alarm in them; `train` needs one of the last 12 hours, and puts its job into the chain's config.
 set -eu
 W=$(cd "$(dirname "$0")/../../../.." && pwd -P); ID=2026-12-28-two-games-pull-stays; T=$HOME/code/.supervisor/tmp/two-games-pull-stays; O=$T/pc; C=$T/checkout; CONF=$T/chain/config.json
@@ -35,5 +36,5 @@ case "$M" in
     AGAIN=(); [ "$M" = train ] || AGAIN=(--resume)
     OUT=$(queue train --resume-cmd "$B" "$F" train --resume --end-resume --max-resumes 20 -- "$B" "$F" train ${AGAIN[@]+"${AGAIN[@]}"}); echo "$OUT"
     [ -n "$DRY" ] || "$PY" -c 'import json, sys; c = json.load(open(sys.argv[1])); c["job"] = sys.argv[2]; json.dump(c, open(sys.argv[1], "w"), indent=1)' "$CONF" "$(echo "$OUT" | tail -1)" ;;
-  *) sed -n 2,5p "$0"; exit 1 ;;
+  *) sed -n 2,6p "$0"; exit 1 ;;
 esac

@@ -161,6 +161,7 @@ Numbers that differ from the old code on a one-game run, and from the untaught b
 
 - **4.3 h** is the stored run's own time while it was taught, 51.4 minutes for 8M frames, over the whole length.
 - **It doesn't start** below 80% of the stored run's speed (1,283 decisions a second), or above 9 GB on the card. The stored run took 8.0 GB.
+- **The trial of the pause buttons isn't in the table.** It adds about 10 minutes, at worst 20, so the worst case is about 550 minutes, 20 over the approved 530. If the PC is used during the trial, it waits; that time isn't counted.
 - **530 minutes** are the worst case of every line. No downloads. No reproduction run, as for the last two; the checks are reproduced on the Mac.
 - **The card is needed,** and the PC must be free for the whole run. A full-screen game still pauses it.
 - **The live test of that pause hasn't passed.** That the runs leave the card for a real game was seen live. That they come back by themselves was seen only with a made-up watcher. Zoey put the rest of the live test off. So both pause buttons are pressed in the first minutes of a training that is then begun again ("Is it the same run up to there?").
