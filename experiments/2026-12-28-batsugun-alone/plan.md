@@ -3,13 +3,13 @@ id: 2026-12-28-batsugun-alone
 title: batsugun-alone - can our agent learn Batsugun Special Version from nothing?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 600
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-28
 ---
 
 # batsugun-alone - can our agent learn Batsugun Special Version from nothing?
