@@ -65,8 +65,10 @@ PROTOCOL = dict(
 """One and the same in both arms; `Arm.every` says over how many pieces a button is held."""
 TEST_FRAMES = 36_000
 """A test game ends after so many frames, 10 minutes: a ship that hides at a mini-boss could otherwise play for 80."""
-GAMES = ("gunbird", "gunhed")
-"""The two games. A run here learns one of them, `boss.start.PAIRS` says which; the code for a run of both stays as 2026-12-27-two-games had it."""
+GAME, PAIR = "batsugunsp", "batsugun"
+"""The game that the runs here learn, and the name of their pair, for its folders. The code for a run of several games stays as 2026-12-27-two-games had it."""
+GAMES = ("gunbird", "gunhed", GAME)
+"""The games whose agents have the same buttons and pictures, so that one network could learn them all (`boss.env.alike`)."""
 TOY_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=2400)
 SHOT_SLOT, BOMB_SLOT = "shot", "bomb"
 
@@ -165,11 +167,11 @@ def pair(every):
 
 
 FULL = Scale(
-    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=20 * M, tests=(10 * M, 20 * M), keep=(10 * M, 20 * M), stop=10 * M,
+    runs=pair(4), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=(10 * M, 20 * M, 30 * M, 40 * M), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    trainer_threads=0, status_every_s=60.0, ends_at=40 * M, tests=(10 * M, 20 * M, 30 * M, 40 * M), keep=(10 * M, 20 * M, 30 * M, 40 * M), stop=20 * M,
 )
 TODAY, SLOW = 1798.0, 0.7
-"""Decisions a second of two single-game runs side by side on TheaterPC, and the share of it under which the training starts only once the supervisor has agreed (`--slow-agreed`)."""
+"""Decisions a second of two runs of Gunbird side by side on TheaterPC, and the share of it under which the training starts only once the supervisor has agreed (`--slow-agreed`)."""
 MEASURED = 30 * 8192
 MEASURE = dataclasses.replace(FULL, check=MEASURED, ends_at=MEASURED, early=(), tests=(), keep=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
 """The speed test: 30 iterations of each run."""

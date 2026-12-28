@@ -1,10 +1,13 @@
-"""What must hold on the real games before any training (plan.md, "Checks before any training"; `run.sh --stage look`, on the Mac): Gunbird plays and pays as in power-habit's code; in Gunhed nothing is paid
-on covered ground or twice, the pay of training is the rule's over the whole game, both frame rates count alike, and our entry reads what the harness's own config reads. A process can load only one
-emulator core, so every part with one runs in a process of its own."""
+"""What must hold on the real games before any training (plan.md, "Checks before the training"; `run.sh --stage look`, on the Mac): Gunbird and Gunhed play and pay as with the code and the harness that
+trained their agents; our entry of Batsugun reads what the harness's own config reads, in all 14 stages; its pay is the plan's rule, worked out here a second time from the rows; both frame rates count
+alike. A process can load only one emulator core, so every part with one runs in a process of its own."""
 
 from __future__ import annotations
 
+import concurrent.futures
+import dataclasses
 import json
+import multiprocessing
 import os
 import subprocess
 import sys
@@ -14,24 +17,25 @@ import numpy as np
 
 from hold import reward as H
 from scoring import game as G
-from scoring import steps
 
-from . import env, ground, pay, progress, reward, same, scheduler, settings, stage, start, trace
+from . import env, pay, progress, reward, same, scheduler, settings, stage, trace
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
-COLOR = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-gunhed-color", "src"))
-"""The code that trained the agents which learned one game alone: Gunbird's and Gunhed's."""
-STILL, STEER = "still", "steered"
+_OTHER = lambda name: os.path.normpath(os.path.join(SRC, "..", "..", name, "src"))  # noqa: E731
+TRAINED_BY = {"gunbird": _OTHER("2026-12-26-power-habit"), "gunhed": _OTHER("2026-12-26-gunhed-color")}
+"""{game: the code that trained the agents which learned it alone}."""
+RANDOM, FIRE, IDLE = "random", "fire", "idle"
+"""Players of Batsugun: random buttons with ships that can be lost; a ship that can't be hit and always shoots, or never does."""
 
 
-def beside(spec, *what, src=(SRC, HABIT)):
-    """[what `beside.py` found with this code, with the other]."""
+def beside(spec, *what, src, harness=None):
+    """[what `beside.py` found with this code, with the other's]. ``harness``: a checkout of the harness that the other one plays on, None for this one's."""
     out = []
     with tempfile.TemporaryDirectory() as tmp:
-        for k, s in enumerate(src):
+        for k, s in enumerate((SRC, src)):
             path = os.path.join(tmp, "%d.json" % k)
-            subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", os.path.join(SRC, "beside.py"), s, json.dumps(spec), path, *what], check=True, timeout=1800)
+            more = ["harness=" + harness] if k and harness else []
+            subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", os.path.join(SRC, "beside.py"), s, json.dumps(spec), path, *what, *more], check=True, timeout=1800)
             with open(path, encoding="utf-8") as f:
                 out.append(json.load(f))
     return out
@@ -46,19 +50,79 @@ def differs(ours, theirs, at=""):
     return [] if ours == theirs or ours != ours and theirs != theirs else ["%s: %s, not %s" % (at, str(ours)[:60], str(theirs)[:60])]
 
 
+READS = ("lives", "stage", "playing", "boss", "score", "bombs", "scroll")
+"""The fields of our entry that the harness's own config of the game has, under the same names in its [ram]."""
+
+
+def entry(e, info):
+    """[(a field, ours, the harness's)] that differ now."""
+    now = dict(zip(e.about.columns, e.about.read(e.unwrapped.memory(G.SYSTEM_RAM))))
+    return [(k, now[k], int(info["ram"][k])) for k in READS if now[k] != int(info["ram"][k])]
+
+
+def by_the_rule(about, rows, took):
+    """{"ground", "stage", "scored", "lost", "over": per step what the plan pays for}, from the rows alone and without the training's code: a stop begins with a step in play that finds no new ground, and ends
+    with a stage passed, the last ship, or 120 frames of new ground that no such step interrupts. All steps of a stop, the one that ends it too, share the 100 paid hits."""
+    at = {n: np.array([r[i] for r in rows]) for i, n in enumerate(about.columns)}
+    n, out = len(rows) - 1, {}
+    play, alive = at["playing"][1:] > 0, at["lives"][1:] > 0
+    up = lambda k: np.diff(at[k]) > 0  # noqa: E731
+    out["ground"] = np.where(play & (at["boss"][1:] == 0) & (np.diff(at["scroll"]) != 0), took[1:], 0)
+    out["stage"], fell = np.maximum(0, np.diff(at["stage"])), -np.diff(at["lives"])
+    out["over"] = ((at["lives"][1:] == 0) & (at["lives"][:-1] > 0)).astype(int)
+    out["lost"] = (((fell == 1) | (out["over"] > 0)) & (at["playing"][:-1] == 1)).astype(int)
+    out["scored"], hit = np.zeros(n, int), up("score") & play & alive
+    stop, hits, way = False, 0, 0
+    for t in range(n):
+        ends = False
+        if not alive[t] or out["stage"][t]:
+            ends = stop
+        elif play[t] and out["ground"][t]:
+            way += took[t + 1]
+            ends = stop and way >= 120
+        elif play[t]:
+            stop, way = True, 0
+        out["scored"][t] = hit[t] and not (stop and hits >= 100)
+        hits += int(out["scored"][t]) if stop else 0
+        if ends:
+            stop = False
+        if not stop:
+            hits, way = 0, 0
+    return out
+
+
+PAYS = {"ground": 0.01, "stage": 10.0, "scored": 0.1, "lost": -1.0, "over": -5.0}
+"""The plan's table."""
+
+
+def paid_right(about, rows, took, counts, paid):
+    """{"steps", "different": steps paid otherwise than `by_the_rule`, "in_fights": the steps of the boss fights, "for_nothing": those of them that paid for ground, or for a hit without points, "most": the hits
+    that one fight paid, at most}. ``paid``: the reward of every step."""
+    rule = by_the_rule(about, rows, took)
+    at = {n: np.array([r[i] for r in rows]) for i, n in enumerate(about.columns)}
+    want = sum(w * rule[k] for k, w in PAYS.items())
+    fight, ground, hits = (at["boss"][1:] > 0) & (at["playing"][1:] > 0), np.array([c["scroll"] for c in counts]), np.array([c["scored-steps"] for c in counts])
+    begins = np.cumsum(fight & ~np.concatenate([[False], fight[:-1]]))
+    return {
+        "steps": len(counts), "different": int((np.abs(want - np.array(paid)) > 1e-9).sum()), "in_fights": int(fight.sum()), "for_nothing": int((fight & ((ground > 0) | (hits > 0) & (np.diff(at["score"]) <= 0))).sum()),
+        "most": max((int(hits[fight & (begins == k)].sum()) for k in range(1, int(begins.max()) + 1)), default=0),
+    }
+
+
 class Kept(env.Training):
-    """The training's environment, which keeps every row and what it counted."""
+    """The training's environment, which keeps every row, what it counted and what it paid, and where our entry reads otherwise than the harness."""
 
     def begin(self, row, word):
         super().begin(row, word)
-        self.rows, self.took, self.counts = [row], [0], []
+        self.rows, self.took, self.counts, self.pays = [row], [0], [], []
 
     def counted(self, row, word, frames):
-        before = dict(self.terms)
+        before, had = dict(self.terms), self.paid
         super().counted(row, word, frames)
         self.rows.append(row)
         self.took.append(frames)
         self.counts.append({k: v - before.get(k, 0) for k, v in self.terms.items()})
+        self.pays.append(self.paid - had)
 
 
 def kept(spec, arm):
@@ -66,73 +130,8 @@ def kept(spec, arm):
     return Kept(env.base(spec), spec.about, a, reward.weights(), env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES))
 
 
-def one_game(e, choose, seed, most):
-    """One game, ``choose()`` giving a button for every 4 frames; ``e`` keeps it."""
-    e.reset(seed=seed)
-    over = False
-    while len(e.rows) <= most and not over:
-        a = int(choose())
-        for _ in range(settings.UNIT // (e.held * settings.PIECE)):
-            if not over:
-                _, _, terminated, truncated, _ = e.step(a)
-                over = terminated or truncated
-
-
-def tries(about, table, scored):
-    """[(what a stop paid over all its tries, the scoring steps of its best try)] of a game, worked out from the rows alone: a stop is a place where the stage stands, a try ends when the ship is set back.
-    ``scored``: the scoring steps paid. Only fights: elsewhere the rule about a stop's first and last frames would have to be written a second time."""
-    rose, fight = np.concatenate([[False], np.diff(table["score"]) > 0]), (table["boss"] > 0) & (table["playing"] > 0)
-    place, out, begun, was = table[G.PLACE], {}, 0, False
-    for t in range(1, len(table)):
-        if fight[t]:
-            at = out.setdefault(int(place[t]), {"paid": 0, "tries": {}})
-            begun += not was
-            at["paid"] += int(scored[t - 1])
-            at["tries"][begun] = at["tries"].get(begun, 0) + int(rose[t])
-        was = bool(fight[t])
-    return [(x["paid"], max(x["tries"].values())) for x in out.values()]
-
-
-def nothing_twice(about, rows, took, counts):
-    """{"steps", "covered": steps on covered ground, "paid_there": those of them that paid, "different": steps paid otherwise than `ground.paid` says of the whole game, "stops", "over": stops that paid
-    more than their best try scored, or than a stop's limit, "most": the most one paid}."""
-    table = steps.Table(about.columns, rows, took, [0] * len(rows), rows[0])
-    new, scored, _ = ground.paid(table, about.fps)
-    mine, again = (np.array([c[k] for c in counts]) for k in ("scroll", "scored-steps"))
-    seen = np.where(table["playing"] > 0, table[G.PLACE], 0)
-    covered = (table["playing"][1:] > 0) & (table[G.PLACE][1:] < np.maximum.accumulate(seen)[:-1])  # written out here, not taken from the rule's own code
-    stops = tries(about, table, again)
-    return {
-        "steps": len(counts), "covered": int(covered.sum()), "paid_there": int((covered & ((mine > 0) | (again > 0))).sum()), "different": int(((mine != new) | (again != scored)).sum()), "stops": len(stops),
-        "over": sum(p > min(best, H.SCORED_MOST) for p, best in stops), "most": max([p for p, _ in stops], default=0),
-    }
-
-
-def added(xs):
-    return {k: (max if k == "most" else sum)(x[k] for x in xs) for k in xs[0]}
-
-
-READS = {
-    "stage": lambda r: r["stage"] - 1, "score": lambda r: r["score"], "bombs": lambda r: r["bombs"], "weapon": lambda r: r["weapon"], "power": lambda r: r["power"], "respawns": lambda r: r["respawns"], "state": lambda r: r["flying"],
-    "lives": lambda r: 0 if r["game_over"] else r["lives"] + 1, "playing": lambda r: int(r["playing"] and r["mode"] == 0), G.PLACE: lambda r: r["position"],
-}
-"""What each field of Gunhed's entry is in the harness's own config of the game, by its [ram] names."""
-
-
-def entry(e, info):
-    """[(a field, ours, the harness's)] that differ now."""
-    now = dict(zip(e.about.columns, e.look()[0]))
-    out = [(k, now[k], int(f(info["ram"]))) for k, f in READS.items() if now[k] != int(f(info["ram"]))]
-    fight = int(info["ram"]["fight"] >= 5)
-    return out + ([("boss", now["boss"], fight)] if now["playing"] and now["boss"] != fight and not (fight and now[G.PLACE] % 100_000 < 200) else [])
-
-
-SHIELD, IN_PLACE = 0x1310, 0x389
-"""Gunhed's memory (the harness's games/gunhed/README.md): the ship can't be hit while the first is high, and the second is its stock of ships that come back in place."""
-STEERED = dict(minis_reached=1, minis_passed=1, bosses_reached=1, stage=1, lost=3, in_place=1)
-"""What a game of `steered` counts, by its script."""
-STEER_SEED = 22
-"""A game in which each of the three ships is hit before its moment is over."""
+SHIELD = 0x141F
+"""Batsugun's memory (the harness's games/batsugunsp/README.md): the ship can't be hit while this isn't 0."""
 
 
 def write(e, at, value):
@@ -147,97 +146,89 @@ def write(e, at, value):
         raise ValueError("a change didn't take, or changed something else")
 
 
-def steered(spec, arm, seed, most=16_000):
-    """One game of Gunhed that goes where random play never does. The ship holds the shot, wanders and can't be hit, but for three times: in the first mini-boss, just behind it once that is beaten, and at
-    the area's boss, there with a ship in stock that comes back in place. It ends a second after the area is cleared. Returns ({`nothing_twice`'s, `STEERED`'s
-    counts and the reads that differ, as `played` has them}, the rows, how many frames each took)."""
-    e, about, rng, wrong = kept(spec, arm), spec.about, np.random.default_rng(seed), []
-    fire = env.shot_alone(spec)
-    moves = [a for a in np.flatnonzero(env.allowed(spec)).tolist() if env.holds(spec, settings.SHOT_SLOT)[a] and not env.holds(spec, settings.BOMB_SLOT)[a]]
-    try:
-        e.reset(seed=seed)
-        over, left, fought, after, action = False, ["mini", "behind", "boss"], 0, 0, fire
-        while len(e.rows) <= most and not over and after < 15:
-            now, memory = dict(zip(about.columns, e.rows[-1])), e.unwrapped.memory(G.SYSTEM_RAM)
-            fight, mini = now["boss"] and now["playing"], about.mini(now[G.PLACE])
-            fought = fought + 1 if fight else 0
-            past = now["playing"] and not fight and any(m < now[G.PLACE] <= m + 2000 for m in about.minis)
-            there = {"mini": fight and mini and fought > 60, "behind": past, "boss": fight and not mini and fought > 60}
-            if left and there[left[0]]:
-                if left[0] == "boss" and not now["respawns"]:
-                    write(e, IN_PLACE, 1)
-                if memory[SHIELD] > 1:
-                    write(e, SHIELD, 0)
-            elif memory[SHIELD] < 60:
-                write(e, SHIELD, 0xFF)
-            if len(e.rows) % 20 == 1:
-                action = int(rng.choice(moves))
-            for _ in range(settings.UNIT // (e.held * settings.PIECE)):
-                if not over:
-                    _, _, terminated, truncated, info = e.step(action)
-                    over = terminated or truncated
-            wrong.extend(entry(e, info))
-            if left and e.rows[-1][about.columns.index("lives")] < now["lives"]:
-                left.pop(0)
-            after += e.rows[-1][about.columns.index("stage")] > 0
-        return {"games": 1, **nothing_twice(about, e.rows, e.took, e.counts), **{k: sum(c[k] for c in e.counts) for k in STEERED}, "read_otherwise": len(wrong), "first": [str(w) for w in wrong[:3]]}, e.rows, e.took
-    finally:
-        e.close()
-
-
-def forgetful(about, rows, took):
-    """`nothing_twice`'s of the same rows, paid by a rule that forgets the furthest place as a ship is set back: the planted fault that the steered game must show."""
-    c = reward.Counter(about, getattr(pay, settings.RULES))
-    c.begin(rows[0], 0)
-    counts, last, place, playing = [], 0, about.columns.index(G.PLACE), about.columns.index("playing")
-    for now, frames in zip(rows[1:], took[1:]):
-        if now[playing]:
-            if now[place] < last:
-                c.ground.best = now[place]
-            last = now[place]
-        counts.append(c.step(now, 0, frames))
-    return nothing_twice(about, rows, took, counts)
-
-
-def judged(player, x):
-    """[what is wrong] with what `played` or `steered` found of Gunhed."""
-    why = []
-    if x["paid_there"] or x["different"] or x["over"]:
-        why.append("Gunhed, %s: something pays twice, or not as the rule says: %s" % (player, x))
-    if x["read_otherwise"]:
-        why.append("Gunhed's entry reads otherwise than the harness: %s" % x["first"])
-    if not (x["lost"] and x["covered"]) or player == STILL and not x["stops"]:
-        why.append("Gunhed, %s: no ship was set back, or none came to a mini-boss, so nothing was tried" % player)
-    if player == STILL and (not x["minis_reached"] or x["minis_passed"]):
-        why.append("Gunhed, %s: it comes to the first mini-boss and never gets past it, and %d and %d were counted" % (player, x["minis_reached"], x["minis_passed"]))
-    if player == STEER and {k: x[k] for k in STEERED} != STEERED:
-        why.append("Gunhed, %s: it doesn't count %s, or didn't get there: %s" % (player, STEERED, {k: x[k] for k in STEERED}))
-    return why
-
-
-def played(spec, arm, player, seeds, most):
-    """What whole games of Gunhed show, by random buttons or the still ship that shoots: `nothing_twice`'s, and how many steps our entry read otherwise than the harness's config."""
-    e, can, out, wrong = kept(spec, arm), np.flatnonzero(env.allowed(spec)), [], []
-    step = e.step
-
-    def watched(action):
-        got = step(action)
-        wrong.extend(entry(e, got[4]))
-        return got
-
-    e.step = watched
-    shot = env.shot_alone(spec)
-    far, sums = [], dict.fromkeys(("lost", "minis_reached", "minis_passed"), 0)
+def played(spec, arm, player, seeds, stages=None):
+    """What whole games of Batsugun show: `paid_right`'s, how often our entry read otherwise than the harness, and what happened. ``stages``: a game also ends once so many are passed."""
+    e, can, shot, bomb = kept(spec, arm), np.flatnonzero(env.allowed(spec)), env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT)
+    buttons = {RANDOM: can, FIRE: [a for a in can if shot[a] and not bomb[a]], IDLE: [a for a in can if not shot[a] and not bomb[a]]}[player]
+    out, wrong, reads, last = [], [], 0, None
     try:
         for seed in seeds:
-            rng = np.random.default_rng(seed)
-            one_game(e, (lambda: shot) if player == STILL else (lambda rng=rng: rng.choice(can)), seed, most)
-            out.append(nothing_twice(spec.about, e.rows, e.took, e.counts))
-            far.append(sum(c["scroll"] for c in e.counts))
-            sums = {k: v + sum(c[k] for c in e.counts) for k, v in sums.items()}
+            rng, over, k = np.random.default_rng([seed, 7]), False, 0
+            e.reset(seed=seed)
+            while not over and (stages is None or e.counter.row["stage"] < stages):
+                if player != RANDOM and e.unwrapped.memory(G.SYSTEM_RAM)[SHIELD] < 60:
+                    write(e, SHIELD, 0xAA)
+                if k % (1 if player == RANDOM else 5) == 0:
+                    action = int(rng.choice(buttons))
+                for _ in range(settings.UNIT // settings.ARMS[arm].every):
+                    if not over:
+                        _, _, terminated, truncated, info = e.step(action)
+                        over, reads = terminated or truncated, reads + 1
+                        wrong.extend(entry(e, info))
+                k += 1
+            last = e.rows, e.took, e.counts, e.pays
+            count = lambda k: sum(c[k] for c in e.counts)  # noqa: E731
+            out.append({**paid_right(spec.about, *last), "lost": count("lost"), "bosses": count("clears"), "beaten": count("kills"), "stages": count("stage"), "passed": e.rows[-1][spec.about.columns.index("stage")], "bombs_got": count("got_b")})
+        found = {k: (max if k in ("most", "passed") else sum)(x[k] for x in out) for k in out[0]}
+        return {"games": len(out), "reads": reads, **found, "read_otherwise": len(wrong), "first": [str(w) for w in wrong[:3]], "unnoticed": planted(spec.about, e, last, info)}
     finally:
         e.close()
-    return {"games": len(out), **added(out), **sums, "new_ground": round(float(np.mean(far)), 1), "read_otherwise": len(wrong), "first": [str(w) for w in wrong[:3]]}
+
+
+def planted(about, e, last, info):
+    """[the faults, each put on purpose into the last game's pay or into our entry, that nothing noticed]."""
+    rows, took, counts, pays = last
+    boss, scroll, score = (about.columns.index(k) for k in ("boss", "scroll", "score"))
+    seen = [list(r) for r in rows]
+    for t, r in enumerate(seen):  # a fight that passes for the way
+        if r[boss]:
+            r[boss], r[scroll] = 0, t + 1
+    small = [list(r) for r in rows]
+    for t, r in enumerate(small):  # points in every step
+        r[score] = t
+    missed = []
+    fights = any(r[boss] for r in rows)
+    for name, use in ((("ground paid in a fight", seen),) if fights else ()) + (("a hit paid without points", small),):
+        c, had, got = reward.Counter(about, getattr(pay, settings.RULES)), [], []
+        c.begin(use[0], 0)
+        for now, frames in zip(use[1:], took[1:]):
+            had.append(c.step(now, 0, frames))
+            got.append(reward.pay(reward.weights(), had[-1]))
+        found = paid_right(about, rows, took, had, got)
+        if not found["different"] or fights and not found["for_nothing"]:
+            missed.append(name)
+    if not paid_right(about, rows, took, counts, [p + (k == len(pays) // 2) for k, p in enumerate(pays)])["different"]:
+        missed.append("one step paid otherwise")
+    was, e.about = e.about, dataclasses.replace(about, fields=tuple((k, G.Field(0x139A) if k == "bombs" else f) for k, f in about.fields))  # the bombs read where the ships are
+    try:
+        if e.unwrapped.memory(G.SYSTEM_RAM)[0x139A] == e.unwrapped.memory(G.SYSTEM_RAM)[0x1414]:
+            write(e, 0x1414, 9)
+            info = {"ram": {**info["ram"], "bombs": 9}}
+        if not entry(e, info):
+            missed.append("a field read at another's place")
+    finally:
+        e.about = was
+    return missed
+
+
+def judged(player, x, whole=False):
+    """[what is wrong] with what `played` found."""
+    why = []
+    if x["different"] or x["for_nothing"] or x["most"] > H.SCORED_MOST:
+        why.append("Batsugun, %s: something is paid otherwise than the rule says: %s" % (player, x))
+    if x["read_otherwise"] or not x["reads"]:
+        why.append("Batsugun's entry reads otherwise than the harness: %s" % x["first"])
+    if x["unnoticed"]:
+        why.append("Batsugun, %s: planted faults that nothing noticed: %s" % (player, ", ".join(x["unnoticed"])))
+    if player == RANDOM and (x["lost"] != 3 * x["games"] or x["bombs_got"] > x["lost"]):
+        why.append("Batsugun, random: %d ships lost in %d games of three, and %d bombs counted as found" % (x["lost"], x["games"], x["bombs_got"]))
+    if player != RANDOM and (not x["stages"] or x["bosses"] < x["stages"] - 1 or x["lost"]):
+        why.append("Batsugun, %s: the ship that can't be hit got nowhere, or was lost: %s" % (player, x))
+    if player == FIRE and x["beaten"] < x["bosses"] - 1 or player == IDLE and x["beaten"]:
+        why.append("Batsugun, %s: %d of %d bosses count as beaten" % (player, x["beaten"], x["bosses"]))
+    if whole and x["stages"] < 14:
+        why.append("Batsugun: the whole game passed %d of 14 stages" % x["stages"])
+    return why
 
 
 def filmed(spec, seed=1000):
@@ -270,11 +261,10 @@ def filmed(spec, seed=1000):
         return {"frames": made["frames"], "of": ended["frames"], "bytes": size, "noticed": False, "left": []}
 
 
-def begins(spec, pair, folder, state):
-    """A short training on a real game on the CPU, by the real scheduler and trainer, about 50 s of play: from the other game's network (``folder``: the state folder that has it), or from new weights without one.
+def begins(spec, state):
+    """A short training on a real game on the CPU, by the real scheduler and trainer, about 50 s of play, from new weights.
     {"why": [what is wrong], "entropy": of the first and the last ten iterations, ...}"""
-    given = start.given(pair, folder) if folder else None
-    d = {"scale": "look-games", "device": "cpu", "state": state, "games": [spec.game], "start": given, "spec": dict(game=spec.game, protocol=settings.PROTOCOL, data_dir=spec.data_dir, rom_dir=spec.rom_dir), "ram_cap_gb": 8.0, "silence_s": 600.0, "deadline": None, "hooks": {}}
+    d = {"scale": "look-games", "device": "cpu", "state": state, "games": [spec.game], "spec": dict(game=spec.game, protocol=settings.PROTOCOL, data_dir=spec.data_dir, rom_dir=spec.rom_dir), "ram_cap_gb": 8.0, "silence_s": 600.0, "deadline": None, "hooks": {}}
     s, outcome, _, why, _ = stage.schedule(d, lambda: None, free_fn=lambda _: 500.0)
     name = s.ctx.scale.names[0]
     read = lambda f: progress.read_jsonl(os.path.join(s.ctx.run_dir(name), f))  # noqa: E731
@@ -288,55 +278,51 @@ def begins(spec, pair, folder, state):
     if any(not np.isfinite(r[k]) for r in rows for k in ("pg_loss", "v_loss", "entropy", "grad_norm")):
         bad.append("a loss isn't finite")
     began = progress.read_json(os.path.join(s.ctx.run_dir(name), "started.json"))
-    if (began["from"], began["optimizer"]) != (given and given[name]["snapshot_id"], 0) or abs(rows[0]["lr"] - settings.RATE) > 1e-12:
+    if began["optimizer"] != 0 or abs(rows[0]["lr"] - settings.RATE) > 1e-12:
         bad.append("it began otherwise: %s, rate %s" % (began, rows[0]["lr"]))
     mean = lambda xs: round(sum(r["entropy"] for r in xs) / len(xs), 3)  # noqa: E731
-    return {"why": bad, "from": began["from"], "iterations": len(rows), "counted": seen, "actions": sum(s.ctx.mask), "entropy": [mean(rows[:10]), mean(rows[-10:])]}
+    return {"why": bad, "iterations": len(rows), "counted": seen, "actions": sum(s.ctx.mask), "entropy": [mean(rows[:10]), mean(rows[-10:])]}
 
 
-def run(gunhed, gunbird, *, stored=(), starts=None, games=6, most=4000, log=print):
-    """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`); ``starts``: None, or {pair: the state folder of its networks}."""
-    why, where = [], {"game": gunbird.game, "data_dir": gunbird.data_dir, "rom_dir": gunbird.rom_dir}
-    ours, theirs = beside({**where, "seeds": list(range(games)), "most": 2 * most})
-    control, every = differs(ours, theirs), [g for a in theirs.values() for g in a["games"]]
-    log("Gunbird against power-habit's code: %d games, %d decisions, %d differences %s" % (len(every), sum(g["decisions"] for g in every), len(control), control[:3]))
-    if control or not sum(g["over"] for g in every) or not any(g["paid"] > 0 for g in every):
-        why.append("Gunbird doesn't play and pay as in power-habit: %s" % (control[:3] or "no game ended or paid"))
-    hours, htheirs = beside({**where, "game": gunhed.game, "seeds": list(range(games)), "most": 2 * most}, src=(SRC, COLOR))
-    other, more = differs(hours, htheirs), [g for a in htheirs.values() for g in a["games"]]
-    log("Gunhed against gunhed-color's code: %d games, %d decisions, %d differences %s" % (len(more), sum(g["decisions"] for g in more), len(other), other[:3]))
-    if other or not sum(g["over"] for g in more) or not any(g["paid"] > 0 for g in more):
-        why.append("Gunhed doesn't play and pay as in gunhed-color: %s" % (other[:3] or "no game ended or paid"))
-    control, every = control + other, every + more
-    old, theirs = beside({"files": [os.path.abspath(f) for f in stored]}, "stored") if stored else ([], [])
-    kept_games = {"credits": len(theirs), "steps": sum(x[0] for x in theirs), "different": sum(a != b for a, b in zip(old, theirs, strict=True)), "paid": round(sum(x[2] for x in theirs), 1)}
-    log("stored Gunbird games against power-habit's code: %s" % kept_games)
-    if kept_games["different"] or stored and not kept_games["paid"]:
-        why.append("stored Gunbird games are paid otherwise: %s" % kept_games)
+def apart(what, *args):
+    """``what(*args)`` in a process of its own: each loads one emulator core."""
+    with concurrent.futures.ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
+        return pool.submit(what, *args).result()
+
+
+def run(batsugun, others, harness, *, games=6, most=8000, stages=14, log=print):
+    """{"passed", "why", the numbers}. ``batsugun``: its `env.Spec`, ``others``: Gunbird's and Gunhed's; ``harness``: a built checkout of the harness that trained those two."""
+    why, control = [], {"differences": 0, "games": 0, "decisions": 0}
+    for spec in others:
+        ours, theirs = beside({"game": spec.game, "data_dir": spec.data_dir, "rom_dir": spec.rom_dir, "seeds": list(range(games)), "most": most}, src=TRAINED_BY[spec.game], harness=harness)
+        wrong, every = differs(ours, theirs), [g for a in theirs.values() for g in a["games"]]
+        found = {"differences": len(wrong), "games": len(every), "decisions": sum(g["decisions"] for g in every)}
+        log("%s against the code and the harness that trained its agents: %s %s" % (spec.game, found, wrong[:3]))
+        control = {k: v + found[k] for k, v in control.items()}
+        if wrong or not sum(g["over"] for g in every) or not any(g["paid"] > 0 for g in every):
+            why.append("%s doesn't play and pay as before: %s" % (spec.game, wrong[:3] or "no game ended or paid"))
+        one = next(iter(theirs.values()))["games"][0]
+        one["paid"] += 0.01
+        if len(differs(ours, theirs)) != len(wrong) + 1:
+            why.append("%s: another pay, planted, isn't noticed" % spec.game)
     found = {}
-    for arm in settings.ARMS:
-        found[arm] = {"random": played(gunhed, arm, "random", range(1000, 1000 + 2 * games), 10 * most), STILL: played(gunhed, arm, STILL, range(1000, 1000 + games), 10 * most)}
-        found[arm][STEER], rows, took = steered(gunhed, arm, STEER_SEED)
-        log("Gunhed, a decision every %d frames: %s" % (settings.ARMS[arm].every, found[arm]))
-        for player, x in found[arm].items():
-            why += judged(player, x)
-        still, steer = found[arm][STILL], found[arm][STEER]
-        planted = {"the furthest place forgotten": (STEER, {**steer, **forgetful(gunhed.about, rows, took)}), "every arrival a pass": (STILL, {**still, "minis_passed": still["minis_reached"]}), "no ship back in place": (STEER, {**steer, "in_place": 0})}
-        missed = [name for name, x in planted.items() if not judged(*x)]
-        if missed:
-            why.append("planted faults that nothing noticed: %s" % ", ".join(missed))
-    video = filmed(gunhed)
-    log("Gunhed, the video of a game: %s" % video)
+    for name, arm, player, seeds, until in (
+        ("random", "four", RANDOM, range(1000, 1000 + 2 * games), None), ("random, 2 frames a decision", "two", RANDOM, range(1000, 1000 + games), None), ("a whole game", "four", FIRE, [1], stages),
+        ("never shooting", "four", IDLE, [1], min(3, stages)), ("shooting, 2 frames a decision", "two", FIRE, [2], min(2, stages)),
+    ):
+        found[name] = apart(played, batsugun, arm, player, seeds, until)
+        log("Batsugun, %s: %s" % (name, found[name]))
+        why += judged(player, found[name], whole=until == stages)
+    video = apart(filmed, batsugun)
+    log("Batsugun, the video of a game: %s" % video)
     if not video["noticed"] or not video["bytes"] or video["frames"] < video["of"] // 2 or video["left"] != ["game.mp4"]:
         why.append("the video of a test game: %s" % video)
-    begun = {}
-    for pair, spec in (("b", gunbird), ("a", gunhed)):
-        with tempfile.TemporaryDirectory() as tmp:
-            begun[pair] = begins(spec, pair, (starts or {}).get(pair), os.path.join(tmp, "state"))
-        log("pair %s, a short training on %s: %s" % (pair, spec.game, begun[pair]))
-        why += ["pair %s: %s" % (pair, w) for w in begun[pair]["why"]]
-    alike = same.play(gunhed, range(2), most)
-    log("Gunhed, the same buttons at both frame rates: %s" % alike)
+    with tempfile.TemporaryDirectory() as tmp:
+        begun = begins(batsugun, os.path.join(tmp, "state"))
+    log("a short training on Batsugun: %s" % begun)
+    why += ["the short training: %s" % w for w in begun["why"]]
+    alike = apart(same.play, batsugun, range(2), most // 2)
+    log("Batsugun, the same buttons at both frame rates: %s" % alike)
     if alike["differences"] or not alike["ended"]:
-        why.append("Gunhed counts differently at the two frame rates: %s" % alike["differences"][:3])
-    return {"passed": not why, "why": why, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "begins": begun, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
+        why.append("Batsugun counts differently at the two frame rates: %s" % alike["differences"][:3])
+    return {"passed": not why, "why": why, "control": control, "batsugun": found, "begins": begun, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}

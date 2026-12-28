@@ -10,6 +10,60 @@ PLACE_AGAIN = "in place"
 """A try that begins where the last one ended, as after a lost ship that comes back in place."""
 
 
+def one_game(e, choose, seed, most):
+    """One game, ``choose()`` giving a button for every 4 frames; ``e`` keeps it."""
+    from boss import settings
+
+    e.reset(seed=seed)
+    over = False
+    while len(e.rows) <= most and not over:
+        a = int(choose())
+        for _ in range(settings.UNIT // (e.held * settings.PIECE)):
+            if not over:
+                _, _, terminated, truncated, _ = e.step(a)
+                over = terminated or truncated
+
+
+def tries(about, table, scored):
+    """[(what a stop paid over all its tries, the scoring steps of its best try)] of a game, worked out from the rows alone: a stop is a place where the stage stands, a try ends when the ship is set back.
+    ``scored``: the scoring steps paid. Only fights: elsewhere the rule about a stop's first and last frames would have to be written a second time."""
+    from scoring import game
+
+    rose, fight = np.concatenate([[False], np.diff(table["score"]) > 0]), (table["boss"] > 0) & (table["playing"] > 0)
+    place, out, begun, was = table[game.PLACE], {}, 0, False
+    for t in range(1, len(table)):
+        if fight[t]:
+            at = out.setdefault(int(place[t]), {"paid": 0, "tries": {}})
+            begun += not was
+            at["paid"] += int(scored[t - 1])
+            at["tries"][begun] = at["tries"].get(begun, 0) + int(rose[t])
+        was = bool(fight[t])
+    return [(x["paid"], max(x["tries"].values())) for x in out.values()]
+
+
+def nothing_twice(about, rows, took, counts):
+    """{"steps", "covered": steps on covered ground, "paid_there": those of them that paid, "different": steps paid otherwise than `ground.paid` says of the whole game, "stops", "over": stops that paid
+    more than their best try scored, or than a stop's limit, "most": the most one paid}."""
+    from boss import ground
+    from hold import reward
+    from scoring import game, steps
+
+    table = steps.Table(about.columns, rows, took, [0] * len(rows), rows[0])
+    new, scored, _ = ground.paid(table, about.fps)
+    mine, again = (np.array([c[k] for c in counts]) for k in ("scroll", "scored-steps"))
+    seen = np.where(table["playing"] > 0, table[game.PLACE], 0)
+    covered = (table["playing"][1:] > 0) & (table[game.PLACE][1:] < np.maximum.accumulate(seen)[:-1])  # written out here, not taken from the rule's own code
+    stops = tries(about, table, again)
+    return {
+        "steps": len(counts), "covered": int(covered.sum()), "paid_there": int((covered & ((mine > 0) | (again > 0))).sum()), "different": int(((mine != new) | (again != scored)).sum()), "stops": len(stops),
+        "over": sum(p > min(best, reward.SCORED_MOST) for p, best in stops), "most": max([p for p, _ in stops], default=0),
+    }
+
+
+def added(xs):
+    return {k: (max if k == "most" else sum)(x[k] for x in xs) for k in xs[0]}
+
+
 def pays(script):
     """(the rows, {count: [per step]}) of a game of several ships: [[(for how many units, the pixels the stage moves in each, whether it scores, whether the fight is on)]], each ship from place 0 on."""
     from boss import pay, reward
@@ -34,7 +88,6 @@ def pays(script):
 
 
 def made_up():
-    from boss import look
     from scoring import game as G
 
     way, back = (31, 4, 0, 0), (11, 4, 0, 0)  # the first row is the start: 30 steps of new ground, and 10
@@ -50,7 +103,7 @@ def made_up():
     for name, (script, ground, scored) in cases.items():
         rows, got = pays(script)
         assert (sum(got["scroll"]), sum(got["scored-steps"])) == (ground, scored), (name, sum(got["scroll"]), sum(got["scored-steps"]))
-        twice = look.nothing_twice(G.TOY_BACK, rows, [0] + [4] * (len(rows) - 1), [dict(zip(got, x)) for x in zip(*got.values())])
+        twice = nothing_twice(G.TOY_BACK, rows, [0] + [4] * (len(rows) - 1), [dict(zip(got, x)) for x in zip(*got.values())])
         assert not twice["different"] and not twice["paid_there"] and not twice["over"], (name, twice)
     return len(cases)
 
@@ -79,12 +132,12 @@ def games(arm, seeds, planted=False):
     try:
         for seed in seeds:
             rng = np.random.default_rng(seed)
-            look.one_game(e, lambda rng=rng: rng.integers(8) | (rng.random() < 0.7), seed, 2000)
-            out.append(look.nothing_twice(spec.about, e.rows, e.took, e.counts))
+            one_game(e, lambda rng=rng: rng.integers(8) | (rng.random() < 0.7), seed, 2000)
+            out.append(nothing_twice(spec.about, e.rows, e.took, e.counts))
     finally:
         ground.Ground.look = was
         e.close()
-    return look.added(out)
+    return added(out)
 
 
 def run(smoke):

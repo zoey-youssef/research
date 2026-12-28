@@ -1,18 +1,14 @@
-"""This experiment's readings (`boss.shared`): the marks, what pair A needs besides, parking, the frames saved, the early stop, by hand. Also what may share one network (`boss.env.alike`) and the time log of
-two games, as 2026-12-27-two-games had them: that code is still here."""
+"""This experiment's readings (`boss.shared`): the marks and the early stop, by hand; a summary that waits, and swapped files; the two buttons and the turn of the test games. Also what may share one network
+(`boss.env.alike`) and the time log of two games, as 2026-12-27-two-games had them: that code is still here."""
 
-
-import json
 import os
-import subprocess
-import sys
 import tempfile
 import threading
 import time
 import types
 
 KIND = "hand-worked, planted fault"
-WHAT = "the marks of both games on both sides; what else pair A needs, each on both sides, and that it never turns anything into a help; parking on made-up traces, and wrapped places; the frames saved on made-up curves and with no effect; the early stop on made-up logs, whole and not; a reading waits for a whole log and for the games with the shot held; the stored agents' numbers are the plan's; the shot held keeps direction and bomb, in the real games' buttons; games whose buttons differ are refused; a swapped pair, game or agent, and a stored game that goes otherwise, are never read; one turn for the test games of both pairs; the two buttons, for a pair that trains, one that is queued and the speed test; two games in the time log"
+WHAT = "the three readings and the early stop on both sides of their marks, for either agent; no stop from a log with a hole; the reading at the last mark only, that it waits for whole logs, and that another pair's or game's files are refused; parking on made-up traces; the two buttons and one turn for the test games; the time log and the measuring of two games"
 
 M = 1_000_000
 
@@ -109,60 +105,40 @@ def feed_of(per_stretch, until=80 * M, line=409_600):
 
 
 def readings():
-    """Every row of the plan's tables on both sides."""
+    """Every row of the plan's table, on both sides of its marks and for either agent."""
     from boss import shared as s
 
-    n, bad, good = 0, (9.0, 9.0), (0.1, 0.1)
-    for game, helps, hurts, early in (("gunbird", 2.15, 2.91, 2.24), ("gunhed", 1.30, 1.75, 1.33)):
-        rest = dict(tests=(1.2, 1.3), parked=[(0.17, 56), (0.11, 58)], held=((0.9, 0.9), (1.0, 1.0))) if game == "gunhed" else {}
-        for main, first, want in (((helps, 0.5), bad, s.HELPS), ((helps + 0.01, 0.5), bad, s.UNCLEAR), ((helps + 0.01, 0.5), (early, 0.1), s.SHORT), ((helps + 0.01, 0.5), (early + 0.01, 0.1), s.UNCLEAR), ((hurts - 0.01, 9.0), good, s.SHORT)):
-            assert s.reading(game, first, main, **rest) == want, (game, main, first, s.reading(game, first, main, **rest))
+    g = "batsugunsp"
+    learns, doesnt = s.MARKS[g]
+    up, enough, n = 0.01, (s.REACHED, 100), 0
+    for ships, reached, want in (
+        ((learns, learns), enough, s.LEARNS), ((0.0, learns), enough, s.LEARNS), ((learns + up, learns), enough, s.UNCLEAR), ((learns, 9.0), enough, s.UNCLEAR), ((learns, learns), (s.REACHED - 1, 100), s.UNCLEAR), ((0.1, 0.1), (0, 0), s.UNCLEAR),
+        ((doesnt, doesnt), enough, s.UNCLEAR), ((doesnt + up, doesnt), enough, s.UNCLEAR), ((doesnt + up, doesnt + up), enough, s.DOESNT), ((doesnt + up, 9.0), (0, 0), s.DOESNT),
+    ):
+        for turn in (1, -1):
+            assert s.reading(g, ships[::turn], reached) == s.reading(g, ships, reached[::turn]) == want, (ships, reached, want)
             n += 1
-        assert s.reading(game, bad, (hurts, 9.0), **{**rest, **({"tests": (1.6, 1.6)} if rest else {})}) == s.HURTS
-    # Pair A: each condition on both sides of its mark, for either agent.
-    base = dict(tests=(1.49, 1.49), parked=[(0.2399, 24.1), (0.1, 58)], held=((0.89, 0.91), (1.0, 1.0)))
-    says = lambda **k: s.reading("gunhed", bad, (1.3, 1.2), **{**base, **k})  # noqa: E731
-    cases = [({}, s.HELPS), ({"tests": (1.4980, 1.4980)}, s.DISAGREE), ({"tests": (2.0, 0.9)}, s.HELPS), ({"parked": [(0.24, 58), (0.1, 58)]}, s.PARKS), ({"parked": [(0.1, 58), (0.1, 24.0)]}, s.PARKS), ({"parked": [(1.0, 0.0)] * 2}, s.PARKS),
-             ({"held": None}, s.WAITS), ({"held": ((0.91, 0.90), (1.0, 1.0))}, s.TRIGGER), ({"held": ((0.8, 1.2), (1.0, 1.4))}, s.HELPS)]
-    for change, want in cases:
-        assert says(**change) == want, (change, says(**change), want)
-    assert s.reading("gunhed", bad, (1.8, 1.9), (1.4, 1.5), base["parked"], base["held"]) == s.DISAGREE and s.reading("gunhed", bad, (1.31, 1.2), **base) == s.UNCLEAR, "the games turned something into a help"
-    assert refused(lambda: s.mark("gunbird", s.AT, (1.0,))) and refused(lambda: s.mark("gunbird", s.AT, (1.0, None)))
-    alone = s.stored()
-    for game, marks in s.MARKS.items():  # 15% either way of the stored pair's mean, from the logs themselves
-        for at, (helps, hurts) in marks.items():
-            mean = dict(s.mean_curve(alone[game]))[at]
-            assert abs(helps - 0.85 * mean) < 0.006 and abs(hurts - 1.15 * mean) < 0.006, (game, at, mean)
-    assert s.STILL_UNDER == round(1.25 * 0.1950, 2) and s.PLACES_OVER == round(29.863 / 1.25)
-    return n + len(cases)
-
-
-def saves():
-    """The frames saved, on made-up curves and on the stored ones with no effect at all."""
-    from boss import shared as s
-
-    curve = lambda *ships: [{"to": 2 * M * (k + 1), "ships": x} for k, x in enumerate(ships)]  # noqa: E731
-    pair = [curve(3.2, 2.7, 2.2, 1.7, 1.2), curve(2.8, 2.3, 1.8, 1.3, 0.8)]  # its mean: 3, 2.5, 2, 1.5, 1
-    span = lambda level, own: [(x["from"] and x["from"] // M, x["to"] and x["to"] // M, x["none"]) for x in s.price(level, pair, own * M).values()]  # noqa: E731
-    assert span(2.0, 2) == [(6, 8, False), (6, 8, False)] and span(2.4, 4) == [(4, 6, True), (4, 6, True)] and span(2.3, 4) == [(6, 6, False), (4, 6, True)], (span(2.0, 2), span(2.4, 4), span(2.3, 4))
-    assert span(1.0, 4) == [(10, None, False)] * 2 and span(0.5, 4) == [(None, None, False)] * 2 and span(9.0, 4) == [(2, 2, False)] * 2, (span(1.0, 4), span(0.5, 4))
-    assert s.words(s.price(2.4, pair, 4 * M)["5.5%"]) == "4M to 6M frames, which shows no saving" and s.words(s.price(1.0, pair, 4 * M)["5.5%"]) == "10M to over 80M frames" and s.words(s.price(0.5, pair, M)["11%"]).startswith("more than")
-    want = {"gunbird": [(6, 12), (4, 14)], "gunhed": [(6, 20), (6, 32)]}  # the plan's table
-    got = {g: [(x["from"] // M, x["to"] // M) for x in s.by_luck(g, s.AT).values()] for g in want}
-    assert got == want and all(x["none"] for g in want for x in s.by_luck(g, s.AT).values()), got
+    assert all(refused(lambda x=x: s.reading(g, x, enough)) for x in ((1.0,), (1.0, None), (1.0, 1.0, 1.0))) and refused(lambda: s.reading(g, (0.1, 0.1), (50,)))
+    base = s.BASE[g]
+    assert s.MARKS[g] == (round(0.7 * base, 2), round(0.9 * base, 2)) and base == min(x["ships"] for x in s.REFS[g].values())
+    assert s.STOP[g] > doesnt, "agents improve after the stop's stretch"
+    return n
 
 
 def stops():
-    """The early stop: no word before both logs are whole, then on both sides of the mark; the rows it takes are the five of the plan."""
+    """The early stop: no word before both logs are whole, then on both sides of the mark; it takes the rows of the 2M frames before 20M and no others."""
+    from boss import settings
     from boss import shared as s
 
-    for game, hurts in (("gunbird", 2.91), ("gunhed", 1.75)):
-        at = lambda x: feed_of(lambda f: x if 8 * M < f <= 10 * M else 50, 10_240_000)(game)  # noqa: E731
-        assert s.stops(game, [at(hurts), at(9)])["stop"] and not s.stops(game, [at(hurts - 0.01), at(9)])["stop"]
-        assert s.stops(game, [at(hurts), at(9)[:-2]]) is None and s.stops(game, [[], at(9)]) is None and s.stops(game, [at(9)[:1], at(9)]) is None and s.stops(game, [at(hurts), at(9)[:-1]])["stop"]
-        assert not s.stops(game, [at(s.MARKS[game][s.AT][0])] * 2)["stop"] and not s.stops(game, [at(0.1)] * 2)["stop"], "a pair that is helped stops"
-        assert all(s.levels(game, [at(hurts)[:k] + at(hurts)[k + 1 :]], s.AT) == [None] for k in range(19, 24)), "a stretch with a line missing counts"
-        assert s.levels(game, [at(hurts)[:19] + at(hurts)[24:]], s.AT) == [None] and [round(r["frames"] / M, 2) for r in at(1) if 8 * M < r["frames"] <= 10 * M] == [8.19, 8.6, 9.01, 9.42, 9.83]
+    g, line, mark = "batsugunsp", 409_600, s.STOP["batsugunsp"]
+    assert (s.AT, s.END, s.STEP) == (settings.FULL.stop, settings.FULL.ends_at, 2 * M) == (20 * M, 40 * M, 2 * M) and settings.FULL.tests[-1] == s.END
+    at = lambda x, else_=50: feed_of(lambda f: x if 18 * M < f <= 20 * M else else_, 20_480_000)(g)  # noqa: E731
+    assert s.stops(g, [at(mark + 0.01), at(9)])["stop"] and not s.stops(g, [at(mark - 0.01), at(9)])["stop"] and not s.stops(g, [at(9), at(mark - 0.01)])["stop"]
+    assert s.stops(g, [at(9, 0.1)] * 2)["stop"] and not s.stops(g, [at(0.1)] * 2)["stop"], "it reads other frames than the plan's"
+    assert s.stops(g, [at(9), at(9)[:-3]]) is None and s.stops(g, [[], at(9)]) is None and s.stops(g, [at(9)[:1], at(9)]) is None
+    used = [k for k, r in enumerate(at(1)) if 18 * M < r["frames"] <= 20 * M]
+    assert len(used) in (4, 5) and all(s.levels(g, [at(9)[:k] + at(9)[k + 1 :]], s.AT) == [None] for k in used), "a stretch with a line missing counts"
+    assert line * (used[0]) <= 18 * M < line * (used[0] + 1)
 
 
 def parks():
@@ -190,85 +166,55 @@ def parks():
 
 
 def waits():
-    """The reading at 10M frames waits for a log that ends early and for the games with the shot held, and is written anew once they are there."""
-    from boss import context, games, progress, settings, start
+    """The test games' readings: none from a log that ends early, a reading at the last mark only, written anew for other snapshots; another pair's or game's files are refused."""
+    from boss import games, progress, settings
     from boss import shared as s
 
     with tempfile.TemporaryDirectory() as folder:
         at = lambda *p: os.path.join(folder, *p)  # noqa: E731
-        ctx = types.SimpleNamespace(path=at, state=folder, scale=settings.SCALES["full-4"], runs=dict.fromkeys(("four-seed1", "four-seed2")), spec=types.SimpleNamespace(game="gunhed"))
+        g, marks = "batsugunsp", ("10M", "20M", "30M", "40M")
+        ctx = types.SimpleNamespace(path=at, state=folder, scale=settings.SCALES["full-4"], runs=dict.fromkeys(("four-seed1", "four-seed2")), spec=types.SimpleNamespace(game=g))
         of, runs = types.SimpleNamespace(run_dir=lambda n: at("trained", n), path=lambda *p: at("trained", *p)), list(ctx.runs)
-        status = lambda p: {"pair": p, "games": [start.PAIRS[p].learns], "begun_from": {r: n.snapshot_id for r, n in start.PAIRS[p].nets.items()}}  # noqa: E731
-        progress.write_json(at("trained", "status.json"), status("a"))
-        found = {(r, m): {"run": r, "game": "gunhed", "snapshot_id": r, "ships_per_min": 1.2, "parking": {"still": 0.1, "places": 50.0}} for r in runs for m in ("10M", "20M")}
-        whole = feed_of(lambda f: 1.2, 20 * M)("gunhed")
+        progress.write_json(at("trained", "status.json"), {"pair": "batsugun", "games": [g]})
+        found = {(r, m): {"run": r, "game": g, "snapshot_id": r + m, "ships_per_min": 1.0 + 2 * k, "games": 100, "stage1_ships_per_min": None if k else 1.9, "past_stage1": 40 + k, "reached_boss": 50 + k, "score": 1.0, "truncated": 0} for k, r in enumerate(runs) for m in marks}
+        whole = feed_of(lambda f: 2.5, 41 * M)(g)
         for r in runs:
             os.makedirs(at("trained", r))
-            progress.append(at("trained", r, "feed.jsonl"), *whole[: 23 if r == runs[1] else 99])
-        settle = lambda: s.settle(ctx, of, found, games.fresh, held=lambda m: games.both_held(ctx, m))  # noqa: E731
-        assert list(settle()) == ["10M", "20M"] and not os.path.exists(at("read")), "a reading from a log that isn't whole"
-        progress.append(at("trained", runs[1], "feed.jsonl"), *whole[23:])
+            progress.append(at("trained", r, "feed.jsonl"), *whole[: 60 if r == runs[1] else 200])
+        settle = lambda: s.settle(ctx, of, found, games.fresh)  # noqa: E731
         read = lambda m: progress.read_json(at("read", "four-%s.json" % m))  # noqa: E731
-        assert settle() == {"10M": "games with the shot held are missing"} and read("10M")["reading"] == s.WAITS and read("20M")["reading"] is None and [x["to"] // M for x in read("20M")["levels"]] == [6, 10, 20], read("20M")
-        for folder_, ships in ((folder, 0.9), (at("stored"), 1.0)):
-            for r, net in zip(runs, s.STORED_NETS["gunhed"]):
-                progress.write_json(os.path.join(folder_, "held", r + "-10M.json"), {"ships_per_min": ships, "game": "gunhed", "snapshot_id": net, "again": {"played": 5, "differ": 0}})
-        assert settle() == {} and read("10M")["reading"] == s.HELPS and settle() == {} and read("10M")["held"] == [[0.9, 0.9], [1.0, 1.0]], read("10M")
-        text = s.told(read("10M"))
-        assert all(w in text for w in ("Gunhed after 10M frames", s.HELPS, "1.20 and 1.20", "1.47 and 1.58", "6M to 20M frames, which shows no saving", "Not used for planning", "0.90 and 0.90")) and "no mark here" in s.told(read("20M")), text
+        assert list(settle()) == ["30M", "40M"] and sorted(os.listdir(at("read"))) == ["four-10M.json", "four-20M.json"], "a reading from a log that isn't whole"
+        progress.append(at("trained", runs[1], "feed.jsonl"), *whole[60:])
+        assert settle() == {} and [read(m)["reading"] for m in marks] == [None, None, None, s.UNCLEAR] and read("40M")["ships"] == [1.0, 3.0] and all(abs(x - 2.5) < 1e-9 for x in read("40M")["training"]), read("40M")
+        assert all(w in s.told(read("40M")) for w in ("after 40M frames: unclear", "1.00 and 3.00", "at most %.2f," % s.MARKS[g][0], "both over %.2f;" % s.MARKS[g][1], "1.90 and none", "Of 100 games, 50 and 51 reached the first boss and 40 and 41 passed")) and "the reading comes at 40M" in s.told(read("20M")), s.told(read("40M"))
+        found[(runs[1], "40M")].update(ships_per_min=1.1, snapshot_id="another")
+        assert settle() == {} and read("40M")["reading"] == s.LEARNS, "other snapshots' reading stays"
 
-        # Swapped and planted: the training of the other pair, of no pair, begun from other networks; test games of the other game; other stored agents, or exchanged ones.
-        def swapped(path, change):
-            was = progress.read_json(path)
-            progress.write_json(path, change(was))
-            for m in ("10M", "20M"):
-                os.path.exists(at("read", "four-%s.json" % m)) and os.remove(at("read", "four-%s.json" % m))
-            try:
-                got = settle()
-            except s.Swapped:
-                got = "refused"
-            progress.write_json(path, was)
-            return got, os.path.exists(at("read", "four-10M.json"))
-
-        own, theirs = at("trained", "status.json"), at("stored", "held", runs[0] + "-10M.json")
-        for change in (lambda _: status("b"), lambda x: {**x, "pair": "b"}, lambda x: {**x, "pair": None}, lambda x: {**x, "games": ["gunbird"]}, lambda x: {**x, "begun_from": status("b")["begun_from"]}, lambda _: {}):
-            assert swapped(own, change) == ("refused", False), "a swapped pair is read"
-        for change in ({"snapshot_id": s.STORED_NETS["gunhed"][1]}, {"game": "gunbird"}):
-            assert swapped(theirs, lambda x, c=change: {**x, **c}) == ("refused", False), "other stored agents are read"
-        assert swapped(at("held", runs[1] + "-10M.json"), lambda x: {**x, "game": "gunbird"}) == ("refused", False)
-        found[(runs[0], "10M")]["game"] = "gunbird"
-        assert swapped(own, dict) == ("refused", False), "test games of the other game are read"
-        found[(runs[0], "10M")]["game"] = "gunhed"
-        for again in ({"played": 5, "differ": 1}, {"played": 0, "differ": 0}):
-            got, there = swapped(theirs, lambda x, a=again: {**x, "again": a})
-            assert "no reading before somebody has looked" in got["10M"] and not there, "read beside stored games that go otherwise"
-        # Somebody has looked at the differing games: the reading goes on for just these, and not for more of them, or for a replay that didn't happen.
-        rows = lambda n: [{"snapshot_id": x, "again": {"played": 5, "differ": d}} for x, d in zip(s.STORED_NETS["gunhed"], (n, 0))]  # noqa: E731
-        os.makedirs(at("stored"), exist_ok=True)
-        assert games.looked(at("stored"), rows(1), "somebody") and set(progress.read_json(at("stored", "looked.json"))) == {"by", "when", "of"}
-        for differ, goes in ((1, True), (2, False)):
-            got, there = swapped(theirs, lambda x, d=differ: {**x, "again": {"played": 5, "differ": d}})
-            assert (got == {} and there) if goes else ("no reading before" in got["10M"] and not there), (differ, got, there)
-        os.remove(at("stored", "looked.json"))
-        assert not games.looked(at("stored"), [{"snapshot_id": "x", "again": {"played": 0, "differ": 0}}], "somebody") and not os.path.exists(at("stored", "looked.json"))
-        assert settle() == {} and read("10M")["reading"] == s.HELPS
-
+        own = at("trained", "status.json")
+        for was in ({}, {"pair": "b", "games": [g]}, {"pair": "batsugun", "games": ["gunhed"]}, {"pair": None, "games": [g]}):
+            progress.write_json(own, was)
+            assert refused(settle), "another pair's training is read: %s" % was
         # `--stage games` itself, before a game is played.
         said = []
-        args = lambda pair: types.SimpleNamespace(trained=at("trained"), every=4, pair=pair, device=None, data_dir=None, rom_dir=None, ram_cap_gb=None, start=None, stored_agents=False, without_looking=None)  # noqa: E731
         os.makedirs(at("out"))
-        assert games.main(args("b"), at("out", "games-b"), {}, said.append) == settings.GAMES_EXIT and "no test games" in said[-1] and os.listdir(at("out")) == [], said
+        args = types.SimpleNamespace(trained=at("trained"), every=4, device=None, data_dir=None, rom_dir=None, ram_cap_gb=None, without_looking=None)
+        assert games.main(args, at("out", "games-batsugun"), {}, said.append) == settings.GAMES_EXIT and "no test games" in said[-1] and os.listdir(at("out")) == [], said
+        progress.write_json(own, {"pair": "batsugun", "games": [g]})
+        for (r, _), x in found.items():
+            x["snapshot_id"] += "+"
+        found[(runs[0], "10M")]["game"] = "gunbird"
+        assert refused(settle), "test games of another game are read"
 
-        # One turn for the test games of both pairs.
+        # One turn for the test games.
         games.TURN_S, was, order = 0.05, games.TURN_S, []
-        locked = types.SimpleNamespace(d={"lock": at("out", "lock.json")}, state=at("out", "games-new", "gunhed"))
+        locked = types.SimpleNamespace(d={"lock": at("out", "lock.json")}, state=at("out", "games-new", g))
 
         def second():
             with games.turn(locked, said.append):
                 order.append("second")
 
         with games.turn(locked, said.append):
-            assert os.path.isdir(locked.state), "a pair's first test games have no folder"
+            assert os.path.isdir(locked.state), "the first test games have no folder"
             t = threading.Thread(target=second)
             t.start()
             time.sleep(0.3)
@@ -368,40 +314,18 @@ def buttons():
 
 
 def run(smoke):
-    from boss import env, model, progress, settings, stored
+    from boss import env, model, settings
     from boss import shared as s
     from scoring import game as G
 
     n = readings()
-    saves()
     stops()
     parks()
     buttons()
     waits()
     timed()
     measured()
-    alone = s.stored()
-    assert s.FPS == {g: G.GAMES[g].fps for g in s.MARKS} and all([x["to"] for x in a] == [2 * M * k for k in range(1, 41)] for v in alone.values() for a in v)
-    ships = lambda g, at: [round(x["ships"], 2) for a in alone[g] for x in a if x["to"] == at]  # noqa: E731
-    assert (ships("gunbird", s.AT), ships("gunhed", s.AT), ships("gunbird", s.EARLY), ships("gunhed", s.EARLY)) == ([2.44, 2.62], [1.47, 1.58], [2.52, 2.76], [1.56, 1.57]), "the plan's numbers"
-
-    # The table is made from the logs by the repo's own script.
-    with tempfile.TemporaryDirectory() as folder:
-        logs, out = {}, os.path.join(folder, "table.json")
-        for game, k in (("gunbird", 2), ("gunhed", 3)):
-            logs[game] = [os.path.join(folder, "%s%d.jsonl" % (game, j)) for j in (1, 2)]
-            for j, f in enumerate(logs[game]):
-                progress.append(f, *({"frames": m * M, "counted": {"frames_before": s.FPS[game] * 60, "ships_before": k + j}, "games": {"games": 1, "return": 5.0}} for m in range(1, 5)))
-        subprocess.run([sys.executable, "-I", "-B", stored.__file__, "--gunbird", *logs["gunbird"], "--gunhed", *logs["gunhed"], "--out", out], check=True)
-        with open(out, encoding="utf-8") as f:
-            assert {g: [[(x["to"] // M, x["ships"], x["games"]) for x in a] for a in v] for g, v in json.load(f).items()} == {g: [[(2, k + j, 2), (4, k + j, 2)] for j in (0, 1)] for g, k in (("gunbird", 2), ("gunhed", 3))}
-
-    # The shot held keeps the direction and the bomb, in the made-up game and with the real games' buttons.
-    for spec in (env.Spec.of("toy", settings.TOY_PROTOCOL), *(env.Spec.of(g, settings.PROTOCOL) for g in settings.GAMES)):
-        give, shot, bomb, way, can = env.with_shot(spec), env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT), env.directions(spec), env.allowed(spec)
-        assert all(shot[b] and bomb[a] == bomb[b] and way[a] == way[b] and (not can[a] or can[b]) and (a == b or not shot[a]) for a, b in enumerate(give)), spec.game
-        assert spec.game == "toy" or sum(can) == 36 and len({way[a] for a in range(len(can)) if can[a]}) == 9 and way[env.shot_alone(spec)] == 0, spec.game
-
+    assert s.FPS == {g: G.GAMES[g].fps for g in s.MARKS} and list(s.MARKS) == list(s.STOP) == list(s.BASE) == list(s.REFS) == [settings.GAME]
     toys = [env.Spec.of(g, settings.TOY_PROTOCOL) for g in ("toy", "toy-back")]
     env.alike(toys)
     was = env.allowed

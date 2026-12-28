@@ -10,7 +10,8 @@ KIND = "reference, planted fault"
 WHAT = "every setting equals 2026-12-26-gunhed-color's (and power-habit's) but the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
-MAY = {"early": (10 * M, 20 * M), "ends_at": 20 * M, "tests": (10 * M, 20 * M), "keep": (10 * M, 20 * M), "stop": 10 * M}
+EACH = (10 * M, 20 * M, 30 * M, 40 * M)
+MAY = {"early": EACH, "ends_at": 40 * M, "tests": EACH, "keep": EACH, "stop": 20 * M}
 """{a field of `Scale`: this experiment's}: the only ones that differ."""
 WAS = {
     "scale": dict(runs=(("four", 1), ("four", 2)), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0),
@@ -19,8 +20,6 @@ WAS = {
     "rest": dict(PIECE=2, PICTURES=4, UNIT=4, REWARD="out+scored", RULES="BEFORE", REWARD_SCALE=10.0, RATE=2.5e-4, RATE_THEN=1e-4, ENTROPY=0.01),
 }
 """Written off that experiment's settings.py at research a70fc787, which trained the agents."""
-
-
 
 
 def changed(now):

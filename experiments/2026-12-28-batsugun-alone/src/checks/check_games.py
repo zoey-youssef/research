@@ -115,7 +115,7 @@ def run(smoke):
 
     M = 1_000_000
     full = settings.SCALES["full-4"]
-    assert [full.tested("four-seed1", k * M) for k in (9, 11, 21)] == [[], ["10M"], ["10M", "20M"]] and settings.mark_name(full.stop) == "10M"
+    assert [full.tested("four-seed1", k * M) for k in (9, 11, 21, 41)] == [[], ["10M"], ["10M", "20M"], ["10M", "20M", "30M", "40M"]] and settings.mark_name(full.stop) == "20M"
     full = dataclasses.replace(full, early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
     assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed1", "two-seed2"]
     with tempfile.TemporaryDirectory() as folder:
@@ -127,9 +127,6 @@ def run(smoke):
         ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, "games", *p))
         due = lambda *a: [games.name_of(run, mark, kind) for kind, run, mark, _, _ in games.waiting(ctx, of, *a)]  # noqa: E731
         normal = ["four-seed1-10M", "four-seed2-10M", "four-seed1-20M"]
-        of.d["held"] = "10M"
-        assert due() == normal + ["four-seed1-10M-held", "four-seed2-10M-held"], due()
-        of.d["held"] = None
         assert due() == normal and due("20M") == normal + ["four-seed1-20M-shuffled", "four-seed1-20M-displaced"], due("20M")
         progress.write_json(ctx.path("measured", "four-seed1-10M.json"), {"snapshot_id": "four-seed110M"})
         progress.write_json(ctx.path("measured", "four-seed2-10M.json"), {"snapshot_id": "an older one"})

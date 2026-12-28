@@ -14,7 +14,7 @@ from gthrun import results as RES
 
 from scoring import game as G
 
-from . import alone, context, control, progress, records, scheduler, settings, start
+from . import alone, context, control, progress, records, scheduler, settings
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 MEASURED = "measured-%s.json"
@@ -125,7 +125,6 @@ def machine(d, harness):
             raise SystemExit("%s has no %s core" % (data, about.core))
     return {
         **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, **{"rom of " + a.name: progress.sha256(os.path.join(spec["rom_dir"], a.rom)) for a in games}, "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
-        **{"start of " + run: net["sha256"] for run, net in (d.get("start") or {}).items()},
     }
 
 
@@ -238,14 +237,10 @@ def verdict(sched, outcome, why, dies=None):
 
 
 def context_dict(args, state, scale, deadline=None):
-    """`context.Context`'s dict of ``args.pair``. The networks that its runs begin from are asked for where they train, and looked at here (`start.given`)."""
-    game = start.PAIRS[args.pair or "b"].learns  # the pause's check has no pair, and plays a made-up game
-    try:
-        begins = start.given(args.pair, os.path.abspath(args.start)) if getattr(args, "start", None) else None
-    except start.Refused as e:
-        raise SystemExit("this may not begin: %s" % e) from e
+    """`context.Context`'s dict of this experiment's pair."""
+    game = settings.GAME
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "pair": args.pair, "judged": game if scale.startswith("full") else None, "start": begins, "games": [game], "spec": dict(game=game, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "pair": settings.PAIR, "judged": game if scale.startswith("full") else None, "games": [game], "spec": dict(game=game, protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "hooks": {}}
 
 
 def clean(exp_dir):
@@ -262,7 +257,7 @@ it to train side by side."""
 
 def measure(args, exp_dir, runs, harness):
     """`_measure`, in its turn: a pause by hand is waited for before it, and ends it."""
-    with on_card(runs, "The speed test of pair %s" % args.pair):
+    with on_card(runs, "The speed test"):
         return _measure(args, exp_dir, runs, harness, time.time())
 
 
@@ -276,7 +271,6 @@ def _measure(args, exp_dir, runs, harness, began):
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.SCALES["measure-%d" % args.every].names[0]
-    context_dict(args, "", "measure-%d" % args.every)  # its start files, before anything is made
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S, runs=runs)
@@ -290,11 +284,11 @@ def _measure(args, exp_dir, runs, harness, began):
     found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
     found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
-    progress.write_json(os.path.join(runs, MEASURED % args.pair), found)
+    progress.write_json(os.path.join(runs, MEASURED % settings.PAIR), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
-        print("  that is %.0f%% of two single-game runs: %s" % (100 * x["decisions_per_s"] / settings.TODAY, "fast enough" if x["decisions_per_s"] >= settings.SLOW * settings.TODAY else "too slow to start without the supervisor's word"))
-        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 20M frames each from the start; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  that is %.0f%% of two runs of Gunbird: %s" % (100 * x["decisions_per_s"] / settings.TODAY, "fast enough" if x["decisions_per_s"] >= settings.SLOW * settings.TODAY else "too slow to start without the supervisor's word"))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 40M frames each from the start; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
@@ -314,7 +308,7 @@ def _pause_check(args, exp_dir, runs):
     clean(exp_dir)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
-    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "games": None, "start": None, "pair": None, "folder": runs, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
+    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "games": None, "pair": None, "folder": runs, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
     try:
         found = pausing.run(d, args.watcher, ledger.beat, lambda text: print("%s  %s" % (time.strftime("%H:%M:%S"), text), flush=True))
     except AssertionError as e:
@@ -360,14 +354,14 @@ def refuse(args, exp_dir, runs, harness):
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
     live = pauses(runs, inputs) if args.device == "cuda" else None
-    found = os.path.join(runs, MEASURED % args.pair)
+    found = os.path.join(runs, MEASURED % settings.PAIR)
     slow = os.path.exists(found) and any(x["decisions_per_s"] < settings.SLOW * settings.TODAY for x in progress.read_json(found)["arms"].values())
     why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full-%d" % args.every), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)
     if slow and not args.slow_agreed:
-        raise SystemExit("the training may not begin: it is under %.0f%% of two single-game runs' speed, which the supervisor decides (--slow-agreed)" % (100 * settings.SLOW))
-    state = state_of(runs, args.pair)
+        raise SystemExit("the training may not begin: it is under %.0f%% of the speed of two runs of Gunbird, which the supervisor decides (--slow-agreed)" % (100 * settings.SLOW))
+    state = state_of(runs, settings.PAIR)
     if os.path.exists(state) and not args.resume:
         raise SystemExit("%s is there already: pass --resume (nothing was changed)" % state)
     begun = os.path.join(state, "runs")

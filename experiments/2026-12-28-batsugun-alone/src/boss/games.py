@@ -1,8 +1,8 @@
 """The test games on the Mac (plan.md, "What is measured"): `EACH` full games of every snapshot that is due, on the same seeds for all runs; what they show, and what
 the plan's marks say of it. Only when asked for a mark (`unseen`), `BLIND` games each of its snapshots' two versions that don't look (`boss.blind`), which no mark reads. Torch-free; `boss.play` is the workers'. Every finished game is on disk, so the same call goes on where it stopped.
 
-Under ``state``: ``games/<run>-<mark>[-held|-shuffled|-displaced]/<seed>.json`` and, for games that look, ``.npz`` (its trace, with how likely every button was at each decision: `trace.Trace`), ``measured/<run>-<mark>.json`` (`summary` and `strength.summary`), ``shuffled/`` and
-``displaced/`` likewise, ``held/`` (the shot held for the agent), ``stored/`` (`stored`), ``ships/<run>-<mark>.json`` (a row per ship), ``read/<arm>-<mark>.json`` (`shared.settle`), ``told.jsonl``
+Under ``state``: ``games/<run>-<mark>[-shuffled|-displaced]/<seed>.json`` and, for games that look, ``.npz`` (its trace, with how likely every button was at each decision: `trace.Trace`), ``measured/<run>-<mark>.json`` (`summary` and `strength.summary`), ``shuffled/`` and
+``displaced/`` likewise, ``ships/<run>-<mark>.json`` (a row per ship), ``read/<arm>-<mark>.json`` (`shared.settle`), ``told.jsonl``
 (for the chat), and ``videos/<run>-<mark>.mp4`` (`boss.film`), which never leaves this machine but for Zoey's chat."""
 
 from __future__ import annotations
@@ -22,12 +22,9 @@ EACH, BLIND, SEED = 100, 300, 1000
 WORKERS, TRIES, TIMEOUT_S, POLL_S = 2, 3, 3600.0, 1.0
 TURN_S = 20.0
 LOCK, TOLD, MEASURED = "working.json", "told.jsonl", "measured"
-HELD = "held"
-KINDS = {MEASURED: None, HELD: None, blind.SHUFFLED: blind.SHUFFLED, blind.DISPLACED: blind.DISPLACED}
-"""{the kind of games: how they are played without looking}. `HELD`: the policy looks and picks, and the shot is held whatever it picks."""
+KINDS = {MEASURED: None, blind.SHUFFLED: blind.SHUFFLED, blind.DISPLACED: blind.DISPLACED}
+"""{the kind of games: how they are played without looking}."""
 UNSEEN = (blind.SHUFFLED, blind.DISPLACED)
-AGAIN = 5
-"""So many of the stored agents' normal games are played again, to see that this code plays them as they are stored."""
 MEMORY_GB, LEAST_GB = 4.0, 4.5
 """The most private memory that this and its workers may take, and the least free disk: people use this machine."""
 
@@ -50,7 +47,7 @@ def look(folder, free=stages.free_gb, memory=stages.memory_gb):
 
 def waiting(ctx, of, unseen=None):
     """[(kind, run, mark, its sidecar, the snapshot's path)] of the snapshots in the copied state folder ``of`` (its context) whose games are due and not all played: the normal games of every snapshot
-    first, the earliest marks first; then those with the shot held, of the mark that the context ``of`` names ("held"); then those without looking of the mark ``unseen``."""
+    first, the earliest marks first; then those without looking of the mark ``unseen``."""
     out = []
     for run in of.runs:
         folder = os.path.join(of.run_dir(run), "snapshots")
@@ -61,10 +58,10 @@ def waiting(ctx, of, unseen=None):
             path = os.path.join(folder, side["file"])
             if mark not in of.scale.tested(run, side["frames"]) or not os.path.exists(path):
                 continue
-            for kind in (MEASURED, *((HELD,) if mark == of.d.get("held") else ()), *(UNSEEN if mark == unseen else ())):
+            for kind in (MEASURED, *(UNSEEN if mark == unseen else ())):
                 done = ctx.path(kind, "%s-%s.json" % (run, mark))
                 if not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
-                    out.append(((min(2, list(KINDS).index(kind)), side["frames"] // of.scale.early[0], run, list(KINDS).index(kind)), (kind, run, mark, side, path)))
+                    out.append(((min(1, list(KINDS).index(kind)), side["frames"] // of.scale.early[0], run, list(KINDS).index(kind)), (kind, run, mark, side, path)))
     return [x for _, x in sorted(out, key=lambda x: x[0])]
 
 
@@ -75,7 +72,7 @@ def rate(ships, frames, fps):
 
 def summary(games, fps):
     """What some games show together. ``ships_per_min``: over all their time in play, by stage and by part; ``distance``: the mean new ground of a game; ``reached_mini``, ``past_mini``: the games that got
-    to a mini-boss, and past one; ``reached_boss``, ``past_stage1``: to an area's boss, and past area 1; ``share_mini``: of all play, the time spent at one; ``with_shot``, ``chose_shot``: the share of the decisions that held the shot, and that picked it; ``truncated``: the games cut off at the limit."""
+    to a mini-boss, and past one; ``reached_boss``, ``past_stage1``: to an area's boss, and past area 1; ``share_mini``: of all play, the time spent at one; ``with_shot``: the share of the decisions that held the shot; ``stages``: passed in all games together; ``clears``, ``kills``: those of them after a boss, and after one that was beaten; ``truncated``: the games cut off at the limit."""
     add = lambda k: sum(g["terms"].get(k, 0) for g in games)  # noqa: E731
     stages, parts = [k[len("frames_") :] for k in games[0]["terms"] if k.startswith("frames_stage")], ("before", "at", "after")
     n, frames, ships = len(games), sum(add("frames_" + p) for p in parts), sum(add("ships_" + p) for p in parts)
@@ -87,8 +84,8 @@ def summary(games, fps):
         "score": mean("score"), "return": mean("return"), "minutes_in_play": frames / fps / 60, "ships": ships, "ships_per_min": rate(ships, frames, fps), "stage1_ships_per_min": one("stage1"),
         "by": {w: {"ships": add("ships_" + w), "frames": add("frames_" + w), "ships_per_min": one(w)} for w in (*parts, *stages)}, "presses_per_s": {p: add("presses_" + p) / (add("frames_" + p) / fps) if add("frames_" + p) else None for p in parts},
         "reached_mini": sum(g["terms"]["minis_reached"] > 0 for g in games), "past_mini": sum(g["terms"]["minis_passed"] > 0 for g in games), "share_mini": add("frames_mini") / frames if frames else None, "in_place": add("in_place"),
-        "reached_boss": sum(g["terms"]["bosses_reached"] > 0 for g in games), "past_stage1": sum(g["stage"] > 0 for g in games), "clears": add("clears"), "bombs_per_game": add("bombs_used") / n, "p_per_game": add("got_p") / n, "b_per_game": add("got_b") / n, "truncated": sum(bool(g["truncated"]) for g in games),
-        "lives": strength.lives(terms), "weapons": strength.weapons(terms), **{k: sum(g[k] for g in games) / sum(g["decisions"] for g in games) for k in ("with_shot", "chose_shot") if all(k in g for g in games)},
+        "reached_boss": sum(g["terms"]["bosses_reached"] > 0 for g in games), "past_stage1": sum(g["stage"] > 0 for g in games), "clears": add("clears"), "kills": add("kills"), "stages": sum(g["stage"] for g in games), "bombs_per_game": add("bombs_used") / n, "p_per_game": add("got_p") / n, "b_per_game": add("got_b") / n, "truncated": sum(bool(g["truncated"]) for g in games),
+        "lives": strength.lives(terms), "weapons": strength.weapons(terms), **({"with_shot": sum(g["with_shot"] for g in games) / sum(g["decisions"] for g in games)} if all("with_shot" in g for g in games) else {}),
     }
 
 
@@ -153,7 +150,7 @@ def play(ctx, of, kind, run, mark, side, path, *, each, guard, log, yields=True)
             die = "always" if "always-" + hook in ctx.hooks else ctx.path("hooks", hook) if hook in ctx.hooks else None
             if die:
                 os.makedirs(ctx.path("hooks"), exist_ok=True)
-            job = {**about_job(ctx, of, side, path, seed, spec), "blind": KINDS[kind], "held": kind == HELD, "own": (ctx.path("games", name_of(run, mark)), range(*first)), "trace": at(seed, "npz"), "die": die}
+            job = {**about_job(ctx, of, side, path, seed, spec), "blind": KINDS[kind], "own": (ctx.path("games", name_of(run, mark)), range(*first)), "trace": at(seed, "npz"), "die": die}
             pool.submit(seed, tasks.game, job, priority=n)
         while pool.pending():
             guard(ctx.state)
@@ -244,7 +241,7 @@ def settle(ctx, of, log):
     ``of``: the copied state folder's context, for the training's returns."""
     found = {(s["run"], s["mark"]): s for s in summaries(ctx)}
     if getattr(ctx, "along", None):  # this experiment's readings; what follows them here is gunhed-color's, for a game by itself
-        for mark, why in shared.settle(ctx, of, found, fresh, held=lambda m: both_held(ctx, m)).items():
+        for mark, why in shared.settle(ctx, of, found, fresh).items():
             log("%s at %s: the reading waits: %s" % (ctx.spec.game, mark, why))
         return tell(ctx, list(found.values()))
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
@@ -268,62 +265,6 @@ def settle(ctx, of, log):
                 progress.write_json(path, got)
                 log("%s at %s: %s" % (arm, mark, got["reading"]))
     tell(ctx, list(found.values()))
-
-
-def both_held(ctx, mark):
-    """((both new agents' ships lost a minute with the shot held), (both stored agents')), or None before all four are there. Raises `shared.Swapped` for other agents' games, `shared.Differs` when a stored game went otherwise. ``stored/``, beside the games' folder, holds the second (`stored`)."""
-    names = [name_of(r, mark) + ".json" for r in ctx.runs]
-    files = [[os.path.join(at, HELD, f) for f in names] for at in (ctx.state, ctx.path("stored"))]
-    if not all(os.path.exists(f) for f in files[1]):
-        return None
-    stored_, nets = [progress.read_json(f) for f in files[1]], shared.STORED_NETS.get(ctx.spec.game)
-    if nets and tuple((s["snapshot_id"], s["game"]) for s in stored_) != tuple((n, ctx.spec.game) for n in nets):
-        raise shared.Swapped("the games with the shot held aren't of the stored agents of %s" % ctx.spec.game)
-    if any(s["again"]["differ"] or not s["again"]["played"] for s in stored_) and not looked(ctx.path("stored"), stored_):
-        raise shared.Differs("%s of the stored agents' games went otherwise when they were played again: no reading before somebody has looked (`--looked <who>` with `--stored-agents` says so)" % " and ".join(str(s["again"]["differ"]) for s in stored_))
-    if not all(os.path.exists(f) for f in files[0]):
-        return None
-    new = [progress.read_json(f) for f in files[0]]
-    if any(s["game"] != ctx.spec.game for s in new):
-        raise shared.Swapped("the games with the shot held are of %s" % [s["game"] for s in new])
-    return tuple(tuple(s["ships_per_min"] for s in x) for x in (new, stored_))
-
-
-def looked(folder, stored_, who=None):
-    """Whether somebody has looked at just these differing games and lets the reading go on; ``who`` says it now. It holds for these agents and these counts alone: a replay that finds others asks again."""
-    path, what = os.path.join(folder, "looked.json"), [[s["snapshot_id"], s["again"]["played"], s["again"]["differ"]] for s in stored_]
-    if who and all(played for _, played, _ in what):
-        progress.write_json(path, {"by": who, "when": time.strftime("%Y-%m-%d"), "of": what})
-    return os.path.exists(path) and progress.read_json(path)["of"] == what
-
-
-SAME = ("seed", "return", "decisions", "frames", "truncated", "distance", "score", "stage", "snapshot_id")
-
-
-def stored(ctx, of, played, mark, *, log, guard=look, each=None):
-    """The agents that learned the game from nothing, from their copied state folder ``of`` (its context): their games with the shot held, and the first `AGAIN` of their normal games once more. ``played``: the
-    folder that holds the normal ones as stored, ``<run>-<mark>/<seed>.json``. {run: how many of the replayed games differ}; where one does, all are played here, for the comparison. The summaries go into ``ctx``, the ``stored`` folder."""
-    out, n = {}, (each or {}).get(HELD, EACH)
-    with turn(ctx, log):
-        for run in of.runs:
-            side = progress.read_json(os.path.join(of.run_dir(run), "snapshots", mark + ".json"))
-            if side["snapshot_id"] not in shared.STORED_NETS.get(ctx.spec.game, (side["snapshot_id"],)):
-                raise shared.Swapped("%s at %s isn't a stored agent of %s" % (run, mark, ctx.spec.game))
-            path, name = os.path.join(of.run_dir(run), "snapshots", side["file"]), name_of(run, mark)
-            was = lambda seed, name=name: progress.read_json(os.path.join(played, name, "%d.json" % seed))  # noqa: E731
-            again = play(ctx, of, MEASURED, run, mark, side, path, each={MEASURED: min(n, AGAIN)}, guard=guard, log=log)
-            out[run] = sum(any(g[k] != was(g["seed"])[k] for k in SAME) for g in again)
-            log("%s: %d of %d stored games go otherwise here" % (name, out[run], len(again)))
-            for kind in (HELD, *((MEASURED,) if out[run] else ())):
-                file, how = ctx.path(kind, name + ".json"), {"played": len(again), "differ": out[run]}
-                had = progress.read_json(file) if os.path.exists(file) else {}
-                if had.get("snapshot_id") == side["snapshot_id"]:
-                    if had["again"] != how:
-                        progress.write_json(file, {**had, "again": how})
-                    continue
-                got = play(ctx, of, kind, run, mark, side, path, each={MEASURED: n, HELD: n}, guard=guard, log=log, yields=False)
-                progress.write_json(file, {"t": time.time(), "run": run, "arm": side["arm"], "seed": side["seed"], "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "kind": kind, "again": how, **summary(got, ctx.spec.about.fps), "game": ctx.spec.game})
-    return out
 
 
 def fresh(path, of):
@@ -355,8 +296,8 @@ def whole(v):
 
 def told_of(s):
     """What a summary says whatever the game."""
-    return "%s at %s frames, %d test games of %s: %s ships lost a minute (%s in the first stage), mean return %.1f, mean score %s, past the first stage in %d, %.1f bombs a game, %d games cut off at 10 minutes." % (
-        s["run"], s["mark"], s["games"], s["game"], number(s["ships_per_min"]), number(s["stage1_ships_per_min"]), s["return"], whole(s["score"]), s["past_stage1"], s["bombs_per_game"], s["truncated"])
+    return "%s at %s frames, %d test games of %s: %s ships lost a minute (%s in the first stage), mean return %.1f, mean score %s, past the first stage in %d, %d bosses beaten and %d that left, %.1f bombs a game, %d games cut off at 10 minutes." % (
+        s["run"], s["mark"], s["games"], s["game"], number(s["ships_per_min"]), number(s["stage1_ships_per_min"]), s["return"], whole(s["score"]), s["past_stage1"], s["kills"], s["clears"] - s["kills"], s["bombs_per_game"], s["truncated"])
 
 
 def told(s):
@@ -380,7 +321,7 @@ def told_return(r):
 
 
 def told_read(r):
-    if "levels" in r:
+    if "training" in r:
         return shared.told(r)
     each = "; ".join("agent %d: past the first mini-boss in %d of %d games, at area 1's boss in %d, past it in %d, %s%s" % (k + 1, past, n, boss, area, told_return(far), ", reaches the mini-boss and hides" if h else "")
                      for k, (n, past, boss, area, far, h) in enumerate(zip(*(r[k] for k in ("games", "past_mini", "reached_boss", "past_stage1", "returned", "hides")))))
@@ -402,24 +343,8 @@ def main(args, state, inputs, log):
     from . import context, stage
 
     of, late, lock = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every)), {}, {"lock": os.path.join(os.path.dirname(state), "test-" + LOCK)}
-    game, at = of.names[0], settings.mark_name(settings.FULL.stop)
-    of.d["held"] = at if game in shared.MORE else None
-    if args.stored_agents:
-        if not of.d["held"]:
-            log("%s has no games with the shot held" % game)
-            return 1
-        ctx = context.Context({**one_game(stage.context_dict(args, os.path.join(state, game, "stored"), "full-%d" % args.every), game), **lock})
-        try:
-            log("the stored agents: %s" % stored(ctx, of, os.path.abspath(args.played), at, log=log))
-            if args.looked:
-                looked(ctx.state, [progress.read_json(ctx.path(HELD, name_of(r, at) + ".json")) for r in of.runs], args.looked)
-                log("%s has looked at the stored games that went otherwise: the reading may go on" % args.looked)
-        except (Stop, shared.Swapped) as e:
-            log("the stored agents stopped: %s" % e)
-            return settings.GAMES_EXIT
-        return 0
-    try:  # before a game is played: both games allow the same buttons, so nothing else would notice
-        shared.same_pair(of.path("status.json"), game, args.pair)
+    try:  # before a game is played: the other games have the same buttons, so nothing else would notice
+        shared.same_pair(of.path("status.json"), of.names[0])
     except shared.Swapped as e:
         log("no test games: %s" % e)
         return settings.GAMES_EXIT
@@ -434,7 +359,7 @@ def main(args, state, inputs, log):
             log("%s: %s" % (game, line))
         log("%s, played now: %s" % (game, ", ".join(done) or "nothing was due"))
         settle(ctx, of, log)
-        late.update(shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh, held=lambda m: both_held(ctx, m)))
+        late.update(shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh))
     return settings.GAMES_EXIT if late else 0  # not 0 while a reading is missing, so that it is started again
 
 

@@ -31,6 +31,7 @@ class Meters:
 
     def begin(self, row):
         self.row, self.part, self.held, self.presses, self.since = dict(zip(self.names, row)), 0, False, 0, None
+        self.lost = False  # a ship, in the step before
         self.first, self.reached, self.open = None, None, None  # places: of the first fight, of the furthest one, and of the mini-boss that is not passed yet
 
     def decided(self, action):
@@ -63,10 +64,11 @@ class Meters:
             out["bombs_fell"] = fell
             if fell and self.since is not None and self.since <= BOMB_WITHIN:
                 out["bombs_used"], self.since = fell, None
-            out["got_b"] = max(0, now["bombs"] - was["bombs"])
+            out["got_b"] = 0 if self.about.refills and self.lost else max(0, now["bombs"] - was["bombs"])
             # A P at the highest level leaves the level and, in Gunbird, starts its time again.
             again = "power_time" in now and was["power"] == now["power"] == self.about.levels - 1 and now["power_time"] > was["power_time"]
             out["got_p"] = max(0, now["power"] - was["power"]) or int(again)
+        self.lost = now["lives"] < was["lives"]
         return out
 
     def fights(self, was, now, frames, out):

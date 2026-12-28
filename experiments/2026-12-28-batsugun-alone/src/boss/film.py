@@ -32,7 +32,7 @@ def make(job):
     with np.load(job["trace"]) as z:
         decisions = z["decisions"].tolist()
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
-        inner = env.base(spec, record=Record(directory=tmp, recorder="policy", player="gunhed-color", license="CC-BY-NC-4.0", checks_every=600))
+        inner = env.base(spec, record=Record(directory=tmp, recorder="policy", player="batsugun-alone", license="CC-BY-NC-4.0", checks_every=600))
         e = env.Training(inner, spec.about, settings.ARMS[job["arm"]], reward.weights(), env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT), getattr(pay, settings.RULES))
         try:
             e.reset(seed=job["seed"])

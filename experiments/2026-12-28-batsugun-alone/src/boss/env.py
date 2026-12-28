@@ -48,7 +48,28 @@ def base(spec, record=None):
     from gtharness.rewards import no_reward
     from gthrl import envs
 
-    return envs.retro_env(spec.game, spec.data_dir, spec.rom_dir, reward=no_reward, fire_on_reset=False, record=record, **spec.settings)
+    env = envs.retro_env(spec.game, spec.data_dir, spec.rom_dir, reward=no_reward, fire_on_reset=False, record=record, **spec.settings)
+    return env if spec.about.fires == settings.SHOT_SLOT else Fires(env, fires(spec))
+
+
+class Fires(gym.ActionWrapper):
+    """The agent's shot button presses the one that the game fires with (`scoring.game.Game.fires`). The agent's own numbers of the actions stay those of the other games."""
+
+    def __init__(self, env, to):
+        super().__init__(env)
+        self.to = to
+
+    def action(self, action):
+        return self.to[int(action)]
+
+
+def fires(spec):
+    """[per action of the agent, the harness's]: the shot goes to the game's `fires`; an action that already holds that button is not the agent's to take, and stays."""
+    from gthrl import envs
+
+    config = envs.game_config(spec.game)
+    code, shot, other = {config.decode(a): a for a in range(config.n_actions)}, 1 << config.slots.index(settings.SHOT_SLOT), 1 << config.slots.index(spec.about.fires)
+    return [code[move, buttons & ~shot | other] if buttons & shot and not buttons & other else code[move, buttons] for move, buttons in map(config.decode, range(config.n_actions))]
 
 
 def holds(spec, slot):
@@ -62,29 +83,6 @@ def holds(spec, slot):
     config = envs.game_config(spec.game)
     bit = config.slots.index(slot)
     return np.array([bool(config.decode(a)[1] >> bit & 1) for a in range(config.n_actions)])
-
-
-def shot_alone(spec):
-    """The action that holds the shot and nothing else."""
-    if spec.about.backend == "toy":
-        return 1
-    from gthrl import envs
-
-    config = envs.game_config(spec.game)
-    return next(a for a in range(config.n_actions) if config.decode(a) == (0, 1 << config.slots.index(settings.SHOT_SLOT)))
-
-
-def with_shot(spec):
-    """[per action, the one with the same direction and the same bomb that also holds the shot]."""
-    if spec.about.backend == "toy":
-        from . import toy
-
-        return [a | 1 for a in range(toy.Env.n_actions)]
-    from gthrl import envs
-
-    config = envs.game_config(spec.game)
-    code, shot = {config.decode(a): a for a in range(config.n_actions)}, 1 << config.slots.index(settings.SHOT_SLOT)
-    return [code[move, buttons | shot] for move, buttons in map(config.decode, range(config.n_actions))]
 
 
 def directions(spec):
@@ -107,7 +105,9 @@ def allowed(spec):
         return tuple([True] * toy.Env.n_actions)
     from gthrl import envs
 
-    return tuple(bool(x) for x in envs.distinct_actions_mask(envs.game_config(spec.game)))
+    config = envs.game_config(spec.game)
+    other = 0 if spec.about.fires == settings.SHOT_SLOT else 1 << config.slots.index(spec.about.fires)  # the agent presses it with its shot button
+    return tuple(bool(x) and not config.decode(a)[1] & other for a, x in enumerate(envs.distinct_actions_mask(config)))
 
 
 def alike(specs):

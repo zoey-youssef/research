@@ -331,7 +331,7 @@ class Scheduler:
                 "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "dropped": self.dropped(name), "halted": self.halted(name),
             })
         progress.publish_json(self.ctx.path("status.json"), {
-            "t": time.time(), "pair": self.ctx.d.get("pair"), "games": self.ctx.names, "begun_from": {r: n["snapshot_id"] for r, n in (self.ctx.d.get("start") or {}).items()}, "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
+            "t": time.time(), "pair": self.ctx.d.get("pair"), "games": self.ctx.names, "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
         }, self.log)
         self.last_status = time.time()
 

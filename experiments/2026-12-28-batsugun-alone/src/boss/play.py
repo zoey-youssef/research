@@ -14,7 +14,7 @@ from scoring import game as G
 
 from . import blind, env, meters, model, pay, reward, settings, trace
 
-KEPT = (*meters.NAMES, "clears", "over", "scroll", "scroll_again", "scored-steps", "scored_again", "unpaid")
+KEPT = (*meters.NAMES, "clears", "kills", "over", "scroll", "scroll_again", "scored-steps", "scored_again", "unpaid")
 SPLIT = ("ship_", "weapon_")
 """Counts whose names begin like this are kept too: one for every level, weapon and part."""
 _loaded = {"key": None}
@@ -35,17 +35,13 @@ def policy_of(job):
 
 
 class Watched(env.Training):
-    """The training's own environment, so everything is counted as it is there. ``trace``: a `trace.Trace`, or None; ``values``: the critic's, a number per decision so far, which the player appends to.
-    ``give``: None, or per action the one that goes to the game in its place."""
+    """The training's own environment, so everything is counted as it is there. ``trace``: a `trace.Trace`, or None; ``values``: the critic's, a number per decision so far, which the player appends to."""
 
-    def __init__(self, *a, trace=None, values=(), give=None):
+    def __init__(self, *a, trace=None, values=()):
         super().__init__(*a)
-        self.trace, self.values, self.give = trace, values, give
+        self.trace, self.values = trace, values
 
     def step(self, action):
-        if self.give is not None:
-            self.trace.chosen.append(int(action))
-            action = self.give[int(action)]
         self.action = int(action)
         if self.trace is not None:
             self.trace.decisions.append(self.action)
@@ -80,7 +76,7 @@ def found(e, job, arm, out, t0):
 
 
 def play(job):
-    """Plays one full game: {"spec", "picture_hwc", "mask", "snapshot", "snapshot_id", "probe", "seed", "arm", "held": whether the shot is held for the policy (left out: no), "blind": None for the policy as it was trained, its actions drawn by chance, or one of
+    """Plays one full game: {"spec", "picture_hwc", "mask", "snapshot", "snapshot_id", "probe", "seed", "arm", "blind": None for the policy as it was trained, its actions drawn by chance, or one of
     `blind`'s, "own": the folder of its normal games and their seeds, "trace": the file to keep the rows in, "die": a hook of the smoke}."""
     t0 = time.time()
     if job["die"] == "always" or job["die"] and not os.path.exists(job["die"]):
@@ -103,7 +99,7 @@ def play(job):
             e.close()
     policy, arm, gap = policy_of(job)
     values, kept, forward = [], trace.Trace(spec.about), policy.forward
-    e = watched(spec, arm, trace=kept, values=values, give=env.with_shot(spec) if job.get("held") else None)
+    e = watched(spec, arm, trace=kept, values=values)
 
     can = np.flatnonzero(job["mask"])
 
@@ -118,7 +114,7 @@ def play(job):
         out = play_game(policy, e, game=0, frame_stack=settings.ARMS[arm].stack, life_loss_ends_episode=False, greedy=False, seed=int(job["seed"]))
         kept.save(job["trace"], job["mask"])
         shot = env.holds(spec, settings.SHOT_SLOT)
-        return {**found(e, job, arm, out, t0), "load_gap": gap, "with_shot": int(shot[kept.decisions].sum()), "chose_shot": int(shot[kept.chosen or kept.decisions].sum())}
+        return {**found(e, job, arm, out, t0), "load_gap": gap, "with_shot": int(shot[kept.decisions].sum())}
     finally:
         del policy.forward
         e.close()

@@ -10,8 +10,8 @@ def run(smoke):
     from boss import look
 
     said, n = [], 4 if smoke else 12
-    for game, code in (("toy", look.HABIT), ("toy-back", look.COLOR)):
-        ours, theirs = look.beside({"game": game, "seeds": [0, 1], "most": 600, "iterations": n}, "train", src=(look.SRC, code))
+    for game, code in (("toy", look.TRAINED_BY["gunbird"]), ("toy-back", look.TRAINED_BY["gunhed"])):
+        ours, theirs = look.beside({"game": game, "seeds": [0, 1], "most": 600, "iterations": n}, "train", src=code)
         found = look.differs(ours, theirs)
         assert not found, (game, found[:5])
         assert all(len(x["training"]["rows"]) == n and any(g["over"] for g in x["games"]) for x in theirs.values()), {k: len(x["training"]["rows"]) for k, x in theirs.items()}

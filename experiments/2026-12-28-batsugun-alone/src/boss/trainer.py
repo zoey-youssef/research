@@ -20,12 +20,12 @@ from gthrl import device as devices
 from gthrl.turns import Turns, gpu_path
 from gthrun import entry, memguard, resume
 
-from . import context, control, course, env, learner, model, progress, settings, start, tail
+from . import context, control, course, env, learner, model, progress, settings, tail
 from .alone import alive
 from .tail import cut
 
 STARTED = "started.json"
-"""What the run began with: the weights' digest, the file they are from or None, and the random state's."""
+"""What the run began with: the digests of its new weights and of the random state."""
 LEFT = "left.json"
 """The iteration at which a trainer last saved and left."""
 
@@ -54,9 +54,8 @@ class Run:
     def go(self):
         sc, ctx, arm = self.scale, self.ctx, self.arm
         entry.seed_all(self.seed)
-        ckpt, net = self.file("checkpoint.pt"), self.net()
+        ckpt = self.file("checkpoint.pt")
         policy = model.make_policy(ctx.picture_hwc, ctx.mask, "+".join(ctx.names))  # the same weights in both arms of a seed
-        weights = start.load(policy, net) if net and not os.path.exists(ckpt) else None  # past the first checkpoint, that has them all
         policy = policy.to(self.device)
         entry.seed_all(self.seed)
         # What was logged past the checkpoint is trained again.
@@ -84,7 +83,7 @@ class Run:
             tr = self.tr = learner.Learner(
                 envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-28-second-game", "start": net and net["snapshot_id"], "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-28-batsugun-alone", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -95,10 +94,8 @@ class Run:
                 if exact is False:
                     raise RuntimeError("the checkpoint of iteration %d doesn't load as what was saved" % tr.iteration)
             else:
-                if net:
-                    start.begin(tr, weights)
-                progress.write_json(self.file(STARTED), {"t": time.time(), "from": net and net["snapshot_id"], "weights": model.digest(tr.policy.state_dict()), "optimizer": len(tr.optimizer.state_dict()["state"]), "random": model.digest_all([resume.rng_state(), devices.rng_state(self.device)])})
-                self.log("%s begins with %s, an empty optimizer, at frame 0" % (self.name, "the weights of snapshot %s, bit for bit" % net["snapshot_id"] if net else "new weights"))
+                progress.write_json(self.file(STARTED), {"t": time.time(), "weights": model.digest(tr.policy.state_dict()), "optimizer": len(tr.optimizer.state_dict()["state"]), "random": model.digest_all([resume.rng_state(), devices.rng_state(self.device)])})
+                self.log("%s begins with new weights, at frame 0" % self.name)
             # Anew at every start: after a kill between the two files it is older than the checkpoint, and the scheduler would start a finished run again and again.
             self.note()
             self.log("%s: %s at iteration %d, frame %d, on to %d (%d logged iterations past it are trained again)" % (self.name, "resumes" if tr.iteration else "starts", tr.iteration, tr.frames, self.job["until"], reached - tr.iteration))
@@ -108,14 +105,6 @@ class Run:
             tr.train(until_step=-(-self.job["until"] // arm.every), checkpoint_path=ckpt, checkpoint_every=sc.checkpoint_every)
         finally:
             envs.close()
-
-    def net(self):
-        """The network that the run begins from (`start.given`), or None for new weights. A run that began otherwise is refused."""
-        given, path = self.ctx.d.get("start"), self.file(STARTED)
-        net = given[self.name] if given else None
-        if os.path.exists(path) and progress.read_json(path)["from"] != (net and net["snapshot_id"]):
-            raise start.Refused("%s began from %s, not from %s" % (self.name, progress.read_json(path)["from"], net and net["snapshot_id"]))
-        return net
 
     def state(self):
         """One hash of the weights, the optimizer and the random state."""

@@ -90,17 +90,17 @@ class Game:
     """``backend``: "harness" (a libretro core) or "toy" (scoring.toy, the smoke's).
     ``fields``: (name, Field) pairs; `REQUIRED` must be among them, and every resource.
     ``mapped``: the fields the harness maps under the same names, compared with it on every replay.
-    ``scroll``: offsets of the 2-byte words that move when the stage does.
+    ``scroll``: offsets of the 2-byte words that move when the stage does; empty in a game with a field of that name, or with a place.
     ``health``: boss-health slot: a function of {field: array} to the share of health left per row
     (NaN where it says nothing), or None, and then ``out+boss`` is "not scored".
     ``places``: clocks at which games are compared from the same place. ``seen_stages``: how many
     stages the stored agent games show; later ones are new to a bonus trained on them.
 
     ``ended``: where the word is that changes when a boss is finished, killed or gone at its time limit, or None. ``kill_points``: the points that only a boss's end pays at once, or None: then no clear counts as a
-    kill. ``levels``: how many levels the shot has, from 0. ``minis``: the places of the fights that stop the stage and aren't an area's last (`PLACE`'s numbers). ``bomb_bit``: the bit of the bomb button in
+    kill. ``kill_s``: how many seconds before the clear they may come, None for the rules' own (`boss.pay`). ``levels``: how many levels the shot has, from 0. ``minis``: the places of the fights that stop the stage and aren't an area's last (`PLACE`'s numbers). ``bomb_bit``: the bit of the bomb button in
     an action's number. ``over_lag``: units of 4 frames from the hit on the last ship to the game over, at the most, as
     `powerups.analyze` looks back for it. ``bomb_rest``: such units after a bomb went off in which the button does nothing: two bombs of one ship are never closer (Gunbird's: 2026-12-23-boss-coupling;
-    Gunhed's: 881 pairs in 200 games of random play and of the still ship). ``core``, ``rom``: a part of the emulator core's file name, and the game's file, for the record of what a run stood on."""
+    Gunhed's: 881 pairs in 200 games of random play and of the still ship). ``core``, ``rom``: a part of the emulator core's file name, and the game's file, for the record of what a run stood on. ``fires``: the harness's button that the agent's shot button presses. ``refills``: whether a new ship brings its bombs along, which are no items."""
 
     name: str
     backend: str
@@ -122,6 +122,7 @@ class Game:
     health: Optional[Callable] = None
     ended: Optional[int] = None
     kill_points: Optional[int] = None
+    kill_s: Optional[float] = None
     levels: int = 4
     minis: tuple = ()
     bomb_bit: int = 2
@@ -130,13 +131,15 @@ class Game:
     core: str = ""
     rom: str = ""
     items: Optional[Items] = None
+    fires: str = "shot"
+    refills: bool = False
 
     def __post_init__(self):
         names = [n for n, _ in self.fields]
         missing = [n for n in REQUIRED + (self.ready[0],) + tuple(r for r, _ in self.resources) if n not in names]
         if missing or len(set(names)) != len(names):
             raise ValueError("%s: fields missing or named twice: %s" % (self.name, missing))
-        if not self.scroll and not self.set_back:
+        if not self.scroll and not self.set_back and "scroll" not in names:
             raise ValueError("%s needs a scroll position or a place" % self.name)
 
     @property
@@ -286,6 +289,61 @@ GUNHED = Game(
     items=Items(_gunhed_items, lambda m: _gunhed_spot(m, 0), strong=(0x1A, 0x1B, 0x19)),
 )
 
+# Batsugun Special Version: games/batsugunsp/README.md in the harness, "RAM variables" and "The scroll and the bosses". Its [ram] names the same things; `boss.look` compares the two on real games.
+_ROUNDS = (0, 4, 7, 9)
+"""The stages passed before each of the four rounds."""
+
+
+def _batsugun_in_game(m):
+    """In play, at CONTINUE? or at GAME OVER; not in a demo, which scores and moves too."""
+    return m[0x11FC] in (7, 8)
+
+
+def _batsugun_scroll(m):
+    """The place in the stage's own script. The background runs on in the fights with the bosses of stages 1 to 4, so this is 0 in a fight."""
+    return int.from_bytes(m[0x13A0:0x13A2], "little") << 16 | int.from_bytes(m[0x13A2:0x13A4], "little") if m[0x5286] == 0 and m[0x11FC] == 7 else 0
+
+
+def _batsugun_score(m):
+    """8 decimal digits, two a byte."""
+    return int("%02x%02x%02x%02x" % (m[0x1097], m[0x1096], m[0x1099], m[0x1098])) if _batsugun_in_game(m) else 0
+
+
+BATSUGUN = Game(
+    name="batsugunsp",
+    backend="harness",
+    fields=(
+        ("lives", Field(0x139A)),
+        ("stage", Worked(lambda m: m[0x13AA] + _ROUNDS[m[0x13A8]] if _batsugun_in_game(m) else 0)),  # stages passed, over all rounds, whether or not the boss was beaten
+        ("playing", Worked(_batsugun_in_game)),
+        ("boss", Worked(lambda m: m[0x5286] == 1 and _batsugun_in_game(m))),
+        ("score", Worked(_batsugun_score)),
+        ("bombs", Field(0x1414)),
+        ("scroll", Worked(_batsugun_scroll)),
+        ("power", Worked(lambda m: 0)),  # the shot's level isn't mapped
+    ),
+    mapped=("lives", "stage", "playing", "boss", "score", "bombs", "scroll"),
+    scroll=(),
+    ships=3,
+    fps=59.63,
+    ready=("playing", 1),
+    bomb_button=1 << 8,
+    places=(400, 1000, 1600),
+    change_clock=600,
+    seen_stages=0,
+    new_stages=(0, 1, 2),
+    resources=(("bombs", Resource(0, 3)), ("lives", Resource(1, 3, one_ship=False))),
+    core="fbneo",
+    rom="batsugun.zip",
+    # In 5 whole games with a protected ship every beaten boss (29) paid 20,010 to 100,820 points in one step, 480 to 1,000 frames before the clear; none of 24 that left paid over 4,440 at once.
+    kill_points=20_000,
+    kill_s=20.0,
+    levels=1,
+    fires="aux1",
+    refills=True,
+    items=Items(lambda m: [], lambda m: tuple(int.from_bytes(m[o : o + 2], "little") // 128 for o in (0x13FA, 0x13F8)), strong=()),
+)
+
 
 def _toy_items(memory):
     """Its power rises by itself every 90 frames of the way, and a P lies there before. Every third one flies past at the edge."""
@@ -330,4 +388,4 @@ TOY_BACK = dataclasses.replace(
 )
 """The made-up game with what Gunhed does (`boss.toy`): a mini-boss half-way, and a lost ship that goes back to the stage's start."""
 
-GAMES = {g.name: g for g in (GUNBIRD, GUNHED, TOY, TOY_BACK)}
+GAMES = {g.name: g for g in (GUNBIRD, GUNHED, BATSUGUN, TOY, TOY_BACK)}
