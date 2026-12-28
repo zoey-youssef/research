@@ -14,7 +14,7 @@ from queue import Empty
 
 import numpy as np
 
-from . import data, setup, stored, stream
+from . import data, jobs, setup, stored, stream
 from .deal import MOST_OVERLAP, SIDES, histories, overlap
 
 
@@ -76,7 +76,7 @@ class Pool:
         self.free, self.ready, self.stop = ctx.Queue(), ctx.Queue(), ctx.Event()
         for i in range(recipe.slots):
             self.free.put(i)
-        self.process = ctx.Process(target=stream.worker, name="playback " + side, daemon=True, args=(places, work, game, side, round_, seeds, recipe.slots, self.mem.name, self.free, self.ready, self.stop, seed, recipe.keep))
+        self.process = jobs.process(ctx, stream.worker, name="playback " + side, daemon=True, args=(places, work, game, side, round_, seeds, recipe.slots, self.mem.name, self.free, self.ready, self.stop, seed, recipe.keep))
         self.process.start()
         self.have, self.uses, self.rng, self.played, self.waited = [], {}, np.random.default_rng([seed, 2]), 0, 0.0
 

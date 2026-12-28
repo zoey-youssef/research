@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from queue import Empty
 
 import numpy as np
@@ -58,7 +57,6 @@ def worker(places, work, game, side, round_, seeds, slots, memory, free, ready, 
     """Writes a random share ``keep`` of the pictures into free slots of the shared ``memory``."""
     from multiprocessing import shared_memory
 
-    parent = os.getppid()
     games = load_games(places, work, game, seeds)
     chosen = dealt(games, round_)[side].chosen
     m = shared_memory.SharedMemory(name=memory)
@@ -69,7 +67,7 @@ def worker(places, work, game, side, round_, seeds, slots, memory, free, ready, 
             if rng.random() >= keep:
                 continue
             while True:
-                if stop.is_set() or os.getppid() != parent:
+                if stop.is_set():
                     return
                 try:
                     slot = free.get(timeout=1)

@@ -103,18 +103,16 @@ def main():
     p.add_argument("--device", choices=("cpu", "mps"), help="where the networks learn (default: mps, in a smoke cpu). mps needs the Mac's GPU slot")
     p.add_argument("--until", choices=("data", "train", "all"), default="all", help="data: stop after the free check. train: stop after the next training, so that the card is free while the test games run. Go on with --resume")
     args = p.parse_args()
+    from retriescopy import jobs, report, setup
+
+    jobs.stop_on_term()
+    here = os.path.realpath(os.path.join(_SRC, ".."))
+    work = os.path.join(os.path.realpath(os.path.join(here, "..", "..")), "runs", os.path.basename(here), *(["smoke"] if args.smoke else []))
+    jobs.begin(work, WORK, args.resume, args.smoke)  # before entry.Run, which starts a new list of invocations
     run = entry.Run(__file__, args)
-    from retriescopy import report, setup
-
+    if os.path.realpath(run.work) != os.path.realpath(work):
+        raise RuntimeError("the run works in %s, not in %s" % (run.work, work))
     setup.check_frozen()
-    left = [w for w in WORK if os.path.exists(os.path.join(run.work, w))]
-    if left and not args.resume:
-        if not run.smoke:
-            sys.exit("%s has results of an earlier run (%s): --resume goes on with them, or move them away" % (run.work, ", ".join(left)))
-        import shutil
-
-        for w in left:
-            shutil.rmtree(os.path.join(run.work, w))
     checks = entry.run_checks(run)
     entry.seed_all(SEEDS[0])
     device = args.device or ("cpu" if run.smoke else "mps")
