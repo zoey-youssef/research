@@ -301,7 +301,9 @@ def taught(device):
         for g, of in enumerate(mb.chunk(2)):  # by hand: the reward's loss, and the distance to this game's own teacher
             far = distance(outputs(pair[g], b["obs"][of]), outputs(tr.policy, b["obs"][of]))
             back = distance(outputs(tr.policy, b["obs"][of]), outputs(pair[g], b["obs"][of]))
-            assert abs(float(parts["distill_kl_0", g]) - far) < 1e-3 * far and far > 0.05 and abs(back - far) > 0.02 * far, "game %d: a distance of %g, not %g (the other way round %g)" % (g, float(parts["distill_kl_0", g]), far, back)
+            # The other way round must lie ten times the match's tolerance away, so that a turned distance can't pass as this one. How far it lies depends on the pictures drawn, and the card draws others
+            # than the processor: 1.6% there, 2.9% here.
+            assert abs(float(parts["distill_kl_0", g]) - far) < 1e-3 * far and far > 0.05 and abs(back - far) > 0.01 * far, "game %d: a distance of %g, not %g (the other way round %g)" % (g, float(parts["distill_kl_0", g]), far, back)
             tr.optimizer.zero_grad()
             tr._gradient(b, of)
             zeros = torch.zeros(len(of), device=device)
