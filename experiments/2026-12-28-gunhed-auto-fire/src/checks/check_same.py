@@ -10,8 +10,11 @@ KIND = "reference, planted fault"
 WHAT = "every setting equals 2026-12-26-gunhed-color's (and power-habit's) but how many agents there are, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
-MAY = {"runs": tuple(("four", k) for k in (1, 2, 3, 4)), "early": (10 * M, 20 * M), "ends_at": 20 * M, "tests": (10 * M, 20 * M), "keep": (10 * M, 20 * M), "stop": 20 * M}
-"""{a field of `Scale`: this experiment's}: the only ones that differ."""
+DESIGNS = {
+    (4, 20 * M): {"runs": tuple(("four", k) for k in (1, 2, 3, 4)), "early": (10 * M, 20 * M), "ends_at": 20 * M, "tests": (10 * M, 20 * M), "keep": (10 * M, 20 * M), "stop": 20 * M},
+    (2, 40 * M): {"runs": (("four", 1), ("four", 2)), "early": tuple(k * 10 * M for k in (1, 2, 3, 4)), "ends_at": 40 * M, "tests": (10 * M, 20 * M, 40 * M), "keep": tuple(k * 10 * M for k in (1, 2, 3, 4)), "stop": 20 * M},
+}
+"""{(agents, frames): what differs from the stored pair's scale}, for both shapes of the plan: the only fields that differ."""
 WAS = {
     "scale": dict(at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0),
     "arm": dict(name="four", every=4, gamma=0.999, lam=0.95, steps=128, minibatches=4),
@@ -19,7 +22,6 @@ WAS = {
     "rest": dict(PIECE=2, PICTURES=4, UNIT=4, REWARD="out+scored", RULES="BEFORE", REWARD_SCALE=10.0, RATE=2.5e-4, RATE_THEN=1e-4, ENTROPY=0.01),
 }
 """Written off that experiment's settings.py at research a70fc787, which trained the agents."""
-
 
 
 
@@ -31,8 +33,9 @@ def settings_now():
     from boss import settings
 
     scale = dataclasses.asdict(settings.SCALES["full-4"])
-    moved = {k: scale.pop(k) for k in MAY}
-    assert moved == MAY, moved
+    may = DESIGNS[settings.AGENTS, settings.FRAMES]
+    moved = {k: scale.pop(k) for k in may}
+    assert moved == may, moved
     return {"scale": scale, "arm": dataclasses.asdict(settings.FOUR), "protocol": dict(settings.PROTOCOL), "rest": {k: getattr(settings, k) for k in WAS["rest"]}}
 
 

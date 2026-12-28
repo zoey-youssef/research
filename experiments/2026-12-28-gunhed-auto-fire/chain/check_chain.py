@@ -16,10 +16,14 @@ sys.dont_write_bytecode = True
 
 import chain as C  # noqa: E402
 import page_data  # noqa: E402
+from boss import settings  # noqa: E402
 
 MIN = 60
 RUNS = ("four-seed1", "four-seed2")
 GROUP = "held"
+SHAPE = (settings.AGENTS, settings.FRAMES)
+DESIGN = {(4, 20 * 10**6): ({"helps": 1.18, "not_worth": 1.34, "stop_from": 1.4, "beats": 0.85, "mean": True}, 20 * 10**6, 20 * 10**6), (2, 40 * 10**6): ({"helps": 1.02, "not_worth": 1.09, "stop_from": 1.45, "beats": 0.85, "mean": False}, 40 * 10**6, 20 * 10**6)}[SHAPE]
+"""The marks, the end and the early stop that the page must show, for both shapes of the plan."""
 M = 1_000_000
 
 
@@ -462,15 +466,15 @@ def page(new):
     s = hed["runs"][RUNS[0]]["tests"][0]
     assert (s["still"], s["places"], s["most_used"], s["shot"]) == (0.1678, 55.8, 0.41, 1.0), s
     assert [(r["own"], r["ships"], r["reading"]) for r in hed["read"]] == [(20 * M, [1.3, 1.31, 1.2, 1.1], "unclear")] and "a ship that only shoots" in hed["read"][0]["text"] and "it goes on" in hed["stop"][0]["text"], hed["read"]
-    assert (hed["refs"]["random"]["ships"], hed["refs"]["still"]["distance"], hed["marks"], hed["check"], hed["at"], hed["game"]) == (1.85, 7297, {"helps": 1.18, "not_worth": 1.34, "stop_from": 1.4, "beats": 0.85, "mean": True}, 20 * M, 20 * M, "gunhed"), hed
-    assert list(hed["runs"]) == ["four-seed%d" % k for k in (1, 2, 3, 4)]
+    assert (hed["refs"]["random"]["ships"], hed["refs"]["still"]["distance"], hed["marks"], hed["check"], hed["at"], hed["game"]) == (1.85, 7297, *DESIGN, "gunhed"), hed
+    assert list(hed["runs"]) == ["four-seed%d" % k for k in range(1, settings.AGENTS + 1)]
     # The stored agents: up to 20M frames.
     put(a.p("alone.jsonl"), [{**line(k, "gunhed"), "frames": k * M} for k in range(1, 80)], lines=True)
     put(a.p("plain.json"), summed)
     a.c.c["alone"] = {"gunhed": {"feeds": [a.p("alone.jsonl")], "tests": [[a.p("plain.json")]]}}
     a.c.alone()
     got = C.read(a.c.at("page", "alone.json"))["gunhed"][0]
-    assert got["curve"][-1]["x"] == 20 * M and abs(got["curve"][0]["ships"] - 2) < 0.02 and got["tests"][0]["x"] == 10 * M, got
+    assert got["curve"][-1]["x"] == settings.FRAMES and abs(got["curve"][0]["ships"] - 2) < 0.02 and got["tests"][0]["x"] == 10 * M, got
     # Gunhed's stored summaries, with the power-ups counted anew; those of other games are refused.
     ps = lambda n: {"ps": {"before": {"appeared": n, "taken": 1}}, "share_taken": 1 / n}  # noqa: E731
     put(a.p("hed.json"), {**summed, "strength": {**summed["strength"], **ps(4)}})
