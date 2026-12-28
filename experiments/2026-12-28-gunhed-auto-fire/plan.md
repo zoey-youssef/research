@@ -21,8 +21,8 @@ approved:
 - **Cost:** 1.6 hours on the PC if it stops, 3.2 if not; 1 to 1.5 hours of test games on the Mac.
 - **What it can find:** a true gain of 15% reads "helps" about 1 time in 3, one of 25% 3 times in 4, and **no gain at all 3 to 6 times in 100.** The stored side has only two agents, which limits any design.
 - **What it changes:** only "helps, and better than the ship that never moves" would make held fire Gunhed's setting, and at 20M frames that is out of reach unless the effect is over 40%. Every other result is a lead, or leaves things as they are.
-- **Approved is another shape,** two agents to 40M frames, with the same cost. The change to four at 20M came out of the plan's review and is Zoey's to decide. Both are built, as one setting, and both have marks here.
-- **First comes a free check on the Mac,** without training (below).
+- **Approved is another shape,** two agents to 40M frames, with the same cost. The change to four at 20M came out of the plan's review and is Zoey's to decide. Both are built, both have marks here, and one line of the settings chooses.
+- **A free check on the Mac came first:** holding the shot for our stored agents took 5% and 12% off the ships they lose (below). That isn't an answer about learning without the button.
 
 ## Hypothesis
 
@@ -61,6 +61,17 @@ The stored agents at 80M frames play 100 games each on their stored starts, with
 | Better than the ship that never moves | both at most 0.85 |
 
 The first mini-boss reached and the score are told beside it, with ranges, and carry no mark. **It says what the shot button costs a trained agent, not what learning without it brings.**
+
+**The result, played on 2026-12-28 before any training: a gain,** for agent 1 only just. The mark for "better than the ship that never moves" was missed.
+
+| 100 games each | Agent 1: own fire, shot held | Agent 2: own fire, shot held | Ship that never moves |
+|---|---|---|---|
+| Ships lost a minute | 0.93, **0.88** (5% fewer, 95% 2 to 8) | 1.00, **0.88** (12% fewer, 95% 7 to 17) | 1.00 |
+| Games that reach the first mini-boss | 54, 62 (within luck) | 55, 86 | 74 |
+| Score | 89,600, 103,400 | 36,800, 62,500 | 80,560 |
+
+- **The ship that never moves scored more than agent 2 did,** even with the shot held for it.
+- In all 1,011,140 decisions the direction and the bomb were the agent's own and the shot was held.
 
 ### The marks
 
@@ -148,7 +159,7 @@ Picture, network, reward, 16 games a run, a decision every 4 frames, bonus 0.01,
 
 - **Every count and curve of the present pages,** with the stored pair beside it: return, ships lost, score, new ground, how far they get, randomness, critic, gradients, bombs, power-ups, and the time of each phase on processor and card.
 - **Test games,** 100 of each agent at 10M and 20M frames, on the stored games' starts, with their traces and each decision's probabilities.
-- **Beside them:** the ship that never moves, random play that holds the shot (1.85), and the stored agents with the shot held for them (at 40M 1.13 and 1.09; at 80M from the free check).
+- **Beside them:** the ship that never moves, random play that holds the shot (1.85), and the stored agents with the shot held for them (at 40M 1.13 and 1.09; at 80M 0.88 and 0.88).
 - **Networks** are saved every 10M frames, with the optimizer.
 - **The page** is renewed every hour.
 
