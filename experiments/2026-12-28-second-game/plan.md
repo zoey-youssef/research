@@ -21,33 +21,36 @@ approved:
 - **Pair B first:** the Gunhed agents learn Gunbird. Then pair A: the Gunbird agents learn Gunhed. Neither result decides whether the other runs.
 - **Where the answer is read:** ships lost a minute from 8M to 10M frames of the training logs. A gain should show early or not at all.
 - **Cost:** about 1.6 hours on the PC for each pair, then test games on the Mac.
-- **Two agents a side show only large effects.** A true gain of 15% is called a gain 30 times in 100, one of 20% 70 times, one of 25% 95 times. **"Unclear" is the likeliest answer.**
+- **Two agents a side show only large effects.** A true gain of 15% is called a gain 30 times in 100, one of 20% 70 times, one of 25% 95 times. **"Unclear" is the likeliest answer** unless the gain is over about 15%.
 
 ## Hypothesis
 
 **I expect a head start in at least one direction, too small or too short to be sure of.**
 
 - **For it:** both are vertical shooters with the same buttons, the same reward rule and pictures of one shape. Weights from other games have sped up new Atari games (P1), and variants of one game were learned faster early on (P3).
-- **Against it:** some games gained nothing or got worse (P2), one entirely new game gained from no pretrained network (P4), and plain further training of a trained agent can end below a fresh one (P5).
-- Untrained in the other game, these agents were level with random play or up to 30% better (P9). So little carries over ready-made.
+- **Against it:** some games gained nothing or got worse (P2), on one entirely new game no pretrained network worked well (P4), and plain further training of a trained agent can end below a fresh one (P5, P15).
+- **The closest case in our knowledge base is for it,** with another method: pretrained on other shooters, five Atari shooters scored 1.36 times as much (P14).
+- Little carries over ready-made: untrained in the other game, the 40M versions of these agents were about level with random play that holds the shot, or worse (P9).
 
 No paper's claim is under test: their agents, games and frames differ too much from ours.
 
 ## Premises
 
-- P1: Weights from 13 games clearly sped up learning on 3 new games, saving at least up to 5M frames each [[parisotto2016actor#C7]] (prior: a DQN on Atari, so for us a direction only)
+- P1: Weights from 13 games clearly sped up learning on 3 new games, saving at least up to 5M frames each [[parisotto2016actor#C7]] (prior: a DQN on Atari, taught by experts on 13 games where ours knows one, so for us a direction only)
 - P2: Two more games gained early but not much overall, and two gained nothing, one of them with negative transfer [[parisotto2016actor#C9]]
-- P3: Pretraining on variants of a game raised the final score in two games and only the early speed in two others [[taiga2023pretraining#C2]] (prior: variants of one game over 200M frames, not another game)
-- P4: No pretrained representation worked well when fine-tuned online on an entirely new game [[kumar2023diverse#C16]]
+- P3: Pretraining on variants of a game raised the final score in two games and only the early speed in two others [[taiga2023pretraining#C2]] (prior: variants of one game, not another game; 200M frames of fine-tuning after 15 billion of pretraining)
+- P4: No pretrained representation worked well when fine-tuned online on an entirely new game [[kumar2023diverse#C16]] (prior: that network was pretrained offline on 40 games, ours by playing one)
 - P5: In NetHack plain fine-tuning of a pretrained policy ended below training from scratch, 647 against 776 [[wolczyk2024forgetting#C2]] (prior: there the task stayed the same, here the game changes)
 - P6: Even two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: so two agents a side give a lead only)
 - P7: From 8M to 10M frames the stored pairs lost 1.47 and 1.58 ships a minute in Gunhed and 2.44 and 2.62 in Gunbird (prior: recomputed from the four stored training logs on 2026-12-28)
-- P8: Two agents trained alike differ by about 5.5% in ships lost a minute at 40M frames (prior: our own pairs, reviewed; at 10M they differ by 7%)
-- P9: Untrained in the other game, Gunbird's agents lost 1.01 and 0.70 times random play's ships a minute in Gunhed, and Gunhed's 0.94 and 0.93 times in Gunbird (prior: measured on 2026-12-27, not reviewed)
+- P8: Agents trained alike spread by about 5.5% each in ships lost a minute (prior: from our own pairs, reviewed; two agents 7% apart, as at 10M frames, mean about 5% each; it rests on two pairs)
+- P9: Untrained in the other game, the 40M versions of Gunbird's agents lost 1.01 and 0.70 times plain random play's ships in Gunhed, which is 1.38 and 0.96 times those of random play that holds the shot, and Gunhed's lost 0.94 and 0.93 times plain random play's in Gunbird (prior: measured on 2026-12-27, not reviewed; these runs start from the 80M versions)
 - P10: Holding the shot by itself lowers the ships that the stored 40M Gunhed agents lose to 0.92 times (prior: test games of 2026-12-27, reviewed)
 - P11: Random play that fires properly loses 3.08 ships a minute in Gunbird and 1.85 in Gunhed (prior: 100 test games each on 2026-12-27)
 - P12: Both games allow the same 36 of 144 actions, with shot and bomb on the same ones (prior: compared in the harness on 2026-12-27)
 - P13: A pair makes about 7,000 frames a second on the PC (prior: 6,967 measured on 2026-12-27)
+- P14: Pretrained on other shooters, five Atari shooters scored 1.36 times the smaller learner from scratch after 100k steps [[xu2023crosstask#C1]] (prior: a model-based learner that kept training on the old games' data, not PPO)
+- P15: PPO that goes on from old weights ended below fresh weights in some kinds of change of the task [[juliani2024plasticity#C1]] (prior: small grid worlds, two of three kinds, one of them weak)
 
 ## Success criteria
 
@@ -57,41 +60,76 @@ No claim is tested, so there are no verdict lines. The marks are fixed now, befo
 
 Ships lost a minute **in the training logs**, all frames of the stretch counted, both sides the same way.
 
-| Frames | Stored pair | Mean | Helps: both at most | Hurts: both at least |
-|---|---|---|---|---|
-| **Gunbird, 8M to 10M (main, pair B)** | 2.44, 2.62 | 2.53 | **2.15** | **2.91** |
-| **Gunhed, 8M to 10M (main, pair A)** | 1.47, 1.58 | 1.52 | **1.30** | **1.75** |
-| Gunbird, 4M to 6M | 2.52, 2.76 | 2.64 | 2.24 | 3.03 |
-| Gunhed, 4M to 6M | 1.56, 1.57 | 1.56 | 1.33 | 1.80 |
+| Frames | Stored pair | Mean | Helps: both at most | The stored pair got there at | Hurts: both at least |
+|---|---|---|---|---|---|
+| **Gunbird, 8M to 10M (main, pair B)** | 2.44, 2.62 | 2.53 | **2.15** | about 16M to 18M | **2.91** |
+| **Gunhed, 8M to 10M (main, pair A)** | 1.47, 1.58 | 1.52 | **1.30** | about 34M | **1.75** |
+| Gunbird, 4M to 6M | 2.52, 2.76 | 2.64 | 2.24 | 14M | 3.03 |
+| Gunhed, 4M to 6M | 1.56, 1.57 | 1.56 | 1.33 | 34M | 1.80 |
 
 - **The marks are 15% either way of the stored pair's mean.** The preliminary design had 2.18 and 2.94 for Gunbird: the same marks, worked out with 60 pictures a second where the game has 59.29.
+- **The two marks ask for very different gains.** Pair B passes if it learns 1.6 to 1.8 times as fast, pair A only at about 3.4 times, since Gunhed's stored pair hardly got better from 5M to 28M frames. So "unclear" in A says little about whether anything carries over.
 - **Everything else is "unclear".** If only the 4M to 6M row passes, it reads "a short head start".
-- **Pair A needs one thing more to count as "helps",** since Gunhed fires only while the shot is held. In 100 test games at 10M frames **with the shot held for both sides**, the new pair's mean must be at most 0.90 times the stored pair's. Otherwise it reads "helps, perhaps only by the trigger", which counts as unclear.
+- "8M to 10M" is the five log rows from 8.19M to 9.83M frames, which cover the play from 7.78M to 9.83M, on both sides.
+
+### Pair A needs three things more to count as "helps"
+
+They can only turn "helps" into "unclear", never the other way. All are read at 10M frames, from 100 test games of each agent.
+
+| | It must hold | Otherwise it reads |
+|---|---|---|
+| **Direction** | In the normal test games the new pair's mean is under the stored pair's, 1.50 | "unclear: the logs and the test games disagree" |
+| **Shot held for both sides,** since Gunhed fires only while it is held | The new pair's mean is at most 0.90 times the stored pair's | "helps, not shown to be more than the trigger" |
+| **Not parking,** since the ship that never moves loses only 1.00 | Of both agents: under 0.24 of the decisions are without a direction, and the ship's places spread by over 24 points | "helps, perhaps only by parking" |
+
+- **The logs decide,** the test games are shown beside them. If the logs say "hurts" and the test games lie under 1.50, that is "unclear" too, though the pair has stopped by then.
+- **The shot held is a way of playing that neither side has trained with.** It can cost the new pair more than the stored one. So a miss doesn't show that the gain was only the trigger.
+- **Where the parking marks come from:** the stored Gunhed agents, 2 agents at 10M, 20M, 40M, 60M and 80M frames. At 10M they chose no direction in 0.17 and 0.11 of the decisions, and their places spread by 56 and 58 points. The most extreme of the ten had 0.195 and 30. The marks lie a quarter beyond those. A ship that never moves has 1.0 and 0.
+- **The spread** is the root of the summed variances of the ship's two coordinates within one ship's life, weighted by time, as the mean over the games.
+- **Pair B has no stored test games at 10M frames,** only at 20M, 40M and 80M. Its games at 10M stand alone.
 - **At 20M frames** the same numbers and test games are shown beside the stored ones, without a reading.
 - **By Zoey's rule** the start counts as a help if it helps in one game and doesn't hurt in the other.
 
-How often the main reading comes out, by the true effect (simulated, 5.5% of luck between agents, the stored ones' included):
+How often the main reading comes out of the logs, by the true effect (simulated, 5.5% of luck in each agent, the stored ones' included):
 
-| True effect on ships lost | Helps | Hurts | Unclear |
-|---|---|---|---|
-| 25% fewer | 95% | 0% | 5% |
-| 20% fewer | 70% | 0% | 30% |
-| 15% fewer | 30% | 0% | 70% |
-| 10% fewer | 7% | 0% | 93% |
-| none | 0% | 0% | 100% |
-| 15% more | 0% | 30% | 70% |
+| True effect on ships lost | Helps | Helps, if the new agents spread by 10% | Hurts | Unclear |
+|---|---|---|---|---|
+| 25% fewer | 95% | 80% | 0% | 5% |
+| 20% fewer | 70% | 53% | 0% | 30% |
+| 15% fewer | 30% | 27% | 0% | 70% |
+| 10% fewer | 7% | 10% | 0% | 93% |
+| none | 0% | 1% | 0% | 100% |
+| 15% more | 0% | | 30% | 70% |
+
+- **Two games are two chances.** With the same true gain in both, at least one of them reads "helps" 13 times in 100 at 10% fewer, 51 times at 15% and 91 times at 20%; with no effect about 0.1 times. So "unclear" is the likeliest answer only under about 15%.
 
 ### Frames saved
 
-**The number to use for planning, also when the reading is "unclear":** how many frames did the stored pair need to get as good as the new pair is at 4M to 6M and at 8M to 10M? It is a range, with the 5.5% between agents in it. In Gunhed it is rough: the stored pair hardly moved between 5M and 20M frames (1.56 to 1.44).
+How many frames did the stored pair need to get as good as the new pair is? **The rule, fixed now:**
+
+1. The stored curve is the mean of both stored agents in stretches of 2M frames. The new level is the mean of both new agents in the stretch.
+2. The answer goes from the first stretch in which the stored curve is at 1.055 times the new level or under, to the first in which it is at 0.945 times or under. A stretch counts by its end.
+3. The same with 1.11 and 0.89 is shown beside it.
+4. **A range that contains the new pair's own frames shows no saving.**
+
+**What it says with no effect at all,** read at 10M frames, stands beside every result:
+
+| | With 5.5% | With 11% |
+|---|---|---|
+| Gunbird | 6M to 12M | 4M to 14M |
+| Gunhed | 6M to 20M | 6M to 32M |
+
+**Gunhed's isn't used for planning:** its stored curve is too flat.
 
 ### What each reading leads to
 
 | Reading | Then |
 |---|---|
-| Helps in A or B, hurts in neither | New games start from the newest agent. The third game is run both ways |
-| Hurts in either | New games start from scratch, and are mixed in from the start |
-| Unclear, the likeliest | Say how many frames it saved, as a range. New games start from scratch, the simpler way |
+| Helps in A or B, hurts in neither | The default until then: new games start from the newest agent. The third game is run both ways |
+| Hurts in either | The default until the third game has been run both ways: new games start from scratch, and are mixed in from the start |
+| Unclear | New games start from scratch, the simpler way. The frames saved are given as a range |
+
+**Neither default is a finding.** Two agents a side on two similar shooters can't say what a third game does, and mixing in from the start isn't tested here.
 
 ### Tolerances
 
@@ -150,7 +188,7 @@ Each can fail, and each is tried with a planted fault.
 - **The start:** every weight in the learner equals the file's, bit for bit, after it is on the card; the optimizer is empty, the counters are 0, and the random numbers are those of a run from scratch. One changed bit, a missing layer, another agent's file and an optimizer that isn't empty are each refused.
 - A run killed before its first save starts from the same network again; one killed later goes on exactly.
 - The loaded network gives the stored answers on its own old pictures.
-- The marks, the frames saved and the early stop on made-up logs, on both sides of each mark.
+- The marks, the frames saved, the parking rule and the early stop on made-up logs and games, on both sides of each mark.
 - With the shot held, every button combination keeps its direction and its bomb.
 - The stored probabilities are what the network gives on the pictures of the game played back.
 - The automatic pause while the PC is used works, on the card, with this code.
@@ -180,8 +218,9 @@ flowchart LR
 - **Why** it helps or hurts: seeing, dodging, firing habits or a policy that is too sure of itself to explore.
 - Whether it remembers the first game. It surely forgets some of it; that isn't measured.
 - Whether two different games would do the same. These two are alike.
-- **Two differences to the stored pairs besides the start:** Gunbird's stored agents were trained by older code, which pays the same, and without a limit on a game's length. And each new agent's network began, before its first game, from the same random weights as the stored agent of its seed.
-- In Gunhed a ship that never looks is level with our 80M agents. So a gain there may not mean better dodging.
+- **Two differences to Gunbird's stored agents besides the start:** they were trained by older code, which pays the same, and on an older version of the game harness (50c95289, now 993122e2, with a newer emulator core). By the commit that changed it, nothing of a Gunbird run differs. **No check of ours compares the two versions:** `single_game_differences` compares the two codes, both on the new one. The limit on a game's length is the same.
+- Each new agent's network began, before its first game, from the same random weights as the stored agent of its seed.
+- In Gunhed a ship that never looks is level with our 80M agents. So a gain there may not mean better dodging, parked or not.
 
 ## Budget
 
