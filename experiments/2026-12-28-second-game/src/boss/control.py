@@ -1,0 +1,194 @@
+"""Pausing and going on, through files in the state folder, and the clock that a pause stops. Standard library only: the PC's two buttons run this file by itself
+(`python control.py pause|go-on|status <state folder>`), so it imports nothing of the package.
+
+``PAUSE``: while it is there nothing trains, whatever restarts in the meantime; it holds who asked and why. ``CARD-FREE`` is there while a pause is on and no trainer lives.
+``pauses.jsonl``: a line per beginning and end."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+
+PAUSE, FREE, LOG = "PAUSE", "CARD-FREE", "pauses.jsonl"
+USER, IN_USE = "user", "pc-in-use"
+"""Who paused: the buttons, or `gthrun.pcuse` (its REASON) while Zoey uses the PC. Every other reason is a fault's."""
+
+
+def _write(path, obj):
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(obj) + "\n")
+    for wait in (0.05, 0.2, 0.5, 1.0, None):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:  # Windows, while another process reads it
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _remove(path):
+    for wait in (0.05, 0.2, 0.5, 1.0, None):
+        try:
+            return os.remove(path)
+        except FileNotFoundError:
+            return None
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _note(state, row):
+    with open(os.path.join(state, LOG), "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps({"t": time.time(), **row}) + "\n")
+
+
+def paused(state):
+    """{"why", "text", "t"} of the pause that is on, or None. A file that can't be read is a pause: someone put it there."""
+    path = os.path.join(state, PAUSE)
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            got = json.load(f)
+        return {"why": str(got["why"]), "text": str(got.get("text", "")), "t": float(got["t"])}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"why": USER, "text": "an unreadable or empty %s" % PAUSE, "t": os.path.getmtime(path) if os.path.exists(path) else time.time()}
+
+
+def pause(state, why=USER, text=""):
+    """Whether this began a pause: one that is on keeps its reason, but any other takes over from `IN_USE`, which would end by itself."""
+    was = paused(state)
+    if was and (was["why"] != IN_USE or why == IN_USE):
+        return False
+    _write(os.path.join(state, PAUSE), {"why": why, "text": text, "t": time.time()})
+    _note(state, {"what": "pause", "why": why, "text": text})
+    return True
+
+
+def _take(state, why):
+    """Takes the pause's file away if ``why`` is its reason: whether it did. Somebody may press the button at this very moment, so it is looked at after it is taken, and put back if it says something else."""
+    path = os.path.join(state, PAUSE)
+    try:
+        os.replace(path, path + ".ending")
+    except OSError:  # gone, or being written: the next look decides
+        return False
+    try:
+        with open(path + ".ending", encoding="utf-8") as f:
+            same = json.load(f)["why"] == why
+    except (OSError, ValueError, KeyError, TypeError):  # somebody's empty file, say
+        same = False
+    if not same:
+        os.replace(path + ".ending", path)
+        return False
+    _remove(path + ".ending")
+    return True
+
+
+def becomes(state, was, why, text):
+    """Gives the pause that is on for ``was`` another reason, so that it ends as one of that reason does. It stays one pause, with the time it began. Whether it did."""
+    old = paused(state)
+    if not old or old["why"] != was or not _take(state, was):
+        return False
+    if not paused(state):  # or the button has been pressed just now
+        _write(os.path.join(state, PAUSE), {"why": why, "text": text, "t": old["t"]})
+        _note(state, {"what": "becomes", "was": was, "why": why, "text": text})
+    return True
+
+
+def go_on(state, only=None):
+    """Ends the pause; returns what it was, or None. ``only``: ends it only if this is its reason."""
+    was, path = paused(state), os.path.join(state, PAUSE)
+    if was and only not in (None, was["why"]):
+        return None
+    if was and only:
+        if not _take(state, only):
+            return None
+    elif was:
+        _remove(path)
+    if was:
+        _note(state, {"what": "go on", "why": was["why"], "paused_s": time.time() - was["t"]})
+    return was
+
+
+def card_free(state, free):
+    path = os.path.join(state, FREE)
+    if not free:
+        _remove(path)
+    elif not os.path.exists(path):
+        _write(path, {"t": time.time()})
+
+
+def is_free(state):
+    return os.path.exists(os.path.join(state, FREE))
+
+
+class Clock:
+    """The seconds this run has worked, over every start, without the pauses. It is written down each `SAVE_S`, so a kill loses no more. ``allowed``: how many
+    times the limit has been lifted by going on after it was reached."""
+
+    SAVE_S = 10.0
+
+    def __init__(self, path, now=time.monotonic):
+        self.path, self.now = path, now
+        self.worked, self.lifted = 0.0, 0
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                got = json.load(f)
+            self.worked, self.lifted = got["worked_s"], got["lifted"]
+        self.last, self.saved = now(), self.worked
+
+    def tick(self, working):
+        now = self.now()
+        if working:
+            self.worked += now - self.last
+        self.last = now
+        if self.worked - self.saved >= self.SAVE_S:
+            self.save()
+
+    def lift(self):
+        self.lifted += 1
+        self.save()
+
+    def save(self):
+        self.saved = self.worked
+        _write(self.path, {"worked_s": self.worked, "lifted": self.lifted})
+
+
+WAIT_S = 60.0
+
+
+def button(what, state, wait_s=WAIT_S, say=print):
+    """What the two buttons do, and `status`. The exit code: 0 when it is as asked for."""
+    if not os.path.isdir(state):
+        say("There is no run in %s." % state)
+        return 2
+    if what == "status":
+        was = paused(state)
+        say("Paused (%s) since %s; the card is %s." % (was["text"] or was["why"], time.strftime("%Y-%m-%d %H:%M", time.localtime(was["t"])), "free" if is_free(state) else "still in use") if was else "Not paused.")
+        return 0
+    if what == "go-on":
+        was = go_on(state)
+        say("The training goes on. It takes about a minute to be back on the card." if was else "It wasn't paused.")
+        return 0
+    if what != "pause":
+        say("pause, go-on or status, not %r" % what)
+        return 2
+    say("Saving both runs ..." if pause(state) else "It is paused already.")
+    end = time.time() + wait_s
+    while not is_free(state) and time.time() < end:
+        time.sleep(0.2)
+    if is_free(state):
+        say("Paused: the graphics card is free. It stays paused, also after a restart, until you use \"go on\".")
+        return 0
+    say("The pause is noted, but the runs haven't said yet that they left the card. If none is running that is fine: they won't start before \"go on\".")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(button(*sys.argv[1:3]) if len(sys.argv) == 3 else button("", "."))
