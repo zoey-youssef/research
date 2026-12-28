@@ -74,7 +74,7 @@ def compared():
         run.name, run.rd, run.tr = "one", os.path.join(folder, "one"), types.SimpleNamespace(policy=policy)
         path = run.file(shared.SAME)
         for d, mark in (({}, "10M"), ({"stored": None}, "10M"), ({"stored": stored}, "20M"), ({"stored": {"two": stored["one"]}}, "10M")):
-            run.ctx = types.SimpleNamespace(d=d)
+            run.ctx, run.per = types.SimpleNamespace(d=d), 8192
             run.compare(mark)
             assert not os.path.exists(path), "there is nothing to compare with"
         s = scheduler.Scheduler.__new__(scheduler.Scheduler)
@@ -87,9 +87,10 @@ def compared():
         with torch.no_grad():  # the fault: one number, by its last bit
             policy.bias[1] = torch.nextafter(policy.bias[1], torch.tensor(9.0))
         os.remove(path + ".seen")
+        progress.append(run.file("resumes.jsonl"), {"iteration": 100})
         run.compare("10M")
         s.compared()
-        assert progress.read_json(path)["same"] is False and len(heard) == 2 and "ISN'T" in heard[1], heard
+        assert progress.read_json(path)["same"] is False and len(heard) == 2 and "ISN'T" in heard[1] and "at 0.82M frames" in heard[1], heard
 
 
 def teachers():

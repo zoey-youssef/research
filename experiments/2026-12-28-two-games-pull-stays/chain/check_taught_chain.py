@@ -43,6 +43,9 @@ def early_look(new):
         a.runs(4 * M, paused={"why": why, "text": "x", "t": a.t0 + 2 * MIN})
         a.copied(3)
         assert T.STOPPED not in a.after(200), why
+    a.runs(4 * M, paused={"why": T.control.BLIND, "text": "no report", "t": a.t0 + 2 * MIN})
+    a.copied(3)
+    assert "paused" not in a.after(30) and "They go on by themselves" in a.after(200)["paused"] and "fault" not in a.after(200)["paused"]
     sent.clear()
     a.runs(4 * M, paused={"why": "teaching", "text": "no agent follows its teacher in gunhed", "t": a.t0 + 2 * MIN})
     for m in range(3, 135, 3):

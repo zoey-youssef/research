@@ -15,6 +15,8 @@ from . import alone, control, progress, scheduler, settings, stage
 
 IDLE_S = 12.0
 """The made-up watcher's five minutes."""
+UNHEARD_S = (20.0, 26.0)
+"""Its silences until somebody is told, and until the runs leave."""
 LONG_S = 240.0
 """A start or a leaving that takes longer has failed."""
 LIVE_S = 12 * 3600.0
@@ -66,6 +68,21 @@ class Watcher:
     def stop(self):
         self.over.set()
         self.thread.join()
+
+
+BAD = ("old", "missing", "broken")
+
+
+def spoil(w, bad):
+    """Leaves a watcher's file as it must not be. The watcher itself is silent (``w.says`` is None)."""
+    with w.lock:
+        if bad == "old":
+            w._write("busy", age=3600)
+        elif bad == "missing":
+            os.remove(w.path)
+        else:
+            with open(w.path, "w", encoding="utf-8") as f:
+                f.write("state=busy\n")
 
 
 class Seen:
@@ -152,15 +169,13 @@ def made_up(seen, w, gpu):
     # Old, missing and broken reports: no pause.
     n = len(seen.pauses())
     w.says = None
-    for bad in ("old", "missing", "broken"):
-        if bad == "old":
-            w.write("busy", age=3600)
-        elif bad == "missing":
-            os.remove(w.path)
-        else:
-            with open(w.path, "w", encoding="utf-8") as f:
-                f.write("state=busy\n")
-        seen.holds("%s report paused the runs" % bad, lambda: seen.why() is None and len(seen.alive()) == len(seen.names), 3)
+    for bad in BAD:
+        spoil(w, bad)
+        seen.holds("%s report paused the runs" % bad, lambda: seen.why() is None and len(seen.alive()) == len(seen.names), 6)  # past the watch's own 4 s
+        w.says = "idle"  # a good report between them, so that a slow machine doesn't make one long silence of them
+        seen.holds("a good report paused the runs", lambda: seen.why() is None, 2)
+        w.says = None
+    w.says = "idle"
     seen.trains()
     need(len(seen.pauses()) == n, "a bad report made a pause")
     # The watcher dies while the PC is used: the runs stay off, and somebody is told.
@@ -169,8 +184,10 @@ def made_up(seen, w, gpu):
     w.says = None
     w.write("idle", age=3600)
     seen.holds("an old report ended the pause", seen.off, 1.5 * IDLE_S)
-    told = [r for r in progress.read_jsonl(os.path.join(seen.state, "alarms.jsonl")) if r["kind"] == "watcher"]
-    need(len(told) == 1 and "somebody must look" in told[0]["text"], "messages about the watcher: %s" % told)
+    path = os.path.join(seen.state, "alarms.jsonl")
+    words = lambda: [r["text"] for r in (progress.read_jsonl(path) if os.path.exists(path) else []) if r["kind"] == "watcher"]  # noqa: E731
+    told = words()
+    need(len(told) == 1 and "somebody must look" in told[0], "messages about the watcher: %s" % told)
     w.says = "idle"
     seen.until("they go on", lambda: seen.why() is None)
     # Used again while they are still starting.
@@ -179,8 +196,25 @@ def made_up(seen, w, gpu):
     found["left_while_starting_s"] = seen.until("the runs leave the card while they start", seen.off, scheduler.LEAVE_S + LEFT_S)
     w.says = "idle"
     seen.trains()
+    # No report for long: somebody is told while the runs train, then they leave, and they go on by themselves once it is back.
+    found["left_unwatched_s"] = []
+    for bad in BAD:
+        had = len(words())
+        w.says, since = None, time.time()
+        spoil(w, bad)
+        seen.until("%s: somebody is told" % bad, lambda had=had: len(words()) > had)
+        need(seen.why() is None and len(seen.alive()) == len(seen.names), "%s: the runs left before their time" % bad)
+        seen.until("%s: the runs leave the card" % bad, seen.off, UNHEARD_S[1] + LEFT_S)
+        found["left_unwatched_s"].append(time.time() - since)
+        need(seen.why() == control.BLIND and found["left_unwatched_s"][-1] >= UNHEARD_S[1] - 1, "%s: paused as %s after %.0f s" % (bad, seen.why(), found["left_unwatched_s"][-1]))
+        seen.holds("%s: they went on without a report" % bad, seen.off, 1.2 * IDLE_S)
+        need(len(words()) == had + 2 and "After" in words()[had] and "the runs are paused" in words()[-1], "%s: messages: %s" % (bad, words()[had:]))
+        w.says, since = "idle", time.time()
+        seen.holds("%s: they went on at the first report" % bad, seen.off, 0.8 * IDLE_S)
+        seen.until("they go on", lambda: seen.why() is None)
+        seen.trains()
     with open(os.path.join(seen.state, "log.txt"), encoding="utf-8") as f:
-        need(f.read().count("Nothing changes for it") == 2, "the bad reports weren't logged once each time")
+        need(f.read().count("Nothing changes for it") == 1 + 2 * len(BAD), "the bad reports weren't logged once each time")
     return found
 
 
@@ -220,7 +254,7 @@ def run(d, watcher, beat, say=print, path=pcuse.STATUS, idle_s=pcuse.IDLE_S):
     names, box, real = settings.SCALES["smoke-pause"].names, {}, watcher == "live"
     os.makedirs(os.path.join(d["state"], "drops"))
     seen, w = Seen(d["state"], names), None if real else Watcher(os.path.join(d["state"], "watcher.txt"), "busy")
-    pc = {"path": path, "idle_s": idle_s} if real else {"path": w.path, "idle_s": IDLE_S, "every_s": 0.2, "quiet_s": 4.0, "lost_s": 0.8 * IDLE_S}
+    pc = {"path": path, "idle_s": idle_s} if real else {"path": w.path, "idle_s": IDLE_S, "every_s": 0.2, "quiet_s": 4.0, "lost_s": 0.8 * IDLE_S, "unheard": UNHEARD_S}
     gpu = scheduler.gpu_used_gb if d["device"] == "cuda" else lambda: None
 
     def go():

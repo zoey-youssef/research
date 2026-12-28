@@ -138,11 +138,13 @@ class Run:
             self.tr.save(self.file("checkpoint.pt"))
 
     def compare(self, mark):
-        """Says whether the network is the stored run's at ``mark``, number by number, if that one is known. It changes nothing; the scheduler passes the word on."""
+        """Says whether the network is the stored run's at ``mark``, number by number, if that one is known. A run that was paused before has had other games: "resumed_at"
+        says at which frames. It changes nothing; the scheduler passes the word on."""
         stored = (self.ctx.d.get("stored") or {}).get(self.name, {}).get(mark)
         if stored:
             here = model.digest(self.tr.policy.state_dict())
-            progress.write_json(self.file(shared.SAME), {"t": time.time(), "mark": mark, "same": here == stored, "here": here, "stored": stored})
+            resumed = [r["iteration"] * self.per for r in progress.read_jsonl(self.file("resumes.jsonl"))]
+            progress.write_json(self.file(shared.SAME), {"resumed_at": resumed, "t": time.time(), "mark": mark, "same": here == stored, "here": here, "stored": stored})
 
     def on_iteration(self, row):
         tr, it = self.tr, row["iteration"]

@@ -67,6 +67,22 @@ def _schedule(d, ctx, log, beat_fn, **how):
 # When the training may begin.
 
 
+WATCHER_S = 300.0
+"""After a restart of the PC its watcher may begin later than the training's job: a resume waits so long for its first report."""
+
+
+def heard(device, wait_s=0.0):
+    """The state that the PC's watcher reports. Raises SystemExit when there is no usable report within ``wait_s``: the automatic pause would be off."""
+    end = time.time() + wait_s
+    while True:
+        state, _, why = pcuse.report(pcuse.STATUS)
+        if state or device != "cuda":
+            return state, why
+        if time.time() >= end:
+            raise SystemExit("nothing may go to the card: the PC's watcher gives no usable report (%s), so the runs wouldn't leave when the PC is used" % why)
+        time.sleep(min(5.0, max(0.0, end - time.time())))
+
+
 def machine(d, harness):
     """What a run stands on besides the committed code: {name: its hash}. ``harness``: `main.harness_commit`'s."""
     data, spec, games = d["spec"]["data_dir"], d["spec"], [G.GAMES[g] for g in d.get("games") or [d["spec"]["game"]]]
@@ -235,9 +251,9 @@ def measure(args, exp_dir, runs, harness, began):
     """The speed test: the checks on the card, then each arm's pair side by side for `settings.MEASURE`'s iterations. It ends `settings.MEASURE_MIN` minutes after ``began``, with what it has. Its
     result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
     work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
+    state, why = heard(args.device)
     clean(exp_dir)
     live = pauses(runs, RES.provenance(exp_dir)[2]) if args.device == "cuda" else None
-    state, _, why = pcuse.report()
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.SCALES["measure-%d" % args.every].names[0]
@@ -322,6 +338,7 @@ def refuse(args, exp_dir, runs, harness):
     """Everything that must hold before the runs begin, and again at every start; raises SystemExit otherwise. Returns the teachers that the speed test had, which are the training's, and what `pauses` returns."""
     if not args.gates_clear:
         raise SystemExit("--stage train waits for the supervisor's word that every gate is clear (--gates-clear)")
+    heard(args.device, WATCHER_S if args.resume else 0.0)
     _, dirty, inputs, lines = RES.provenance(exp_dir)
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))

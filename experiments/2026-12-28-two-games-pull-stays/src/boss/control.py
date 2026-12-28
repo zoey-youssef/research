@@ -14,6 +14,12 @@ import time
 PAUSE, FREE, LOG = "PAUSE", "CARD-FREE", "pauses.jsonl"
 USER, IN_USE = "user", "pc-in-use"
 """Who paused: the buttons, or `gthrun.pcuse` (its REASON) while Zoey uses the PC. Every other reason is a fault's."""
+BLIND = "pc-watcher-silent"
+"""The PC's watcher gives no report (`boss.unheard`), so nobody would pause the runs for Zoey. It ends by itself too."""
+BLIND_MIN = 15.0
+"""`boss.unheard`'s LEAVE_S, in minutes."""
+OWN = (BLIND, IN_USE)
+"""The pauses that end by themselves, the weaker first: a later one here, and every other reason, takes over from an earlier one."""
 
 
 def _write(path, obj):
@@ -62,9 +68,9 @@ def paused(state):
 
 
 def pause(state, why=USER, text=""):
-    """Whether this began a pause: one that is on keeps its reason, but any other takes over from `IN_USE`, which would end by itself."""
-    was = paused(state)
-    if was and (was["why"] != IN_USE or why == IN_USE):
+    """Whether this began a pause: one that is on keeps its reason, but a stronger one takes over from those that would end by themselves (`OWN`)."""
+    was, rank = paused(state), lambda w: OWN.index(w) if w in OWN else len(OWN)
+    if was and (rank(was["why"]) == len(OWN) or rank(why) <= rank(was["why"])):
         return False
     _write(os.path.join(state, PAUSE), {"why": why, "text": text, "t": time.time()})
     _note(state, {"what": "pause", "why": why, "text": text})
@@ -174,6 +180,9 @@ def button(what, state, wait_s=WAIT_S, say=print):
         return 0
     if what == "go-on":
         was = go_on(state)
+        if was and _unwatched(state, was):
+            say("Your pause is lifted, but the runs wait: the program that sees whether the PC is in use has been silent for more than %.0f minutes. They go on by themselves once it reports again." % BLIND_MIN)
+            return 0
         say("The training goes on. It takes about a minute to be back on the card." if was else "It wasn't paused.")
         return 0
     if what != "pause":
@@ -188,6 +197,16 @@ def button(what, state, wait_s=WAIT_S, say=print):
         return 0
     say("The pause is noted, but the runs haven't said yet that they left the card. If none is running that is fine: they won't start before \"go on\".")
     return 1
+
+
+def _unwatched(state, was):
+    """Whether the scheduler will pause again at its next look, because the PC's watcher is silent."""
+    try:
+        with open(os.path.join(state, "status.json"), encoding="utf-8") as f:
+            silent = json.load(f).get("unheard_min") or 0
+    except (OSError, ValueError):
+        silent = 0
+    return was["why"] == BLIND or silent >= BLIND_MIN
 
 
 if __name__ == "__main__":

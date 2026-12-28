@@ -14,7 +14,7 @@ import sys
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src"))
-from boss import progress, reading, settings, teaching  # noqa: E402, F401  before the chain's own import of them: it gets these, not the untaught run's
+from boss import control, progress, reading, settings, shared, teaching  # noqa: E402, F401  before the chain's own import of them: it gets these, not the untaught run's
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "2026-12-27-two-games", "chain"))
 import chain  # noqa: E402
@@ -23,7 +23,7 @@ assert chain.settings is settings, "the chain took the untaught run's settings"
 chain.__file__ = os.path.abspath(__file__)  # what the chain starts for its jobs and its watches: this file
 chain.TASK = "research-exp-two-games-pull-stays"
 chain.TRAINS = chain.re.compile(r"\d{8}T\d{6}Z-two-games-pull-stays-train-")
-chain.OF_RUN += ("job.json", teaching.FOUND)  # which agents taught, for `--stage compare`, and the early look
+chain.OF_RUN += ("job.json", teaching.FOUND, shared.SAME)  # which agents taught, the early look, and whether the network at 10M is the stored run's
 chain.LEAST_GB = 3.5
 TRIAL_LASTS = 12 * 60 * chain.MIN
 STOPPED = "halted-early-look"
@@ -33,6 +33,8 @@ STOPPED = "halted-early-look"
 class Taught(chain.Chain):
     def wrong(self):
         out, paused = super().wrong(), self.status().get("paused")
+        if paused and paused["why"] == control.BLIND and "paused" in out:
+            out["paused"] = "The runs have stood still for over an hour: %s. They go on by themselves once it reports again." % paused["text"]
         if paused and paused["why"] == teaching.WHY:
             out.pop("paused", None)
             looks = [chain.read(self.at("trained", "runs", r, teaching.FOUND)) for r in self.runs]
