@@ -1,0 +1,643 @@
+{
+  "schema": 1,
+  "experiment": "2026-12-26-gunhed-color",
+  "date": "2026-12-27",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "a70fc787a9a36db54979e92395b7684917d843ac",
+      "dirty": false
+    },
+    {
+      "repo": "game-transformer-harness",
+      "sha": "993122e25bfa6c8a2817238352a67f538c3afd50",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "lib": {
+      "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+      "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    },
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "run.sh": "11822b5566bf2d66a82cedc9970985b90af78235",
+    "src": "e6553ae2656f20c2c75d8f7e4d8298ec8f945005"
+  },
+  "exploratory": true,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "past_mini_boss[agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_mini_boss[agent 1, 10M]": {
+      "value": 4,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_area1_boss[agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_area1_boss[agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "test_return[agent 1, 10M]": {
+      "value": 37.1124,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 33.108,
+        "high": 41.4072,
+        "level": 0.95
+      }
+    },
+    "score[agent 1, 10M]": {
+      "value": 15883.8,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 12950.9,
+        "high": 19061.3,
+        "level": 0.95
+      }
+    },
+    "new_ground[agent 1, 10M]": {
+      "value": 3813.04,
+      "unit": "frames of scrolling a game",
+      "n": 100,
+      "ci": {
+        "low": 3490.48,
+        "high": 4137.0,
+        "level": 0.95
+      }
+    },
+    "lost_at[agent 1, 10M]": {
+      "value": 2924.3433,
+      "unit": "mean place of a game's lost ships, frames of new ground",
+      "n": 100
+    },
+    "ships_per_min[agent 1, 10M]": {
+      "value": 1.5163,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.4593,
+        "high": 1.5782,
+        "level": 0.95
+      }
+    },
+    "bombs[agent 1, 10M]": {
+      "value": 10.68,
+      "unit": "a game",
+      "n": 100
+    },
+    "shot_level_before_the_mini_boss[agent 1, 10M]": {
+      "value": 0.3923,
+      "unit": "0 to 6",
+      "n": 100
+    },
+    "play_at_mini_boss[agent 1, 10M]": {
+      "value": 0.0057,
+      "unit": "share of the play",
+      "n": 100
+    },
+    "cut_off[agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_mini_boss[agent 1, 20M]": {
+      "value": 1,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_area1_boss[agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_area1_boss[agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "test_return[agent 1, 20M]": {
+      "value": 30.301,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 27.209,
+        "high": 33.6434,
+        "level": 0.95
+      }
+    },
+    "score[agent 1, 20M]": {
+      "value": 16503.9,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 13458.9,
+        "high": 20207.6,
+        "level": 0.95
+      }
+    },
+    "new_ground[agent 1, 20M]": {
+      "value": 3270.6,
+      "unit": "frames of scrolling a game",
+      "n": 100,
+      "ci": {
+        "low": 3020.6,
+        "high": 3547.68,
+        "level": 0.95
+      }
+    },
+    "lost_at[agent 1, 20M]": {
+      "value": 2613.8207,
+      "unit": "mean place of a game's lost ships, frames of new ground",
+      "n": 100
+    },
+    "ships_per_min[agent 1, 20M]": {
+      "value": 1.4317,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.3818,
+        "high": 1.4864,
+        "level": 0.95
+      }
+    },
+    "bombs[agent 1, 20M]": {
+      "value": 9.96,
+      "unit": "a game",
+      "n": 100
+    },
+    "shot_level_before_the_mini_boss[agent 1, 20M]": {
+      "value": 0.2739,
+      "unit": "0 to 6",
+      "n": 100
+    },
+    "play_at_mini_boss[agent 1, 20M]": {
+      "value": 0.0004,
+      "unit": "share of the play",
+      "n": 100
+    },
+    "cut_off[agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_mini_boss[agent 1, 40M]": {
+      "value": 6,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_area1_boss[agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_area1_boss[agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "test_return[agent 1, 40M]": {
+      "value": 48.2998,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 43.831,
+        "high": 52.7358,
+        "level": 0.95
+      }
+    },
+    "score[agent 1, 40M]": {
+      "value": 32401.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 27443.1,
+        "high": 37611.6,
+        "level": 0.95
+      }
+    },
+    "new_ground[agent 1, 40M]": {
+      "value": 4752.68,
+      "unit": "frames of scrolling a game",
+      "n": 100,
+      "ci": {
+        "low": 4373.24,
+        "high": 5143.84,
+        "level": 0.95
+      }
+    },
+    "lost_at[agent 1, 40M]": {
+      "value": 3750.78,
+      "unit": "mean place of a game's lost ships, frames of new ground",
+      "n": 100
+    },
+    "ships_per_min[agent 1, 40M]": {
+      "value": 1.219,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.1757,
+        "high": 1.2701,
+        "level": 0.95
+      }
+    },
+    "bombs[agent 1, 40M]": {
+      "value": 11.62,
+      "unit": "a game",
+      "n": 100
+    },
+    "shot_level_before_the_mini_boss[agent 1, 40M]": {
+      "value": 0.4807,
+      "unit": "0 to 6",
+      "n": 100
+    },
+    "play_at_mini_boss[agent 1, 40M]": {
+      "value": 0.0016,
+      "unit": "share of the play",
+      "n": 100
+    },
+    "cut_off[agent 1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_mini_boss[agent 2, 10M]": {
+      "value": 1,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_area1_boss[agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_area1_boss[agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "test_return[agent 2, 10M]": {
+      "value": 25.2228,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 23.29,
+        "high": 27.3072,
+        "level": 0.95
+      }
+    },
+    "score[agent 2, 10M]": {
+      "value": 10645.5,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 9327.3,
+        "high": 12443.3,
+        "level": 0.95
+      }
+    },
+    "new_ground[agent 2, 10M]": {
+      "value": 2875.68,
+      "unit": "frames of scrolling a game",
+      "n": 100,
+      "ci": {
+        "low": 2710.76,
+        "high": 3072.8,
+        "level": 0.95
+      }
+    },
+    "lost_at[agent 2, 10M]": {
+      "value": 2324.9913,
+      "unit": "mean place of a game's lost ships, frames of new ground",
+      "n": 100
+    },
+    "ships_per_min[agent 2, 10M]": {
+      "value": 1.4796,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.4326,
+        "high": 1.5278,
+        "level": 0.95
+      }
+    },
+    "bombs[agent 2, 10M]": {
+      "value": 9.14,
+      "unit": "a game",
+      "n": 100
+    },
+    "shot_level_before_the_mini_boss[agent 2, 10M]": {
+      "value": 0.0694,
+      "unit": "0 to 6",
+      "n": 100
+    },
+    "play_at_mini_boss[agent 2, 10M]": {
+      "value": 0.0004,
+      "unit": "share of the play",
+      "n": 100
+    },
+    "cut_off[agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_mini_boss[agent 2, 20M]": {
+      "value": 2,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_area1_boss[agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_area1_boss[agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "test_return[agent 2, 20M]": {
+      "value": 29.6762,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 26.9372,
+        "high": 32.757,
+        "level": 0.95
+      }
+    },
+    "score[agent 2, 20M]": {
+      "value": 10248.6,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 8832.9,
+        "high": 11811.4,
+        "level": 0.95
+      }
+    },
+    "new_ground[agent 2, 20M]": {
+      "value": 3312.92,
+      "unit": "frames of scrolling a game",
+      "n": 100,
+      "ci": {
+        "low": 3070.8,
+        "high": 3572.08,
+        "level": 0.95
+      }
+    },
+    "lost_at[agent 2, 20M]": {
+      "value": 2604.0933,
+      "unit": "mean place of a game's lost ships, frames of new ground",
+      "n": 100
+    },
+    "ships_per_min[agent 2, 20M]": {
+      "value": 1.4718,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.4223,
+        "high": 1.5232,
+        "level": 0.95
+      }
+    },
+    "bombs[agent 2, 20M]": {
+      "value": 9.34,
+      "unit": "a game",
+      "n": 100
+    },
+    "shot_level_before_the_mini_boss[agent 2, 20M]": {
+      "value": 0.1113,
+      "unit": "0 to 6",
+      "n": 100
+    },
+    "play_at_mini_boss[agent 2, 20M]": {
+      "value": 0.0028,
+      "unit": "share of the play",
+      "n": 100
+    },
+    "cut_off[agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_mini_boss[agent 2, 40M]": {
+      "value": 25,
+      "unit": "games",
+      "n": 100
+    },
+    "reached_area1_boss[agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "past_area1_boss[agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "test_return[agent 2, 40M]": {
+      "value": 61.188,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 56.1818,
+        "high": 65.7776,
+        "level": 0.95
+      }
+    },
+    "score[agent 2, 40M]": {
+      "value": 47888.2,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 41375.2,
+        "high": 54391.3,
+        "level": 0.95
+      }
+    },
+    "new_ground[agent 2, 40M]": {
+      "value": 5780.4,
+      "unit": "frames of scrolling a game",
+      "n": 100,
+      "ci": {
+        "low": 5370.88,
+        "high": 6179.76,
+        "level": 0.95
+      }
+    },
+    "lost_at[agent 2, 40M]": {
+      "value": 4324.8067,
+      "unit": "mean place of a game's lost ships, frames of new ground",
+      "n": 100
+    },
+    "ships_per_min[agent 2, 40M]": {
+      "value": 1.1835,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.1354,
+        "high": 1.2374,
+        "level": 0.95
+      }
+    },
+    "bombs[agent 2, 40M]": {
+      "value": 13.62,
+      "unit": "a game",
+      "n": 100
+    },
+    "shot_level_before_the_mini_boss[agent 2, 40M]": {
+      "value": 0.7382,
+      "unit": "0 to 6",
+      "n": 100
+    },
+    "play_at_mini_boss[agent 2, 40M]": {
+      "value": 0.0106,
+      "unit": "share of the play",
+      "n": 100
+    },
+    "cut_off[agent 2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "training_return_last_2M[agent 1]": {
+      "value": 47.8994,
+      "unit": "reward of a training game",
+      "n": 194
+    },
+    "training_return_last_2M[agent 2]": {
+      "value": 59.9846,
+      "unit": "reward of a training game",
+      "n": 170
+    },
+    "fights_at_mini_boss[agent 1, 40M]": {
+      "value": 6,
+      "unit": "fights",
+      "n": 6
+    },
+    "fight_seconds_median[agent 1, 40M]": {
+      "value": 2.195,
+      "unit": "s until the ship is lost",
+      "n": 6
+    },
+    "fights_at_mini_boss[agent 2, 40M]": {
+      "value": 33,
+      "unit": "fights",
+      "n": 33
+    },
+    "fight_seconds_median[agent 2, 40M]": {
+      "value": 2.27,
+      "unit": "s until the ship is lost",
+      "n": 33
+    },
+    "gunbird_reward_differences": {
+      "value": 0.0,
+      "unit": "values",
+      "n": 1040
+    },
+    "pay_on_covered_ground": {
+      "value": 0.0,
+      "unit": "steps",
+      "n": 47830
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "wall_clock_s": 11262.0,
+  "env": {
+    "python": "3.12.16",
+    "os": "macOS 26.6.2 arm64",
+    "packages": [
+      "cloudpickle==3.1.3",
+      "farama-notifications==0.0.6",
+      "filelock==4.3.2",
+      "fsspec==2026.9.0",
+      "gymnasium==1.4.0",
+      "hypothesis==6.170.36",
+      "imageio-ffmpeg==0.6.0",
+      "iniconfig==2.3.1",
+      "jinja2==3.1.6",
+      "markupsafe==3.0.4",
+      "maturin==1.16.0",
+      "mpmath==1.3.0",
+      "networkx==3.7",
+      "numpy==2.4.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "psutil==7.2.2",
+      "pygments==2.21.0",
+      "pytest==9.2.0",
+      "setuptools==84.2.1",
+      "sortedcontainers==2.4.0",
+      "sympy==1.14.0",
+      "torch==2.10.0",
+      "typing-extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of env is the Mac's)",
+    "memory": null
+  },
+  "invocations": [
+    {
+      "start": "2026-12-27T03:51:34Z",
+      "wall_s": 11262.0,
+      "sha": "a70fc787a9a36db54979e92395b7684917d843ac",
+      "dirty": false
+    }
+  ],
+  "reading": {
+    "at": "40M",
+    "reading": "learns, but doesn't get past the mini-boss",
+    "past": [
+      false,
+      false
+    ],
+    "learns": [
+      true,
+      true
+    ],
+    "hides": [
+      false,
+      false
+    ]
+  }
+}

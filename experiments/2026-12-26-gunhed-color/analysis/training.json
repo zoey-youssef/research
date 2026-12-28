@@ -1,0 +1,860 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-26-gunhed-color",
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "inputs": {
+  "lib": {
+   "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  },
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "run.sh": "11822b5566bf2d66a82cedc9970985b90af78235",
+  "src": "e6553ae2656f20c2c75d8f7e4d8298ec8f945005"
+ },
+ "worked_min": 187.7,
+ "ended": 1798354756,
+ "look": {
+  "metrics": {
+   "gunbird_reward_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 1040
+   },
+   "pay_on_covered_ground": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 47830
+   },
+   "reward_step_differences": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 104512
+   },
+   "entry_differences": {
+    "value": 0.0,
+    "unit": "reads",
+    "n": 104512
+   }
+  },
+  "commits": [
+   {
+    "repo": "research",
+    "sha": "b77f2aed497409eea2a1abac435a32db3f931655",
+    "dirty": false
+   },
+   {
+    "repo": "game-transformer-harness",
+    "sha": "993122e25bfa6c8a2817238352a67f538c3afd50",
+    "dirty": false
+   }
+  ],
+  "inputs": {
+   "src": "86b91b02e7af36983597919552c3dd2eb3fb8cc8",
+   "run.sh": "11822b5566bf2d66a82cedc9970985b90af78235",
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "lib": {
+    "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+    "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+   }
+  }
+ },
+ "checks": [
+  "- checks.check_arms (reference, planted fault): the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms; 24 games and 2436 comparisons without a difference; 183 stacks picture by picture; 29 of 40 games lost inside 4 frames",
+  "- checks.check_blind (reference, planted fault): the shuffled one chooses every button as often as the agent did; the displaced one plays stretches of the agent's other games in their order, never of the same one; and in a made-up test that only looking can solve, an agent that looks gets more than 500 further than both versions of itself, and one that only has habits doesn't; new ground with and without looking: 6212 and [169, 156] for the one that looks, 160 and [156, 171] for the one that doesn't",
+  "- checks.check_control (reference, planted fault): whole random games and a short training of both frame rates, by this code and by theirs: the same pictures, pay, counts, losses and weights, bit for bit; 8 games and 24 iterations without a difference",
+  "- checks.check_course (hand-worked): the learning rate at the start, half way, at 80M frames and long after; a bonus that falls by the same factor every frame, a second change inside the first; what a pause's command refuses; whose turn it is, from the start to runs without an end; 15 values, 10 refusals and 6 line-ups",
+  "- checks.check_games (hand-worked): ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point; the sums, 3 snapshots in order, and without looking only when asked for, 2 videos, the places of 3 lost ships",
+  "- checks.check_ground (reference, hand-worked, planted fault): whole games of the made-up game that sets ships back: the pay of every step is what the rule gives for the stored game, nothing is paid on covered ground, a stop never pays more than its best try scored, nor over 100 steps; a ship lost while the stage moves, half-way in the mini-boss, at its end and after it; a better try is paid for what it adds; a ship that comes back in place goes on; a rule without the furthest point is noticed; 6 made-up cases, 3476 steps of whole games, 1636 of them on covered ground, 44 stops",
+  "- checks.check_learner (reference, planted fault): a minibatch in two halves has the gradient of one piece, and halves normalised by themselves don't; a saved and loaded run goes on bit for bit in both arms; the learning rate and the bonus are the plan's at every iteration, and a change of course begins at its frame; what is only measured changes nothing; the arms' settings are equal per frame of play; on cpu: a minibatch in two halves has the gradient of one piece within 5e-07 of its length; a loaded run goes on as the one that stayed: bit for bit, bit for bit, bit for bit, bit for bit; a change of course begins at its frame; measuring the entropy's and the gradient's parts left the weights as they were, bit for bit",
+  "- checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 12 units and one of 58",
+  "- checks.check_reading (hand-worked, planted fault): the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; the return of the training games before a snapshot; hiding, in the test games and in training; a pair is read only at the end, once both agents' games are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand; 40 cases of the marks, a stop on its way, a made-up trace",
+  "- checks.check_tail (reference): the last rows, and a log cut back to an iteration, against reading the whole file, at every block size, with a torn last line, empty and missing files, rows longer than a block, several rows an iteration and headers without one; a cut log goes on without a gap or a repeat; 1202 cases",
+  "- checks.check_truth (reference, hand-worked): the returns against the sum written out; made-up games cut into rollouts anywhere give the score computed on whole games, and that of their steps on covered ground apart; a perfect critic scores 1, one off by a constant scores 1 with that bias, one that says the mean scores 0; an unfinished game counts for nothing; the learner hands over its own rollouts; 35 games in 15 rollouts"
+ ],
+ "measured": {
+  "four-seed1, 10M": {
+   "ships_per_min": 1.5163260835549992,
+   "reached_mini": 4,
+   "past_mini": 0,
+   "reached_boss": 0,
+   "past_stage1": 0,
+   "share_mini": 0.005721587649298493,
+   "truncated": 0,
+   "games": 100,
+   "distance": 3813.04,
+   "lost_at": 2924.3433333333332,
+   "level_before": 0.3922752421687525,
+   "first_kept_s": 1.404
+  },
+  "four-seed1, 20M": {
+   "ships_per_min": 1.431717432992909,
+   "reached_mini": 1,
+   "past_mini": 0,
+   "reached_boss": 0,
+   "past_stage1": 0,
+   "share_mini": 0.0004063288191192575,
+   "truncated": 0,
+   "games": 100,
+   "distance": 3270.6,
+   "lost_at": 2613.8206666666665,
+   "level_before": 0.2739350141273636,
+   "first_kept_s": 1.404
+  },
+  "four-seed1, 40M": {
+   "ships_per_min": 1.2190319278971473,
+   "reached_mini": 6,
+   "past_mini": 0,
+   "reached_boss": 0,
+   "past_stage1": 0,
+   "share_mini": 0.0015573685993255084,
+   "truncated": 0,
+   "games": 100,
+   "distance": 4752.68,
+   "lost_at": 3750.7800000000007,
+   "level_before": 0.4807324372056515,
+   "first_kept_s": 1.404
+  },
+  "four-seed2, 10M": {
+   "ships_per_min": 1.4795606541371735,
+   "reached_mini": 1,
+   "past_mini": 0,
+   "reached_boss": 0,
+   "past_stage1": 0,
+   "share_mini": 0.0004393458628264584,
+   "truncated": 0,
+   "games": 100,
+   "distance": 2875.68,
+   "lost_at": 2324.991333333333,
+   "level_before": 0.06936595000416433,
+   "first_kept_s": 1.404
+  },
+  "four-seed2, 20M": {
+   "ships_per_min": 1.471808831779446,
+   "reached_mini": 2,
+   "past_mini": 0,
+   "reached_boss": 0,
+   "past_stage1": 0,
+   "share_mini": 0.0027569257072636443,
+   "truncated": 0,
+   "games": 100,
+   "distance": 3312.92,
+   "lost_at": 2604.0933333333332,
+   "level_before": 0.11130881538479667,
+   "first_kept_s": 1.337
+  },
+  "four-seed2, 40M": {
+   "ships_per_min": 1.1835291208111782,
+   "reached_mini": 25,
+   "past_mini": 0,
+   "reached_boss": 0,
+   "past_stage1": 0,
+   "share_mini": 0.010640692723047119,
+   "truncated": 0,
+   "games": 100,
+   "distance": 5780.4,
+   "lost_at": 4324.806666666666,
+   "level_before": 0.738166597163491,
+   "first_kept_s": 1.404
+  }
+ },
+ "last_returns": {
+  "four-seed1": {
+   "return": 47.899381443299355,
+   "games": 194,
+   "before": null
+  },
+  "four-seed2": {
+   "return": 59.98458823529512,
+   "games": 170,
+   "before": null
+  }
+ },
+ "curves": {
+  "four-seed1": {
+   "4": {
+    "games": 617,
+    "return": 18.67,
+    "score": 6153,
+    "distance": 2347,
+    "ships_per_min": 1.824,
+    "explained": 0.9206
+   },
+   "8": {
+    "games": 579,
+    "return": 24.38,
+    "score": 8306,
+    "distance": 2846,
+    "ships_per_min": 1.552,
+    "explained": 0.9807
+   },
+   "12": {
+    "games": 523,
+    "return": 34.71,
+    "score": 15844,
+    "distance": 3637,
+    "ships_per_min": 1.49,
+    "explained": 0.9778
+   },
+   "16": {
+    "games": 531,
+    "return": 30.37,
+    "score": 13341,
+    "distance": 3279,
+    "ships_per_min": 1.483,
+    "explained": 0.9799
+   },
+   "20": {
+    "games": 486,
+    "return": 32.04,
+    "score": 16402,
+    "distance": 3424,
+    "ships_per_min": 1.514,
+    "explained": 0.9795
+   },
+   "24": {
+    "games": 494,
+    "return": 34.29,
+    "score": 18784,
+    "distance": 3597,
+    "ships_per_min": 1.429,
+    "explained": 0.9816
+   },
+   "28": {
+    "games": 460,
+    "return": 36.82,
+    "score": 21892,
+    "distance": 3798,
+    "ships_per_min": 1.381,
+    "explained": 0.9865
+   },
+   "32": {
+    "games": 427,
+    "return": 43.46,
+    "score": 28113,
+    "distance": 4328,
+    "ships_per_min": 1.326,
+    "explained": 0.9878
+   },
+   "36": {
+    "games": 347,
+    "return": 47.36,
+    "score": 32111,
+    "distance": 4669,
+    "ships_per_min": 1.253,
+    "explained": 0.9846
+   },
+   "40": {
+    "games": 379,
+    "return": 49.02,
+    "score": 31548,
+    "distance": 4829,
+    "ships_per_min": 1.228,
+    "explained": 0.9871
+   }
+  },
+  "four-seed2": {
+   "4": {
+    "games": 605,
+    "return": 19.9,
+    "score": 6550,
+    "distance": 2461,
+    "ships_per_min": 1.794,
+    "explained": 0.9247
+   },
+   "8": {
+    "games": 587,
+    "return": 21.5,
+    "score": 7028,
+    "distance": 2626,
+    "ships_per_min": 1.552,
+    "explained": 0.9856
+   },
+   "12": {
+    "games": 574,
+    "return": 24.62,
+    "score": 9687,
+    "distance": 2864,
+    "ships_per_min": 1.532,
+    "explained": 0.9866
+   },
+   "16": {
+    "games": 568,
+    "return": 27.6,
+    "score": 10717,
+    "distance": 3118,
+    "ships_per_min": 1.527,
+    "explained": 0.985
+   },
+   "20": {
+    "games": 489,
+    "return": 28.67,
+    "score": 9803,
+    "distance": 3230,
+    "ships_per_min": 1.447,
+    "explained": 0.9868
+   },
+   "24": {
+    "games": 531,
+    "return": 29.94,
+    "score": 12036,
+    "distance": 3338,
+    "ships_per_min": 1.456,
+    "explained": 0.9822
+   },
+   "28": {
+    "games": 527,
+    "return": 31.61,
+    "score": 12984,
+    "distance": 3437,
+    "ships_per_min": 1.464,
+    "explained": 0.982
+   },
+   "32": {
+    "games": 469,
+    "return": 39.14,
+    "score": 19989,
+    "distance": 4016,
+    "ships_per_min": 1.381,
+    "explained": 0.9794
+   },
+   "36": {
+    "games": 330,
+    "return": 55.47,
+    "score": 36218,
+    "distance": 5305,
+    "ships_per_min": 1.25,
+    "explained": 0.9803
+   },
+   "40": {
+    "games": 357,
+    "return": 56.14,
+    "score": 40082,
+    "distance": 5354,
+    "ships_per_min": 1.237,
+    "explained": 0.9825
+   }
+  }
+ },
+ "pull": {
+  "Gunhed, Agent 1": {
+   "4": {
+    "grad_policy": 0.81243,
+    "grad_critic": 3.93406,
+    "approx_kl": 0.00196,
+    "entropy_move_shot": 2.52878,
+    "entropy_bomb": 0.68598,
+    "grad_clipped": 0.97542,
+    "ratio": 5.044
+   },
+   "8": {
+    "grad_policy": 0.78861,
+    "grad_critic": 2.16853,
+    "approx_kl": 0.00192,
+    "entropy_move_shot": 2.52035,
+    "entropy_bomb": 0.67879,
+    "grad_clipped": 0.98375,
+    "ratio": 2.536
+   },
+   "12": {
+    "grad_policy": 1.14981,
+    "grad_critic": 5.91358,
+    "approx_kl": 0.00222,
+    "entropy_move_shot": 2.45763,
+    "entropy_bomb": 0.68407,
+    "grad_clipped": 0.99862,
+    "ratio": 5.061
+   },
+   "16": {
+    "grad_policy": 0.89768,
+    "grad_critic": 3.51242,
+    "approx_kl": 0.00184,
+    "entropy_move_shot": 2.56318,
+    "entropy_bomb": 0.68279,
+    "grad_clipped": 0.981,
+    "ratio": 3.784
+   },
+   "20": {
+    "grad_policy": 0.92926,
+    "grad_critic": 3.74075,
+    "approx_kl": 0.00168,
+    "entropy_move_shot": 2.55446,
+    "entropy_bomb": 0.68339,
+    "grad_clipped": 0.97431,
+    "ratio": 3.84
+   },
+   "24": {
+    "grad_policy": 0.84473,
+    "grad_critic": 4.43545,
+    "approx_kl": 0.00178,
+    "entropy_move_shot": 2.56239,
+    "entropy_bomb": 0.68606,
+    "grad_clipped": 0.96937,
+    "ratio": 4.95
+   },
+   "28": {
+    "grad_policy": 0.96794,
+    "grad_critic": 3.44514,
+    "approx_kl": 0.00174,
+    "entropy_move_shot": 2.50199,
+    "entropy_bomb": 0.6809,
+    "grad_clipped": 0.96737,
+    "ratio": 3.494
+   },
+   "32": {
+    "grad_policy": 1.06507,
+    "grad_critic": 3.45735,
+    "approx_kl": 0.00209,
+    "entropy_move_shot": 2.32153,
+    "entropy_bomb": 0.65303,
+    "grad_clipped": 0.97525,
+    "ratio": 3.286
+   },
+   "36": {
+    "grad_policy": 0.98255,
+    "grad_critic": 3.72892,
+    "approx_kl": 0.00212,
+    "entropy_move_shot": 2.32685,
+    "entropy_bomb": 0.65619,
+    "grad_clipped": 0.98472,
+    "ratio": 3.776
+   },
+   "40": {
+    "grad_policy": 1.15922,
+    "grad_critic": 3.93959,
+    "approx_kl": 0.00208,
+    "entropy_move_shot": 2.31763,
+    "entropy_bomb": 0.65416,
+    "grad_clipped": 0.99,
+    "ratio": 3.325
+   }
+  },
+  "Gunhed, Agent 2": {
+   "4": {
+    "grad_policy": 0.66964,
+    "grad_critic": 2.95395,
+    "approx_kl": 0.00176,
+    "entropy_move_shot": 2.5312,
+    "entropy_bomb": 0.68067,
+    "grad_clipped": 0.96403,
+    "ratio": 4.45
+   },
+   "8": {
+    "grad_policy": 0.83414,
+    "grad_critic": 1.65742,
+    "approx_kl": 0.00208,
+    "entropy_move_shot": 2.42269,
+    "entropy_bomb": 0.68072,
+    "grad_clipped": 0.97175,
+    "ratio": 1.905
+   },
+   "12": {
+    "grad_policy": 0.83798,
+    "grad_critic": 1.91306,
+    "approx_kl": 0.00204,
+    "entropy_move_shot": 2.52614,
+    "entropy_bomb": 0.67333,
+    "grad_clipped": 0.92875,
+    "ratio": 2.275
+   },
+   "16": {
+    "grad_policy": 0.83546,
+    "grad_critic": 1.88687,
+    "approx_kl": 0.00217,
+    "entropy_move_shot": 2.47708,
+    "entropy_bomb": 0.67582,
+    "grad_clipped": 0.926,
+    "ratio": 2.231
+   },
+   "20": {
+    "grad_policy": 0.96906,
+    "grad_critic": 2.09264,
+    "approx_kl": 0.00259,
+    "entropy_move_shot": 2.36687,
+    "entropy_bomb": 0.65637,
+    "grad_clipped": 0.94778,
+    "ratio": 2.079
+   },
+   "24": {
+    "grad_policy": 1.04297,
+    "grad_critic": 3.96699,
+    "approx_kl": 0.00261,
+    "entropy_move_shot": 2.33223,
+    "entropy_bomb": 0.63481,
+    "grad_clipped": 0.931,
+    "ratio": 3.76
+   },
+   "28": {
+    "grad_policy": 1.09282,
+    "grad_critic": 3.62264,
+    "approx_kl": 0.00261,
+    "entropy_move_shot": 2.30744,
+    "entropy_bomb": 0.6248,
+    "grad_clipped": 0.95613,
+    "ratio": 3.386
+   },
+   "32": {
+    "grad_policy": 1.18389,
+    "grad_critic": 4.17705,
+    "approx_kl": 0.00256,
+    "entropy_move_shot": 2.27231,
+    "entropy_bomb": 0.62277,
+    "grad_clipped": 0.98838,
+    "ratio": 3.795
+   },
+   "36": {
+    "grad_policy": 1.40216,
+    "grad_critic": 4.93041,
+    "approx_kl": 0.00278,
+    "entropy_move_shot": 2.0953,
+    "entropy_bomb": 0.58772,
+    "grad_clipped": 0.99903,
+    "ratio": 3.519
+   },
+   "40": {
+    "grad_policy": 1.52059,
+    "grad_critic": 5.63737,
+    "approx_kl": 0.00288,
+    "entropy_move_shot": 2.1328,
+    "entropy_bomb": 0.60373,
+    "grad_clipped": 0.99887,
+    "ratio": 3.795
+   }
+  },
+  "Gunbird, Agent 1": {
+   "4": {
+    "grad_policy": 1.13798,
+    "grad_critic": 2.00309,
+    "approx_kl": 0.00222,
+    "entropy_move_shot": 2.45218,
+    "entropy_bomb": 0.63499,
+    "grad_clipped": 0.98236,
+    "ratio": 2.509
+   },
+   "8": {
+    "grad_policy": 1.14417,
+    "grad_critic": 0.83638,
+    "approx_kl": 0.0032,
+    "entropy_move_shot": 2.20271,
+    "entropy_bomb": 0.60932,
+    "grad_clipped": 0.99975,
+    "ratio": 0.748
+   },
+   "12": {
+    "grad_policy": 1.2915,
+    "grad_critic": 0.75047,
+    "approx_kl": 0.004,
+    "entropy_move_shot": 2.23248,
+    "entropy_bomb": 0.59511,
+    "grad_clipped": 0.999,
+    "ratio": 0.615
+   },
+   "16": {
+    "grad_policy": 1.41803,
+    "grad_critic": 0.90722,
+    "approx_kl": 0.00534,
+    "entropy_move_shot": 2.14998,
+    "entropy_bomb": 0.59065,
+    "grad_clipped": 0.9995,
+    "ratio": 0.641
+   },
+   "20": {
+    "grad_policy": 1.56779,
+    "grad_critic": 0.73179,
+    "approx_kl": 0.00688,
+    "entropy_move_shot": 1.98801,
+    "entropy_bomb": 0.57664,
+    "grad_clipped": 0.99931,
+    "ratio": 0.468
+   },
+   "24": {
+    "grad_policy": 1.65253,
+    "grad_critic": 0.75921,
+    "approx_kl": 0.00802,
+    "entropy_move_shot": 1.89973,
+    "entropy_bomb": 0.56037,
+    "grad_clipped": 0.99725,
+    "ratio": 0.463
+   },
+   "28": {
+    "grad_policy": 1.68179,
+    "grad_critic": 0.64567,
+    "approx_kl": 0.00839,
+    "entropy_move_shot": 1.80125,
+    "entropy_bomb": 0.5623,
+    "grad_clipped": 0.99375,
+    "ratio": 0.385
+   },
+   "32": {
+    "grad_policy": 1.64781,
+    "grad_critic": 0.68047,
+    "approx_kl": 0.00885,
+    "entropy_move_shot": 1.80163,
+    "entropy_bomb": 0.57027,
+    "grad_clipped": 0.99162,
+    "ratio": 0.416
+   },
+   "36": {
+    "grad_policy": 1.76893,
+    "grad_critic": 0.69573,
+    "approx_kl": 0.00958,
+    "entropy_move_shot": 1.76338,
+    "entropy_bomb": 0.57449,
+    "grad_clipped": 0.98889,
+    "ratio": 0.394
+   },
+   "40": {
+    "grad_policy": 1.82939,
+    "grad_critic": 0.75289,
+    "approx_kl": 0.00972,
+    "entropy_move_shot": 1.7049,
+    "entropy_bomb": 0.56544,
+    "grad_clipped": 0.98562,
+    "ratio": 0.412
+   }
+  },
+  "Gunbird, Agent 2": {
+   "4": {
+    "grad_policy": 0.91076,
+    "grad_critic": 2.9925,
+    "approx_kl": 0.00215,
+    "entropy_move_shot": 2.58576,
+    "entropy_bomb": 0.67619,
+    "grad_clipped": 0.98403,
+    "ratio": 4.006
+   },
+   "8": {
+    "grad_policy": 0.9972,
+    "grad_critic": 0.75493,
+    "approx_kl": 0.00272,
+    "entropy_move_shot": 2.43083,
+    "entropy_bomb": 0.66877,
+    "grad_clipped": 0.995,
+    "ratio": 0.753
+   },
+   "12": {
+    "grad_policy": 1.08078,
+    "grad_critic": 0.67858,
+    "approx_kl": 0.00335,
+    "entropy_move_shot": 2.30718,
+    "entropy_bomb": 0.6337,
+    "grad_clipped": 0.99775,
+    "ratio": 0.627
+   },
+   "16": {
+    "grad_policy": 1.28876,
+    "grad_critic": 0.69005,
+    "approx_kl": 0.00516,
+    "entropy_move_shot": 2.12372,
+    "entropy_bomb": 0.61613,
+    "grad_clipped": 0.99913,
+    "ratio": 0.528
+   },
+   "20": {
+    "grad_policy": 1.45521,
+    "grad_critic": 0.62181,
+    "approx_kl": 0.00642,
+    "entropy_move_shot": 1.95404,
+    "entropy_bomb": 0.58894,
+    "grad_clipped": 0.99903,
+    "ratio": 0.425
+   },
+   "24": {
+    "grad_policy": 1.52237,
+    "grad_critic": 0.7282,
+    "approx_kl": 0.00657,
+    "entropy_move_shot": 1.88747,
+    "entropy_bomb": 0.57763,
+    "grad_clipped": 0.99775,
+    "ratio": 0.477
+   },
+   "28": {
+    "grad_policy": 1.65692,
+    "grad_critic": 0.63736,
+    "approx_kl": 0.00699,
+    "entropy_move_shot": 1.87142,
+    "entropy_bomb": 0.58992,
+    "grad_clipped": 0.99738,
+    "ratio": 0.39
+   },
+   "32": {
+    "grad_policy": 1.58965,
+    "grad_critic": 0.55779,
+    "approx_kl": 0.00742,
+    "entropy_move_shot": 1.78403,
+    "entropy_bomb": 0.5666,
+    "grad_clipped": 0.99113,
+    "ratio": 0.349
+   },
+   "36": {
+    "grad_policy": 1.75023,
+    "grad_critic": 0.61023,
+    "approx_kl": 0.00736,
+    "entropy_move_shot": 1.77118,
+    "entropy_bomb": 0.57425,
+    "grad_clipped": 0.99611,
+    "ratio": 0.358
+   },
+   "40": {
+    "grad_policy": 1.90857,
+    "grad_critic": 0.59014,
+    "approx_kl": 0.00793,
+    "entropy_move_shot": 1.70395,
+    "entropy_bomb": 0.57851,
+    "grad_clipped": 0.998,
+    "ratio": 0.309
+   }
+  }
+ },
+ "pull_8_to_40M": {
+  "Gunhed, Agent 1": {
+   "grad_both": 4.2421,
+   "grad_norm": 1.9798,
+   "grad_policy": 1.0007,
+   "grad_critic": 4.029,
+   "grad_clipped": 0.9801,
+   "rmse": 0.8233,
+   "rows": 78,
+   "rows_under_1": 2,
+   "lowest": 0.664,
+   "highest": 10.996
+  },
+  "Gunhed, Agent 2": {
+   "grad_both": 3.8156,
+   "grad_norm": 1.5045,
+   "grad_policy": 1.1087,
+   "grad_critic": 3.5288,
+   "grad_clipped": 0.9591,
+   "rmse": 0.6838,
+   "rows": 78,
+   "rows_under_1": 5,
+   "lowest": 0.38,
+   "highest": 11.188
+  },
+  "Gunbird, Agent 1": {
+   "grad_both": 1.829,
+   "grad_norm": 1.333,
+   "grad_policy": 1.6057,
+   "grad_critic": 0.7411,
+   "grad_clipped": 0.9944,
+   "rmse": 0.1416,
+   "rows": 78,
+   "rows_under_1": 76,
+   "lowest": 0.174,
+   "highest": 2.24
+  },
+  "Gunbird, Agent 2": {
+   "grad_both": 1.6908,
+   "grad_norm": 1.2572,
+   "grad_policy": 1.5297,
+   "grad_critic": 0.6399,
+   "grad_clipped": 0.997,
+   "rmse": 0.131,
+   "rows": 78,
+   "rows_under_1": 78,
+   "lowest": 0.156,
+   "highest": 0.944
+  }
+ },
+ "late_returns": {
+  "four-seed1": {
+   "26": [
+    34.22,
+    243
+   ],
+   "28": [
+    39.73,
+    217
+   ],
+   "30": [
+    42.66,
+    216
+   ],
+   "32": [
+    44.29,
+    211
+   ],
+   "34": [
+    49.04,
+    185
+   ],
+   "36": [
+    45.44,
+    162
+   ],
+   "38": [
+    50.2,
+    185
+   ],
+   "40": [
+    47.9,
+    194
+   ]
+  },
+  "four-seed2": {
+   "26": [
+    30.97,
+    268
+   ],
+   "28": [
+    32.26,
+    259
+   ],
+   "30": [
+    37.59,
+    240
+   ],
+   "32": [
+    40.77,
+    229
+   ],
+   "34": [
+    51.73,
+    186
+   ],
+   "36": [
+    60.3,
+    144
+   ],
+   "38": [
+    52.64,
+    187
+   ],
+   "40": [
+    59.98,
+    170
+   ]
+  }
+ }
+}
