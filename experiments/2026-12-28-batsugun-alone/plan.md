@@ -18,28 +18,30 @@ approved:
 
 - **What:** two agents learn the game from nothing, 40M frames each, with the settings of the agents that learned Gunbird and Gunhed.
 - **What for:** the comparison for a network that learns three games. Without it, a bad Batsugun result there could simply mean that today's setup doesn't learn this game.
-- **It learns** if both agents lose at most **2.38** ships a minute in 100 test games. It doesn't if both lose more than **3.06**. Both marks come from the best ship we found that never looks at the screen: 3.40.
-- **It stops at 20M frames** if both agents are still over 3.06.
+- **It learns** if, at 40M frames, both agents lose at most **1.92** ships a minute in 100 test games and reach the first boss in at least **50** of them. It doesn't if both lose more than **2.48**. The marks come from the best ship we found that never looks at the screen: 2.75.
+- **What "learns" means here:** it lives longer in stage 1 than any ship that doesn't look. It doesn't mean that it beats the first boss.
+- **It stops at 20M frames** if both agents are still over 2.48.
+- **A warning about the game:** that blind ship loses 0.75 times as many ships as random play. The design asked for at least 0.8 of a next game, and Batsugun was chosen when we had measured 0.93. The other games were never tried with bombs spread out like this.
 - **Cost:** 3.3 to 4.1 hours on the PC. The game's emulator takes about 1.6 times Gunbird's processor time.
 
 ## Hypothesis
 
 **I expect it to learn,** with "unclear" as the likeliest other answer.
 
-- **For it:** Gunbird's pair, trained the same way, would pass this rule at 40M frames (P1). Batsugun is as upright, has the same buttons, and pays new ground more often than either (P7).
-- **Against it:** Gunhed's pair wouldn't pass, not even at 80M (P1). And a blind ship that presses the bomb is already a little better here than random play (P4).
+- **For it:** Gunbird's pair, trained the same way, would pass this rule at 40M frames, as far as its own best blind ship is known (P1). Batsugun is as upright, has the same buttons, and pays random play more for new ground than either (P7).
+- **Against it:** Gunhed's pair wouldn't pass, not even at 80M (P1). And a blind ship that spreads its bombs already loses a quarter fewer ships than random play (P4), so there is less left to win.
 
 No paper's claim is under test.
 
 ## Premises
 
-- P1: At 40M frames Gunbird's stored agents lost 0.65 and 0.60 times the ships of its best blind ship, and Gunhed's were level with a ship that never moves (prior: our own test games, 100 an agent, reviewed)
+- P1: At 40M frames Gunbird's stored agents lost 0.65 and 0.60 times the ships of its best blind ship, and Gunhed's were level with a ship that never moves; no blind ship with spread bombs was tried there. Gunbird's reached the first boss in all of 100 games each, and neither pair ever passed the first stage (prior: our own test games, 100 an agent, reviewed)
 - P2: Agents trained alike lie 5 to 27% apart in ships lost a minute, a spread of about 11 to 17% for each (prior: recomputed from our stored pairs in the review of 2026-12-28)
 - P3: Even two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: so two agents give a lead only)
-- P4: With the third button held, random play loses 3.65 ships a minute in Batsugun and the best blind ship 3.40 (prior: 100 games each on the test games' starts, 2026-12-28)
+- P4: With the third button held, random play loses 3.65 ships a minute in Batsugun and the best blind ship 2.75 (prior: 100 games each on the test games' starts, 2026-12-28)
 - P5: The third button, held, fires at least as well as the fastest tapping (prior: 8 games each with a protected ship, 2026-12-28, and the harness's own test)
 - P6: The harness reads ships, score, bombs, stage, boss and scroll right in all 14 stages (prior: reviewed there; its games/batsugunsp/README.md)
-- P7: Random play earns 50 reward for 1,000 decisions in Batsugun and 21 in Gunbird (prior: 100 and 60 games on 2026-12-28)
+- P7: New ground pays random play 39.9 reward for 1,000 decisions in Batsugun, 25.8 in Gunbird and 19.3 in Gunhed; all of its pay together is 50, 21 and 19, since lost ships cost (prior: our random games of 2026-12-28)
 - P8: The emulator needs 1.6 times Gunbird's instructions for a decision (prior: counted on the Mac, 34.7 against 21.8 million)
 - P9: On the PC an iteration of one run takes 1.04 s of play and 1.2 s of learning, with two runs side by side (prior: the logs of 2026-12-28)
 
@@ -49,48 +51,57 @@ No claim is tested, so there are no verdict lines. The marks are fixed now, befo
 
 ### The marks
 
-Ships lost a minute of play, over all of an agent's 100 test games, at 40M frames.
+Read from each agent's 100 test games at 40M frames. Ships lost are a minute of play, over all games together.
 
 | Reading | Rule |
 |---|---|
-| **It learns** | both agents at most **2.38** (0.7 times 3.40) |
-| **It doesn't** | both above **3.06** (0.9 times 3.40). We look at its play before any mixing |
+| **It learns** | both agents lose at most **1.92** (0.7 times 2.75), **and** each reaches the first boss in at least **50** of its 100 games |
+| **It doesn't** | both lose more than **2.48** (0.9 times 2.75). We look at its play before any mixing |
 | **Unclear** | anything else. It joins the three games, and we say so |
 
-**3.40 is the lower of the best blind ship and random play,** both with the third button held:
+**Shown beside it for each agent:** in how many of the 100 games it reaches the first boss, and in how many it passes the stage.
 
-| Player, 100 games, the test games' starts | Ships lost a minute |
-|---|---|
-| Random play over the agent's 36 actions | 3.68 (3.58 to 3.78) |
-| Random play, shot always held | 3.65 (3.55 to 3.76) |
-| Best blind ship: at the right edge, bomb pressed half the time | **3.40** (3.35 to 3.46) |
-| The next: down and left, with bombs | 3.88 (3.81 to 3.95) |
-| Best without bombs: down and left | 4.64 |
-| Never moves | about 6.0 (30 games) |
+- **Why the boss counts and the stage doesn't:** the best blind ship reaches the boss in 32 of 100 games, Gunbird's pair reached its own in all 100. But at 40M frames neither Gunbird's nor Gunhed's pair had passed a first stage even once, so asking for that would fail an agent like Gunbird's.
+- **No ship that doesn't look has passed the stage,** in any of our 2,766 random and blind games.
+- **1.92 ships a minute is a game of about 5,600 frames.** The boss comes at about 4,000 and is beaten at about 6,300 at the earliest.
 
-- **How it was found:** nine places, each with and without blind bombs, 30 games each, then the better ones on 100 starts. On 100 fresh starts it loses 3.36, and random play 3.71.
-- **The earlier check tapped the shot** and gave 0.93 times random play. Held, it is 0.92.
+**2.75 is the best blind ship,** with the third button held:
 
-How often each reading comes out, by the agents' true level (simulated; each agent's luck 11% or 17%):
-
-| True ships lost, best blind ship = 1 | Learns | Doesn't | Unclear |
+| Player | The test games' starts | 100 fresh starts | Reaches the boss |
 |---|---|---|---|
-| 0.60 (as Gunbird at 40M) | 86 or 70% | 0% | 14 or 30% |
-| 0.65 | 58 or 49% | 0% | 42 or 51% |
-| 0.70 | 27 or 29% | 0% | 73 or 71% |
-| 0.80 | 2 or 6% | 2 or 5% | 97 or 89% |
-| 0.90 | 0 or 1% | 23 or 22% | 77 or 78% |
-| 1.00 | 0% | 66 or 49% | 34 or 51% |
+| Random play over the agent's 36 actions | 3.68 (3.58 to 3.78) | 3.71 | |
+| Random play, shot always held | 3.65 (3.55 to 3.76) | | 1 of 100 |
+| **Down and left, a bomb in 3% of decisions** | **2.75** (2.66 to 2.83) | 2.90 (2.79 to 3.01) | 32 and 24 of 100 |
+| Down and left, a bomb in 4% | 2.88 (2.79 to 2.98) | 2.99 (2.89 to 3.09) | 21 and 17 |
+| At the right edge, a bomb in 50% (the first plan's best) | 3.40 (3.35 to 3.46) | 3.36 (3.32 to 3.41) | 0 |
 
-**So "it learns" is sure only for agents clearly better than the mark,** and an agent that learned nothing is still called "unclear" a third to half of the time.
+- **How it was found:** the nine places and random moves, each with a bomb in 0.5, 1, 2, 4 and 10% of decisions, 12 games each; then the three best places, with 3% too, on 42 games each. These starts were used for nothing else. The best two then played 100 games on the test games' starts and 100 on fresh ones.
+- **Best of the others in the search:** down and left's neighbour, left, 3.10; random moves 3.16; down 3.25; the right edge 3.27.
+- **The first plan bombed in half of all decisions,** which throws all bombs away at once. The review found that.
+
+How often the ships' marks are met, by the agents' true level (simulated, each agent's luck 14%). The boss's condition can only lower the first column:
+
+| True ships lost, best blind ship = 1 | Learns, at most | Doesn't | Unclear |
+|---|---|---|---|
+| 0.60 | 77% | 0% | 23% |
+| 0.65 | 53% | 0% | 47% |
+| 0.70 | 28% | 0% | 72% |
+| 0.80 | 4% | 3% | 93% |
+| 0.90 | 0% | 22% | 78% |
+| 1.00 | 0% | 57% | 43% |
+| 1.10 | 0% | 83% | 17% |
+
+**So "it learns" is sure only for agents clearly better than the mark,** and an agent no better than the blind ship is still called "unclear" in about 4 of 10 cases.
 
 ### Early stop
 
-**At 20M frames: if both agents lose more than 3.06 ships a minute in the training logs from 18M to 20M frames, the pair stops.** The program on the PC decides it by itself, from both whole logs. The test games at 20M are shown beside it. They would come up to an hour late.
+**At 20M frames: if both agents lose more than 2.48 ships a minute in the training logs from 18M to 20M frames, the pair stops.** The program on the PC decides it by itself, from both whole logs. The test games at 20M are shown beside it. They would come up to an hour late.
+
+**What follows a stop:** there is no 40M comparison then, only 10M and 20M. Batsugun doesn't join the three games as it is, and Zoey decides between another game and a changed setup.
 
 ### Beside the marks, without a reading
 
-- **The first stage alone.** Random play and blind ships never leave it. An agent that gets further meets harder stages, which can raise its ships lost a minute while it plays better.
+- **The first stage alone.** Random play and blind ships never leave it.
 - Stages passed, bosses beaten and bosses that left, score, bombs, return, and the share of decisions that hold the shot.
 - The same at 10M, 20M and 30M frames.
 
@@ -118,7 +129,7 @@ Nothing is reproduced by a second training. What can be run again is exact.
 | Fire button | the agent's shot is the game's **third button** | Held, it ends stage 1 after 7,178 ± 812 frames; the shot tapped every other decision 8,613 ± 601, the shot held 12,094 ± 351 (8 games each, ship protected) |
 | Actions | 36: nine directions, shot, bomb | The numbers are those of the other two games, so one network can later learn all three. Holding both fire buttons adds nothing: the games were identical |
 | Picture | upright, 160 x 112, colour | As in the other games. The game's 320 x 240 is turned upright; bullets can be seen at this size |
-| Reward scale | divided by 10, as before | Batsugun pays 2.4 times as much for a decision as Gunbird does. That can weigh on the critic, so its error and the gradient's size are on the page. It isn't changed now: the three games are to share one rule |
+| Size of the pay | as before; the table below shows it as the network gets it | Batsugun pays 2.4 times as much for a decision as Gunbird does. That can weigh on the critic, so its error and the gradient's size are on the page. It isn't changed now: the three games are to share one rule |
 | Longest game in training | 288,000 frames, as before | A whole game takes about 223,000 frames when played through |
 | Longest test game | 36,000 frames, 10 minutes, as before | It ends in about the fourth stage. Shown: how many games it cuts |
 | Everything else | as Gunbird's and Gunhed's stored pairs | 4 frames a decision, 16 games a run, randomness bonus 0.01, seeds 1 and 2, learning rate from 0.00025 towards 0.0001 at 80M frames |
@@ -147,7 +158,7 @@ The rule of the other two games:
 | 4 | 8.1 to 9.0 | 5.0 to 5.5 |
 | 5 | 9.4 to 11.0 | 0.8 to 1.4 |
 
-- **In stage 2 the gap is small.** A ship that never shoots still collects all 100 paid hits there.
+- **In stage 2 the table alone looks close,** as a ship that never shoots still collects all 100 paid hits there. But a beaten boss also brings the next stage sooner: over the 8,000 decisions from the start of the fight, beating it pays 19.8 to 29.2, waiting 13.4 to 15.0.
 - **The four rounds** (5, 4, 3 and 2 stages) pay alike: 10 for each of the 14 stages, and new ground again in each.
 - **A continue is never reached:** the game has one credit, and it ends with the last ship. The ending ends it too.
 
@@ -194,7 +205,7 @@ Each can fail, and each is tried with a planted fault.
 - **Its pay** equals the rule worked out a second time from the stored rows; nothing is paid in a fight but hits; both frame rates count alike.
 - The agent's shot presses the third button in every action, and nothing else changes.
 - The marks and the early stop on made-up logs, on both sides of each mark.
-- Killed, paused and restarted runs go on exactly; the stored probabilities are the network's.
+- Killed, paused and restarted runs go on with exactly the saved network, optimizer and random state; their 16 games begin anew, as in the earlier runs. The stored probabilities are the network's.
 - The automatic pause while the PC is used, and both buttons, on the card with this code.
 - **On the PC:** the checks on the card, then speed and memory. Limits: 9 GB on the card, 24 GB of RAM. Under 70% of 1,798 decisions a second it doesn't start without the supervisor's word. I expect 76 to 100%.
 
@@ -209,7 +220,7 @@ flowchart LR
     A[Plan and build] --> B[Independent review]
     B --> C[Pause check, smoke and<br/>speed test on the PC]
     C --> D[To 20M frames]
-    D -->|both over 3.06| S[Stop]
+    D -->|both over 2.48| S[Stop]
     D -->|else| F[To 40M frames]
     D --> T[Test games on the Mac]
     F --> T
@@ -222,7 +233,7 @@ None is needed for this run. In this order, each played from the start with one 
 
 1. **Three to five normal games.** They give a person's ships lost a minute for each stage, the line that the page lacks. They also try our reads and the pay on real play.
 2. **One or two games that get into the second round or further,** or as far as it goes. Random play never leaves stage 1, so later stages have only been seen with a protected ship. Later training could also start from places in them.
-3. **Stage 2's boss, once beaten and once waited out.** There the pay hardly tells the two apart.
+3. **Stage 2's boss, once beaten and once waited out.** There the pay of the fight alone hardly tells the two apart.
 
 Recordings stay on the Mac and never go into git.
 
@@ -230,7 +241,9 @@ Recordings stay on the Mac and never go into git.
 
 - **Anything sure from two agents.** Agents trained alike lie 5 to 27% apart.
 - **Whether it dodges.** Fewer ships lost can come from a good place, bombs and shooting. The blind ship stands beside every number for that reason.
-- **Whether a better blind ship exists.** Nine places and one way of bombing were tried, all in stage 1.
+- **Whether a better blind ship exists.** Nine places, random moves and six bomb rates were tried. A path that was planned for this stage could do better.
+- **That it beats the first boss,** or plays the game well. The marks are about living longer in stage 1.
+- **Later comparisons need care:** among agents that pass stage 1, one that gets further meets harder stages, and can lose more ships a minute while it plays better. So the three-game network is compared stage by stage.
 - What a longer training would bring, or what sharing a network costs.
 - Why it fails, if it does.
 
@@ -239,7 +252,7 @@ Recordings stay on the Mac and never go into git.
 | | |
 |---|---|
 | Pause check, smoke and speed test on the PC | about 45 min |
-| Training, one pair to 40M frames each | 3.3 h if only the network's part counted, 4.1 h if all of play takes 1.6 times as long |
+| Training, one pair to 40M frames each | 3.3 h if play takes no longer than Gunbird's, 4.1 h if all of it takes 1.6 times as long |
 | Test games on the Mac | 8 sets of 100, about 20 to 30 min each: 2.7 to 4 h, most of them beside the training |
 | Checks on the Mac | about 40 min |
 
