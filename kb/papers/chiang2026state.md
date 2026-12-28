@@ -145,8 +145,8 @@ shortcuts (p. 1). Other fixes replace the diagonal transition or solve implicit 
   learned delay is better in six of eight blocks, by 0.02–0.17 MCC [A1, A2, A6] (p. 11).
 - C16: Parallel training of the gene model is 4.9–16.3 times faster than serial, but where the
   base step cost does not depend on the weights (six blocks) takes 3.4–9.1 times the base
-  model's time, and serial deployment 1.43–1.83 times per token [A1, A2, A6]
-  (Fig. 6d, Fig. 6e, p. 12).
+  model's time; serial deployment on one CPU thread takes 1.43–1.83 times the base model's time
+  per token, under either delay cap [A1, A2, A6] (Fig. 6d, Fig. 6e, p. 12).
 
 ## Implementation notes
 
