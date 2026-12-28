@@ -5,6 +5,7 @@ WHAT = "each picture is taught by its own game's teacher, whose part goes into t
 
 
 def run(smoke):
+    import torch
     from boss import device, settings
 
     four, two, full = settings.FOUR, settings.TWO, settings.FULL
@@ -14,4 +15,5 @@ def run(smoke):
     differ = {k for k in vars(a) if getattr(a, k) != getattr(b, k)}
     assert differ == {"num_steps", "gamma", "gae_lambda", "frame_stack"}, differ
     assert (a.clip_coef, a.max_grad_norm, a.clip_vloss, a.vf_coef, a.life_loss_ends_episode, a.reward_clip) == (0.1, 0.5, True, 0.5, False, None), a
+    device.stored_teacher(torch.device("cpu"), settings.PROTOCOL["obs_size"])  # with the card's picture size, which `run` takes only there
     return device.run("cpu", quick=smoke)

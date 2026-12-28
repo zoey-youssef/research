@@ -235,21 +235,22 @@ def shared_goes_on(device):
     return "a loaded run of two games goes on %s" % ("bit for bit" if far == 0 else "within %.2g" % far)
 
 
-def frozen(device, seed, sure=100):
+def frozen(device, seed, sure=100, hw=None):
     """A teacher: an untrained network of its own, with outputs far enough from even to be told from another's. With ``sure`` 1000 it is also so far from a fresh student that
-    the distance taken the wrong way round is another number."""
+    the distance taken the wrong way round is another number. ``hw``: the picture's size, when it isn't the one for ``device``."""
     entry.seed_all(seed)
-    policy = model.make_policy((*picture(device), 3), (True,) * 8, "toy").to(device)
+    policy = model.make_policy((*(hw or picture(device)), 3), (True,) * 8, "toy").to(device)
     with torch.no_grad():
         for p in policy.actors.parameters():
             p.mul_(sure)
     return policy.eval().requires_grad_(False)
 
 
-def stored_teacher(device):
+def stored_teacher(device, hw=None):
     """A made-up stored agent loads as a teacher on ``device``, at the training's picture size there: its outputs are the stored ones within `teaching.DEVICE_TOL`. They are as
-    large as the real teachers' (about 20): the rounding of TF32 would move weaker ones by less than the limit, and pass."""
-    made, hwc = frozen(torch.device("cpu"), 103, 10000), (*picture(device), 3)
+    large as the real teachers' (about 20): the rounding of TF32 would move weaker ones by less than the limit, and pass. ``hw``: another picture size than ``device``'s."""
+    hw = hw or picture(device)
+    made, hwc = frozen(torch.device("cpu"), 103, 10000, hw), (*hw, 3)
     pictures = np.random.default_rng(103).integers(0, 255, (settings.FULL.probe_n + settings.PICTURES - 1, *hwc), dtype=np.uint8)
     batch = model.probe_batch(pictures, settings.FULL.probe_n)
     with tempfile.TemporaryDirectory() as tmp:
