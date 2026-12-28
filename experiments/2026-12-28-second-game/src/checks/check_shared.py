@@ -242,6 +242,15 @@ def waits():
         for again in ({"played": 5, "differ": 1}, {"played": 0, "differ": 0}):
             got, there = swapped(theirs, lambda x, a=again: {**x, "again": a})
             assert "no reading before somebody has looked" in got["10M"] and not there, "read beside stored games that go otherwise"
+        # Somebody has looked at the differing games: the reading goes on for just these, and not for more of them, or for a replay that didn't happen.
+        rows = lambda n: [{"snapshot_id": x, "again": {"played": 5, "differ": d}} for x, d in zip(s.STORED_NETS["gunhed"], (n, 0))]  # noqa: E731
+        os.makedirs(at("stored"), exist_ok=True)
+        assert games.looked(at("stored"), rows(1), "somebody") and set(progress.read_json(at("stored", "looked.json"))) == {"by", "when", "of"}
+        for differ, goes in ((1, True), (2, False)):
+            got, there = swapped(theirs, lambda x, d=differ: {**x, "again": {"played": 5, "differ": d}})
+            assert (got == {} and there) if goes else ("no reading before" in got["10M"] and not there), (differ, got, there)
+        os.remove(at("stored", "looked.json"))
+        assert not games.looked(at("stored"), [{"snapshot_id": "x", "again": {"played": 0, "differ": 0}}], "somebody") and not os.path.exists(at("stored", "looked.json"))
         assert settle() == {} and read("10M")["reading"] == s.HELPS
 
         # `--stage games` itself, before a game is played.
@@ -270,7 +279,7 @@ def waits():
 
 def buttons():
     """The two buttons: every pair that trains, one that is queued or starts just now, and the speed test."""
-    from boss import control, progress, scheduler, settings, stage
+    from boss import control, progress, scheduler, settings, stage, unheard
 
     with tempfile.TemporaryDirectory() as runs:
         state = lambda p: os.path.join(runs, "state-" + p)  # noqa: E731
@@ -285,7 +294,11 @@ def buttons():
             x = scheduler.Scheduler.__new__(scheduler.Scheduler)
             x.ctx, x.log = types.SimpleNamespace(state=state(p), d={"folder": runs, "pair": p, "deadline": deadline}), said.append
             os.makedirs(state(p), exist_ok=True)
-            x.by_hand()
+            x.in_use = lambda: said.append("looked")
+            try:
+                x.tick()  # what is after its look at the PC's use needs a whole run
+            except AttributeError:
+                assert "looked" in said
             return on(p) is not None
 
         assert control.press("pause", runs + "x", 0.1, said.append) == 2 and "no runs" in said[-1]
@@ -299,6 +312,18 @@ def buttons():
         control.card_free(state("a"), True)
         assert press("pause") == 0 and press("go-on") == 0 and not on("a") and press("status") == 0
         assert control.pause(state("a"), control.IN_USE) and press("pause") == 0 and on("a")["why"] == control.USER and press("go-on") == 0 and not on("a")
+        # While the PC's watcher is silent, "go on" doesn't promise what won't last.
+        assert control.BLIND_MIN * 60 == unheard.LEAVE_S
+        for why, silent, waits_ in ((control.BLIND, 16.0, True), (control.USER, 16.0, True), (control.USER, 6.0, False), (control.USER, None, False)):
+            progress.write_json(os.path.join(state("a"), "status.json"), {"stage": "training", "unheard_min": silent})
+            assert control.pause(state("a"), why) and press("go-on") == 0 and not on("a") and ("runs wait" in said[0]) == waits_, (why, silent, said)
+        # A speed test that a power cut ended isn't waited for.
+        control.at_work(runs, "The speed test")
+        assert control._working(runs) == "The speed test"
+        mark = progress.read_json(os.path.join(runs, control.WORK))
+        progress.write_json(os.path.join(runs, control.WORK), {**mark, "created": mark["created"] - 60})
+        assert control._working(runs) is None
+        control.at_work(runs, None)
         # The speed test: ended by its scheduler, and its checks on the card with all they started; a new one waits.
         control.pause(runs)
         try:

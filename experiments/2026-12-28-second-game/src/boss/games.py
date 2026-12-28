@@ -278,14 +278,22 @@ def both_held(ctx, mark):
     stored_, nets = [progress.read_json(f) for f in files[1]], shared.STORED_NETS.get(ctx.spec.game)
     if nets and tuple((s["snapshot_id"], s["game"]) for s in stored_) != tuple((n, ctx.spec.game) for n in nets):
         raise shared.Swapped("the games with the shot held aren't of the stored agents of %s" % ctx.spec.game)
-    if any(s["again"]["differ"] or not s["again"]["played"] for s in stored_):
-        raise shared.Differs("%s of the stored agents' games went otherwise when they were played again: no reading before somebody has looked" % " and ".join(str(s["again"]["differ"]) for s in stored_))
+    if any(s["again"]["differ"] or not s["again"]["played"] for s in stored_) and not looked(ctx.path("stored"), stored_):
+        raise shared.Differs("%s of the stored agents' games went otherwise when they were played again: no reading before somebody has looked (`--looked <who>` with `--stored-agents` says so)" % " and ".join(str(s["again"]["differ"]) for s in stored_))
     if not all(os.path.exists(f) for f in files[0]):
         return None
     new = [progress.read_json(f) for f in files[0]]
     if any(s["game"] != ctx.spec.game for s in new):
         raise shared.Swapped("the games with the shot held are of %s" % [s["game"] for s in new])
     return tuple(tuple(s["ships_per_min"] for s in x) for x in (new, stored_))
+
+
+def looked(folder, stored_, who=None):
+    """Whether somebody has looked at just these differing games and lets the reading go on; ``who`` says it now. It holds for these agents and these counts alone: a replay that finds others asks again."""
+    path, what = os.path.join(folder, "looked.json"), [[s["snapshot_id"], s["again"]["played"], s["again"]["differ"]] for s in stored_]
+    if who and all(played for _, played, _ in what):
+        progress.write_json(path, {"by": who, "when": time.strftime("%Y-%m-%d"), "of": what})
+    return os.path.exists(path) and progress.read_json(path)["of"] == what
 
 
 SAME = ("seed", "return", "decisions", "frames", "truncated", "distance", "score", "stage", "snapshot_id")
@@ -402,6 +410,9 @@ def main(args, state, inputs, log):
         ctx = context.Context({**one_game(stage.context_dict(args, os.path.join(state, game, "stored"), "full-%d" % args.every), game), **lock})
         try:
             log("the stored agents: %s" % stored(ctx, of, os.path.abspath(args.played), at, log=log))
+            if args.looked:
+                looked(ctx.state, [progress.read_json(ctx.path(HELD, name_of(r, at) + ".json")) for r in of.runs], args.looked)
+                log("%s has looked at the stored games that went otherwise: the reading may go on" % args.looked)
         except (Stop, shared.Swapped) as e:
             log("the stored agents stopped: %s" % e)
             return settings.GAMES_EXIT

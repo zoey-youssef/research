@@ -256,9 +256,12 @@ def alarms(new):
 
     expect("along", e, 11, False)
     script(e.p("along.sh"), "exit 14\n")
+    with open(e.c.at("along.log"), "w") as f:
+        f.write("gunhed at 10M: the reading waits: 1 and 0 games went otherwise\nplayed\n")
     e.c.now = time.time
     assert e.c.run("along") == 14
     expect("along", e, 12, True, "14")
+    expect("along", e, 12, True, "1 and 0 games went otherwise")
     e.c.begun("along", os.getpid())
     expect("along", e, 12, True)  # tried again: not over before it has worked
     script(e.p("along.sh"), "exit 0\n")

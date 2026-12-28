@@ -97,6 +97,16 @@ def write(path, obj):
     os.replace(tmp, path)
 
 
+def tail(path, size=20000):
+    """The last lines of a log that may not be there."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, os.path.getsize(path) - size))
+            return f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return []
+
+
 class Chain:
     def __init__(self, path):
         self.config, self.c = os.path.abspath(path), read(path)
@@ -380,7 +390,8 @@ class Chain:
                 out["games-" + n] = "The test games of %s aren't finished, %s after its snapshot came." % (n, ago(t))
         a = self.job("along")
         if a and a["failed"]:
-            out["along"] = "The test games on the Mac stopped (exit code %s); it is tried again every half hour. Its log: along.log in the chain's folder." % a["code"]
+            why = [x for x in tail(self.at("along.log")) if "waits:" in x or "stopped" in x or "no test games" in x][-1:]
+            out["along"] = "The test games on the Mac stopped (exit code %s); it is tried again every half hour.%s Its log: along.log in the chain's folder." % (a["code"], "".join(" It says: %s." % x.strip()[:400] for x in why))
         fails = read(self.at("page-fails.json"))
         if self.c.get("slug") and fails:
             out["page-data"] = "Building the page's numbers has failed for %s (%s): it stands still. Copying, test games and the other alarms go on. See chain.log in the chain's folder." % (ago(fails["since"]), fails["what"])

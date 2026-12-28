@@ -145,6 +145,7 @@ def main():
     p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 70%% of today's speed (train)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
     p.add_argument("--stored-agents", action="store_true", help="--trained is the state folder of the agents that learned the game from nothing: play their games with the shot held (games, pair a)")
+    p.add_argument("--looked", metavar="WHO", help="somebody has looked at the stored games that went otherwise when played again, and the reading may go on (with --stored-agents); only the name and the day are kept")
     p.add_argument("--played", help="the folder of those agents' normal test games as they are stored, to play a few again (with --stored-agents)")
     p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 20M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
@@ -159,6 +160,8 @@ def main():
     args = p.parse_args()
     if args.without_looking and (args.stage != "games" or args.without_looking not in ("10M", "20M")):
         p.error("--without-looking is for --stage games, with 10M or 20M")
+    if args.looked and not args.stored_agents:
+        p.error("--looked goes with --stored-agents")
     if args.stored_agents and not args.played:
         p.error("--stored-agents needs --played")
     if args.trainer:

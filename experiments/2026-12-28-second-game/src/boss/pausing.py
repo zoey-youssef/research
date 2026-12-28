@@ -171,7 +171,11 @@ def made_up(seen, w, gpu):
     w.says = None
     for bad in BAD:
         spoil(w, bad)
-        seen.holds("%s report paused the runs" % bad, lambda: seen.why() is None and len(seen.alive()) == len(seen.names), 3)
+        seen.holds("%s report paused the runs" % bad, lambda: seen.why() is None and len(seen.alive()) == len(seen.names), 6)  # past the watch's own 4 s
+        w.says = "idle"  # a good report between them, so that a slow machine doesn't make one long silence of them
+        seen.holds("a good report paused the runs", lambda: seen.why() is None, 2)
+        w.says = None
+    w.says = "idle"
     seen.trains()
     need(len(seen.pauses()) == n, "a bad report made a pause")
     # The watcher dies while the PC is used: the runs stay off, and somebody is told.
@@ -210,7 +214,7 @@ def made_up(seen, w, gpu):
         seen.until("they go on", lambda: seen.why() is None)
         seen.trains()
     with open(os.path.join(seen.state, "log.txt"), encoding="utf-8") as f:
-        need(f.read().count("Nothing changes for it") == 2 + len(BAD), "the bad reports weren't logged once each time")
+        need(f.read().count("Nothing changes for it") == 1 + 2 * len(BAD), "the bad reports weren't logged once each time")
     return found
 
 

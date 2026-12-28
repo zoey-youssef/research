@@ -16,6 +16,8 @@ USER, IN_USE = "user", "pc-in-use"
 """Who paused: the buttons, or `gthrun.pcuse` (its REASON) while Zoey uses the PC. Every other reason is a fault's."""
 BLIND = "pc-watcher-silent"
 """The PC's watcher gives no report (`boss.unheard`), so nobody would pause the runs for Zoey. It ends by itself too."""
+BLIND_MIN = 15.0
+"""`boss.unheard`'s LEAVE_S, in minutes."""
 OWN = (BLIND, IN_USE)
 """The pauses that end by themselves, the weaker first: a later one here, and every other reason, takes over from an earlier one."""
 
@@ -175,15 +177,29 @@ def at_work(runs, what):
     if what is None:
         _remove(path)
     else:
-        _write(path, {"what": what, "t": time.time()})
+        import psutil
+
+        _write(path, {"what": what, "t": time.time(), "pid": os.getpid(), "created": psutil.Process().create_time()})
 
 
 def _working(runs):
+    """What works there, or None: also when its process is gone, as after a power cut."""
     try:
         with open(os.path.join(runs, WORK), encoding="utf-8") as f:
-            return str(json.load(f)["what"])
+            got = json.load(f)
+        what, pid, created = str(got["what"]), int(got["pid"]), float(got["created"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    try:
+        import psutil
+    except ImportError:  # the Mac's own Python: it can't look, so it believes the file
+        return what
+    try:
+        return what if abs(psutil.Process(pid).create_time() - created) < 1.0 else None
+    except psutil.NoSuchProcess:
+        return None
+    except psutil.Error:
+        return what
 
 
 def button(what, state, wait_s=WAIT_S, say=print):
@@ -197,6 +213,9 @@ def button(what, state, wait_s=WAIT_S, say=print):
         return 0
     if what == "go-on":
         was = go_on(state)
+        if was and _unwatched(state, was):
+            say("Your pause is lifted, but the runs wait: the program that sees whether the PC is in use has been silent for more than %.0f minutes. They go on by themselves once it reports again." % BLIND_MIN)
+            return 0
         say("The training goes on. It takes about a minute to be back on the card." if was else "It wasn't paused.")
         return 0
     if what != "pause":
@@ -213,6 +232,16 @@ def button(what, state, wait_s=WAIT_S, say=print):
     return 1
 
 
+def _unwatched(state, was):
+    """Whether the scheduler will pause again at its next look, because the PC's watcher is silent."""
+    try:
+        with open(os.path.join(state, "status.json"), encoding="utf-8") as f:
+            silent = json.load(f).get("unheard_min") or 0
+    except (OSError, ValueError):
+        silent = 0
+    return was["why"] == BLIND or silent >= BLIND_MIN
+
+
 def press(what, runs, wait_s=WAIT_S, say=print):
     """What the two buttons do for all pairs in the folder ``runs``: `button` for each (its ``state-*``) whose training isn't over, and a pause of the folder itself, which a pair that starts later takes over
     (`Scheduler.by_hand`) and "go on" lifts. The worst exit code."""
@@ -225,7 +254,7 @@ def press(what, runs, wait_s=WAIT_S, say=print):
     codes, work = [button(what, s, wait_s, say) for s in going], _working(runs)
     if what == "pause":
         if work:
-            say("%s ends now; it has to be started again later ..." % work)
+            say("%s ends now. It has to be started again later, and so has a training that was queued behind it ..." % work)
             end = time.time() + wait_s
             while _working(runs) and time.time() < end:
                 time.sleep(0.2)
