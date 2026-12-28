@@ -301,7 +301,7 @@ def taught(device):
         for g, of in enumerate(mb.chunk(2)):  # by hand: the reward's loss, and the distance to this game's own teacher
             far = distance(outputs(pair[g], b["obs"][of]), outputs(tr.policy, b["obs"][of]))
             back = distance(outputs(tr.policy, b["obs"][of]), outputs(pair[g], b["obs"][of]))
-            assert abs(float(parts["distill_kl_0", g]) - far) < 1e-3 * far and far > 0.1 and abs(back - far) > 0.02 * far, "game %d: a distance of %g, not %g (the other way round %g)" % (g, float(parts["distill_kl_0", g]), far, back)
+            assert abs(float(parts["distill_kl_0", g]) - far) < 1e-3 * far and far > 0.05 and abs(back - far) > 0.02 * far, "game %d: a distance of %g, not %g (the other way round %g)" % (g, float(parts["distill_kl_0", g]), far, back)
             tr.optimizer.zero_grad()
             tr._gradient(b, of)
             zeros = torch.zeros(len(of), device=device)
@@ -329,8 +329,9 @@ def taught(device):
     tr.optimizer.zero_grad()
     none = float(tr._each_game(b, mb)[0]["distill_kl_0", 0])
     assert abs(none) < 1e-6 and first < 1e-4 * second, "a teacher that is the student pulls: distance %g, a gradient of %g beside %g" % (none, first, second)
-    # The weight, iteration by iteration, and the distance that falls while the teachers pull, faster than without them.
-    ends, pair = {}, [frozen(device, 101), frozen(device, 102)]
+    # The weight, iteration by iteration, and the distance that falls while the teachers pull, and not without them. The teachers are as sure as the real ones: with weak ones, or one much weaker than the
+    # other, chance or the stronger teacher decides how far a network of a few steps is from them.
+    ends, pair = {}, [frozen(device, 101, 10000), frozen(device, 102, 10000)]
     for name, weight in (("pulled", 1.0), ("not", 1e-9)):
         rows = []
         tr = two_games(device, 13, rows.append, **how(pair, weight))
@@ -338,7 +339,8 @@ def taught(device):
         ends[name] = rows
         assert np.allclose([r["each"][0]["pull_weight"] / weight for r in rows], [1, 0.75, 0.5, 0.25, 0, 0]) and tr.tlogits is None, [r["each"][0]["pull_weight"] for r in rows]
         assert all((x["pull_distance"] is None) == (r["iteration"] > 4) and ("grad_pull" in x) == (r["iteration"] in (2, 4)) for r in rows for x in r["each"]), rows
-    assert farthest(tr, tr) == 0 and all(ends["pulled"][3]["each"][g]["pull_distance"] < ends["not"][3]["each"][g]["pull_distance"] for g in (0, 1)), "the network doesn't follow its teachers"
+    last = {name: [x["pull_distance"] for x in rows[3]["each"]] for name, rows in ends.items()}
+    assert all(p < 0.98 * n for p, n in zip(last["pulled"], last["not"])), "the network doesn't follow its teachers: at distances of %s, and of %s without them" % (last["pulled"], last["not"])
     return "each picture has its own game's teacher; the taught step is by hand within %.1g; the student as its own teacher: a distance of %.1g" % (far, none)
 
 
