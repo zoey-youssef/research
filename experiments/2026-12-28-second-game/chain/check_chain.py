@@ -61,7 +61,7 @@ class Case:
         t = self.t0 if t is None else t
         rows = [{"run": r, "frames": frames if r in train else None, "until": None, "t": t if r in train else None, "sps": 850.0, "running": r in train, "done": False, "halted": None} for r in RUNS]
         rows[0].update(one)
-        self.status = {"t": t, "stage": stage, "paused": paused, "worked_min": 5, "gpu_gb": 6.0, "runs": rows}
+        self.status = {"t": t, "pair": self.c.pair, "stage": stage, "paused": paused, "worked_min": 5, "gpu_gb": 6.0, "runs": rows}
         put(self.p("pc", "status.json"), self.status)
 
     def snapshots(self, run, marks):
@@ -320,6 +320,29 @@ def alarms(new):
     e.copied(32)
     expect("page-data", e, 33, False)
 
+    expect("swapped", e, 12, False)
+    before = open(e.c.at("trained", "status.json")).read()
+    for other in ("a", None):  # the other pair's folder, or that of an older experiment
+        put(e.p("pc", "status.json"), {**e.status, "pair": other})
+        try:
+            e.copied(12)
+        except RuntimeError as x:
+            assert "nothing is copied" in str(x)
+        else:
+            raise AssertionError("the other pair's files were copied")
+        expect("swapped", e, 12, True, "of pair %s, not b" % other)
+    assert open(e.c.at("trained", "status.json")).read() == before
+    put(e.p("pc", "status.json"), e.status)
+    e.copied(12)
+    expect("swapped", e, 12, False)
+    put(e.c.at("trained", "status.json"), {**e.status, "pair": "a"})
+    try:
+        e.c.data()
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("the page shows the other pair's numbers as this one's")
+    put(e.c.at("trained", "status.json"), e.status)
     expect("mac-disk", e, 12, False)
     e.c.free = lambda: 3.9
     expect("mac-disk", e, 12, True, "3.9")

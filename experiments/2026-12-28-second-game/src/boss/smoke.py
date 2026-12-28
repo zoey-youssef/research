@@ -230,7 +230,11 @@ def begun(scenario, d, old, state):
     d = {**d, "scale": "smoke-games", "games": ["toy"], "spec": {**d["spec"], "game": "toy"}}
     plain = scenario("the same from new weights", scheduler.DONE, d={**d, "state": state + "-plain"})
     as_before(d, state + "-before", plain, names)
-    s = scenario("from another game's network", scheduler.DONE, d={**d, "state": state, "start": nets}, hooks=(names[0] + "-die-1", names[1] + "-pause-7"), paused=(control.USER,))
+    os.environ["BOSS_TOY_SLOW_S"] = "0.02"  # so that the pause comes before the end: these iterations are over in no time
+    try:
+        s = scenario("from another game's network", scheduler.DONE, d={**d, "state": state, "start": nets}, hooks=(names[0] + "-die-1", names[1] + "-pause-3"), paused=(control.USER,))
+    finally:
+        os.environ.pop("BOSS_TOY_SLOW_S")
     first = lambda s, n: progress.read_json(os.path.join(s.ctx.run_dir(n), "started.json"))  # noqa: E731
     for n in names:
         rows, resumes, a, b = rows_of(state, n), rows_of(state, n, "resumes.jsonl"), first(s, n), first(plain, n)
@@ -256,7 +260,14 @@ def begun(scenario, d, old, state):
     file = os.path.join(played, names[0] + "-320", "1001.json")
     was = progress.read_json(file)
     progress.write_json(file, {**was, "score": was["score"] + 1})
-    need(games.stored(old_ctx, of, played, "320", each=n, **quiet) == {names[0]: 1, names[1]: 0} and os.listdir(old_ctx.path(games.MEASURED)) == [names[0] + "-320.json"], "a stored game that differs isn't noticed")
+    differs = games.stored(old_ctx, of, played, "320", each=n, **quiet)
+    try:
+        games.both_held(ctx, "320")
+    except shared.Differs as e:
+        need("1 and 0 of" in str(e), e)
+    else:
+        raise AssertionError("read beside a stored game that goes otherwise")
+    need(differs == {names[0]: 1, names[1]: 0} and os.listdir(old_ctx.path(games.MEASURED)) == [names[0] + "-320.json"], "a stored game that differs isn't noticed")
     progress.write_json(file, was)
     import numpy as np
 

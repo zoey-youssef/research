@@ -27,6 +27,8 @@ HELD_MOST = 0.90
 """With the shot held for both, the new pair must lose at most this share of the stored pair's ships."""
 STORED_TESTS = {"gunhed": (1.5163, 1.4796)}
 """The stored agents' ships lost a minute in their 100 normal test games at `AT`."""
+STORED_NETS = {"gunhed": ("62a1abcd2cdb41aaa372414a5f61f715", "e9fb9ef0d9d040a8960a0b449316d624")}
+"""Those agents' snapshots at `AT`, seed 1 and 2: the games with the shot held must be theirs."""
 STILL_UNDER, PLACES_OVER = 0.24, 24.0
 """An agent parks unless it takes under so large a share of its decisions without a direction, and its places spread by over so many points (`boss.parking`): a quarter beyond the most extreme of the stored
 agents' at 10M, 20M, 40M, 60M and 80M frames, 0.195 and 29.9."""
@@ -67,10 +69,13 @@ def reading(game, early, main, tests=None, parked=None, held=None):
 
 
 def stretches(feed, fps, step=STEP):
-    """[{"to": the frames at its end, "ships": lost a minute of play, "return": a game's, "games"}] of the whole stretches of a run's feed.jsonl of one game (`progress.of_game`)."""
-    out, line = [], feed[1]["frames"] - feed[0]["frames"] if len(feed) > 1 else 0
+    """[{"to": the frames at its end, "ships": lost a minute of play, "return": a game's, "games"}] of the whole stretches, with every line, of a run's feed.jsonl of one game (`progress.of_game`)."""
+    gaps = [b["frames"] - a["frames"] for a, b in zip(feed, feed[1:])]
+    out, line, there = [], max(set(gaps), key=gaps.count) if gaps else 0, {r["frames"] for r in feed}
     for k in range(1, (feed[-1]["frames"] + line) // step + 1 if line else 1):
         rows = [r for r in feed if (k - 1) * step < r["frames"] <= k * step]
+        if not there.issuperset(range(((k - 1) * step // line + 1) * line, k * step + 1, line)):  # a line is missing
+            continue
         add = lambda what, rows=rows: sum(r["counted"].get(what + p, 0) for r in rows for p in PARTS)  # noqa: E731
         n, frames = sum(r["games"]["games"] for r in rows), add("frames_")
         if frames:
@@ -126,15 +131,34 @@ def stops(game, feeds):
     return {"stop": mark(game, AT, found) == HURTS, "why": "from 8M to 10M frames the agents lost %.2f and %.2f ships a minute; both at %.2f or more is the mark" % (*found, MARKS[game][AT][1])}
 
 
+class Swapped(ValueError):
+    """Files of another pair, game or agent than the reading is about."""
+
+
+class Differs(ValueError):
+    """A stored game went otherwise when it was played again: the stored numbers can't be compared with."""
+
+
+def same_pair(path, game, pair=None):
+    """Raises `Swapped` unless the training's status file at ``path`` is of the pair that learns ``game``, begun from the networks that the plan names. ``pair``: its name, if known."""
+    from . import start
+
+    got = progress.read_json(path) if os.path.exists(path) else {}
+    want = next((p, {r: n.snapshot_id for r, n in x.nets.items()}) for p, x in start.PAIRS.items() if x.learns == game)
+    if (got.get("pair"), got.get("begun_from")) != want or got.get("games") != [game] or pair not in (None, want[0]):
+        raise Swapped("the training in %s is of pair %s, %s, not of the pair that learns %s" % (os.path.basename(os.path.dirname(path)), got.get("pair"), got.get("games"), game))
+
+
 def settle(ctx, of, found, fresh, *, held=None):
     """Writes ``read/<arm>-<mark>.json`` for each test mark at which both agents' games are there. ``found``: {(run, mark): summary}. ``held``: a function, mark -> `reading`'s ``held`` or None.
-    Returns the marks whose reading waits, because a training log hasn't come whole up to there or games with the shot held are missing."""
+    Returns {a mark whose reading waits: why}. Raises `Swapped` for files of another pair."""
     from . import settings
 
     game = ctx.spec.game
     if game not in MARKS:  # the smoke's
-        return []
-    late = []
+        return {}
+    same_pair(of.path("status.json"), game)
+    late = {}
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm]
         for at in ctx.scale.tests:
@@ -142,20 +166,29 @@ def settle(ctx, of, found, fresh, *, held=None):
             pair, path = [found.get((r, name)) for r in runs], ctx.path("read", "%s-%s.json" % (arm, name))
             if None in pair:
                 continue
+            if any(s["game"] != game for s in pair):
+                raise Swapped("test games of %s among those of %s" % ([s["game"] for s in pair], game))
             more = at == AT and game in MORE
-            both = held(name) if held and more else None
+            try:
+                both = held(name) if held and more else None
+            except Differs as e:
+                late[name] = str(e)
+                if os.path.exists(path):  # read before the stored games were played again
+                    os.remove(path)
+                continue
             of_what = [s["snapshot_id"] for s in pair] + ([] if both is None else ["held " + " ".join("%.6f" % x for two in both for x in two)])
             if not fresh(path, of_what):
                 continue
             feeds = [progress.read_jsonl(os.path.join(of.run_dir(r), "feed.jsonl")) for r in runs]
             got = {k: levels(game, feeds, k) for k in (*MARKS[game], at) if k <= at}
             if any(None in v for v in got.values()):
-                late.append(name)
+                late[name] = "a training log isn't whole up to there"
                 continue
             tests = [s["ships_per_min"] for s in pair]
             parked = [(s["parking"]["still"], s["parking"]["places"]) for s in pair] if more else None
             says = reading(game, got[EARLY], got[AT], tests, parked, both) if at == AT else None
-            late += [name] if says == WAITS else []
+            if says == WAITS:
+                late[name] = "games with the shot held are missing"
             progress.write_json(path, {
                 "arm": arm, "mark": name, "game": game, "own_frames": at, "of": of_what, "ships": tests, "stored_ships": STORED_TESTS.get(game) if at == AT else None, "reading": says, "parked": parked, "held": both,
                 "levels": [{"to": k, "ships": v, "alone": [next(x["ships"] for x in a if x["to"] == k) for a in stored()[game]], "price": price(sum(v) / 2, stored()[game], k), "by_luck": by_luck(game, k)} for k, v in sorted(got.items())],

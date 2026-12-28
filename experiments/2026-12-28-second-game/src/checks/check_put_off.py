@@ -4,7 +4,7 @@ import os
 import tempfile
 
 KIND = "planted fault"
-WHAT = "the gate before the card takes a live pause test that somebody put off, says that it hasn't passed and keeps it for the records; without who, when, words or what was seen it is refused, as is a made-up test that was put off, is of other code or wasn't on the card"
+WHAT = "the gate before the card takes a live pause test that somebody put off, says that it hasn't passed and keeps who and when for the records, never the words; without who, when, words or what was seen it is refused, as is a made-up test that was put off, is of other code or wasn't on the card"
 
 
 def put_off():
@@ -13,7 +13,7 @@ def put_off():
     import contextlib
     import io
 
-    from boss import pausing, progress, stage
+    from boss import pausing, progress, records, stage
 
     off = {"by": "somebody", "when": "a day", "words": "later", "seen": "half of it"}
     good, late = {"passed": True, "device": "cuda", "inputs": "this"}, {"passed": False, "watcher": "live", "put_off": off}
@@ -34,7 +34,7 @@ def put_off():
                     return None, said.getvalue()
 
         got, said = gate(good, late)
-        assert got == {"passed": False, "put_off": off} and "HASN'T PASSED" in said and all(v in said for v in off.values()), (got, said)
+        assert got == {"passed": False, "put_off": {"by": "somebody", "when": "a day"}} and "HASN'T PASSED" in said and "somebody" in said and "a day" in said and "later" not in said and "half of it" not in said and not records.private(got) and records.private({"speed": [late]}) == ["/speed/0/put_off/words", "/speed/0/put_off/seen"], (got, said)
         assert gate(good, {**good, "inputs": "other"}) == ({"passed": True}, "")
         bad = [None, {}, {"passed": False}, {**late, "put_off": None}, {**late, "put_off": {}}, {**late, "put_off": "Zoey"}, {**late, "watcher": "made-up"}, {k: v for k, v in late.items() if k != "passed"}]
         bad += [{**late, "put_off": {**off, k: v}} for k in off for v in ("", " ", None)]

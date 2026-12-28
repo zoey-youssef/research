@@ -7,6 +7,7 @@ Under ``state``: ``games/<run>-<mark>[-held|-shuffled|-displaced]/<seed>.json`` 
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import os
 import time
@@ -14,11 +15,12 @@ import time
 from scoring import stages
 
 from . import blind, env, film, parking, progress, reading, settings, shared, strength, tasks
-from .alone import Alone
+from .alone import Alone, Busy
 
 EACH, BLIND, SEED = 100, 300, 1000
 """The normal games have the seeds 1000 to 1099, as the full games of every run before; those that don't look 1000 to 1299."""
 WORKERS, TRIES, TIMEOUT_S, POLL_S = 2, 3, 3600.0, 1.0
+TURN_S = 20.0
 LOCK, TOLD, MEASURED = "working.json", "told.jsonl", "measured"
 HELD = "held"
 KINDS = {MEASURED: None, HELD: None, blind.SHUFFLED: blind.SHUFFLED, blind.DISPLACED: blind.DISPLACED}
@@ -171,16 +173,38 @@ def play(ctx, of, kind, run, mark, side, path, *, each, guard, log, yields=True)
     return [progress.read_json(at(s)) for s in seeds]
 
 
+@contextlib.contextmanager
+def turn(ctx, log):
+    """The right to play. With the context's "lock", a file for all pairs, it waits for its turn; without one a second start is `alone.Busy`."""
+    path, said = ctx.d.get("lock"), False
+    while True:
+        lock = Alone(path or ctx.path(LOCK))
+        try:
+            lock.__enter__()
+            break
+        except Busy:
+            if not path:
+                raise
+            if not said:
+                log("test games of another pair are being played: these wait")
+                said = True
+            time.sleep(TURN_S)
+    try:
+        yield
+    finally:
+        lock.__exit__()
+
+
 def about_job(ctx, of, side, path, seed, spec):
     """What `play.play` needs to know of the game and the snapshot."""
     return {"spec": spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "arm": side["arm"]}
 
 
 def catch_up(ctx, of, *, log, each=None, guard=look, about=None, unseen=None):
-    """The games of every snapshot that is here and due: the names of those done now. One at a time works here; `alone.Busy` for a second. ``about``: kept beside each summary.
+    """The games of every snapshot that is here and due: the names of those done now. One at a time works here (`turn`). ``about``: kept beside each summary.
     ``each``: {kind: how many games}. ``unseen``: a mark whose snapshots also play without looking."""
     done, each = [], each or {k: BLIND if k in UNSEEN else EACH for k in KINDS}
-    with Alone(ctx.path(LOCK)):
+    with turn(ctx, log):
         settle(ctx, of, log)
         films = ctx.spec.about.backend == "harness"  # the made-up game can't be recorded
         if films:
@@ -219,8 +243,8 @@ def settle(ctx, of, log):
     ``of``: the copied state folder's context, for the training's returns."""
     found = {(s["run"], s["mark"]): s for s in summaries(ctx)}
     if getattr(ctx, "along", None):  # this experiment's readings; what follows them here is gunhed-color's, for a game by itself
-        for mark in shared.settle(ctx, of, found, fresh, held=lambda m: both_held(ctx, m)):
-            log("%s at %s: the training log isn't whole yet, or games with the shot held are missing, so the reading waits" % (ctx.spec.game, mark))
+        for mark, why in shared.settle(ctx, of, found, fresh, held=lambda m: both_held(ctx, m)).items():
+            log("%s at %s: the reading waits: %s" % (ctx.spec.game, mark, why))
         return tell(ctx, list(found.values()))
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs, every = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm], settings.ARMS[arm].every
@@ -246,10 +270,22 @@ def settle(ctx, of, log):
 
 
 def both_held(ctx, mark):
-    """((both new agents' ships lost a minute with the shot held), (both stored agents')), or None before all four are there. ``stored/``, beside the games' folder, holds the second (`stored`)."""
+    """((both new agents' ships lost a minute with the shot held), (both stored agents')), or None before all four are there. Raises `shared.Swapped` for other agents' games, `shared.Differs` when a stored game went otherwise. ``stored/``, beside the games' folder, holds the second (`stored`)."""
     names = [name_of(r, mark) + ".json" for r in ctx.runs]
     files = [[os.path.join(at, HELD, f) for f in names] for at in (ctx.state, ctx.path("stored"))]
-    return None if not all(os.path.exists(f) for fs in files for f in fs) else tuple(tuple(progress.read_json(f)["ships_per_min"] for f in fs) for fs in files)
+    if not all(os.path.exists(f) for f in files[1]):
+        return None
+    stored_, nets = [progress.read_json(f) for f in files[1]], shared.STORED_NETS.get(ctx.spec.game)
+    if nets and tuple((s["snapshot_id"], s["game"]) for s in stored_) != tuple((n, ctx.spec.game) for n in nets):
+        raise shared.Swapped("the games with the shot held aren't of the stored agents of %s" % ctx.spec.game)
+    if any(s["again"]["differ"] or not s["again"]["played"] for s in stored_):
+        raise shared.Differs("%s of the stored agents' games went otherwise when they were played again: no reading before somebody has looked" % " and ".join(str(s["again"]["differ"]) for s in stored_))
+    if not all(os.path.exists(f) for f in files[0]):
+        return None
+    new = [progress.read_json(f) for f in files[0]]
+    if any(s["game"] != ctx.spec.game for s in new):
+        raise shared.Swapped("the games with the shot held are of %s" % [s["game"] for s in new])
+    return tuple(tuple(s["ships_per_min"] for s in x) for x in (new, stored_))
 
 
 SAME = ("seed", "return", "decisions", "frames", "truncated", "distance", "score", "stage", "snapshot_id")
@@ -259,20 +295,25 @@ def stored(ctx, of, played, mark, *, log, guard=look, each=None):
     """The agents that learned the game from nothing, from their copied state folder ``of`` (its context): their games with the shot held, and the first `AGAIN` of their normal games once more. ``played``: the
     folder that holds the normal ones as stored, ``<run>-<mark>/<seed>.json``. {run: how many of the replayed games differ}; where one does, all are played here, for the comparison. The summaries go into ``ctx``, the ``stored`` folder."""
     out, n = {}, (each or {}).get(HELD, EACH)
-    with Alone(ctx.path(LOCK)):
+    with turn(ctx, log):
         for run in of.runs:
             side = progress.read_json(os.path.join(of.run_dir(run), "snapshots", mark + ".json"))
+            if side["snapshot_id"] not in shared.STORED_NETS.get(ctx.spec.game, (side["snapshot_id"],)):
+                raise shared.Swapped("%s at %s isn't a stored agent of %s" % (run, mark, ctx.spec.game))
             path, name = os.path.join(of.run_dir(run), "snapshots", side["file"]), name_of(run, mark)
             was = lambda seed, name=name: progress.read_json(os.path.join(played, name, "%d.json" % seed))  # noqa: E731
             again = play(ctx, of, MEASURED, run, mark, side, path, each={MEASURED: min(n, AGAIN)}, guard=guard, log=log)
             out[run] = sum(any(g[k] != was(g["seed"])[k] for k in SAME) for g in again)
             log("%s: %d of %d stored games go otherwise here" % (name, out[run], len(again)))
             for kind in (HELD, *((MEASURED,) if out[run] else ())):
-                file = ctx.path(kind, name + ".json")
-                if os.path.exists(file) and progress.read_json(file)["snapshot_id"] == side["snapshot_id"]:
+                file, how = ctx.path(kind, name + ".json"), {"played": len(again), "differ": out[run]}
+                had = progress.read_json(file) if os.path.exists(file) else {}
+                if had.get("snapshot_id") == side["snapshot_id"]:
+                    if had["again"] != how:
+                        progress.write_json(file, {**had, "again": how})
                     continue
                 got = play(ctx, of, kind, run, mark, side, path, each={MEASURED: n, HELD: n}, guard=guard, log=log, yields=False)
-                progress.write_json(file, {"t": time.time(), "run": run, "arm": side["arm"], "seed": side["seed"], "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "kind": kind, "again": {"played": len(again), "differ": out[run]}, **summary(got, ctx.spec.about.fps), "game": ctx.spec.game})
+                progress.write_json(file, {"t": time.time(), "run": run, "arm": side["arm"], "seed": side["seed"], "mark": mark, "frames": side["frames"], "snapshot_id": side["snapshot_id"], "kind": kind, "again": how, **summary(got, ctx.spec.about.fps), "game": ctx.spec.game})
     return out
 
 
@@ -351,32 +392,37 @@ def main(args, state, inputs, log):
     """`--stage games`. Returns the exit code."""
     from . import context, stage
 
-    of, late = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every)), []
+    of, late, lock = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full-%d" % args.every)), {}, {"lock": os.path.join(os.path.dirname(state), "test-" + LOCK)}
     game, at = of.names[0], settings.mark_name(settings.FULL.stop)
     of.d["held"] = at if game in shared.MORE else None
     if args.stored_agents:
         if not of.d["held"]:
             log("%s has no games with the shot held" % game)
             return 1
-        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game, "stored"), "full-%d" % args.every), game))
+        ctx = context.Context({**one_game(stage.context_dict(args, os.path.join(state, game, "stored"), "full-%d" % args.every), game), **lock})
         try:
             log("the stored agents: %s" % stored(ctx, of, os.path.abspath(args.played), at, log=log))
-        except Stop as e:
+        except (Stop, shared.Swapped) as e:
             log("the stored agents stopped: %s" % e)
             return settings.GAMES_EXIT
         return 0
+    try:  # before a game is played: both games allow the same buttons, so nothing else would notice
+        shared.same_pair(of.path("status.json"), game, args.pair)
+    except shared.Swapped as e:
+        log("no test games: %s" % e)
+        return settings.GAMES_EXIT
     for game in of.names:  # a folder of its own for each: games, summaries, readings
-        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), "full-%d" % args.every), game))
+        ctx = context.Context({**one_game(stage.context_dict(args, os.path.join(state, game), "full-%d" % args.every), game), **lock})
         try:
             done = catch_up(ctx, of, log=log, about={"inputs": inputs, "exploratory": True}, unseen=args.without_looking)
-        except Stop as e:
+        except (Stop, shared.Swapped) as e:
             log("%s stopped: %s" % (game, e))
             return settings.GAMES_EXIT
         for line in compared(ctx, args.without_looking) if args.without_looking else []:
             log("%s: %s" % (game, line))
         log("%s, played now: %s" % (game, ", ".join(done) or "nothing was due"))
         settle(ctx, of, log)
-        late += shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh, held=lambda m: both_held(ctx, m))
+        late.update(shared.settle(ctx, of, {(s["run"], s["mark"]): s for s in summaries(ctx)}, fresh, held=lambda m: both_held(ctx, m)))
     return settings.GAMES_EXIT if late else 0  # not 0 while a reading is missing, so that it is started again
 
 

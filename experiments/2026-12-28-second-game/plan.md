@@ -172,7 +172,7 @@ The four files are named in the code by their SHA-256; another file is refused.
 - **How sure the agent is at the start:** the entropy of its choices in the first 0.4M frames beside the stored pair's (3.48 and 3.51 in Gunbird, 3.47 and 3.52 in Gunhed; all 36 actions alike would be 3.58).
 - **Networks** are saved every 10M frames, at both marks with the optimizer, so that training can go on from there.
 - **Test games,** 100 of each agent at 10M and 20M frames, on the stored games' starts, with their traces. New: each decision's probabilities for the 36 button combinations are kept too.
-- **For pair A at 10M also with the shot held,** for the new and the stored agents, and the share of decisions with the shot. The stored agents' normal games at 10M exist; five of them are played again, and all are if one differs.
+- **For pair A at 10M also with the shot held,** for the new and the stored agents, and the share of decisions with the shot. The stored agents' normal games at 10M exist; five of them are played again, and all are if one differs; then there is no reading before somebody has looked.
 - **Beside both:** the ship that never moves (1.00 ships a minute in Gunhed, 6.74 in Gunbird), the best blind place, and random play that fires properly (P11).
 - **The page** is renewed every hour, with every graph and the stored pair beside the new one.
 

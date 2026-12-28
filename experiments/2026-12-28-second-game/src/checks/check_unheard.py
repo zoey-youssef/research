@@ -98,7 +98,7 @@ def refusals():
         path = pcuse.STATUS = os.path.join(folder, "watcher.txt")
         stage.WATCHER_S = 0.2
         args = lambda resume=False: types.SimpleNamespace(device="cuda", gates_clear=True, resume=resume, pair="b", every=4, start=None)  # noqa: E731
-        begin = (lambda: stage.measure(args(), folder, folder, {}, time.time()), lambda: stage.refuse(args(), folder, folder, {}), lambda: stage.refuse(args(True), folder, folder, {}))
+        begin = (lambda: stage.measure(args(), folder, folder, {}), lambda: stage.refuse(args(), folder, folder, {}), lambda: stage.refuse(args(True), folder, folder, {}))
 
         def why(f):
             """What stops it. ``folder`` is no checkout: past the watcher something else does."""
@@ -121,7 +121,23 @@ def refusals():
             pcuse.STATUS, stage.WATCHER_S = was, wait
 
 
+def cut_off():
+    """A resume of a job that was cut off before its first line begins anew; any other goes on, or is refused."""
+    from boss import stage
+
+    with tempfile.TemporaryDirectory() as folder:
+        ledger, state = os.path.join(folder, "ledger"), os.path.join(folder, "state")
+        assert stage.unbegun(ledger, state)
+        os.makedirs(state)
+        assert not stage.unbegun(ledger, state)
+        open(ledger, "w").close()
+        assert not stage.unbegun(ledger, state)
+        os.rmdir(state)
+        assert not stage.unbegun(ledger, state)
+
+
 def run(smoke):
     silences()
+    cut_off()
     refusals()
     return "3 kinds of silence in 3 places, 9 starts refused"

@@ -101,6 +101,7 @@ class Scheduler:
 
     def tick(self):
         """Whether Zoey uses the PC, the limits, each of which pauses the runs, and the status."""
+        self.by_hand()
         self.in_use()
         paused = control.paused(self.ctx.state)
         self.clock.tick(not paused)
@@ -126,6 +127,18 @@ class Scheduler:
             private, resident = memguard.tree_memory(self.guard.proc)
             progress.append(self.ctx.path("memory.jsonl"), {"t": time.time(), "private_gb": round(private / GB, 3), "resident_gb": round(resident / GB, 3), "gpu_gb": self.gpu_now, "free_gb": round(free, 1), "running": sorted(self.trainers.running), "youngest_s": self.trainers.youngest()})
             self.status()
+
+    def by_hand(self):
+        """The buttons' pause for the whole folder of runs: a pair that trains takes it over, also one that has only just started; the speed test and the pause's check end."""
+        folder = self.ctx.d.get("folder")
+        if not folder or not control.paused(folder):
+            return
+        if self.ctx.d["deadline"] or not self.ctx.d.get("pair"):
+            raise Stop(control.USER, settings.MEASURE_EXIT, "paused by hand")
+        if control.pause(self.ctx.state, text="for all runs"):
+            self.log("the pause by hand holds for this pair too")
+            if not control.paused(folder):  # lifted at this very moment
+                control.go_on(self.ctx.state, only=control.USER)
 
     def why(self):
         """The reason of the pause that is on, or None."""
@@ -318,7 +331,7 @@ class Scheduler:
                 "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "dropped": self.dropped(name), "halted": self.halted(name),
             })
         progress.publish_json(self.ctx.path("status.json"), {
-            "t": time.time(), "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
+            "t": time.time(), "pair": self.ctx.d.get("pair"), "games": self.ctx.names, "begun_from": {r: n["snapshot_id"] for r, n in (self.ctx.d.get("start") or {}).items()}, "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
         }, self.log)
         self.last_status = time.time()
 

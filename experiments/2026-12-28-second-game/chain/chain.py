@@ -184,6 +184,11 @@ class Chain:
         return there == here
 
     def copy(self):
+        self.fetch(["status.json"], "first")  # looked at before anything is taken: both games' files fit each other
+        first = read(self.at("first", "status.json"), {})
+        write(self.at("swapped.json"), {"found": first.get("pair")} if first and first.get("pair") != self.pair else None)
+        if read(self.at("swapped.json")):
+            raise RuntimeError("the folder on the PC is of pair %s, not %s: nothing is copied" % (first.get("pair"), self.pair))
         came = self.fetch([*SHARED, *("runs/%s/%s" % (r, f) for r in self.runs for f in OF_RUN)])
         if "status.json" not in came:
             raise RuntimeError("no status.json came")
@@ -379,6 +384,9 @@ class Chain:
         fails = read(self.at("page-fails.json"))
         if self.c.get("slug") and fails:
             out["page-data"] = "Building the page's numbers has failed for %s (%s): it stands still. Copying, test games and the other alarms go on. See chain.log in the chain's folder." % (ago(fails["since"]), fails["what"])
+        swapped = read(self.at("swapped.json"))
+        if swapped:
+            out["swapped"] = "The folder on the PC that this chain copies is of pair %s, not %s: nothing is copied. Set the right folder in the chain's config (setjob.py)." % (swapped["found"], self.pair)
         free = self.free()
         if free < LEAST_GB:
             out["mac-disk"] = "The Mac has only %.1f GB free: nothing new is copied or played." % free

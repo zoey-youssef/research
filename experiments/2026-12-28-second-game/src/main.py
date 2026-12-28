@@ -50,6 +50,12 @@ def local_paths(folder, names=("results.json", "results.md")):
 
 def tell_paths(run, names):
     """Fails a smoke, and warns after a full run: its numbers are worth more than the line that needs an edit."""
+    from boss import records
+
+    with open(os.path.join(run.out_dir, "results.json"), encoding="utf-8") as f:
+        said = records.private(json.load(f))
+    if said:
+        raise AssertionError("somebody's own words are in the results: %s" % said)
     found = local_paths(run.out_dir, names)
     if found and run.smoke:
         raise AssertionError("the results name this machine's folders: %s" % found[:5])
@@ -104,19 +110,22 @@ def harness_commit():
     return {"repo": "game-transformer-harness", "sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
 
 
-def training(args, began):
+def training(args):
     """`--stage measure` and `--stage train`, on TheaterPC."""
-    from boss import progress, stage
+    from boss import control, progress, stage
 
     exp_dir = os.path.dirname(_SRC)
     os.makedirs(RUNS, exist_ok=True)
     if args.stage == "pause":
         sys.exit(stage.pause_check(args, exp_dir, RUNS))
     if args.stage == "measure":
-        sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
+        sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit()))
+    control.at_work(RUNS, None)  # one that was cut off: the PC does one job at a time
     live = stage.refuse(args, exp_dir, RUNS, harness_commit())
-    ledger = RES.Invocations(os.path.join(RUNS, "invocations-%s.jsonl" % args.pair), exp_dir, fresh=not args.resume, exploratory=True).start()  # one a pair: a new ledger removes the old one
-    d = stage.context_dict(args, stage.state_of(RUNS, args.pair), "full-%d" % args.every)
+    path, state = os.path.join(RUNS, "invocations-%s.jsonl" % args.pair), stage.state_of(RUNS, args.pair)  # one a pair: a new ledger removes the old one
+    fresh = not args.resume or stage.unbegun(path, state)
+    ledger = RES.Invocations(path, exp_dir, fresh=fresh, exploratory=True).start()
+    d = {**stage.context_dict(args, state, "full-%d" % args.every), "folder": RUNS}
     if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
         checks = run_checks(types.SimpleNamespace(work=RUNS, smoke=False))
         os.makedirs(d["state"], exist_ok=True)
@@ -128,7 +137,6 @@ def training(args, began):
 
 
 def main():
-    began = time.time()
     p = entry.parser("The agents of one game learn the other (run.sh's header lists the modes).")
     p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
     p.add_argument("--pair", choices=("b", "a"), help="b: Gunhed's agents learn Gunbird; a: Gunbird's learn Gunhed (measure, train, games)")
@@ -185,7 +193,7 @@ def main():
     if not args.smoke and args.stage != "look":
         if args.stage == "train" and not args.exploratory:
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")
-        training(args, began)
+        training(args)
         return
     run = entry.Run(__file__, args)
     checks = run_checks(run)

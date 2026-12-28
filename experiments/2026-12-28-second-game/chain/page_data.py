@@ -142,6 +142,8 @@ def build(chain):
     from chain import read, rows
 
     status, game, runs = chain.status(), chain.game, {}
+    if status.get("pair", chain.pair) != chain.pair:
+        raise ValueError("the copied folder is of pair %s, not %s" % (status["pair"], chain.pair))
     by, folder = {r["run"]: r for r in status.get("runs", [])}, os.path.join(chain.c["games"], game)
     inside = lambda *what: [x for x in (read(os.path.join(folder, *what, f)) for f in sorted(os.listdir(os.path.join(folder, *what))) if f.endswith(".json")) if x] if os.path.isdir(os.path.join(folder, *what)) else []  # noqa: E731
     found = sorted(inside("measured"), key=lambda s: s["frames"])

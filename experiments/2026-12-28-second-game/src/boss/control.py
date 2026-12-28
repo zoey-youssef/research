@@ -165,6 +165,25 @@ class Clock:
 
 
 WAIT_S = 60.0
+WORK = "AT-WORK.json"
+"""In the folder of runs: what works on the card without a pair's state folder, the speed test or the pause's check. Those end at a pause by hand, and take the file away."""
+
+
+def at_work(runs, what):
+    """Says that ``what`` is about to go to the card, or with None that it has left it. A pause by hand is looked for after that: then the button sees this, or this sees the button."""
+    path = os.path.join(runs, WORK)
+    if what is None:
+        _remove(path)
+    else:
+        _write(path, {"what": what, "t": time.time()})
+
+
+def _working(runs):
+    try:
+        with open(os.path.join(runs, WORK), encoding="utf-8") as f:
+            return str(json.load(f)["what"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def button(what, state, wait_s=WAIT_S, say=print):
@@ -195,13 +214,31 @@ def button(what, state, wait_s=WAIT_S, say=print):
 
 
 def press(what, runs, wait_s=WAIT_S, say=print):
-    """`button` for every pair in the folder ``runs`` (its ``state-*``) whose training isn't over: the worst exit code."""
-    states = [os.path.join(runs, n) for n in sorted(os.listdir(runs) if os.path.isdir(runs) else []) if n.startswith("state-")]
+    """What the two buttons do for all pairs in the folder ``runs``: `button` for each (its ``state-*``) whose training isn't over, and a pause of the folder itself, which a pair that starts later takes over
+    (`Scheduler.by_hand`) and "go on" lifts. The worst exit code."""
+    if not os.path.isdir(runs):
+        say("There are no runs in %s." % runs)
+        return 2
+    lifted = pause(runs, text="the button") if what == "pause" else go_on(runs) if what == "go-on" else None  # first: a pair that begins just now has its folder by then, or sees this
+    states = [os.path.join(runs, n) for n in sorted(os.listdir(runs)) if n.startswith("state-")]
     going = [s for s in states if paused(s) or not over(s)]
-    if not going:
-        say("No training is going on in %s." % runs)
-        return 0 if states else 2
-    return max(button(what, s, wait_s, say) for s in going)
+    codes, work = [button(what, s, wait_s, say) for s in going], _working(runs)
+    if what == "pause":
+        if work:
+            say("%s ends now; it has to be started again later ..." % work)
+            end = time.time() + wait_s
+            while _working(runs) and time.time() < end:
+                time.sleep(0.2)
+            codes.append(1 if _working(runs) else 0)
+            say("It hasn't said yet that it left the card." if codes[-1] else "It has left the graphics card.")
+        if not codes:
+            say("No training is on the graphics card now.")
+        say("A pair that is queued or starts later waits too, until you use \"go on\".")
+    elif not codes and what in ("go-on", "status"):
+        say(("The pause is lifted: a pair that starts now trains at once." if lifted else "Nothing was paused.") if what == "go-on" else "Paused: a pair that starts later waits." if paused(runs) else "Not paused, and no training is going on.")
+    elif not codes:
+        return button(what, runs, wait_s, say)
+    return max(codes, default=0)
 
 
 def over(state):

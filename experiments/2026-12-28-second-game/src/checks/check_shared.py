@@ -7,10 +7,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import types
 
 KIND = "hand-worked, planted fault"
-WHAT = "the marks of both games on both sides; what else pair A needs, each on both sides, and that it never turns anything into a help; parking on made-up traces, and wrapped places; the frames saved on made-up curves and with no effect; the early stop on made-up logs, whole and not; a reading waits for a whole log and for the games with the shot held; the stored agents' numbers are the plan's; the shot held keeps direction and bomb, in the real games' buttons; games whose buttons differ are refused; the two buttons; two games in the time log"
+WHAT = "the marks of both games on both sides; what else pair A needs, each on both sides, and that it never turns anything into a help; parking on made-up traces, and wrapped places; the frames saved on made-up curves and with no effect; the early stop on made-up logs, whole and not; a reading waits for a whole log and for the games with the shot held; the stored agents' numbers are the plan's; the shot held keeps direction and bomb, in the real games' buttons; games whose buttons differ are refused; a swapped pair, game or agent, and a stored game that goes otherwise, are never read; one turn for the test games of both pairs; the two buttons, for a pair that trains, one that is queued and the speed test; two games in the time log"
 
 M = 1_000_000
 
@@ -158,6 +160,8 @@ def stops():
         at = lambda x: feed_of(lambda f: x if 8 * M < f <= 10 * M else 50, 10_240_000)(game)  # noqa: E731
         assert s.stops(game, [at(hurts), at(9)])["stop"] and not s.stops(game, [at(hurts - 0.01), at(9)])["stop"]
         assert s.stops(game, [at(hurts), at(9)[:-2]]) is None and s.stops(game, [[], at(9)]) is None and s.stops(game, [at(9)[:1], at(9)]) is None and s.stops(game, [at(hurts), at(9)[:-1]])["stop"]
+        assert not s.stops(game, [at(s.MARKS[game][s.AT][0])] * 2)["stop"] and not s.stops(game, [at(0.1)] * 2)["stop"], "a pair that is helped stops"
+        assert all(s.levels(game, [at(hurts)[:k] + at(hurts)[k + 1 :]], s.AT) == [None] for k in range(19, 24)), "a stretch with a line missing counts"
         assert s.levels(game, [at(hurts)[:19] + at(hurts)[24:]], s.AT) == [None] and [round(r["frames"] / M, 2) for r in at(1) if 8 * M < r["frames"] <= 10 * M] == [8.19, 8.6, 9.01, 9.42, 9.83]
 
 
@@ -187,48 +191,154 @@ def parks():
 
 def waits():
     """The reading at 10M frames waits for a log that ends early and for the games with the shot held, and is written anew once they are there."""
-    from boss import games, progress, settings
+    from boss import context, games, progress, settings, start
     from boss import shared as s
 
     with tempfile.TemporaryDirectory() as folder:
         at = lambda *p: os.path.join(folder, *p)  # noqa: E731
         ctx = types.SimpleNamespace(path=at, state=folder, scale=settings.SCALES["full-4"], runs=dict.fromkeys(("four-seed1", "four-seed2")), spec=types.SimpleNamespace(game="gunhed"))
-        of, runs = types.SimpleNamespace(run_dir=lambda n: at("trained", n)), list(ctx.runs)
-        found = {(r, m): {"run": r, "snapshot_id": r, "ships_per_min": 1.2, "parking": {"still": 0.1, "places": 50.0}} for r in runs for m in ("10M", "20M")}
+        of, runs = types.SimpleNamespace(run_dir=lambda n: at("trained", n), path=lambda *p: at("trained", *p)), list(ctx.runs)
+        status = lambda p: {"pair": p, "games": [start.PAIRS[p].learns], "begun_from": {r: n.snapshot_id for r, n in start.PAIRS[p].nets.items()}}  # noqa: E731
+        progress.write_json(at("trained", "status.json"), status("a"))
+        found = {(r, m): {"run": r, "game": "gunhed", "snapshot_id": r, "ships_per_min": 1.2, "parking": {"still": 0.1, "places": 50.0}} for r in runs for m in ("10M", "20M")}
         whole = feed_of(lambda f: 1.2, 20 * M)("gunhed")
         for r in runs:
             os.makedirs(at("trained", r))
             progress.append(at("trained", r, "feed.jsonl"), *whole[: 23 if r == runs[1] else 99])
         settle = lambda: s.settle(ctx, of, found, games.fresh, held=lambda m: games.both_held(ctx, m))  # noqa: E731
-        assert settle() == ["10M", "20M"] and not os.path.exists(at("read")), "a reading from a log that isn't whole"
+        assert list(settle()) == ["10M", "20M"] and not os.path.exists(at("read")), "a reading from a log that isn't whole"
         progress.append(at("trained", runs[1], "feed.jsonl"), *whole[23:])
         read = lambda m: progress.read_json(at("read", "four-%s.json" % m))  # noqa: E731
-        assert settle() == ["10M"] and read("10M")["reading"] == s.WAITS and read("20M")["reading"] is None and [x["to"] // M for x in read("20M")["levels"]] == [6, 10, 20], read("20M")
+        assert settle() == {"10M": "games with the shot held are missing"} and read("10M")["reading"] == s.WAITS and read("20M")["reading"] is None and [x["to"] // M for x in read("20M")["levels"]] == [6, 10, 20], read("20M")
         for folder_, ships in ((folder, 0.9), (at("stored"), 1.0)):
-            for r in runs:
-                progress.write_json(os.path.join(folder_, "held", r + "-10M.json"), {"ships_per_min": ships})
-        assert settle() == [] and read("10M")["reading"] == s.HELPS and settle() == [] and read("10M")["held"] == [[0.9, 0.9], [1.0, 1.0]], read("10M")
+            for r, net in zip(runs, s.STORED_NETS["gunhed"]):
+                progress.write_json(os.path.join(folder_, "held", r + "-10M.json"), {"ships_per_min": ships, "game": "gunhed", "snapshot_id": net, "again": {"played": 5, "differ": 0}})
+        assert settle() == {} and read("10M")["reading"] == s.HELPS and settle() == {} and read("10M")["held"] == [[0.9, 0.9], [1.0, 1.0]], read("10M")
         text = s.told(read("10M"))
         assert all(w in text for w in ("Gunhed after 10M frames", s.HELPS, "1.20 and 1.20", "1.47 and 1.58", "6M to 20M frames, which shows no saving", "Not used for planning", "0.90 and 0.90")) and "no mark here" in s.told(read("20M")), text
 
+        # Swapped and planted: the training of the other pair, of no pair, begun from other networks; test games of the other game; other stored agents, or exchanged ones.
+        def swapped(path, change):
+            was = progress.read_json(path)
+            progress.write_json(path, change(was))
+            for m in ("10M", "20M"):
+                os.path.exists(at("read", "four-%s.json" % m)) and os.remove(at("read", "four-%s.json" % m))
+            try:
+                got = settle()
+            except s.Swapped:
+                got = "refused"
+            progress.write_json(path, was)
+            return got, os.path.exists(at("read", "four-10M.json"))
+
+        own, theirs = at("trained", "status.json"), at("stored", "held", runs[0] + "-10M.json")
+        for change in (lambda _: status("b"), lambda x: {**x, "pair": "b"}, lambda x: {**x, "pair": None}, lambda x: {**x, "games": ["gunbird"]}, lambda x: {**x, "begun_from": status("b")["begun_from"]}, lambda _: {}):
+            assert swapped(own, change) == ("refused", False), "a swapped pair is read"
+        for change in ({"snapshot_id": s.STORED_NETS["gunhed"][1]}, {"game": "gunbird"}):
+            assert swapped(theirs, lambda x, c=change: {**x, **c}) == ("refused", False), "other stored agents are read"
+        assert swapped(at("held", runs[1] + "-10M.json"), lambda x: {**x, "game": "gunbird"}) == ("refused", False)
+        found[(runs[0], "10M")]["game"] = "gunbird"
+        assert swapped(own, dict) == ("refused", False), "test games of the other game are read"
+        found[(runs[0], "10M")]["game"] = "gunhed"
+        for again in ({"played": 5, "differ": 1}, {"played": 0, "differ": 0}):
+            got, there = swapped(theirs, lambda x, a=again: {**x, "again": a})
+            assert "no reading before somebody has looked" in got["10M"] and not there, "read beside stored games that go otherwise"
+        assert settle() == {} and read("10M")["reading"] == s.HELPS
+
+        # `--stage games` itself, before a game is played.
+        said = []
+        args = lambda pair: types.SimpleNamespace(trained=at("trained"), every=4, pair=pair, device=None, data_dir=None, rom_dir=None, ram_cap_gb=None, start=None, stored_agents=False, without_looking=None)  # noqa: E731
+        os.makedirs(at("out"))
+        assert games.main(args("b"), at("out", "games-b"), {}, said.append) == settings.GAMES_EXIT and "no test games" in said[-1] and os.listdir(at("out")) == [], said
+
+        # One turn for the test games of both pairs.
+        games.TURN_S, was, order = 0.05, games.TURN_S, []
+        locked = types.SimpleNamespace(d={"lock": at("out", "lock.json")})
+
+        def second():
+            with games.turn(locked, said.append):
+                order.append("second")
+
+        with games.turn(locked, said.append):
+            t = threading.Thread(target=second)
+            t.start()
+            time.sleep(0.3)
+            order.append("first")
+        t.join(10)
+        games.TURN_S = was
+        assert order == ["first", "second"] and "these wait" in said[-1] and not os.path.exists(at("out", "lock.json")), (order, said)
+
 
 def buttons():
-    """The two buttons act on every pair that isn't over, or that is paused, and on no other."""
-    from boss import control, progress
+    """The two buttons: every pair that trains, one that is queued or starts just now, and the speed test."""
+    from boss import control, progress, scheduler, settings, stage
 
     with tempfile.TemporaryDirectory() as runs:
-        said, on = [], lambda p: control.paused(os.path.join(runs, "state-" + p))  # noqa: E731
-        press = lambda what: control.press(what, runs, 0.1, said.append)  # noqa: E731
-        assert press("pause") == 2 and control.press("pause", runs + "x", 0.1, said.append) == 2
-        for p, now in (("a", "training"), ("b", "done")):
-            os.makedirs(os.path.join(runs, "state-" + p))
-            progress.write_json(os.path.join(runs, "state-" + p, "status.json"), {"stage": now})
-        control.card_free(os.path.join(runs, "state-a"), True)
-        assert press("pause") == 0 and on("a") and not on("b") and press("go-on") == 0 and not on("a")
-        control.card_free(os.path.join(runs, "state-a"), False)
-        control.pause(os.path.join(runs, "state-b"))
-        assert press("pause") == 1 and on("a"), "runs that haven't left the card pass for paused"
-        assert press("go-on") == 0 and not on("a") and not on("b") and os.path.getsize(os.path.join(runs, "state-a", "status.json"))
+        state = lambda p: os.path.join(runs, "state-" + p)  # noqa: E731
+        said, on = [], lambda p: control.paused(state(p))  # noqa: E731
+
+        def press(what):
+            said.clear()
+            return control.press(what, runs, 0.5, said.append)
+
+        def begins(p, deadline=None):
+            """What a scheduler's look does as it begins there."""
+            x = scheduler.Scheduler.__new__(scheduler.Scheduler)
+            x.ctx, x.log = types.SimpleNamespace(state=state(p), d={"folder": runs, "pair": p, "deadline": deadline}), said.append
+            os.makedirs(state(p), exist_ok=True)
+            x.by_hand()
+            return on(p) is not None
+
+        assert control.press("pause", runs + "x", 0.1, said.append) == 2 and "no runs" in said[-1]
+        assert press("go-on") == 0 and "Nothing was paused" in said[-1]
+        # Nothing trains, B is over: the pause waits for A.
+        os.makedirs(state("b"))
+        progress.write_json(os.path.join(state("b"), "status.json"), {"stage": "done"})
+        assert press("pause") == 0 and not on("b") and "queued or starts later waits" in said[-1] and "No training is on" in said[0], said
+        assert begins("a") and on("a")["why"] == control.USER and press("go-on") == 0 and not on("a") and not control.paused(runs) and not begins("a"), "a queued pair doesn't take the pause over, or keeps it"
+        assert press("pause") == 1 and on("a") and not on("b"), "runs that haven't left the card pass for paused"
+        control.card_free(state("a"), True)
+        assert press("pause") == 0 and press("go-on") == 0 and not on("a") and press("status") == 0
+        assert control.pause(state("a"), control.IN_USE) and press("pause") == 0 and on("a")["why"] == control.USER and press("go-on") == 0 and not on("a")
+        # The speed test: ended by its scheduler, and its checks on the card with all they started; a new one waits.
+        control.pause(runs)
+        try:
+            begins("a", deadline=1)
+        except scheduler.Stop as e:
+            assert (e.outcome, e.code) == (control.USER, settings.MEASURE_EXIT)
+        else:
+            raise AssertionError("the speed test goes on in a pause by hand")
+        control.go_on(runs)
+        control.go_on(state("a"))
+        main, stage.MAIN, wait, stage.WAITS_S = stage.MAIN, os.path.join(runs, "sleeps.py"), stage.WAITS_S, 0.05
+        with open(stage.MAIN, "w", encoding="utf-8") as f:
+            f.write("import time\ntime.sleep(60)\n")
+        ended = []
+
+        def test():
+            try:
+                with stage.on_card(runs, "The speed test"):
+                    stage.run_main(timeout=60, runs=runs)
+            except SystemExit as e:
+                ended.append(str(e))
+
+        progress.write_json(os.path.join(state("a"), "status.json"), {"stage": "done"})
+        t = threading.Thread(target=test)
+        t.start()
+        time.sleep(1)
+        said.clear()
+        assert control.press("pause", runs, 20, said.append) == 0 and "The speed test ends now" in said[0] and "left the graphics card" in said[1], said
+        t.join(20)
+        assert ended == [stage.PAUSED] and not os.path.exists(os.path.join(runs, control.WORK)), ended
+        t = threading.Thread(target=test)
+        t.start()
+        time.sleep(1)
+        assert t.is_alive() and not os.path.exists(os.path.join(runs, control.WORK)), "a speed test begins in a pause by hand"
+        press("go-on")
+        time.sleep(1)
+        assert os.path.exists(os.path.join(runs, control.WORK)) and control.press("pause", runs, 20, said.append) == 0
+        t.join(20)
+        assert len(ended) == 2
+        stage.MAIN, stage.WAITS_S = main, wait
 
 
 def run(smoke):

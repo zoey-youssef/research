@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from gthrun import results as RES
 
 from scoring import game as G
 
-from . import alone, context, progress, scheduler, settings, start
+from . import alone, context, control, progress, records, scheduler, settings, start
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 MEASURED = "measured-%s.json"
@@ -22,19 +23,51 @@ HOLDER = "scheduler.json"
 """In the state folder: the scheduler that works there."""
 
 
-def run_main(*args, timeout=None):
-    """The exit code, or None when it took longer than ``timeout`` seconds: then it is ended, with all it started."""
+PAUSED = "paused by hand: nothing of this is on the card any more. Start it again after \"go on\""
+
+
+def run_main(*args, timeout=None, runs=None):
+    """The exit code, or None when it took longer than ``timeout`` seconds: then it is ended, with all it started. So it is, with SystemExit, at a pause by hand."""
     p = subprocess.Popen([sys.executable, "-I", "-B", "-u", "-X", "utf8", MAIN, *args])
-    try:
-        return p.wait(timeout)
-    except subprocess.TimeoutExpired:
+    end = time.time() + (float("inf") if timeout is None else timeout)
+    while True:
+        try:
+            return p.wait(0.5)
+        except subprocess.TimeoutExpired:  # of this half second
+            by_hand = runs and control.paused(runs)
+            if not by_hand and time.time() < end:
+                continue
         for x in [*psutil.Process(p.pid).children(recursive=True), p]:
             try:
                 x.kill()
             except psutil.Error:
                 pass
         p.wait()
+        if by_hand:
+            raise SystemExit(PAUSED)
         return None
+
+
+@contextlib.contextmanager
+def on_card(runs, what):
+    """For what goes to the card outside a pair's own folder: begins once no pause by hand is on, and is known to the button until it ends."""
+    said = False
+    while True:
+        control.at_work(runs, what)
+        if not control.paused(runs):
+            break
+        control.at_work(runs, None)
+        if not said:
+            print("%s waits: paused by hand, until \"go on\"" % what, flush=True)
+            said = True
+        time.sleep(WAITS_S)
+    try:
+        yield
+    finally:
+        control.at_work(runs, None)
+
+
+WAITS_S = 2.0
 
 
 def schedule(d, beat_fn, **how):
@@ -227,7 +260,13 @@ DIES = 12
 it to train side by side."""
 
 
-def measure(args, exp_dir, runs, harness, began):
+def measure(args, exp_dir, runs, harness):
+    """`_measure`, in its turn: a pause by hand is waited for before it, and ends it."""
+    with on_card(runs, "The speed test of pair %s" % args.pair):
+        return _measure(args, exp_dir, runs, harness, time.time())
+
+
+def _measure(args, exp_dir, runs, harness, began):
     """The speed test: the checks on the card, then each arm's pair side by side for `settings.MEASURE`'s iterations. It ends `settings.MEASURE_MIN` minutes after ``began``, with what it has. Its
     result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
     work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
@@ -240,11 +279,11 @@ def measure(args, exp_dir, runs, harness, began):
     context_dict(args, "", "measure-%d" % args.every)  # its start files, before anything is made
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
-    code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
+    code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S, runs=runs)
     slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
-    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % (dies, DIES): 1}}
+    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "folder": runs, "hooks": {"%s-die-%d" % (dies, DIES): 1}}
     now = machine(d, harness)
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()
@@ -263,6 +302,11 @@ def measure(args, exp_dir, runs, harness, began):
 
 
 def pause_check(args, exp_dir, runs):
+    with on_card(runs, "The check of the pause"):
+        return _pause_check(args, exp_dir, runs)
+
+
+def _pause_check(args, exp_dir, runs):
     """`--stage pause`: `boss.pausing`. Its result, with the code it is of, is what `measure` and `train` ask for. Returns the exit code."""
     from . import pausing
 
@@ -270,7 +314,7 @@ def pause_check(args, exp_dir, runs):
     clean(exp_dir)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
-    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "games": None, "start": None, "pair": None, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
+    d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "games": None, "start": None, "pair": None, "folder": runs, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
     try:
         found = pausing.run(d, args.watcher, ledger.beat, lambda text: print("%s  %s" % (time.strftime("%H:%M:%S"), text), flush=True))
     except AssertionError as e:
@@ -293,15 +337,15 @@ def put_off(got):
 
 def pauses(runs, inputs):
     """Raises SystemExit unless the made-up watcher's check has passed on the card with this very code, and the PC's own watcher's with any; the second may also have been put off (`put_off`).
-    Returns what is known of the live check, for the run's records, and prints it when it hasn't passed."""
+    Returns what is known of the live check, for the run's records, and prints it when it hasn't passed: of a person only who and when."""
     from . import pausing
 
     for watcher in ("made-up", "live"):
         path = os.path.join(runs, pausing.OUT % watcher)
         got = progress.read_json(path) if os.path.exists(path) else {}
         if watcher == "live" and put_off(got):
-            print("THE LIVE TEST OF THE PAUSE HASN'T PASSED. It was put off by %(by)s on %(when)s: \"%(words)s\" Seen live by then: %(seen)s" % got["put_off"], flush=True)
-            return {"passed": False, "put_off": got["put_off"]}
+            print("THE LIVE TEST OF THE PAUSE HASN'T PASSED. It was put off by %(by)s on %(when)s." % got["put_off"], flush=True)
+            return records.who_and_when(got)
         if not got.get("passed") or got["device"] != "cuda" or watcher == "made-up" and got["inputs"] != inputs:
             raise SystemExit("nothing may go to the card yet: the pause for the PC's use isn't shown to work with this code (--stage pause --watcher %s)" % watcher)
     return {"passed": True}
@@ -331,6 +375,11 @@ def refuse(args, exp_dir, runs, harness):
     if other:
         raise SystemExit("the runs here (%s) aren't of a decision every %d frames (nothing was changed)" % (", ".join(other), args.every))
     return live
+
+
+def unbegun(ledger, state):
+    """Whether a job was cut off before it wrote or made anything: its resume begins anew. A state folder without a ledger is something else, and refused as before."""
+    return not os.path.exists(ledger) and not os.path.exists(state)
 
 
 def state_of(runs, pair):
