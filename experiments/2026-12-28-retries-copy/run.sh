@@ -3,10 +3,16 @@
 # an experiment"). Every mode runs the checks in src/checks/ first.
 #   run.sh                 the full run; writes results.json and results.md next to plan.md.
 #   run.sh --smoke         the whole run, small, on the CPU; writes only under runs/<id>/smoke/
-#                          (exploratory: verdicts recorded as inconclusive).
+#                          (real games, so it needs the folders below; exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py. Every mode needs the folders that aren't in the repo:
+#   --stored <dir>    holds retry-search/, color-timing/ and gunhed-color/: the stored games and the agents
+#   --data-dir <dir>  the harness's data folder (its cores/)
+#   --rom-dir <dir>   the two games
+# and takes
+#   --device <mps|cpu>          where the networks learn: mps, in a smoke cpu. mps needs the Mac's GPU slot.
+#   --until <data|train|all>    data: stop after the free check; train: after the next training. Go on with --resume.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
@@ -36,6 +42,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
@@ -75,6 +84,18 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
+#     runs/gthrl/, and a .pth puts it on this venv's path.
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/retries-copy-harness.pth"
+bash "$REPO/lib/gthrl/check.sh" --setup
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/retries-copy-harness.pth"
+
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
+# guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"

@@ -1,12 +1,4 @@
-"""The entry point behind run.sh for the experiment in plan.md, scaffolded by
-`kb.py new experiment` (docs/experiments.md, "Starting an experiment").
-
-The frame comes from lib/gthrun (`gthrun.entry`): the options (`--smoke`, `--resume`,
-`--exploratory`, plus the experiment's own), the checks in src/checks/, seeding, the
-invocations ledger, provenance and the `inputs` fingerprint, the environment record, and
-results.json and results.md. Write the experiment in `measure` and `verdicts` (and modules of
-its own in src/), then set SCAFFOLD = False: until then only the smoke runs.
-"""
+"""The entry point behind run.sh for the experiment in plan.md (run.sh's header lists the modes). Every finished game and training is on disk under runs/<id>/, so `--resume` goes on where a run stopped."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import os
@@ -17,46 +9,138 @@ if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
 _SRC = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
 
+import dataclasses  # noqa: E402
+
 from gthrun import entry  # noqa: E402
-from gthrun import results as RES  # noqa: E402
 
-SCAFFOLD = True  # False once measure() and verdicts() implement plan.md
-SEEDS = [0]  # every seed the run uses (results.json `seeds`)
-DEVICE = "cpu"  # "cuda" or "mps" when plan.md says gpu: yes (results.json `env.gpu`)
-EXPECTED_WALL_S = 60  # the full run's wall clock, for results.md's Reproduce section
-# Why no correctness check applies, when src/checks/ has none (results.md `- none (<why>)`); a
-# full run without checks refuses while this is the placeholder.
-NO_CHECKS_WHY = "<why no correctness check applies>"
+SEEDS = [1, 2]  # one a round
+EXPECTED_WALL_S = 5 * 3600
+FAULTY = 9
+"""The round of the smoke's training that must fail."""
+WORK = ("playback", "plain", "free", "aside", "nets", "test")
+"""What a run leaves under its folder."""
 
 
-def measure(run, args):
-    """The experiment: returns the metrics by name, as results.json records them
-    (`RES.metric(value, unit, n, ci=None)`), named as plan.md's criteria name them. A smoke
-    (`run.smoke`) does the same work on a small, synthetic, CPU-only input. Scratch, caches and
-    checkpoints go under `run.work`."""
-    return {"scaffold_seeds": RES.metric(len(SEEDS), "1", len(SEEDS))}
+@dataclasses.dataclass(frozen=True)
+class Size:
+    retry: tuple
+    plain: tuple
+    test: tuple
+    again: int
+    """Games of each kind that the agent plays once more."""
+    wrong: int
+    recipe: object
+    least: float
+    """Minutes that each side needs at a place (`counting.same_places`)."""
+    always_two: bool
+    """Both rounds, whatever the first says: for the smoke."""
+
+    @property
+    def seeds(self):
+        return {"retry": self.retry, "plain": self.plain}
 
 
-def verdicts(run, metrics):
-    """Each claim's verdict as plan.md's criterion maps the metrics:
-    {claim: {"verdict": "supports" | "contradicts" | "inconclusive", "evidence": "<metric> <value>, criterion <...>"}}."""
-    return {c: {"verdict": "inconclusive", "evidence": "the scaffold measures nothing yet"} for c in run.claims}
+def full():
+    from retriescopy import counting, data, setup, train
+
+    return Size(setup.RETRY_SEEDS, setup.PLAIN_SEEDS, setup.TEST_SEEDS, len(setup.RETRY_SEEDS), data.WRONG_DRAWS, train.FULL, counting.LEAST_MIN, False)
+
+
+def small():
+    from retriescopy import games, setup, train
+
+    known, other = games.known_starts(setup.TEST_SEEDS)
+    return Size(setup.RETRY_SEEDS[:2], setup.PLAIN_SEEDS[:3], (known[0], other[0]), 1, 3, train.SMALL, 0.01, True)
+
+
+def parts(seq, n):
+    return [seq[i::n] for i in range(n) if seq[i::n]]
+
+
+def data_stage(places, work, size):
+    from retriescopy import data, jobs, setup
+
+    jobs.disk(work, 0.2)
+    todo = [("playback %s %s" % (g, k), data.check_playback, (places, work, g, (k,), size.retry, size.again, size.wrong)) for g in setup.GAMES for k in setup.KINDS]
+    todo += [("plain %s %d" % (g, i), data.replay_plain, (places, work, g, p)) for g in setup.GAMES for i, p in enumerate(parts(size.plain, 4))]
+    jobs.run(todo)
+    jobs.run([("free check " + g, data.free_check, (places, work, g, size.plain, size.retry, size.least)) for g in setup.GAMES])
+
+
+def train_stage(places, work, size, round_, device):
+    """Returns whether anything was trained."""
+    from retriescopy import jobs, setup, train
+
+    due = [g for g in setup.GAMES if not train.trained(work, g, round_)]
+    for g in due:  # one at a time: each has two playback processes of its own
+        jobs.disk(work, 0.5)
+        jobs.run([("aside " + g, train.aside_pictures, (places, work, g, round_, size.seeds, size.recipe))])
+        jobs.run([("training %s %d" % (g, round_), train.train, (places, work, g, round_, size.seeds, size.recipe, device))], at_once=1)
+    return bool(due)
+
+
+def test_stage(places, work, size, rounds):
+    from retriescopy import games, jobs, setup
+
+    jobs.disk(work, 0.2)
+    jobs.run([("%s %s %d" % (g, who, i), games.play, (places, work, g, who, p, size.seeds)) for g in setup.GAMES for who in games.players(g, rounds) for i, p in enumerate(parts(size.test, 4))])
+
+
+def faults(places, work, size, device):
+    """The smoke only: a playback process that dies and a training that isn't finite must stop the run."""
+    from retriescopy import jobs, train
+
+    jobs.run([("aside", train.aside_pictures, (places, work, "gunhed", FAULTY, size.seeds, size.recipe))])
+    jobs.run([("a dead playback", train.dead_worker, (places, work, "gunhed", size.seeds, size.recipe))], at_once=1)
+    jobs.run([("a training that isn't finite", train.blown_up, (places, work, "gunhed", FAULTY, size.seeds, size.recipe, device))], at_once=1)
 
 
 def main():
     p = entry.parser("The experiment in plan.md (run.sh's header lists the modes).")
+    p.add_argument("--stored", required=True, help="the folder that holds retry-search/, color-timing/ and gunhed-color/: the stored games and the agents")
+    p.add_argument("--data-dir", required=True, help="the harness's data folder (its cores/)")
+    p.add_argument("--rom-dir", required=True, help="the folder with gunbird.zip and Gunhed (Japan) (En).pce")
+    p.add_argument("--device", choices=("cpu", "mps"), help="where the networks learn (default: mps, in a smoke cpu). mps needs the Mac's GPU slot")
+    p.add_argument("--until", choices=("data", "train", "all"), default="all", help="data: stop after the free check. train: stop after the next training, so that the card is free while the test games run. Go on with --resume")
     args = p.parse_args()
-    if SCAFFOLD and not args.smoke:
-        sys.exit("src/main.py is still the scaffold: implement measure() and verdicts(), then set SCAFFOLD = False")
     run = entry.Run(__file__, args)
+    from retriescopy import report, setup
+
+    setup.check_frozen()
+    left = [w for w in WORK if os.path.exists(os.path.join(run.work, w))]
+    if left and not args.resume:
+        if not run.smoke:
+            sys.exit("%s has results of an earlier run (%s): --resume goes on with them, or move them away" % (run.work, ", ".join(left)))
+        import shutil
+
+        for w in left:
+            shutil.rmtree(os.path.join(run.work, w))
     checks = entry.run_checks(run)
-    if not checks:
-        if NO_CHECKS_WHY.startswith("<") and not run.smoke:
-            sys.exit("src/checks/ has no checks: add them, or say in NO_CHECKS_WHY why none applies")
-        checks = ["- none (%s)" % NO_CHECKS_WHY]
     entry.seed_all(SEEDS[0])
-    metrics = measure(run, args)
-    res = run.write(verdicts=verdicts(run, metrics), metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S)
+    device = args.device or ("cpu" if run.smoke else "mps")
+    places = setup.Places(*(os.path.realpath(d) for d in (args.stored, args.data_dir, args.rom_dir)))
+    size = small() if run.smoke else full()
+
+    def stop(why):
+        run.invocations.end()
+        print("%s: stopped %s. Go on with --resume" % (run.id, why), flush=True)
+
+    data_stage(places, run.work, size)
+    print(report.free_text(run.work), flush=True)
+    if args.until == "data":
+        return stop("after the free check")
+    for rounds in ([1], [1, 2]):
+        if train_stage(places, run.work, size, rounds[-1], device) and args.until == "train":
+            return stop("after round %d's training" % rounds[-1])
+        test_stage(places, run.work, size, rounds)
+        said = report.read(run.work, rounds, size.test, size.least)
+        print("after round %d: %s" % (rounds[-1], said["reading"]), flush=True)
+        if said["reading"] != report.marks.GO_ON and not (size.always_two and len(rounds) == 1):
+            break
+    if run.smoke:
+        faults(places, run.work, size, device)
+    metrics, sections, notes = report.results(run.work, said, size.test)
+    res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS[: len(rounds)], device=device, checks=checks + report.data_checks(run.work), expected_wall_s=EXPECTED_WALL_S, sections=sections, notes=notes, extra={"reading": said["reading"]}, reproduce_extra=("- needs `--stored`, `--data-dir` and `--rom-dir` (run.sh's header), and the Mac's graphics card for the training",))
     print("%s: results in %s (%.1f s over %d invocation(s))" % (run.id, run.out_dir, res["wall_clock_s"], len(res["invocations"])))
 
 
