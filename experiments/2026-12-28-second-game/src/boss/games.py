@@ -1,7 +1,7 @@
 """The test games on the Mac (plan.md, "What is measured"): `EACH` full games of every snapshot that is due, on the same seeds for all runs; what they show, and what
 the plan's marks say of it. Only when asked for a mark (`unseen`), `BLIND` games each of its snapshots' two versions that don't look (`boss.blind`), which no mark reads. Torch-free; `boss.play` is the workers'. Every finished game is on disk, so the same call goes on where it stopped.
 
-Under ``state``: ``games/<run>-<mark>[-held|-shuffled|-displaced]/<seed>.json`` and, for normal games, ``.npz`` (its trace), ``measured/<run>-<mark>.json`` (`summary` and `strength.summary`), ``shuffled/`` and
+Under ``state``: ``games/<run>-<mark>[-held|-shuffled|-displaced]/<seed>.json`` and, for games that look, ``.npz`` (its trace, with how likely every button was at each decision: `trace.Trace`), ``measured/<run>-<mark>.json`` (`summary` and `strength.summary`), ``shuffled/`` and
 ``displaced/`` likewise, ``held/`` (the shot held for the agent), ``stored/`` (`stored`), ``ships/<run>-<mark>.json`` (a row per ship), ``read/<arm>-<mark>.json`` (`shared.settle`), ``told.jsonl``
 (for the chat), and ``videos/<run>-<mark>.mp4`` (`boss.film`), which never leaves this machine but for Zoey's chat."""
 
@@ -151,7 +151,7 @@ def play(ctx, of, kind, run, mark, side, path, *, each, guard, log, yields=True)
             die = "always" if "always-" + hook in ctx.hooks else ctx.path("hooks", hook) if hook in ctx.hooks else None
             if die:
                 os.makedirs(ctx.path("hooks"), exist_ok=True)
-            job = {"spec": spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "arm": side["arm"], "blind": KINDS[kind], "held": kind == HELD, "own": (ctx.path("games", name_of(run, mark)), range(*first)), "trace": at(seed, "npz"), "die": die}
+            job = {**about_job(ctx, of, side, path, seed, spec), "blind": KINDS[kind], "held": kind == HELD, "own": (ctx.path("games", name_of(run, mark)), range(*first)), "trace": at(seed, "npz"), "die": die}
             pool.submit(seed, tasks.game, job, priority=n)
         while pool.pending():
             guard(ctx.state)
@@ -169,6 +169,11 @@ def play(ctx, of, kind, run, mark, side, path, *, each, guard, log, yields=True)
     if failed:
         raise Stop("%s: %d games failed (%s); the next start tries them again" % (name, len(failed), failed[0]))
     return [progress.read_json(at(s)) for s in seeds]
+
+
+def about_job(ctx, of, side, path, seed, spec):
+    """What `play.play` needs to know of the game and the snapshot."""
+    return {"spec": spec, "picture_hwc": ctx.picture_hwc, "mask": ctx.mask, "snapshot": path, "snapshot_id": side["snapshot_id"], "probe": of.path("probe.npy"), "seed": seed, "arm": side["arm"]}
 
 
 def catch_up(ctx, of, *, log, each=None, guard=look, about=None, unseen=None):

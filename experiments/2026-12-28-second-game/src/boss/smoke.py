@@ -266,6 +266,15 @@ def begun(scenario, d, old, state):
         got = progress.read_json(os.path.join(played, name, "1000.json"))
         need((chosen is None) == (not name.endswith("held")) and got["with_shot"] == sum(gave & 1), "%s: its shots" % name)
         need(chosen is None or (gave == chosen | 1).all() and got["chose_shot"] == sum(chosen & 1) < got["with_shot"] == got["decisions"], "%s: the shot isn't held" % name)
+    from . import play  # imports torch
+
+    of_side = context.sidecar(of.run_dir(names[0]), "320")
+    for name in ("%s-320" % names[0], "%s-320-held" % names[0]):
+        job = {**games.about_job(ctx, of, of_side, os.path.join(of.run_dir(names[0]), "snapshots", of_side["file"]), 1000, games.test_spec(ctx)), "trace": os.path.join(played, name, "1000.npz")}
+        got, planted = play.odds_checked(job, state)
+        need(got["different"] == 0 and got["over"] and planted[0]["different"] == 1 and planted[1]["different"] > got["decisions"] // 2, "%s: the stored odds: %s, %s" % (name, got, planted))
+        with np.load(job["trace"]) as z:
+            need(z["odds"].shape == (got["decisions"], sum(ctx.mask)) and z["odds"].dtype == np.float32 and abs(z["odds"].sum(1) - 1).max() < 1e-5, "%s: the odds don't add up" % name)
     need(all("chose_shot" in x for x in games.summaries(ctx)) and all(x["with_shot"] == 1 for x in games.summaries(ctx, games.HELD)), "the summaries lack the shot's share")
 
 

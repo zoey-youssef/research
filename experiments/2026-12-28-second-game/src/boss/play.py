@@ -6,7 +6,8 @@ import os
 import time
 
 import numpy as np
-from gthrl.evaluate import play_game
+import torch
+from gthrl.evaluate import DEVICE, FrameStack, play_game
 from gthrun import resume
 
 from scoring import game as G
@@ -104,17 +105,60 @@ def play(job):
     values, kept, forward = [], trace.Trace(spec.about), policy.forward
     e = watched(spec, arm, trace=kept, values=values, give=env.with_shot(spec) if job.get("held") else None)
 
+    can = np.flatnonzero(job["mask"])
+
     def valued(*args, **kw):
         out = forward(*args, **kw)
         values.append(float(out[1]))
+        kept.odds.append(torch.softmax(out[0], -1)[0].numpy()[can])  # what `play_game` draws from
         return out
 
     policy.forward = valued
     try:
         out = play_game(policy, e, game=0, frame_stack=settings.ARMS[arm].stack, life_loss_ends_episode=False, greedy=False, seed=int(job["seed"]))
-        kept.save(job["trace"])
+        kept.save(job["trace"], job["mask"])
         shot = env.holds(spec, settings.SHOT_SLOT)
         return {**found(e, job, arm, out, t0), "load_gap": gap, "with_shot": int(shot[kept.decisions].sum()), "chose_shot": int(shot[kept.chosen or kept.decisions].sum())}
     finally:
         del policy.forward
         e.close()
+
+
+@torch.no_grad()
+def odds_again(job):
+    """Plays a kept game again from its decisions alone and asks the network about the pictures: {"decisions", "different": decisions whose stored odds aren't what it says now, to the bit, "ended": the game's
+    score and frames}. ``job``: `play`'s. One thread, as in the workers."""
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    policy, arm, _ = policy_of(job)
+    with np.load(job["trace"]) as z:
+        decisions, odds, of = z["decisions"].tolist(), z["odds"], z["odds_of"]
+    e, different = watched(job["spec"], arm), 0
+    try:
+        obs, _ = e.reset(seed=int(job["seed"]))
+        stack, first, none = FrameStack(1, settings.ARMS[arm].stack, obs.shape, DEVICE), torch.ones(1, dtype=torch.bool), torch.zeros(1)
+        state, head = policy.initial_state(1, DEVICE), torch.zeros(1, dtype=torch.long)
+        for k, action in enumerate(decisions):
+            x = stack.push(torch.from_numpy(np.ascontiguousarray(obs)).permute(2, 0, 1).unsqueeze(0), first)
+            logits, _, state = policy(x, state, none, head)
+            different += not np.array_equal(torch.softmax(logits, -1)[0].numpy()[of], odds[k])
+            first = torch.zeros(1, dtype=torch.bool)
+            obs, _, over, cut, _ = e.step(action)
+        return {"decisions": len(decisions), "different": int(different), "over": bool(over or cut), "score": int(e.counter.row["score"]), "frames": e.frame - e.began}
+    finally:
+        e.close()
+        torch.set_num_threads(threads)
+
+
+def odds_checked(job, folder):
+    """`odds_again` of a kept game as it is, and of a copy in ``folder`` whose stored odds are wrong in one decision, and in one whose rows are one decision late: (as it is, [the planted ones])."""
+    with np.load(job["trace"]) as z:
+        kept = dict(z)
+    one, late = kept["odds"].copy(), np.roll(kept["odds"], 1, axis=0)
+    one[len(one) // 2, 0] = np.nextafter(one[len(one) // 2, 0], np.float32(2))
+    planted = []
+    for name, odds in (("one", one), ("late", late)):
+        path = os.path.join(folder, name + ".npz")
+        np.savez_compressed(path, **{**kept, "odds": odds})
+        planted.append(odds_again({**job, "trace": path}))
+    return odds_again(job), planted
