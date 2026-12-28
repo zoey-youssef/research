@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What runs on the Mac while TheaterPC trains (plan.md, "Order, pausing and faults"), from 2026-12-28-second-game: `chain.py <config.json> <command>`. Standard library only, Python 3.9.
+"""What runs on the Mac while TheaterPC trains (plan.md, "Order" and "Early stop"), from 2026-12-28-second-game: `chain.py <config.json> <command>`. Standard library only, Python 3.9.
 
 - `start` / `stop`: adds or removes the two watches on the Mac's watch job (watch.py), and starts or ends the `caffeinate` that keeps the Mac from sleeping by itself (a closed lid or an
   empty battery still stops it). No other background job, and no open session is needed.

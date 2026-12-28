@@ -17,6 +17,8 @@ STORED_HELD = {"40M": (1.13, 1.09)}
 """The same agents with the shot held for them."""
 STILL, RANDOM_HELD, STILL_MINI = 1.00, 1.85, 74
 """The ship that never moves and random play, both with the shot held: ships lost a minute; and the first one's games of 100 that reach the first mini-boss."""
+
+
 @dataclasses.dataclass(frozen=True)
 class Marks:
     """``mean``: whether the marks are for the agents' mean, or for every agent by itself. ``helps``: at most so many ships lost a minute; ``not_worth``: at least so many, both in the games after the last frame.
@@ -95,7 +97,7 @@ def plan(scale):
 
 def settle(ctx, of, found, fresh):
     """Writes ``read/<arm>-<mark>.json`` for each test mark at which all agents' games are there; and once the first two agents' are there at the early stop's, ``stop/<arm>.json`` and, when it stops,
-    ``drops/<arm>.json``, which the chain takes to the PC. ``found``: {(run, mark): summary}. Raises `Swapped` for files of other agents."""
+    ``drops/<arm>.json``, which the chain takes to the PC. ``found``: {(run, mark): summary}. Raises `Swapped` for files of other agents, and for games in which the shot wasn't held all the time though it is the setting."""
     game, scale = ctx.spec.game, ctx.scale
     if game not in FPS:  # the smoke's
         return
@@ -104,6 +106,8 @@ def settle(ctx, of, found, fresh):
     for s in found.values():
         if s["game"] != game or s.get("fire") != ctx.spec.fire:
             raise Swapped("test games of %s, fire: %s, among those of %s with the shot %s" % (s["game"], s.get("fire"), game, ctx.spec.fire))
+        if ctx.spec.fire == settings.HELD and s.get("with_shot") != 1:
+            raise Swapped("%s at %s: the shot was held in %s of the decisions, not in all" % (s["run"], s["mark"], s.get("with_shot")))
     ships = lambda xs: [s["ships_per_min"] for s in xs]  # noqa: E731
     first, path = [found.get((r, settings.mark_name(marks.stop_at))) for r in names[:2]], ctx.path("stop", arm + ".json")
     if None not in first and fresh(path, [s["snapshot_id"] for s in first]):

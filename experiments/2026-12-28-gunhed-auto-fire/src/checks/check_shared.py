@@ -11,7 +11,7 @@ import time
 import types
 
 KIND = "hand-worked, planted fault"
-WHAT = "the marks of both designs on both sides, for the mean and for each agent; the ship that never moves; parking on made-up traces, wrapped places, and a ship that sits in a corner; the early stop on both sides, from the first two agents alone, and what it writes; the runs of a stopped plan are over; test games of another setting, game or training are never read; an end without marks doesn't begin; with the shot held only the actions with it are allowed, with every direction and bomb, and the first weights are the same; one turn for all test games; the two buttons, for runs that train, one group that is queued and the speed test; two games in the time log"
+WHAT = "the marks of both designs on both sides, for the mean and for each agent; the ship that never moves; parking on made-up traces, wrapped places, and a ship that sits in a corner; the early stop on both sides, from the first two agents alone, and what it writes; the runs of a stopped plan are over; test games of another setting, game or training, or with the shot let go once, are never read; an end without marks doesn't begin; with the shot held only the actions with it are allowed, with every direction and bomb, and the first weights are the same; one turn for all test games; the two buttons, for runs that train, one group that is queued and the speed test; two games in the time log"
 
 M = 1_000_000
 
@@ -217,7 +217,7 @@ def settles():
             settle()
             assert os.stat(at("read", "four-20M.json")).st_mtime_ns == was, "read again"
             # Swapped: the stored setting's games or training among these.
-            for change in ({"fire": "agent"}, {"fire": None}, {"game": "gunbird"}):
+            for change in ({"fire": "agent"}, {"fire": None}, {"game": "gunbird"}, {"with_shot": 0.9999}, {"with_shot": None}):
                 shutil.rmtree(at("read"))
                 kept, found[names[0], "20M"] = found[names[0], "20M"], {**found[names[0], "20M"], **change}
                 assert swapped(settle) and not have("read"), "test games of another setting are read: %s" % change

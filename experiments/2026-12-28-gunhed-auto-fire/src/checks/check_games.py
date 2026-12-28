@@ -8,7 +8,7 @@ import types
 import numpy as np
 
 KIND = "hand-worked"
-WHAT = "ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point"
+WHAT = "ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking, and the early stop's before all others; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point"
 
 
 def videos(games, progress, settings):
@@ -116,7 +116,7 @@ def run(smoke):
     M = 1_000_000
     full = settings.SCALES["full-4"]
     assert [full.tested("four-seed1", k * M) for k in (9, 11, 21)] == [[], ["10M"], ["10M", "20M"]] and settings.mark_name(full.stop) == "20M"
-    full = dataclasses.replace(full, runs=settings.agents(4), early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
+    full = dataclasses.replace(full, runs=settings.agents(4, 2), early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
     assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed%d" % k for k in range(1, settings.AGENTS + 1)]
     with tempfile.TemporaryDirectory() as folder:
         of = types.SimpleNamespace(scale=full, runs={settings.run_name(*r): r for r in full.runs}, run_dir=lambda n: os.path.join(folder, "mine", "runs", n), d={})
@@ -134,6 +134,15 @@ def run(smoke):
         progress.write_json(ctx.path("measured", "four-seed1-10M.json"), {"snapshot_id": "four-seed110M"})
         progress.write_json(ctx.path("measured", "four-seed2-10M.json"), {"snapshot_id": "an older one"})
         assert due() == normal[1:], due()
+        # Agents that train after the first two: the games that the early stop is read from go before the later agents' first ones, which came due before them.
+        of.scale = dataclasses.replace(full, runs=settings.agents(4, 4))
+        of.runs = {settings.run_name(*r): r for r in of.scale.runs}
+        for run, mark in (("four-seed3", "10M"), ("four-seed4", "10M"), ("four-seed3", "20M"), ("four-seed2", "20M")):
+            rd = os.path.join(of.run_dir(run), "snapshots")
+            progress.write_json(os.path.join(rd, mark + ".json"), {"file": mark + ".pt", "snapshot_id": run + mark, "frames": int(mark[:-1]) * M + 4096})
+            open(os.path.join(rd, mark + ".pt"), "w").close()
+        assert due() == ["four-seed1-20M", "four-seed2-20M", "four-seed2-10M", "four-seed3-10M", "four-seed4-10M", "four-seed3-20M"], due()
+        assert games.stop_reads(full) == [], "two agents have nobody after them"
     n = videos(games, progress, settings)
     lost = places()
     assert games.number(None) == "none"

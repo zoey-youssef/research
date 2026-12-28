@@ -10,7 +10,8 @@
 #   --stage look           (the default) the checks on the real games, on the Mac: this is what is reproduced.
 #                          --stored <files> adds Gunbird's stored games.
 #   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
-#   --stage measure        the speed test on TheaterPC: under 15 minutes, two runs side by side. It asks for both checks of the pause.
+#   --stage measure        the speed test on TheaterPC: under 15 minutes, two runs side by side. It asks for the check of the pause with the made-up watcher, passed by this very code, and for a record of the live one with the
+#                          PC's own watcher. Such a record may say that somebody put the test off: then it hasn't passed, and the run's start and records say so.
 #   --stage train --exploratory --gates-clear    the training there. It asks for a speed test of this very code that passed.
 #   --stage games --trained <copied state>    the test games on the Mac, of every snapshot that is due and not played yet, and the plan's marks.
 #                          --without-looking <10M|20M> also plays that mark's snapshots without looking; no mark reads it.

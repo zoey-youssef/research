@@ -1,4 +1,4 @@
-"""Whether an agent parks (plan.md, "Pair A needs three things more"): the share of its decisions without a direction, and how far its ship's places spread, from the traces of its normal test games."""
+"""Whether an agent parks (plan.md, "Two more lines beside the reading"): the share of its decisions without a direction, and how far its ship's places spread, from the traces of its normal test games."""
 
 from __future__ import annotations
 

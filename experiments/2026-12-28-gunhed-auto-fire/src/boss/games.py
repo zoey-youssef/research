@@ -46,9 +46,14 @@ def look(folder, free=stages.free_gb, memory=stages.memory_gb):
         raise Stop("%.1f GB of memory in use: the games stop at %.1f" % (memory(), MEMORY_GB))
 
 
+def stop_reads(scale):
+    """[(run, mark)] of the test games that the early stop is read from, when agents are trained after the first two: while the word waits, the PC trains agents that may have to stop. Else none."""
+    return [(n, settings.mark_name(scale.stop)) for n in scale.names[:2]] if len(scale.names) > 2 and len({a for a, _ in scale.runs}) == 1 else []
+
+
 def waiting(ctx, of, unseen=None):
     """[(kind, run, mark, its sidecar, the snapshot's path)] of the snapshots in the copied state folder ``of`` (its context) whose games are due and not all played: the normal games of every snapshot
-    first, the earliest marks first; then those with the shot held, of the mark that the context ``of`` names ("held"); then those without looking of the mark ``unseen``."""
+    first, the earliest marks first, but before all others those that the early stop reads (`stop_reads`); then those with the shot held, of the mark that the context ``of`` names ("held"); then those without looking of the mark ``unseen``."""
     out = []
     for run in of.runs:
         folder = os.path.join(of.run_dir(run), "snapshots")
@@ -62,7 +67,7 @@ def waiting(ctx, of, unseen=None):
             for kind in (MEASURED, *((HELD,) if mark == of.d.get("held") else ()), *(UNSEEN if mark == unseen else ())):
                 done = ctx.path(kind, "%s-%s.json" % (run, mark))
                 if not (os.path.exists(done) and progress.read_json(done)["snapshot_id"] == side["snapshot_id"]):
-                    out.append(((min(2, list(KINDS).index(kind)), side["frames"] // of.scale.early[0], run, list(KINDS).index(kind)), (kind, run, mark, side, path)))
+                    out.append(((not (kind == MEASURED and (run, mark) in stop_reads(of.scale)), min(2, list(KINDS).index(kind)), side["frames"] // of.scale.early[0], run, list(KINDS).index(kind)), (kind, run, mark, side, path)))
     return [x for _, x in sorted(out, key=lambda x: x[0])]
 
 

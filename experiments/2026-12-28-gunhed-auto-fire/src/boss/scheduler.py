@@ -1,5 +1,5 @@
 """The training's one long-lived process: it gives the runs their turns (`Scheduler.next_up`), two side by side, pauses and goes on (`boss.control`), and stops a run, or pauses all, where
-plan.md says ("Order, pausing and faults"). All it knows is on disk, so `Scheduler.run` started again goes on where it was, and stays paused if it was. It plays no games: the Mac does.
+plan.md says ("Order", "What stops it besides"). All it knows is on disk, so `Scheduler.run` started again goes on where it was, and stays paused if it was. It plays no games: the Mac does.
 Torch-free. From 2026-12-24-long-run."""
 
 from __future__ import annotations
