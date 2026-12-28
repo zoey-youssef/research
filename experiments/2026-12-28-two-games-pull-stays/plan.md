@@ -3,13 +3,13 @@ id: 2026-12-28-two-games-pull-stays
 title: two-games-pull-stays - does the drop stay away if the teachers' pull doesn't end?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 530
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-28
 ---
 
 # two-games-pull-stays - does the drop stay away if the teachers' pull doesn't end?
@@ -159,3 +159,4 @@ Numbers that differ from the old code on a one-game run, and from the untaught b
 - **It doesn't start** below 80% of the stored run's speed (1,283 decisions a second), or above 9 GB on the card. The stored run took 8.0 GB.
 - **530 minutes** are the worst case of every line. No downloads. No reproduction run, as for the last two; the checks are reproduced on the Mac.
 - **The card is needed,** and the PC must be free for the whole run. A full-screen game still pauses it.
+- **The live test of that pause hasn't passed.** That the runs leave the card for a real game was seen live. That they come back by themselves was seen only with a made-up watcher. Zoey put the rest of the live test off. So both pause buttons are pressed in the training's first minutes.
