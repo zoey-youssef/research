@@ -1,18 +1,18 @@
 """What the page reads, from the copied logs and the test games' summaries: numbers, names of runs and the sentences of `boss.games.told`; nothing of a machine or a folder. Standard library only.
-From 2026-12-26-gunhed-color. Every number of a game is over that game's own frames."""
+From 2026-12-27-two-games."""
 
 from __future__ import annotations
 
 import functools
 import os
 
-from boss import progress, reading, settings, shared
+from boss import reading, settings, shared, start
 
 FPS = shared.FPS
 """{game: its pictures a second}: check_chain compares them with `scoring.game` where numpy is."""
 POINTS = 240
 """So many points of a run's curves at most."""
-CURVES = ("entropy_move_shot", "entropy_bomb", "commonest_action", "approx_kl", "clipfrac", "value_off", "adv_std", "grad_norm", "grad_clipped", "grad_policy", "grad_critic")
+CURVES = ("entropy", "shot_share", "bomb_share", "entropy_move_shot", "entropy_bomb", "commonest_action", "approx_kl", "clipfrac", "value_off", "adv_std", "grad_norm", "grad_clipped", "grad_policy", "grad_critic")
 PAY = {"distance": ("scroll", 0.01), "stages cleared": ("stage", 10.0), "scoring": ("scored-steps", 0.1), "lost ships": ("lost", -1.0), "game over": ("over", -5.0)}
 """{part: (its count, its weight)}, compared likewise."""
 LEVELS, WEAPONS, LOST = range(7), range(4), 5
@@ -86,6 +86,7 @@ def tested(s, fps):
         "mark": s["mark"], "x": s["frames"], "games": s["games"], "ships": short(rate), "band": None if rate is None else [short(rate * max(0, 1 - wide)), short(rate * (1 + wide))], "ships1": short(s["stage1_ships_per_min"]), "boss": {p: short(s["by"][p]["ships_per_min"]) for p in ("before", "at")},
         "distance": ground(s), "score": round(s["score"]), "past1": s["past_stage1"], "bombs": short(s["bombs_per_game"]), "level": short(get("level_before")), "level_in": short(get("level_entrance")), "level1": short(get("level_stage1")), "level_at": short(get("level_at")), "share": short(get("share_taken")), "of": get("ps", "before", "appeared"),
         "bomb": {k: short(get("bombs", "pressed_" + k)) for k in ("usable", "waiting", "none")}, "first_bomb_s": short(get("bombs", "first_kept_s")), "again": s.get("distance_again") and round(s["distance_again"]), "lost_at": short(get("lost_at")), "presses": {p: short(s["presses_per_s"][p]) for p in PARTS},
+        "still": short(s.get("parking", {}).get("still")), "places": short(s.get("parking", {}).get("places")), "shot": short(s.get("with_shot")),
         "reached": s.get("reached_mini"), "past": s.get("past_mini"), "at_boss": s.get("reached_boss"), "hidden": short(s.get("share_mini")), "cut": s["truncated"], "in_place": per(s["in_place"], s["games"]) if s.get("in_place") is not None else None,
         "weapons": shares({w: sum(s["weapons"].get(str(w), {}).values()) for w in WEAPONS}) if s.get("weapons") else None, "life": {p: lives(s.get("lives", {}).get(p, {}), fps) for p in ("before", "at")},
     }
@@ -108,15 +109,13 @@ def pauses(rows):
     return [p for p in out if p[1] is None or p[1] - p[0] > 60]
 
 
-def together(feed, every):
-    """What the two games of a run have in common, by all its frames: ``turn`` is the cosine between the games' gradients, ``angles`` those of `boss.learner.Learner._angles`."""
+def pace(feed, every):
+    """A run's settings and speed, by its frames."""
     size = max(1, -(-len(feed) // POINTS))
     out = []
     for part in (feed[i : i + size] for i in range(0, len(feed), size)):
         mean = lambda k, part=part: short(sum(r[k] * r["of"] for r in part) / sum(r["of"] for r in part))  # noqa: E731
-        with_angles = [r["angles"] for r in part if r.get("angles")]
-        out.append({"x": part[-1]["frames"], "t": round(part[-1]["t"]), **{k: mean(k) for k in ("lr", "ent_coef", "rollout_s", "update_s")}, "sps": round(mean("sps") * every), "turn": mean("grad_cos"),
-                    "angles": {k: short(sum(a[k] for a in with_angles) / len(with_angles)) for k in with_angles[0]} if with_angles else None})
+        out.append({"x": part[-1]["frames"], "t": round(part[-1]["t"]), **{k: mean(k) for k in ("lr", "ent_coef", "rollout_s", "update_s", "turn_wait_s")}, "sps": round(mean("sps") * every)})
     return out
 
 
@@ -130,8 +129,8 @@ def corrected(s, fixed):
     return {**s, "strength": {**s["strength"], **got["corrected"]}}
 
 
-def alone(given, until=shared.AT):
-    """{game: [{"curve", "tests"} of each agent that learned it alone]}, up to ``until`` frames."""
+def alone(given, until=settings.FULL.ends_at):
+    """{game: [{"curve", "tests"} of each stored agent, which learned it from nothing]}, up to ``until`` frames."""
     from chain import read, rows
 
     every = settings.ARMS["four"].every
@@ -139,33 +138,26 @@ def alone(given, until=shared.AT):
 
 
 def build(chain):
+    """One pair's part of the page."""
     from chain import read, rows
 
-    status, games, runs = chain.status(), {}, {}
-    by, feeds = {r["run"]: r for r in status.get("runs", [])}, {}
+    status, game, runs = chain.status(), chain.game, {}
+    by, folder = {r["run"]: r for r in status.get("runs", [])}, os.path.join(chain.c["games"], game)
+    inside = lambda *what: [x for x in (read(os.path.join(folder, *what, f)) for f in sorted(os.listdir(os.path.join(folder, *what))) if f.endswith(".json")) if x] if os.path.isdir(os.path.join(folder, *what)) else []  # noqa: E731
+    found = sorted(inside("measured"), key=lambda s: s["frames"])
     for arm, seed in chain.scale.runs:
         run = settings.run_name(arm, seed)
         now, every = by.get(run, {}), settings.ARMS[arm].every
-        lost, halted = rows(chain.at("trained", "runs", run, "deaths.jsonl")), now.get("halted")
-        feeds[run] = rows(chain.at("trained", "runs", run, "feed.jsonl"))
+        lost, halted, feed = rows(chain.at("trained", "runs", run, "deaths.jsonl")), now.get("halted"), rows(chain.at("trained", "runs", run, "feed.jsonl"))
         runs[run] = {
             "every": every, "seed": seed, "frames": now.get("frames") or 0, "until": now.get("until"), "t": now.get("t"), "sps": now.get("sps") and round(now["sps"] * every), "running": bool(now.get("running")), "done": bool(now.get("done")),
-            "stopped": bool(halted), "deaths": len(lost), "both": together(feeds[run], every),
+            "stopped": bool(halted), "deaths": len(lost), "pace": pace(feed, every), "curve": curve(feed, every, FPS[game]), "tests": [tested(s, FPS[game]) for s in found if s["run"] == run],
         }
-    for game in settings.GAMES:
-        folder, has = os.path.join(chain.c["games"], game), {}
-        inside = lambda what, folder=folder: [x for x in (read(os.path.join(folder, what, f)) for f in sorted(os.listdir(os.path.join(folder, what))) if f.endswith(".json")) if x] if os.path.isdir(os.path.join(folder, what)) else []  # noqa: E731
-        found = inside("measured")
-        for run in runs:
-            tests = [{**tested(s, FPS[game]), "x": s["frames"] // len(settings.GAMES)} for s in sorted(found, key=lambda s: s["frames"]) if s["run"] == run]
-            has[run] = {"curve": curve(progress.of_game(feeds[run], game), runs[run]["every"], FPS[game]), "tests": tests}
-        mark = shared.MARKS[game]
-        games[game] = {
-            "runs": has, "told": [{"t": round(r["t"]), "text": r["text"]} for r in rows(os.path.join(folder, "told.jsonl"))], "marks": {"field": "ships1" if mark["of"].startswith("stage1") else "ships", **{k: mark[k] for k in ("gain", "none", "heavy")}},
-            "read": [{"mark": r["mark"], "own": r["own_frames"], "ships": [short(x) for x in r["ships"]], "alone": r["alone"], "reading": r["reading"], "price": [p and p["words"] for p in r["price"]]} for r in sorted(inside("read"), key=lambda r: r["own_frames"])],
-        }
-    games["gunhed"]["refs"] = {"random": reading.RANDOMS[4], "still": reading.STILL}
+    held = lambda *at: [[s["mark"], s["run"], short(s["ships_per_min"]), short(s.get("chose_shot"))] for s in inside(*at)]  # noqa: E731
+    helps, hurts = shared.MARKS[game][shared.AT]
     return {
         "built": round(chain.now()), "status_t": status.get("t"), "stage": status.get("stage"), "paused": bool(status.get("paused")), "check": chain.scale.ends_at, "worked_min": status.get("worked_min"), "card_gb": short(status.get("gpu_gb"), 3),
-        "pauses": pauses(rows(chain.at("trained", "pauses.jsonl"))), "runs": runs, "games": games,
+        "pauses": pauses(rows(chain.at("trained", "pauses.jsonl"))), "runs": runs, "game": game, "knows": start.PAIRS[chain.pair].knows, "at": shared.AT, "marks": {"helps": helps, "hurts": hurts},
+        "told": [{"t": round(r["t"]), "text": r["text"]} for r in rows(os.path.join(folder, "told.jsonl"))], "refs": {"random": reading.RANDOMS[4], "still": reading.STILL} if game == "gunhed" else None,
+        "read": [{"own": r["own_frames"], "ships": [short(x) for x in r["ships"]], "reading": r["reading"], "text": shared.told(r)} for r in sorted(inside("read"), key=lambda r: r["own_frames"])], "held": held("held"), "held_stored": held("stored", "held"),
     }
