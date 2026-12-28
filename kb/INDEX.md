@@ -833,3 +833,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-26-gunhed-color | done |  |  |
 | 2026-12-26-points-pay | done |  |  |
 | 2026-12-26-power-habit | done |  |  |
+| 2026-12-26-strong-shot | done |  |  |
