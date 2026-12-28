@@ -3,13 +3,13 @@ id: 2026-12-28-second-game
 title: second-game - does an agent that knows one shooter learn the other in fewer frames?
 claims: []
 assumptions: []
-status: proposed
+status: done
 gpu: yes
 budget_wall_min: 480
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-28
 ---
 
 # second-game - does an agent that knows one shooter learn the other in fewer frames?

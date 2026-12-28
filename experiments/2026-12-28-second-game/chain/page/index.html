@@ -36,8 +36,8 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 <main class="w">
 <section><h2>Does knowing one game help with the next?</h2>
 <p>Each agent begins with the finished network of an agent that learned the other game for 80M frames, and then trains on this one. The green agents learned this game from nothing, with the same settings. All see only the picture.</p>
-<p>The answer is read at 10M frames, from the ships lost in a minute of training play between 8M and 10M, where fewer is better: both agents must be on the same side of a mark. Two agents show only large effects, so the likeliest answer to a small one is "unclear".</p>
-<div class="key" id="key"></div><div class="grid" id="answer"></div><div id="reads"></div><p>Two agents that are trained alike already differ by about 5.5%, often by more. So the frames saved are a wide range, and a range that holds the agents' own frames shows no saving.</p></section>
+<p>The answer is read at 10M frames, from the ships lost in a minute of training play between 8M and 10M, where fewer is better: both agents must be on the same side of a mark. Two agents show only large effects: a true gain of 15% is called a help only 30 times in 100. So "unclear" doesn't show that nothing carries over.</p>
+<div class="key" id="key"></div><div class="grid" id="answer"></div><div id="reads"></div><p>By luck alone both new agents are ahead of both green ones in 1 of 6 runs, and behind both in another 1 of 6. The plan took two agents that are trained alike to spread by about 5.5% each; in our test games of Gunhed such pairs lie 2.5 to 27% apart, 10% on average. So the frames saved are a wide range, and a range that holds the agents' own frames shows no saving.</p></section>
 <div class="pick" id="pick" role="group" aria-label="Game"></div>
 <div id="games"></div>
 </main><div id="tip" role="status"></div>
