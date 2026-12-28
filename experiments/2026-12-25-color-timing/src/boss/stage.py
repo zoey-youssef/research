@@ -1,0 +1,227 @@
+"""What `--stage measure` (the speed test) and `--stage train` (the runs) do on TheaterPC. Torch-free, like everything the scheduler's process runs. From 2026-12-24-long-run."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+
+import psutil
+from gthrun import memguard
+from gthrun import results as RES
+
+from . import alone, context, progress, scheduler, settings
+
+MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
+MEASURED = "measured.json"
+HOLDER = "scheduler.json"
+"""In the state folder: the scheduler that works there."""
+
+
+def run_main(*args, timeout=None):
+    """The exit code, or None when it took longer than ``timeout`` seconds: then it is ended, with all it started."""
+    p = subprocess.Popen([sys.executable, "-I", "-B", "-u", "-X", "utf8", MAIN, *args])
+    try:
+        return p.wait(timeout)
+    except subprocess.TimeoutExpired:
+        for x in [*psutil.Process(p.pid).children(recursive=True), p]:
+            try:
+                x.kill()
+            except psutil.Error:
+                pass
+        p.wait()
+        return None
+
+
+def schedule(d, beat_fn, **how):
+    """One scheduler over the context ``d``, under the memory guard: (it, outcome, exit code, why, the guard's summary). Never two over one state folder: one that still lives there, cut
+    off from its launcher or started by hand, is ended first. Its trainers save and leave, or are killed, before this one reads anything."""
+    ctx = context.Context(d)
+    log = ctx.log = context.logger(ctx.path("log.txt"))
+
+    def replace(pid, created):
+        log("another scheduler works here (pid %d): it is ended first" % pid)
+        log("it is gone; %d of its processes had to be killed" % alone.end(pid, created, scheduler.LEAVE_S))
+
+    with alone.Alone(ctx.path(HOLDER), replace):
+        return _schedule(d, ctx, log, beat_fn, **how)
+
+
+def _schedule(d, ctx, log, beat_fn, **how):
+    caps = memguard.caps("cpu", ram_cap_gb=d["ram_cap_gb"])  # "cpu": the trainers cap the GPU's memory, and asking here would load torch
+    log(memguard.describe(caps))
+    guard = memguard.MemoryGuard(caps["ram_cap_bytes"], log, device="cpu", grace_s=settings.GUARD_GRACE_S).start()
+    try:
+        s = scheduler.Scheduler(ctx, guard, beat_fn=beat_fn, **how)
+        outcome, code, why = s.run()
+    finally:
+        guard.stop()
+    log("outcome %s (exit %d)" % (outcome, code))
+    return s, outcome, code, why, guard.summary()
+
+
+# When the training may begin.
+
+
+def machine(d, harness):
+    """What a run stands on besides the committed code: {name: its hash}. ``harness``: `main.harness_commit`'s."""
+    data, spec = d["spec"]["data_dir"], d["spec"]
+    files = [os.path.join(at, f) for at, _, fs in os.walk(data) for f in fs]  # the cores and their system files
+    if not any("fbneo" in os.path.basename(p) for p in files):
+        raise SystemExit("%s has no FBNeo core" % data)
+    return {
+        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, "rom": progress.sha256(os.path.join(spec["rom_dir"], spec["game"] + ".zip")), "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""),
+    }
+
+
+def other_machine(was, now):
+    """Why ``now`` isn't what the speed test, or the run before a resume, stood on, or None."""
+    differ = sorted(k for k in {*was, *now} if was.get(k) != now.get(k))
+    return "changed since then: %s" % ", ".join(differ) if differ else None
+
+
+def measured(found, inputs, now):
+    """Why the speed test's result doesn't allow the runs, or None. ``now``: `machine`'s."""
+    if not found["passed"]:
+        return "the speed test failed: %s" % "; ".join(found["why"])
+    if found["inputs"] != inputs:
+        return "the code changed since the speed test"
+    why = other_machine(found["machine"], now)
+    return "the speed test had something else: %s" % why if why else None
+
+
+# The speed test's verdict.
+
+
+def side_by_side(ctx, names, looks):
+    """What two runs did while both trained: {"decisions_per_s", "frames_per_s" (both runs together), "seconds", "gpu_gb", "ram_gb" (the peaks then)}, or None. It begins with the first iteration that
+    both have logged after their last start, less one, and ends when the first is done. ``looks``: the rows of memory.jsonl."""
+    rows = {}
+    for n in names:
+        all_rows = progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))
+        resumes = os.path.join(ctx.run_dir(n), "resumes.jsonl")
+        since = progress.read_jsonl(resumes)[-1]["iteration"] if os.path.exists(resumes) else 0
+        rows[n] = [r for r in all_rows if r["iteration"] > since + 1]
+    if not all(rows.values()):
+        return None
+    begin, end = max(r[0]["t"] for r in rows.values()), min(r[-1]["t"] for r in rows.values())
+    if end - begin < 1e-3:
+        return None
+    decisions = frames = 0.0
+    for r in rows.values():
+        inside = [x for x in r if begin <= x["t"] <= end]
+        if len(inside) < 2:
+            return None
+        took = inside[-1]["t"] - inside[0]["t"]
+        decisions += (inside[-1]["global_step"] - inside[0]["global_step"]) / took
+        frames += (inside[-1]["frames"] - inside[0]["frames"]) / took
+    then = [x for x in looks if begin <= x["t"] <= end]
+    peak = lambda k: max((x[k] for x in then if x[k] is not None), default=None)  # noqa: E731
+    return {"decisions_per_s": round(decisions, 1), "frames_per_s": round(frames, 1), "seconds": round(end - begin, 1), "gpu_gb": peak("gpu_gb"), "ram_gb": peak("private_gb")}
+
+
+def verdict(sched, outcome, why, dies=None):
+    """What the speed test found: {"passed", "why": [...], "arms": {arm: `side_by_side`'s, and "hours": of a pair to 80M frames each}, ...}. The numbers are there even when it failed. ``dies``: the run
+    whose trainer was killed, which must have gone on from its checkpoint."""
+    ctx, bad, arms = sched.ctx, [], {}
+    if outcome != scheduler.DONE:
+        bad.append("it ended %s: %s" % (outcome, why))
+    looks = ctx.path("memory.jsonl")
+    looks = progress.read_jsonl(looks) if os.path.exists(looks) else []
+    for arm in settings.ARMS:
+        names = [n for n, (a, _) in ctx.runs.items() if a == arm]
+        got = side_by_side(ctx, names, looks) if all(os.path.exists(os.path.join(ctx.run_dir(n), "curve.jsonl")) for n in names) else None
+        if got is None:
+            bad.append("the runs of %s didn't train side by side" % arm)
+            continue
+        peaks = [r["gpu_peak_bytes"] for n in names for r in progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))]
+        arms[arm] = {**got, "hours": round(len(names) * settings.FULL.check / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
+    for name, (arm, _) in ctx.runs.items():
+        rd = ctx.run_dir(name)
+        read = lambda f, rd=rd: progress.read_jsonl(os.path.join(rd, f)) if os.path.exists(os.path.join(rd, f)) else []  # noqa: E731
+        if sched.halted(name) or not sched.finished(name):
+            bad.append("%s didn't get to its end" % name)
+            continue
+        its = -(-ctx.scale.check // ctx.scale.frames(settings.ARMS[arm]))
+        if [x["iteration"] for x in read("curve.jsonl")] != list(range(1, its + 1)):
+            bad.append("%s: its curve has a gap or a repeat" % name)
+        mark = settings.mark_name(ctx.scale.check)
+        if not context.sidecar(rd, mark) or not os.path.exists(os.path.join(rd, "kept", mark + ".pt")):
+            bad.append("%s: its snapshot or its kept checkpoint is missing" % name)
+        times = [x for x in read("times.jsonl") if x.get("kind") == "iteration"]
+        if not times or ctx.d["device"] == "cuda" and not any(x.get("gpu") for x in times):
+            bad.append("%s: its time log is missing, or has no GPU times" % name)
+        resumes = [(x["cause"], x["exact"]) for x in read("resumes.jsonl")]
+        if name == dies and resumes != [("kill", True)]:
+            bad.append("%s was killed, and didn't go on from its checkpoint as it was: %s" % (name, resumes))
+    if ctx.d["device"] == "cuda" and (sched.gpu_peak is None or sched.gpu_peak > settings.GPU_STOP_GB):
+        bad.append("GPU memory reached %s GB, over %g, or wasn't read" % (sched.gpu_peak, settings.GPU_STOP_GB))
+    return {"passed": not bad, "why": bad, "arms": arms, "gpu_peak_gb": sched.gpu_peak}
+
+
+# The commands.
+
+
+def context_dict(args, state, scale, deadline=None):
+    """`context.Context`'s dict."""
+    full = lambda p: p and os.path.abspath(p)  # noqa: E731
+    return {"scale": scale, "device": args.device, "state": state, "spec": dict(game="gunbird", protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "hooks": {}}
+
+
+def clean(exp_dir):
+    """Raises SystemExit on uncommitted changes, before a stage makes its folder: one without a ledger can neither be resumed nor begun."""
+    _, dirty, _, lines = RES.provenance(exp_dir)
+    if dirty:
+        raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
+
+
+DIES = ("two-seed1", 12)
+"""In the speed test this run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. One of the slower pair, and early: the other run of its pair goes on
+meanwhile, and enough must be left of it to train side by side."""
+
+
+def measure(args, exp_dir, runs, harness, began):
+    """The speed test: the checks on the card, then each arm's pair side by side for `settings.MEASURE`'s iterations. It ends `settings.MEASURE_MIN` minutes after ``began``, with what it has. Its
+    result is `MEASURED` in ``runs``, which `--stage train` asks for. Returns the exit code."""
+    work = os.path.join(runs, "measure-%s" % time.strftime("%Y%m%dT%H%M%S"))
+    clean(exp_dir)
+    os.makedirs(work)
+    ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
+    code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
+    slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
+    if code:
+        raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
+    d = {**context_dict(args, os.path.join(work, "state"), "measure", began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S), "hooks": {"%s-die-%d" % DIES: 1}}
+    now = machine(d, harness)
+    s, outcome, code, why, memory = schedule(d, ledger.beat)
+    ledger.end()
+    found = verdict(s, outcome, why, DIES[0])
+    found.update(passed=found["passed"] and not slow, why=slow + found["why"])
+    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    progress.write_json(os.path.join(runs, MEASURED), found)
+    print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
+    for arm, x in found["arms"].items():
+        print("  a decision every %d frames, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 80M frames each; card %s GB, RAM %s GB" % (settings.ARMS[arm].every, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+    print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
+    return code or (0 if found["passed"] else settings.MEASURE_EXIT)
+
+
+def refuse(args, exp_dir, runs, harness):
+    """Everything that must hold before the runs begin, and again at every start; raises SystemExit otherwise."""
+    if not args.gates_clear:
+        raise SystemExit("--stage train waits for the supervisor's word that every gate is clear (--gates-clear)")
+    _, dirty, inputs, lines = RES.provenance(exp_dir)
+    if dirty:
+        raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
+    found = os.path.join(runs, MEASURED)
+    why = "there is no speed test here (%s)" % found if not os.path.exists(found) else measured(progress.read_json(found), inputs, machine(context_dict(args, "", "full"), harness))
+    if why:
+        raise SystemExit("the training may not begin: %s" % why)
+    if os.path.exists(state_of(runs)) and not args.resume:
+        raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
+
+
+def state_of(runs):
+    """The training's state folder, where the two buttons look for `control.PAUSE`."""
+    return os.path.join(runs, "state")

@@ -1,0 +1,192 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-25-color-timing",
+ "date": "2026-12-26",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "1ca2665fe2e685d196a8d584d41903ebfb37fab0",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "5afc5c33a8e71df0d9c292da4eb4ea7be206836f",
+  "run.sh": "b876aa9e20018a138f679eb57d1f99a007d39944",
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "lib": {
+   "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": true,
+ "tests": [],
+ "verdicts": {},
+ "seeds": [
+  1,
+  2
+ ],
+ "wall_clock_s": 69120.3,
+ "env": {
+  "python": "3.12.16",
+  "os": "Windows 10.0.26200 AMD64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "colorama==0.4.6",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0+cu128",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, torch 2.10.0+cu128",
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-26T01:34:05Z",
+   "wall_s": 69120.3,
+   "sha": "1ca2665fe2e685d196a8d584d41903ebfb37fab0",
+   "dirty": false
+  }
+ ],
+ "test_games_inputs": {
+  "lib": {
+   "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  },
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "run.sh": "b876aa9e20018a138f679eb57d1f99a007d39944",
+  "src": "923f4e162ba41d89e9fb903b3da038540c19b9cd"
+ },
+ "checks": [
+  "- checks.check_arms (reference, planted fault): the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms; 24 games and 2488 comparisons without a difference; 183 stacks picture by picture; 17 of 40 games lost inside 4 frames",
+  "- checks.check_course (hand-worked): the learning rate at the start, half way, at 80M frames and long after; a bonus that falls by the same factor every frame, a second change inside the first; what a pause's command refuses; whose turn it is, from the start to runs without an end; 15 values, 10 refusals and 6 line-ups",
+  "- checks.check_games (hand-worked): ships lost a minute from games of different lengths, by part and stage; which snapshots are played; '2 wins', '4 is enough' and 'not settled' on each side of their limits, and the second reading at 160M frames; 7 cases of the marks",
+  "- checks.check_learner (reference, planted fault): a minibatch in two halves has the gradient of one piece, and halves normalised by themselves don't; a saved and loaded run goes on bit for bit in both arms; the learning rate and the bonus are the plan's at every iteration, and a change of course begins at its frame; what is only measured changes nothing; the arms' settings are equal per frame of play; on cpu: a minibatch in two halves has the gradient of one piece within 5e-07 of its length; a loaded run goes on as the one that stayed: bit for bit, bit for bit, bit for bit, bit for bit; a change of course begins at its frame; measuring the entropy's and the gradient's parts left the weights as they were, bit for bit",
+  "- checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 29 units and one of 58",
+  "- checks.check_tail (reference): the last rows, and a log cut back to an iteration, against reading the whole file, at every block size, with a torn last line, empty and missing files, rows longer than a block, several rows an iteration and headers without one; a cut log goes on without a gap or a repeat; 1202 cases",
+  "- checks.check_truth (reference, hand-worked): the returns against the sum written out; made-up games cut into rollouts anywhere give the score computed on whole games, late and full ones apart; a perfect critic scores 1, one off by a constant scores 1 with that bias, one that says the mean scores 0; an unfinished game counts for nothing; the learner hands over its own rollouts; 35 games in 15 rollouts"
+ ],
+ "deviations": [
+  "**The 2-frame runs were stopped at 84M frames.** The plan lets them go on until Zoey picks. They picked 4 frames on 2026-12-26, about 40 minutes after the pair had passed 80M. Both runs are saved and can go on. Nothing after 80M counts here.",
+  "**Games with a dead bomb button** were added after the training had started (plan.md, \"Added after the start\").",
+  "**The test games ran with later code than the training:** research `a01e21ef`, against `1ca2665f` for the training. In `src/` only the files of the test games and the smoke differ, and all test games ran with the same code.",
+  "**The shot level** isn't in the plan's list. It comes from replaying the stored games with a tracing script outside the repo, so this page can't be made anew from the runs' code alone."
+ ],
+ "notes": [
+  "**What follows:** Zoey goes on with 4 frames. Deciding faster may matter more for an agent that dodges better than these do; that is untested.",
+  "The wall clock is the whole training job, both pairs and the 4M frames after the 2-frame runs' 80M included."
+ ],
+ "shot_level": {
+  "four-seed1": {
+   "before the boss": "176+82 left of 259",
+   "from a ship lost before the boss": "37+36 left of 74",
+   "from a ship lost at the boss": "10+73 left of 124",
+   "level before": 0.979,
+   "level at": 0.521,
+   "level stage 1": 0.669,
+   "at entrance": 1.11,
+   "n": 100,
+   "lost before": 0.7,
+   "share>=2 before": 0.339,
+   "per game sd": 0.43,
+   "past": 27.0
+  },
+  "four-seed2": {
+   "before the boss": "19+95 left of 115",
+   "from a ship lost before the boss": "12+7 left of 19",
+   "from a ship lost at the boss": "45+70 left of 178",
+   "level before": 0.099,
+   "level at": 0.219,
+   "level stage 1": 0.181,
+   "at entrance": 0.17,
+   "n": 100,
+   "lost before": 0.19,
+   "share>=2 before": 0.007,
+   "per game sd": 0.26,
+   "past": 13.0
+  },
+  "two-seed1": {
+   "before the boss": "12+135 left of 149",
+   "from a ship lost before the boss": "10+61 left of 74",
+   "from a ship lost at the boss": "7+75 left of 122",
+   "level before": 0.038,
+   "level at": 0.099,
+   "level stage 1": 0.08,
+   "at entrance": 0.12,
+   "n": 100,
+   "lost before": 0.76,
+   "share>=2 before": 0.004,
+   "per game sd": 0.22,
+   "past": 20.0
+  },
+  "two-seed2": {
+   "before the boss": "27+126 left of 153",
+   "from a ship lost before the boss": "37+38 left of 75",
+   "from a ship lost at the boss": "4+70 left of 123",
+   "level before": 0.125,
+   "level at": 0.298,
+   "level stage 1": 0.244,
+   "at entrance": 0.43,
+   "n": 100,
+   "lost before": 0.75,
+   "share>=2 before": 0.018,
+   "per game sd": 0.41,
+   "past": 4.0
+  }
+ },
+ "runs": {
+  "four-seed1": {
+   "frames": 80003072,
+   "snapshot_id": "325d6b27251f46598728ff0d259c936b",
+   "hours": 6.29,
+   "entropy_move_shot_70_to_80M": 1.99,
+   "entropy_bomb_70_to_80M": 0.601
+  },
+  "four-seed2": {
+   "frames": 80003072,
+   "snapshot_id": "13f2e459fe404033adcd0f77ce3fb54b",
+   "hours": 6.29,
+   "entropy_move_shot_70_to_80M": 1.8,
+   "entropy_bomb_70_to_80M": 0.581
+  },
+  "two-seed1": {
+   "frames": 80003072,
+   "snapshot_id": "d4f5260757b8423fa8cbf8bb07b4a116",
+   "hours": 12.25,
+   "entropy_move_shot_70_to_80M": 2.28,
+   "entropy_bomb_70_to_80M": 0.639
+  },
+  "two-seed2": {
+   "frames": 80003072,
+   "snapshot_id": "c94fafa6e96d4638b97f6628cd42c1cf",
+   "hours": 12.25,
+   "entropy_move_shot_70_to_80M": 1.778,
+   "entropy_bomb_70_to_80M": 0.574
+  }
+ }
+}

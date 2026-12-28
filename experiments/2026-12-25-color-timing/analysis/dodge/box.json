@@ -1,0 +1,1 @@
+{"box": [-4, 6, -4, 8], "is": "first and last pixel across, then down, of a bullet that hits, from the place of the ship", "from": "47 hits and 10,765 harmless passes in the recordings, frame by frame (hitbox.py): 33 hits and 17 harmless passes lie in it, 46 and 97 in one 2 pixels wider all round"}

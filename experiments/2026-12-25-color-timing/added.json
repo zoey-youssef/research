@@ -1,0 +1,3522 @@
+{
+ "dodging": {
+  "four-seed1-20M": {
+   "games": 100,
+   "shot_down": [
+    0.6468,
+    0.6203,
+    0.6731
+   ],
+   "enemies": 4066,
+   "shot_power_at_the_boss": 1.0,
+   "ships_lost": {
+    "threat": 259,
+    "at the edge": 27,
+    "flown into": 9,
+    "unclear": 5
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 343,
+    "dodged": [
+     0.9417,
+     0.9149,
+     0.9655
+    ],
+    "bounds": [
+     0.8997,
+     0.9443
+    ]
+   },
+   "30_to_60_s": {
+    "games": 94,
+    "threats": 627,
+    "dodged": [
+     0.7943,
+     0.7563,
+     0.8246
+    ],
+    "bounds": [
+     0.6209,
+     0.8392
+    ]
+   },
+   "after_60_s": {
+    "games": 15,
+    "threats": 37,
+    "dodged": [
+     0.6757,
+     0.423,
+     0.829
+    ],
+    "bounds": [
+     0.4237,
+     0.7966
+    ]
+   }
+  },
+  "four-seed2-20M": {
+   "games": 100,
+   "shot_down": [
+    0.5289,
+    0.5067,
+    0.5521
+   ],
+   "enemies": 4434,
+   "shot_power_at_the_boss": 0.59,
+   "ships_lost": {
+    "threat": 235,
+    "at the edge": 43,
+    "flown into": 7,
+    "unclear": 15
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 249,
+    "dodged": [
+     0.9277,
+     0.8925,
+     0.9577
+    ],
+    "bounds": [
+     0.8077,
+     0.9371
+    ]
+   },
+   "30_to_60_s": {
+    "games": 95,
+    "threats": 561,
+    "dodged": [
+     0.7825,
+     0.7407,
+     0.8176
+    ],
+    "bounds": [
+     0.5578,
+     0.845
+    ]
+   },
+   "after_60_s": {
+    "games": 35,
+    "threats": 118,
+    "dodged": [
+     0.661,
+     0.5532,
+     0.7394
+    ],
+    "bounds": [
+     0.4588,
+     0.7647
+    ]
+   }
+  },
+  "two-seed1-20M": {
+   "games": 100,
+   "shot_down": [
+    0.4495,
+    0.432,
+    0.4653
+   ],
+   "enemies": 4534,
+   "shot_power_at_the_boss": 0.29,
+   "ships_lost": {
+    "threat": 268,
+    "at the edge": 19,
+    "flown into": 6,
+    "unclear": 7
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 358,
+    "dodged": [
+     0.9218,
+     0.8895,
+     0.9499
+    ],
+    "bounds": [
+     0.8549,
+     0.9275
+    ]
+   },
+   "30_to_60_s": {
+    "games": 96,
+    "threats": 778,
+    "dodged": [
+     0.8303,
+     0.8051,
+     0.8524
+    ],
+    "bounds": [
+     0.6188,
+     0.8736
+    ]
+   },
+   "after_60_s": {
+    "games": 49,
+    "threats": 216,
+    "dodged": [
+     0.7176,
+     0.6387,
+     0.7729
+    ],
+    "bounds": [
+     0.5345,
+     0.7897
+    ]
+   }
+  },
+  "two-seed2-20M": {
+   "games": 100,
+   "shot_down": [
+    0.519,
+    0.4993,
+    0.5383
+   ],
+   "enemies": 4245,
+   "shot_power_at_the_boss": 0.74,
+   "ships_lost": {
+    "threat": 251,
+    "at the edge": 33,
+    "flown into": 5,
+    "unclear": 11
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 216,
+    "dodged": [
+     0.8843,
+     0.8358,
+     0.9252
+    ],
+    "bounds": [
+     0.8059,
+     0.8945
+    ]
+   },
+   "30_to_60_s": {
+    "games": 96,
+    "threats": 501,
+    "dodged": [
+     0.7246,
+     0.6845,
+     0.7563
+    ],
+    "bounds": [
+     0.484,
+     0.816
+    ]
+   },
+   "after_60_s": {
+    "games": 12,
+    "threats": 33,
+    "dodged": [
+     0.6667,
+     0.2777,
+     0.7931
+    ],
+    "bounds": [
+     0.4783,
+     0.7609
+    ]
+   }
+  },
+  "four-seed1-40M": {
+   "games": 100,
+   "shot_down": [
+    0.6513,
+    0.6272,
+    0.6753
+   ],
+   "enemies": 4198,
+   "shot_power_at_the_boss": 0.74,
+   "ships_lost": {
+    "threat": 262,
+    "at the edge": 21,
+    "flown into": 12,
+    "unclear": 5
+   },
+   "15_to_30_s": {
+    "games": 99,
+    "threats": 399,
+    "dodged": [
+     0.9749,
+     0.9591,
+     0.9877
+    ],
+    "bounds": [
+     0.9581,
+     0.9754
+    ]
+   },
+   "30_to_60_s": {
+    "games": 98,
+    "threats": 838,
+    "dodged": [
+     0.9332,
+     0.9133,
+     0.9496
+    ],
+    "bounds": [
+     0.867,
+     0.9379
+    ]
+   },
+   "after_60_s": {
+    "games": 75,
+    "threats": 551,
+    "dodged": [
+     0.824,
+     0.7985,
+     0.8458
+    ],
+    "bounds": [
+     0.6394,
+     0.8634
+    ]
+   }
+  },
+  "four-seed2-40M": {
+   "games": 100,
+   "shot_down": [
+    0.5779,
+    0.5617,
+    0.5937
+   ],
+   "enemies": 4750,
+   "shot_power_at_the_boss": 0.68,
+   "ships_lost": {
+    "threat": 247,
+    "at the edge": 30,
+    "flown into": 12,
+    "unclear": 11
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 144,
+    "dodged": [
+     0.9375,
+     0.8986,
+     0.9726
+    ],
+    "bounds": [
+     0.8544,
+     0.943
+    ]
+   },
+   "30_to_60_s": {
+    "games": 100,
+    "threats": 998,
+    "dodged": [
+     0.9429,
+     0.9278,
+     0.9563
+    ],
+    "bounds": [
+     0.8827,
+     0.9465
+    ]
+   },
+   "after_60_s": {
+    "games": 87,
+    "threats": 637,
+    "dodged": [
+     0.7567,
+     0.7247,
+     0.7841
+    ],
+    "bounds": [
+     0.52,
+     0.8328
+    ]
+   }
+  },
+  "two-seed1-40M": {
+   "games": 100,
+   "shot_down": [
+    0.4939,
+    0.4722,
+    0.5142
+   ],
+   "enemies": 4205,
+   "shot_power_at_the_boss": 0.56,
+   "ships_lost": {
+    "threat": 258,
+    "at the edge": 24,
+    "flown into": 7,
+    "unclear": 11
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 336,
+    "dodged": [
+     0.9702,
+     0.9486,
+     0.9881
+    ],
+    "bounds": [
+     0.9504,
+     0.9708
+    ]
+   },
+   "30_to_60_s": {
+    "games": 99,
+    "threats": 788,
+    "dodged": [
+     0.8871,
+     0.8612,
+     0.908
+    ],
+    "bounds": [
+     0.7845,
+     0.9001
+    ]
+   },
+   "after_60_s": {
+    "games": 62,
+    "threats": 438,
+    "dodged": [
+     0.8174,
+     0.7786,
+     0.8492
+    ],
+    "bounds": [
+     0.6462,
+     0.8556
+    ]
+   }
+  },
+  "two-seed2-40M": {
+   "games": 100,
+   "shot_down": [
+    0.5355,
+    0.5178,
+    0.5512
+   ],
+   "enemies": 4237,
+   "shot_power_at_the_boss": 0.75,
+   "ships_lost": {
+    "threat": 262,
+    "at the edge": 25,
+    "flown into": 8,
+    "unclear": 5
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 267,
+    "dodged": [
+     0.9625,
+     0.9387,
+     0.9829
+    ],
+    "bounds": [
+     0.9113,
+     0.9645
+    ]
+   },
+   "30_to_60_s": {
+    "games": 96,
+    "threats": 536,
+    "dodged": [
+     0.9571,
+     0.9375,
+     0.9738
+    ],
+    "bounds": [
+     0.921,
+     0.9587
+    ]
+   },
+   "after_60_s": {
+    "games": 86,
+    "threats": 546,
+    "dodged": [
+     0.7747,
+     0.7367,
+     0.8042
+    ],
+    "bounds": [
+     0.581,
+     0.831
+    ]
+   }
+  },
+  "four-seed1-80M": {
+   "games": 100,
+   "shot_down": [
+    0.6635,
+    0.6363,
+    0.6901
+   ],
+   "enemies": 4377,
+   "shot_power_at_the_boss": 1.11,
+   "ships_lost": {
+    "threat": 249,
+    "at the edge": 33,
+    "flown into": 11,
+    "unclear": 7
+   },
+   "15_to_30_s": {
+    "games": 97,
+    "threats": 382,
+    "dodged": [
+     0.9241,
+     0.8978,
+     0.9487
+    ],
+    "bounds": [
+     0.861,
+     0.9293
+    ]
+   },
+   "30_to_60_s": {
+    "games": 93,
+    "threats": 719,
+    "dodged": [
+     0.8957,
+     0.8704,
+     0.9168
+    ],
+    "bounds": [
+     0.7873,
+     0.9083
+    ]
+   },
+   "after_60_s": {
+    "games": 65,
+    "threats": 886,
+    "dodged": [
+     0.9413,
+     0.9251,
+     0.9548
+    ],
+    "bounds": [
+     0.8788,
+     0.9452
+    ]
+   }
+  },
+  "four-seed2-80M": {
+   "games": 100,
+   "shot_down": [
+    0.5976,
+    0.5845,
+    0.6114
+   ],
+   "enemies": 4898,
+   "shot_power_at_the_boss": 0.17,
+   "ships_lost": {
+    "threat": 249,
+    "at the edge": 23,
+    "flown into": 13,
+    "unclear": 15
+   },
+   "15_to_30_s": {
+    "games": 99,
+    "threats": 307,
+    "dodged": [
+     0.9511,
+     0.9233,
+     0.9745
+    ],
+    "bounds": [
+     0.8848,
+     0.9545
+    ]
+   },
+   "30_to_60_s": {
+    "games": 99,
+    "threats": 1267,
+    "dodged": [
+     0.9487,
+     0.9344,
+     0.9604
+    ],
+    "bounds": [
+     0.8666,
+     0.9531
+    ]
+   },
+   "after_60_s": {
+    "games": 93,
+    "threats": 754,
+    "dodged": [
+     0.8143,
+     0.7877,
+     0.8362
+    ],
+    "bounds": [
+     0.6297,
+     0.8564
+    ]
+   }
+  },
+  "two-seed1-80M": {
+   "games": 100,
+   "shot_down": [
+    0.4908,
+    0.4775,
+    0.5043
+   ],
+   "enemies": 4531,
+   "shot_power_at_the_boss": 0.12,
+   "ships_lost": {
+    "threat": 261,
+    "at the edge": 21,
+    "flown into": 4,
+    "unclear": 13
+   },
+   "15_to_30_s": {
+    "games": 98,
+    "threats": 382,
+    "dodged": [
+     0.9503,
+     0.9254,
+     0.9724
+    ],
+    "bounds": [
+     0.9075,
+     0.9525
+    ]
+   },
+   "30_to_60_s": {
+    "games": 95,
+    "threats": 841,
+    "dodged": [
+     0.9239,
+     0.9,
+     0.9433
+    ],
+    "bounds": [
+     0.8257,
+     0.932
+    ]
+   },
+   "after_60_s": {
+    "games": 77,
+    "threats": 1044,
+    "dodged": [
+     0.9128,
+     0.8953,
+     0.9279
+    ],
+    "bounds": [
+     0.7962,
+     0.924
+    ]
+   }
+  },
+  "two-seed2-80M": {
+   "games": 100,
+   "shot_down": [
+    0.5641,
+    0.5488,
+    0.5798
+   ],
+   "enemies": 4524,
+   "shot_power_at_the_boss": 0.43,
+   "ships_lost": {
+    "threat": 258,
+    "at the edge": 28,
+    "flown into": 5,
+    "unclear": 9
+   },
+   "15_to_30_s": {
+    "games": 100,
+    "threats": 256,
+    "dodged": [
+     0.9453,
+     0.917,
+     0.9705
+    ],
+    "bounds": [
+     0.8832,
+     0.9489
+    ]
+   },
+   "30_to_60_s": {
+    "games": 97,
+    "threats": 665,
+    "dodged": [
+     0.9594,
+     0.9426,
+     0.974
+    ],
+    "bounds": [
+     0.9193,
+     0.9611
+    ]
+   },
+   "after_60_s": {
+    "games": 85,
+    "threats": 1088,
+    "dodged": [
+     0.8695,
+     0.8488,
+     0.8881
+    ],
+    "bounds": [
+     0.7316,
+     0.8902
+    ]
+   }
+  },
+  "human": {
+   "games": 16,
+   "shot_down": [
+    0.7854,
+    0.7532,
+    0.8169
+   ],
+   "enemies": 932,
+   "shot_power_at_the_boss": 2.38,
+   "ships_lost": {
+    "threat": 30,
+    "at the edge": 7,
+    "flown into": 1,
+    "unclear": 1
+   },
+   "15_to_30_s": {
+    "games": 16,
+    "threats": 100,
+    "dodged": [
+     0.95,
+     0.8953,
+     0.9832
+    ],
+    "bounds": [
+     0.9314,
+     0.951
+    ]
+   },
+   "30_to_60_s": {
+    "games": 16,
+    "threats": 184,
+    "dodged": [
+     0.9728,
+     0.9461,
+     0.9946
+    ],
+    "bounds": [
+     0.9572,
+     0.9733
+    ]
+   },
+   "after_60_s": {
+    "games": 15,
+    "threats": 256,
+    "dodged": [
+     0.9609,
+     0.9286,
+     0.9854
+    ],
+    "bounds": [
+     0.9111,
+     0.963
+    ]
+   }
+  },
+  "random": {
+   "games": 100,
+   "shot_down": [
+    0.3701,
+    0.3509,
+    0.3897
+   ],
+   "enemies": 3502,
+   "shot_power_at_the_boss": 0.59,
+   "ships_lost": {
+    "threat": 264,
+    "at the edge": 26,
+    "flown into": 6,
+    "unclear": 4
+   },
+   "15_to_30_s": {
+    "games": 88,
+    "threats": 160,
+    "dodged": [
+     0.4938,
+     0.391,
+     0.5904
+    ],
+    "bounds": [
+     0.342,
+     0.6494
+    ]
+   },
+   "30_to_60_s": {
+    "games": 14,
+    "threats": 32,
+    "dodged": [
+     0.625,
+     0.4443,
+     0.7419
+    ],
+    "bounds": [
+     0.4348,
+     0.7391
+    ]
+   }
+  }
+ },
+ "certainty": {
+  "four-seed1-20M": {
+   "training_minutes": {
+    "stage 1 before the boss": 2855.0,
+    "stage 1 boss": 2671.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 43329,
+    "move_shot": [
+     1.687,
+     1.677,
+     1.697
+    ],
+    "move": [
+     1.392,
+     1.384,
+     1.4
+    ],
+    "shot": [
+     0.536,
+     0.533,
+     0.539
+    ],
+    "bomb_chance": [
+     0.499,
+     0.497,
+     0.502
+    ],
+    "critic_rmse": [
+     0.835,
+     0.718,
+     0.949
+    ],
+    "critic_bias": [
+     -0.294,
+     -0.446,
+     -0.132
+    ],
+    "truth": [
+     9.49,
+     9.338,
+     9.639
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 52192,
+    "move_shot": [
+     2.062,
+     2.05,
+     2.075
+    ],
+    "move": [
+     1.671,
+     1.663,
+     1.681
+    ],
+    "shot": [
+     0.594,
+     0.592,
+     0.597
+    ],
+    "bomb_chance": [
+     0.546,
+     0.543,
+     0.548
+    ],
+    "critic_rmse": [
+     0.786,
+     0.661,
+     0.908
+    ],
+    "critic_bias": [
+     -0.13,
+     -0.271,
+     0.019
+    ],
+    "truth": [
+     -4.076,
+     -4.186,
+     -3.967
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 9480,
+     "move_shot": 1.344,
+     "move": 1.106,
+     "shot": 0.478
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 1.384,
+     "move": 1.236,
+     "shot": 0.411
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 1.724,
+     "move": 1.417,
+     "shot": 0.583
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 5695,
+     "move_shot": 1.471,
+     "move": 1.228,
+     "shot": 0.492
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 4173,
+     "move_shot": 1.922,
+     "move": 1.585,
+     "shot": 0.585
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 5482,
+     "move_shot": 2.067,
+     "move": 1.673,
+     "shot": 0.624
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 5990,
+     "move_shot": 2.122,
+     "move": 1.694,
+     "shot": 0.623
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 509,
+     "move_shot": 2.448,
+     "move": 1.912,
+     "shot": 0.647
+    }
+   ]
+  },
+  "four-seed2-20M": {
+   "training_minutes": {
+    "stage 1 before the boss": 2909.0,
+    "stage 1 boss": 2617.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 44316,
+    "move_shot": [
+     1.589,
+     1.579,
+     1.6
+    ],
+    "move": [
+     1.286,
+     1.279,
+     1.294
+    ],
+    "shot": [
+     0.504,
+     0.501,
+     0.507
+    ],
+    "bomb_chance": [
+     0.58,
+     0.575,
+     0.585
+    ],
+    "critic_rmse": [
+     0.804,
+     0.708,
+     0.906
+    ],
+    "critic_bias": [
+     0.194,
+     0.055,
+     0.335
+    ],
+    "truth": [
+     9.284,
+     9.122,
+     9.443
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 54983,
+    "move_shot": [
+     2.087,
+     2.076,
+     2.099
+    ],
+    "move": [
+     1.657,
+     1.649,
+     1.666
+    ],
+    "shot": [
+     0.616,
+     0.614,
+     0.617
+    ],
+    "bomb_chance": [
+     0.562,
+     0.559,
+     0.566
+    ],
+    "critic_rmse": [
+     0.786,
+     0.72,
+     0.852
+    ],
+    "critic_bias": [
+     0.13,
+     0.004,
+     0.261
+    ],
+    "truth": [
+     -4.018,
+     -4.12,
+     -3.923
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 9647,
+     "move_shot": 0.522,
+     "move": 0.452,
+     "shot": 0.232
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 4833,
+     "move_shot": 1.745,
+     "move": 1.427,
+     "shot": 0.564
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 5845,
+     "move_shot": 1.946,
+     "move": 1.58,
+     "shot": 0.59
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 5684,
+     "move_shot": 1.827,
+     "move": 1.506,
+     "shot": 0.578
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 5896,
+     "move_shot": 1.859,
+     "move": 1.491,
+     "shot": 0.565
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 5922,
+     "move_shot": 2.082,
+     "move": 1.652,
+     "shot": 0.61
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 5973,
+     "move_shot": 1.796,
+     "move": 1.413,
+     "shot": 0.566
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 516,
+     "move_shot": 2.312,
+     "move": 1.828,
+     "shot": 0.614
+    }
+   ]
+  },
+  "two-seed1-20M": {
+   "training_minutes": {
+    "stage 1 before the boss": 2882.0,
+    "stage 1 boss": 2646.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 89554,
+    "move_shot": [
+     2.051,
+     2.044,
+     2.059
+    ],
+    "move": [
+     1.648,
+     1.643,
+     1.654
+    ],
+    "shot": [
+     0.6,
+     0.598,
+     0.602
+    ],
+    "bomb_chance": [
+     0.475,
+     0.473,
+     0.477
+    ],
+    "critic_rmse": [
+     0.809,
+     0.723,
+     0.894
+    ],
+    "critic_bias": [
+     0.073,
+     -0.08,
+     0.237
+    ],
+    "truth": [
+     9.46,
+     9.274,
+     9.62
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 137394,
+    "move_shot": [
+     2.282,
+     2.275,
+     2.291
+    ],
+    "move": [
+     1.797,
+     1.791,
+     1.803
+    ],
+    "shot": [
+     0.645,
+     0.644,
+     0.646
+    ],
+    "bomb_chance": [
+     0.481,
+     0.478,
+     0.485
+    ],
+    "critic_rmse": [
+     0.815,
+     0.735,
+     0.903
+    ],
+    "critic_bias": [
+     0.273,
+     0.142,
+     0.405
+    ],
+    "truth": [
+     -3.708,
+     -3.811,
+     -3.609
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 19262,
+     "move_shot": 1.892,
+     "move": 1.549,
+     "shot": 0.598
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 11333,
+     "move_shot": 1.271,
+     "move": 1.053,
+     "shot": 0.438
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 11967,
+     "move_shot": 2.11,
+     "move": 1.713,
+     "shot": 0.606
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 11950,
+     "move_shot": 2.324,
+     "move": 1.858,
+     "shot": 0.639
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 10262,
+     "move_shot": 2.226,
+     "move": 1.788,
+     "shot": 0.622
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 11758,
+     "move_shot": 2.312,
+     "move": 1.819,
+     "shot": 0.655
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 12000,
+     "move_shot": 2.254,
+     "move": 1.77,
+     "shot": 0.63
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 1022,
+     "move_shot": 2.692,
+     "move": 2.078,
+     "shot": 0.684
+    }
+   ]
+  },
+  "two-seed2-20M": {
+   "training_minutes": {
+    "stage 1 before the boss": 2933.0,
+    "stage 1 boss": 2595.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 86964,
+    "move_shot": [
+     1.88,
+     1.873,
+     1.887
+    ],
+    "move": [
+     1.543,
+     1.538,
+     1.548
+    ],
+    "shot": [
+     0.577,
+     0.575,
+     0.579
+    ],
+    "bomb_chance": [
+     0.401,
+     0.398,
+     0.404
+    ],
+    "critic_rmse": [
+     0.769,
+     0.694,
+     0.844
+    ],
+    "critic_bias": [
+     -0.207,
+     -0.34,
+     -0.065
+    ],
+    "truth": [
+     9.141,
+     9.0,
+     9.273
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 107974,
+    "move_shot": [
+     2.106,
+     2.096,
+     2.115
+    ],
+    "move": [
+     1.705,
+     1.698,
+     1.712
+    ],
+    "shot": [
+     0.616,
+     0.614,
+     0.617
+    ],
+    "bomb_chance": [
+     0.474,
+     0.47,
+     0.477
+    ],
+    "critic_rmse": [
+     0.654,
+     0.583,
+     0.734
+    ],
+    "critic_bias": [
+     -0.112,
+     -0.204,
+     -0.016
+    ],
+    "truth": [
+     -4.169,
+     -4.24,
+     -4.1
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 19262,
+     "move_shot": 1.54,
+     "move": 1.305,
+     "shot": 0.519
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 10594,
+     "move_shot": 1.639,
+     "move": 1.367,
+     "shot": 0.532
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 11656,
+     "move_shot": 1.927,
+     "move": 1.59,
+     "shot": 0.581
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 11442,
+     "move_shot": 2.133,
+     "move": 1.731,
+     "shot": 0.614
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 9058,
+     "move_shot": 2.1,
+     "move": 1.68,
+     "shot": 0.622
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 11930,
+     "move_shot": 2.041,
+     "move": 1.656,
+     "shot": 0.607
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 12000,
+     "move_shot": 1.975,
+     "move": 1.603,
+     "shot": 0.598
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 1022,
+     "move_shot": 2.44,
+     "move": 1.952,
+     "shot": 0.654
+    }
+   ]
+  },
+  "four-seed1-40M": {
+   "training_minutes": {
+    "stage 1 before the boss": 5033.0,
+    "stage 1 boss": 6135.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 43116,
+    "move_shot": [
+     1.537,
+     1.526,
+     1.547
+    ],
+    "move": [
+     1.264,
+     1.255,
+     1.273
+    ],
+    "shot": [
+     0.51,
+     0.507,
+     0.513
+    ],
+    "bomb_chance": [
+     0.519,
+     0.515,
+     0.522
+    ],
+    "critic_rmse": [
+     1.074,
+     0.899,
+     1.246
+    ],
+    "critic_bias": [
+     0.697,
+     0.538,
+     0.851
+    ],
+    "truth": [
+     10.218,
+     10.045,
+     10.388
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 78277,
+    "move_shot": [
+     1.642,
+     1.623,
+     1.662
+    ],
+    "move": [
+     1.325,
+     1.311,
+     1.341
+    ],
+    "shot": [
+     0.51,
+     0.507,
+     0.514
+    ],
+    "bomb_chance": [
+     0.486,
+     0.483,
+     0.49
+    ],
+    "critic_rmse": [
+     1.135,
+     0.998,
+     1.271
+    ],
+    "critic_bias": [
+     0.746,
+     0.607,
+     0.887
+    ],
+    "truth": [
+     -3.296,
+     -3.382,
+     -3.212
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 9480,
+     "move_shot": 0.835,
+     "move": 0.682,
+     "shot": 0.347
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 1.359,
+     "move": 1.14,
+     "shot": 0.481
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 1.57,
+     "move": 1.308,
+     "shot": 0.544
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 5149,
+     "move_shot": 1.687,
+     "move": 1.366,
+     "shot": 0.542
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 4598,
+     "move_shot": 1.826,
+     "move": 1.526,
+     "shot": 0.553
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 5383,
+     "move_shot": 1.912,
+     "move": 1.578,
+     "shot": 0.594
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 2.033,
+     "move": 1.642,
+     "shot": 0.613
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 506,
+     "move_shot": 2.374,
+     "move": 1.89,
+     "shot": 0.665
+    }
+   ]
+  },
+  "four-seed2-40M": {
+   "training_minutes": {
+    "stage 1 before the boss": 4986.0,
+    "stage 1 boss": 6183.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 45111,
+    "move_shot": [
+     1.616,
+     1.607,
+     1.625
+    ],
+    "move": [
+     1.304,
+     1.298,
+     1.311
+    ],
+    "shot": [
+     0.521,
+     0.518,
+     0.523
+    ],
+    "bomb_chance": [
+     0.452,
+     0.449,
+     0.455
+    ],
+    "critic_rmse": [
+     0.716,
+     0.604,
+     0.845
+    ],
+    "critic_bias": [
+     0.161,
+     0.036,
+     0.297
+    ],
+    "truth": [
+     10.386,
+     10.248,
+     10.515
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 85760,
+    "move_shot": [
+     1.694,
+     1.685,
+     1.703
+    ],
+    "move": [
+     1.36,
+     1.352,
+     1.367
+    ],
+    "shot": [
+     0.54,
+     0.538,
+     0.542
+    ],
+    "bomb_chance": [
+     0.537,
+     0.534,
+     0.54
+    ],
+    "critic_rmse": [
+     0.782,
+     0.693,
+     0.878
+    ],
+    "critic_bias": [
+     0.375,
+     0.268,
+     0.484
+    ],
+    "truth": [
+     -3.399,
+     -3.47,
+     -3.331
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 9655,
+     "move_shot": 0.712,
+     "move": 0.608,
+     "shot": 0.331
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 5930,
+     "move_shot": 1.272,
+     "move": 1.005,
+     "shot": 0.444
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 1.853,
+     "move": 1.494,
+     "shot": 0.554
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 5550,
+     "move_shot": 1.979,
+     "move": 1.609,
+     "shot": 0.604
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 5685,
+     "move_shot": 2.021,
+     "move": 1.622,
+     "shot": 0.603
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 5785,
+     "move_shot": 2.084,
+     "move": 1.677,
+     "shot": 0.626
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 6000,
+     "move_shot": 1.947,
+     "move": 1.548,
+     "shot": 0.602
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 506,
+     "move_shot": 2.293,
+     "move": 1.801,
+     "shot": 0.648
+    }
+   ]
+  },
+  "two-seed1-40M": {
+   "training_minutes": {
+    "stage 1 before the boss": 4960.0,
+    "stage 1 boss": 6210.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 87244,
+    "move_shot": [
+     1.619,
+     1.61,
+     1.629
+    ],
+    "move": [
+     1.326,
+     1.318,
+     1.333
+    ],
+    "shot": [
+     0.519,
+     0.517,
+     0.521
+    ],
+    "bomb_chance": [
+     0.513,
+     0.51,
+     0.517
+    ],
+    "critic_rmse": [
+     0.876,
+     0.761,
+     0.985
+    ],
+    "critic_bias": [
+     0.431,
+     0.287,
+     0.579
+    ],
+    "truth": [
+     9.697,
+     9.534,
+     9.856
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 146895,
+    "move_shot": [
+     1.746,
+     1.733,
+     1.76
+    ],
+    "move": [
+     1.423,
+     1.413,
+     1.434
+    ],
+    "shot": [
+     0.548,
+     0.545,
+     0.55
+    ],
+    "bomb_chance": [
+     0.449,
+     0.446,
+     0.452
+    ],
+    "critic_rmse": [
+     1.107,
+     0.998,
+     1.214
+    ],
+    "critic_bias": [
+     0.633,
+     0.473,
+     0.808
+    ],
+    "truth": [
+     -3.499,
+     -3.615,
+     -3.393
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 19072,
+     "move_shot": 1.424,
+     "move": 1.198,
+     "shot": 0.475
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 11222,
+     "move_shot": 0.918,
+     "move": 0.784,
+     "shot": 0.363
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 11988,
+     "move_shot": 1.297,
+     "move": 1.068,
+     "shot": 0.455
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 11044,
+     "move_shot": 1.74,
+     "move": 1.399,
+     "shot": 0.571
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 8966,
+     "move_shot": 1.896,
+     "move": 1.557,
+     "shot": 0.581
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 11930,
+     "move_shot": 2.091,
+     "move": 1.675,
+     "shot": 0.613
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 12000,
+     "move_shot": 2.077,
+     "move": 1.669,
+     "shot": 0.602
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 1022,
+     "move_shot": 2.159,
+     "move": 1.74,
+     "shot": 0.632
+    }
+   ]
+  },
+  "two-seed2-40M": {
+   "training_minutes": {
+    "stage 1 before the boss": 5086.0,
+    "stage 1 boss": 6085.0,
+    "stage 2": 0.0
+   },
+   "games": 80,
+   "again": 0,
+   "stage 1 before the boss": {
+    "games": 80,
+    "decisions": 86054,
+    "move_shot": [
+     1.7,
+     1.691,
+     1.71
+    ],
+    "move": [
+     1.387,
+     1.38,
+     1.394
+    ],
+    "shot": [
+     0.539,
+     0.537,
+     0.541
+    ],
+    "bomb_chance": [
+     0.479,
+     0.475,
+     0.482
+    ],
+    "critic_rmse": [
+     0.733,
+     0.571,
+     0.914
+    ],
+    "critic_bias": [
+     0.098,
+     -0.032,
+     0.247
+    ],
+    "truth": [
+     10.057,
+     9.904,
+     10.191
+    ]
+   },
+   "stage 1 boss": {
+    "games": 80,
+    "decisions": 166332,
+    "move_shot": [
+     1.803,
+     1.792,
+     1.816
+    ],
+    "move": [
+     1.445,
+     1.437,
+     1.455
+    ],
+    "shot": [
+     0.545,
+     0.542,
+     0.547
+    ],
+    "bomb_chance": [
+     0.529,
+     0.527,
+     0.531
+    ],
+    "critic_rmse": [
+     0.735,
+     0.639,
+     0.837
+    ],
+    "critic_bias": [
+     0.181,
+     0.067,
+     0.294
+    ],
+    "truth": [
+     -3.213,
+     -3.281,
+     -3.144
+    ]
+   },
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 80,
+     "decisions": 19079,
+     "move_shot": 1.69,
+     "move": 1.393,
+     "shot": 0.535
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 80,
+     "decisions": 9040,
+     "move_shot": 0.979,
+     "move": 0.847,
+     "shot": 0.386
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 80,
+     "decisions": 10733,
+     "move_shot": 1.259,
+     "move": 1.018,
+     "shot": 0.458
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 80,
+     "decisions": 11696,
+     "move_shot": 1.709,
+     "move": 1.411,
+     "shot": 0.552
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 80,
+     "decisions": 10484,
+     "move_shot": 1.863,
+     "move": 1.509,
+     "shot": 0.584
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 80,
+     "decisions": 12000,
+     "move_shot": 2.108,
+     "move": 1.699,
+     "shot": 0.604
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 80,
+     "decisions": 12000,
+     "move_shot": 2.024,
+     "move": 1.62,
+     "shot": 0.606
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 80,
+     "decisions": 1022,
+     "move_shot": 2.565,
+     "move": 2.017,
+     "shot": 0.665
+    }
+   ]
+  },
+  "four-seed1-80M": {
+   "training_minutes": {
+    "stage 1 before the boss": 8687.0,
+    "stage 1 boss": 13638.0,
+    "stage 2": 92.0
+   },
+   "games": 58,
+   "again": 18,
+   "stage 1 before the boss": {
+    "games": 40,
+    "decisions": 22145,
+    "move_shot": [
+     2.244,
+     2.235,
+     2.255
+    ],
+    "move": [
+     1.774,
+     1.767,
+     1.783
+    ],
+    "shot": [
+     0.627,
+     0.625,
+     0.629
+    ],
+    "bomb_chance": [
+     0.504,
+     0.501,
+     0.506
+    ],
+    "critic_rmse": [
+     1.981,
+     1.721,
+     2.249
+    ],
+    "critic_bias": [
+     0.669,
+     0.104,
+     1.199
+    ],
+    "truth": [
+     10.635,
+     10.081,
+     11.235
+    ]
+   },
+   "stage 1 boss": {
+    "games": 40,
+    "decisions": 43324,
+    "move_shot": [
+     2.073,
+     1.998,
+     2.167
+    ],
+    "move": [
+     1.626,
+     1.571,
+     1.695
+    ],
+    "shot": [
+     0.585,
+     0.569,
+     0.604
+    ],
+    "bomb_chance": [
+     0.538,
+     0.529,
+     0.547
+    ],
+    "critic_rmse": [
+     4.839,
+     3.715,
+     5.912
+    ],
+    "critic_bias": [
+     -0.163,
+     -1.761,
+     1.542
+    ],
+    "truth": [
+     0.339,
+     -1.604,
+     2.115
+    ]
+   },
+   "stage 2 before the boss": {
+    "games": 27,
+    "decisions": 5238,
+    "move_shot": [
+     0.585,
+     0.409,
+     0.715
+    ],
+    "move": [
+     0.493,
+     0.345,
+     0.602
+    ],
+    "shot": [
+     0.206,
+     0.154,
+     0.245
+    ],
+    "bomb_chance": [
+     0.593,
+     0.577,
+     0.613
+    ],
+    "critic_rmse": [
+     7.782,
+     6.859,
+     8.92
+    ],
+    "critic_bias": [
+     5.611,
+     3.506,
+     8.291
+    ],
+    "truth": [
+     0.162,
+     -1.908,
+     1.808
+    ]
+   },
+   "stage 2": {
+    "games": 27,
+    "ships_lost": 33,
+    "minutes": 5.89,
+    "ships_per_min": 5.6
+   },
+   "stage 2 less stage 1, same games": {
+    "all": {
+     "move_shot": [
+      -1.335,
+      -1.505,
+      -1.206
+     ],
+     "move": [
+      -1.026,
+      -1.171,
+      -0.92
+     ],
+     "shot": [
+      -0.347,
+      -0.399,
+      -0.309
+     ]
+    },
+    "before the boss": {
+     "move_shot": [
+      -1.667,
+      -1.842,
+      -1.54
+     ],
+     "move": [
+      -1.288,
+      -1.435,
+      -1.182
+     ],
+     "shot": [
+      -0.423,
+      -0.474,
+      -0.385
+     ]
+    },
+    "boss": {
+     "move_shot": [
+      -1.236,
+      -1.406,
+      -1.108
+     ],
+     "move": [
+      -0.949,
+      -1.095,
+      -0.841
+     ],
+     "shot": [
+      -0.325,
+      -0.376,
+      -0.287
+     ]
+    }
+   },
+   "stage 2 by seconds": [
+    {
+     "from": 0,
+     "to": 10,
+     "games": 27,
+     "decisions": 3467,
+     "move_shot": [
+      0.338,
+      0.298,
+      0.384
+     ]
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "games": 9,
+     "decisions": 890,
+     "move_shot": [
+      0.919,
+      0.848,
+      0.99
+     ]
+    },
+    {
+     "from": 20,
+     "to": 40,
+     "games": 6,
+     "decisions": 855,
+     "move_shot": [
+      1.208,
+      1.159,
+      1.342
+     ]
+    },
+    {
+     "from": 40,
+     "to": 1000,
+     "games": 1,
+     "decisions": 26,
+     "move_shot": [
+      1.713,
+      1.713,
+      1.713
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 40,
+     "decisions": 4760,
+     "move_shot": 2.079,
+     "move": 1.661,
+     "shot": 0.604
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 40,
+     "decisions": 2754,
+     "move_shot": 2.229,
+     "move": 1.805,
+     "shot": 0.623
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 40,
+     "decisions": 3000,
+     "move_shot": 2.268,
+     "move": 1.808,
+     "shot": 0.623
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 40,
+     "decisions": 2949,
+     "move_shot": 1.995,
+     "move": 1.537,
+     "shot": 0.606
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 40,
+     "decisions": 2592,
+     "move_shot": 2.225,
+     "move": 1.774,
+     "shot": 0.626
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 40,
+     "decisions": 2829,
+     "move_shot": 2.401,
+     "move": 1.892,
+     "shot": 0.662
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 40,
+     "decisions": 3000,
+     "move_shot": 2.564,
+     "move": 1.986,
+     "shot": 0.654
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 40,
+     "decisions": 261,
+     "move_shot": 2.759,
+     "move": 2.113,
+     "shot": 0.677
+    },
+    {
+     "stage": 2,
+     "from": 0,
+     "games": 27,
+     "decisions": 3212,
+     "move_shot": 0.347,
+     "move": 0.293,
+     "shot": 0.137
+    },
+    {
+     "stage": 2,
+     "from": 300,
+     "games": 18,
+     "decisions": 779,
+     "move_shot": 0.461,
+     "move": 0.407,
+     "shot": 0.166
+    },
+    {
+     "stage": 2,
+     "from": 600,
+     "games": 6,
+     "decisions": 450,
+     "move_shot": 1.48,
+     "move": 1.214,
+     "shot": 0.488
+    },
+    {
+     "stage": 2,
+     "from": 900,
+     "games": 6,
+     "decisions": 308,
+     "move_shot": 0.859,
+     "move": 0.755,
+     "shot": 0.281
+    },
+    {
+     "stage": 2,
+     "from": 1200,
+     "games": 3,
+     "decisions": 223,
+     "move_shot": 1.345,
+     "move": 1.136,
+     "shot": 0.365
+    },
+    {
+     "stage": 2,
+     "from": 1500,
+     "games": 2,
+     "decisions": 179,
+     "move_shot": 1.174,
+     "move": 0.963,
+     "shot": 0.404
+    },
+    {
+     "stage": 2,
+     "from": 1800,
+     "games": 2,
+     "decisions": 87,
+     "move_shot": 1.745,
+     "move": 1.413,
+     "shot": 0.566
+    }
+   ]
+  },
+  "four-seed2-80M": {
+   "training_minutes": {
+    "stage 1 before the boss": 8476.0,
+    "stage 1 boss": 13924.0,
+    "stage 2": 30.0
+   },
+   "games": 53,
+   "again": 8,
+   "stage 1 before the boss": {
+    "games": 45,
+    "decisions": 25727,
+    "move_shot": [
+     1.964,
+     1.955,
+     1.973
+    ],
+    "move": [
+     1.571,
+     1.563,
+     1.578
+    ],
+    "shot": [
+     0.597,
+     0.595,
+     0.599
+    ],
+    "bomb_chance": [
+     0.437,
+     0.433,
+     0.44
+    ],
+    "critic_rmse": [
+     1.139,
+     0.923,
+     1.345
+    ],
+    "critic_bias": [
+     0.444,
+     0.138,
+     0.728
+    ],
+    "truth": [
+     10.708,
+     10.425,
+     11.024
+    ]
+   },
+   "stage 1 boss": {
+    "games": 45,
+    "decisions": 54726,
+    "move_shot": [
+     1.951,
+     1.91,
+     1.994
+    ],
+    "move": [
+     1.539,
+     1.508,
+     1.572
+    ],
+    "shot": [
+     0.576,
+     0.566,
+     0.587
+    ],
+    "bomb_chance": [
+     0.479,
+     0.475,
+     0.483
+    ],
+    "critic_rmse": [
+     2.8,
+     1.956,
+     3.532
+    ],
+    "critic_bias": [
+     0.076,
+     -0.83,
+     0.873
+    ],
+    "truth": [
+     -2.112,
+     -2.919,
+     -1.198
+    ]
+   },
+   "stage 2 before the boss": {
+    "games": 13,
+    "decisions": 1345,
+    "move_shot": [
+     1.943,
+     1.906,
+     1.984
+    ],
+    "move": [
+     1.558,
+     1.529,
+     1.584
+    ],
+    "shot": [
+     0.6,
+     0.591,
+     0.609
+    ],
+    "bomb_chance": [
+     0.442,
+     0.425,
+     0.453
+    ],
+    "critic_rmse": [
+     3.894,
+     3.327,
+     4.305
+    ],
+    "critic_bias": [
+     2.136,
+     0.378,
+     3.918
+    ],
+    "truth": [
+     -2.571,
+     -4.222,
+     -0.763
+    ]
+   },
+   "stage 2": {
+    "games": 13,
+    "ships_lost": 13,
+    "minutes": 1.51,
+    "ships_per_min": 8.6
+   },
+   "stage 2 less stage 1, same games": {
+    "all": {
+     "move_shot": [
+      0.121,
+      0.076,
+      0.162
+     ],
+     "move": [
+      0.11,
+      0.076,
+      0.139
+     ],
+     "shot": [
+      0.051,
+      0.04,
+      0.061
+     ]
+    },
+    "before the boss": {
+     "move_shot": [
+      -0.029,
+      -0.073,
+      0.019
+     ],
+     "move": [
+      -0.017,
+      -0.05,
+      0.015
+     ],
+     "shot": [
+      0.001,
+      -0.009,
+      0.011
+     ]
+    },
+    "boss": {
+     "move_shot": [
+      0.17,
+      0.123,
+      0.211
+     ],
+     "move": [
+      0.152,
+      0.115,
+      0.182
+     ],
+     "shot": [
+      0.068,
+      0.056,
+      0.077
+     ]
+    }
+   },
+   "stage 2 by seconds": [
+    {
+     "from": 0,
+     "to": 10,
+     "games": 13,
+     "decisions": 1152,
+     "move_shot": [
+      1.928,
+      1.883,
+      1.981
+     ]
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "games": 1,
+     "decisions": 148,
+     "move_shot": [
+      2.036,
+      2.036,
+      2.036
+     ]
+    },
+    {
+     "from": 20,
+     "to": 40,
+     "games": 1,
+     "decisions": 45,
+     "move_shot": [
+      2.016,
+      2.016,
+      2.016
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 45,
+     "decisions": 5432,
+     "move_shot": 1.512,
+     "move": 1.245,
+     "shot": 0.513
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 45,
+     "decisions": 3310,
+     "move_shot": 1.813,
+     "move": 1.435,
+     "shot": 0.588
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 45,
+     "decisions": 3300,
+     "move_shot": 1.93,
+     "move": 1.58,
+     "shot": 0.608
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 45,
+     "decisions": 3375,
+     "move_shot": 2.114,
+     "move": 1.695,
+     "shot": 0.622
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 45,
+     "decisions": 3270,
+     "move_shot": 2.156,
+     "move": 1.714,
+     "shot": 0.61
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 45,
+     "decisions": 3375,
+     "move_shot": 2.218,
+     "move": 1.732,
+     "shot": 0.65
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 45,
+     "decisions": 3375,
+     "move_shot": 2.246,
+     "move": 1.764,
+     "shot": 0.635
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 45,
+     "decisions": 290,
+     "move_shot": 2.431,
+     "move": 1.939,
+     "shot": 0.671
+    },
+    {
+     "stage": 2,
+     "from": 0,
+     "games": 13,
+     "decisions": 1130,
+     "move_shot": 1.932,
+     "move": 1.548,
+     "shot": 0.598
+    },
+    {
+     "stage": 2,
+     "from": 300,
+     "games": 1,
+     "decisions": 109,
+     "move_shot": 1.995,
+     "move": 1.632,
+     "shot": 0.616
+    },
+    {
+     "stage": 2,
+     "from": 600,
+     "games": 1,
+     "decisions": 75,
+     "move_shot": 2.036,
+     "move": 1.606,
+     "shot": 0.607
+    },
+    {
+     "stage": 2,
+     "from": 900,
+     "games": 1,
+     "decisions": 31,
+     "move_shot": 1.921,
+     "move": 1.554,
+     "shot": 0.606
+    }
+   ]
+  },
+  "two-seed1-80M": {
+   "training_minutes": {
+    "stage 1 before the boss": 8553.0,
+    "stage 1 boss": 13694.0,
+    "stage 2": 141.0
+   },
+   "games": 57,
+   "again": 12,
+   "stage 1 before the boss": {
+    "games": 45,
+    "decisions": 48760,
+    "move_shot": [
+     2.554,
+     2.543,
+     2.564
+    ],
+    "move": [
+     1.979,
+     1.971,
+     1.986
+    ],
+    "shot": [
+     0.667,
+     0.665,
+     0.668
+    ],
+    "bomb_chance": [
+     0.513,
+     0.512,
+     0.515
+    ],
+    "critic_rmse": [
+     2.26,
+     1.427,
+     3.073
+    ],
+    "critic_bias": [
+     0.355,
+     -0.198,
+     0.941
+    ],
+    "truth": [
+     10.318,
+     9.783,
+     10.86
+    ]
+   },
+   "stage 1 boss": {
+    "games": 43,
+    "decisions": 104014,
+    "move_shot": [
+     2.329,
+     2.27,
+     2.39
+    ],
+    "move": [
+     1.81,
+     1.768,
+     1.854
+    ],
+    "shot": [
+     0.63,
+     0.619,
+     0.642
+    ],
+    "bomb_chance": [
+     0.552,
+     0.549,
+     0.556
+    ],
+    "critic_rmse": [
+     4.79,
+     3.586,
+     5.822
+    ],
+    "critic_bias": [
+     -0.824,
+     -2.354,
+     0.644
+    ],
+    "truth": [
+     -0.073,
+     -1.734,
+     1.663
+    ]
+   },
+   "stage 2 before the boss": {
+    "games": 20,
+    "decisions": 15646,
+    "move_shot": [
+     0.94,
+     0.753,
+     1.088
+    ],
+    "move": [
+     0.777,
+     0.628,
+     0.895
+    ],
+    "shot": [
+     0.315,
+     0.264,
+     0.354
+    ],
+    "bomb_chance": [
+     0.511,
+     0.498,
+     0.521
+    ],
+    "critic_rmse": [
+     6.019,
+     4.639,
+     7.314
+    ],
+    "critic_bias": [
+     -0.273,
+     -2.318,
+     2.265
+    ],
+    "truth": [
+     4.33,
+     2.271,
+     6.086
+    ]
+   },
+   "stage 2 boss": {
+    "games": 1,
+    "decisions": 191,
+    "move_shot": [
+     2.037,
+     2.037,
+     2.037
+    ],
+    "move": [
+     1.656,
+     1.656,
+     1.656
+    ],
+    "shot": [
+     0.613,
+     0.613,
+     0.613
+    ],
+    "bomb_chance": [
+     0.56,
+     0.56,
+     0.56
+    ],
+    "critic_rmse": [
+     13.415,
+     13.415,
+     13.415
+    ],
+    "critic_bias": [
+     12.969,
+     12.969,
+     12.969
+    ],
+    "truth": [
+     -5.724,
+     -5.724,
+     -5.724
+    ]
+   },
+   "stage 2": {
+    "games": 20,
+    "ships_lost": 23,
+    "minutes": 8.9,
+    "ships_per_min": 2.58
+   },
+   "stage 2 less stage 1, same games": {
+    "all": {
+     "move_shot": [
+      -1.264,
+      -1.451,
+      -1.113
+     ],
+     "move": [
+      -0.942,
+      -1.093,
+      -0.821
+     ],
+     "shot": [
+      -0.289,
+      -0.341,
+      -0.248
+     ]
+    },
+    "before the boss": {
+     "move_shot": [
+      -1.624,
+      -1.815,
+      -1.467
+     ],
+     "move": [
+      -1.208,
+      -1.363,
+      -1.083
+     ],
+     "shot": [
+      -0.351,
+      -0.405,
+      -0.309
+     ]
+    },
+    "boss": {
+     "move_shot": [
+      -1.156,
+      -1.341,
+      -1.006
+     ],
+     "move": [
+      -0.863,
+      -1.013,
+      -0.741
+     ],
+     "shot": [
+      -0.27,
+      -0.321,
+      -0.229
+     ]
+    }
+   },
+   "stage 2 by seconds": [
+    {
+     "from": 0,
+     "to": 10,
+     "games": 20,
+     "decisions": 5760,
+     "move_shot": [
+      0.137,
+      0.127,
+      0.149
+     ]
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "games": 17,
+     "decisions": 4724,
+     "move_shot": [
+      1.129,
+      1.092,
+      1.169
+     ]
+    },
+    {
+     "from": 20,
+     "to": 40,
+     "games": 16,
+     "decisions": 4289,
+     "move_shot": [
+      1.6,
+      1.489,
+      1.668
+     ]
+    },
+    {
+     "from": 40,
+     "to": 1000,
+     "games": 5,
+     "decisions": 1064,
+     "move_shot": [
+      1.976,
+      1.941,
+      2.082
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 45,
+     "decisions": 10587,
+     "move_shot": 2.459,
+     "move": 1.937,
+     "shot": 0.648
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 45,
+     "decisions": 6022,
+     "move_shot": 2.392,
+     "move": 1.871,
+     "shot": 0.649
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 45,
+     "decisions": 6612,
+     "move_shot": 2.618,
+     "move": 2.02,
+     "shot": 0.676
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 45,
+     "decisions": 6406,
+     "move_shot": 2.662,
+     "move": 2.054,
+     "shot": 0.672
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 45,
+     "decisions": 5567,
+     "move_shot": 2.568,
+     "move": 1.982,
+     "shot": 0.665
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 45,
+     "decisions": 6555,
+     "move_shot": 2.557,
+     "move": 1.967,
+     "shot": 0.681
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 43,
+     "decisions": 6450,
+     "move_shot": 2.65,
+     "move": 2.027,
+     "shot": 0.682
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 43,
+     "decisions": 561,
+     "move_shot": 2.839,
+     "move": 2.168,
+     "shot": 0.688
+    },
+    {
+     "stage": 2,
+     "from": 0,
+     "games": 20,
+     "decisions": 5044,
+     "move_shot": 0.154,
+     "move": 0.138,
+     "shot": 0.074
+    },
+    {
+     "stage": 2,
+     "from": 300,
+     "games": 18,
+     "decisions": 3504,
+     "move_shot": 0.638,
+     "move": 0.557,
+     "shot": 0.25
+    },
+    {
+     "stage": 2,
+     "from": 600,
+     "games": 16,
+     "decisions": 2400,
+     "move_shot": 1.662,
+     "move": 1.321,
+     "shot": 0.558
+    },
+    {
+     "stage": 2,
+     "from": 900,
+     "games": 16,
+     "decisions": 1445,
+     "move_shot": 1.087,
+     "move": 0.94,
+     "shot": 0.362
+    },
+    {
+     "stage": 2,
+     "from": 1200,
+     "games": 7,
+     "decisions": 1046,
+     "move_shot": 2.204,
+     "move": 1.751,
+     "shot": 0.621
+    },
+    {
+     "stage": 2,
+     "from": 1500,
+     "games": 6,
+     "decisions": 933,
+     "move_shot": 1.404,
+     "move": 1.178,
+     "shot": 0.457
+    },
+    {
+     "stage": 2,
+     "from": 1800,
+     "games": 5,
+     "decisions": 902,
+     "move_shot": 2.015,
+     "move": 1.649,
+     "shot": 0.572
+    },
+    {
+     "stage": 2,
+     "from": 2100,
+     "games": 1,
+     "decisions": 258,
+     "move_shot": 1.929,
+     "move": 1.552,
+     "shot": 0.603
+    },
+    {
+     "stage": 2,
+     "from": 2400,
+     "games": 1,
+     "decisions": 114,
+     "move_shot": 1.755,
+     "move": 1.46,
+     "shot": 0.544
+    }
+   ]
+  },
+  "two-seed2-80M": {
+   "training_minutes": {
+    "stage 1 before the boss": 8849.0,
+    "stage 1 boss": 13591.0,
+    "stage 2": 11.0
+   },
+   "games": 48,
+   "again": 3,
+   "stage 1 before the boss": {
+    "games": 45,
+    "decisions": 49681,
+    "move_shot": [
+     2.093,
+     2.078,
+     2.108
+    ],
+    "move": [
+     1.658,
+     1.647,
+     1.668
+    ],
+    "shot": [
+     0.615,
+     0.611,
+     0.617
+    ],
+    "bomb_chance": [
+     0.525,
+     0.522,
+     0.529
+    ],
+    "critic_rmse": [
+     0.841,
+     0.663,
+     1.022
+    ],
+    "critic_bias": [
+     0.073,
+     -0.137,
+     0.288
+    ],
+    "truth": [
+     10.417,
+     10.186,
+     10.642
+    ]
+   },
+   "stage 1 boss": {
+    "games": 45,
+    "decisions": 110838,
+    "move_shot": [
+     1.689,
+     1.657,
+     1.725
+    ],
+    "move": [
+     1.358,
+     1.334,
+     1.386
+    ],
+    "shot": [
+     0.501,
+     0.494,
+     0.508
+    ],
+    "bomb_chance": [
+     0.535,
+     0.529,
+     0.54
+    ],
+    "critic_rmse": [
+     1.665,
+     0.871,
+     2.609
+    ],
+    "critic_bias": [
+     -0.036,
+     -0.619,
+     0.354
+    ],
+    "truth": [
+     -2.786,
+     -3.103,
+     -2.285
+    ]
+   },
+   "stage 2 before the boss": {
+    "games": 4,
+    "decisions": 1497,
+    "move_shot": [
+     2.054,
+     1.876,
+     2.142
+    ],
+    "move": [
+     1.654,
+     1.527,
+     1.714
+    ],
+    "shot": [
+     0.6,
+     0.568,
+     0.619
+    ],
+    "bomb_chance": [
+     0.517,
+     0.479,
+     0.543
+    ],
+    "critic_rmse": [
+     5.35,
+     1.537,
+     6.815
+    ],
+    "critic_bias": [
+     -2.179,
+     -4.803,
+     2.749
+    ],
+    "truth": [
+     0.629,
+     -4.319,
+     3.501
+    ]
+   },
+   "stage 2": {
+    "games": 4,
+    "ships_lost": 5,
+    "minutes": 0.84,
+    "ships_per_min": 5.94
+   },
+   "stage 2 less stage 1, same games": {
+    "all": {
+     "move_shot": [
+      0.396,
+      0.243,
+      0.463
+     ],
+     "move": [
+      0.32,
+      0.21,
+      0.363
+     ],
+     "shot": [
+      0.098,
+      0.071,
+      0.113
+     ]
+    },
+    "before the boss": {
+     "move_shot": [
+      -0.028,
+      -0.18,
+      0.048
+     ],
+     "move": [
+      0.003,
+      -0.104,
+      0.056
+     ],
+     "shot": [
+      -0.011,
+      -0.04,
+      0.006
+     ]
+    },
+    "boss": {
+     "move_shot": [
+      0.52,
+      0.361,
+      0.588
+     ],
+     "move": [
+      0.412,
+      0.297,
+      0.455
+     ],
+     "shot": [
+      0.13,
+      0.101,
+      0.146
+     ]
+    }
+   },
+   "stage 2 by seconds": [
+    {
+     "from": 0,
+     "to": 10,
+     "games": 4,
+     "decisions": 858,
+     "move_shot": [
+      1.968,
+      1.876,
+      2.108
+     ]
+    },
+    {
+     "from": 10,
+     "to": 20,
+     "games": 1,
+     "decisions": 296,
+     "move_shot": [
+      2.161,
+      2.161,
+      2.161
+     ]
+    },
+    {
+     "from": 20,
+     "to": 40,
+     "games": 1,
+     "decisions": 343,
+     "move_shot": [
+      2.177,
+      2.177,
+      2.177
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "stage": 1,
+     "from": 0,
+     "games": 45,
+     "decisions": 10771,
+     "move_shot": 1.85,
+     "move": 1.482,
+     "shot": 0.586
+    },
+    {
+     "stage": 1,
+     "from": 300,
+     "games": 45,
+     "decisions": 6266,
+     "move_shot": 1.838,
+     "move": 1.49,
+     "shot": 0.57
+    },
+    {
+     "stage": 1,
+     "from": 600,
+     "games": 45,
+     "decisions": 6394,
+     "move_shot": 1.912,
+     "move": 1.525,
+     "shot": 0.571
+    },
+    {
+     "stage": 1,
+     "from": 900,
+     "games": 45,
+     "decisions": 6329,
+     "move_shot": 2.277,
+     "move": 1.801,
+     "shot": 0.641
+    },
+    {
+     "stage": 1,
+     "from": 1200,
+     "games": 45,
+     "decisions": 5911,
+     "move_shot": 2.279,
+     "move": 1.796,
+     "shot": 0.64
+    },
+    {
+     "stage": 1,
+     "from": 1500,
+     "games": 45,
+     "decisions": 6683,
+     "move_shot": 2.31,
+     "move": 1.802,
+     "shot": 0.652
+    },
+    {
+     "stage": 1,
+     "from": 1800,
+     "games": 45,
+     "decisions": 6747,
+     "move_shot": 2.293,
+     "move": 1.788,
+     "shot": 0.651
+    },
+    {
+     "stage": 1,
+     "from": 2100,
+     "games": 45,
+     "decisions": 580,
+     "move_shot": 2.636,
+     "move": 2.051,
+     "shot": 0.679
+    },
+    {
+     "stage": 2,
+     "from": 0,
+     "games": 4,
+     "decisions": 778,
+     "move_shot": 1.952,
+     "move": 1.585,
+     "shot": 0.584
+    },
+    {
+     "stage": 2,
+     "from": 300,
+     "games": 2,
+     "decisions": 255,
+     "move_shot": 2.165,
+     "move": 1.738,
+     "shot": 0.623
+    },
+    {
+     "stage": 2,
+     "from": 600,
+     "games": 1,
+     "decisions": 150,
+     "move_shot": 2.177,
+     "move": 1.751,
+     "shot": 0.622
+    },
+    {
+     "stage": 2,
+     "from": 900,
+     "games": 1,
+     "decisions": 150,
+     "move_shot": 1.936,
+     "move": 1.549,
+     "shot": 0.566
+    },
+    {
+     "stage": 2,
+     "from": 1200,
+     "games": 1,
+     "decisions": 150,
+     "move_shot": 2.398,
+     "move": 1.88,
+     "shot": 0.65
+    },
+    {
+     "stage": 2,
+     "from": 1500,
+     "games": 1,
+     "decisions": 14,
+     "move_shot": 1.984,
+     "move": 1.632,
+     "shot": 0.606
+    }
+   ]
+  }
+ }
+}

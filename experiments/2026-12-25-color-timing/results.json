@@ -1,0 +1,1621 @@
+{
+  "schema": 1,
+  "experiment": "2026-12-25-color-timing",
+  "date": "2026-12-26",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "1ca2665fe2e685d196a8d584d41903ebfb37fab0",
+      "dirty": false
+    },
+    {
+      "repo": "game-transformer-harness",
+      "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "src": "5afc5c33a8e71df0d9c292da4eb4ea7be206836f",
+    "run.sh": "b876aa9e20018a138f679eb57d1f99a007d39944",
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "lib": {
+      "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+      "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    }
+  },
+  "exploratory": true,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "ships_per_min[four-seed1, 20M]": {
+      "value": 2.0238,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.9744,
+        "high": 2.0741,
+        "level": 0.95
+      }
+    },
+    "distance[four-seed1, 20M]": {
+      "value": 2037.4075,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2001.2843,
+        "high": 2071.5975,
+        "level": 0.95
+      }
+    },
+    "farthest[four-seed1, 20M]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[four-seed1, 20M]": {
+      "value": 2.0238,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[four-seed1, 20M]": {
+      "value": 3.1717,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[four-seed1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[four-seed1, 20M]": {
+      "value": 6.75,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[four-seed1, 20M]": {
+      "value": 1.5891,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[four-seed1, 20M]": {
+      "value": 2.3615,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[four-seed1, 80M]": {
+      "value": 1.4357,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.3388,
+        "high": 1.5433,
+        "level": 0.95
+      }
+    },
+    "distance[four-seed1, 80M]": {
+      "value": 2194.2069,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2121.6271,
+        "high": 2267.3034,
+        "level": 0.95
+      }
+    },
+    "farthest[four-seed1, 80M]": {
+      "value": 2561.14,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[four-seed1, 80M]": {
+      "value": 1.3208,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[four-seed1, 80M]": {
+      "value": 3.407,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[four-seed1, 80M]": {
+      "value": 27,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[four-seed1, 80M]": {
+      "value": 6.82,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[four-seed1, 80M]": {
+      "value": 1.0823,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[four-seed1, 80M]": {
+      "value": 1.4331,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[four-seed1, 80M, dead bomb button]": {
+      "value": 2.441,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 2.1976,
+        "high": 2.712,
+        "level": 0.95
+      }
+    },
+    "distance[four-seed1, 80M, dead bomb button]": {
+      "value": 1406.2468,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1334.7272,
+        "high": 1473.9603,
+        "level": 0.95
+      }
+    },
+    "farthest[four-seed1, 80M, dead bomb button]": {
+      "value": 2148.5,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[four-seed1, 80M, dead bomb button]": {
+      "value": 2.4112,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[four-seed1, 80M, dead bomb button]": {
+      "value": 3.537,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[four-seed1, 80M, dead bomb button]": {
+      "value": 5,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[four-seed1, 80M, dead bomb button]": {
+      "value": 0.0,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[four-seed1, 80M, dead bomb button]": {
+      "value": 3.3081,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[four-seed1, 80M, dead bomb button]": {
+      "value": 1.5718,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[four-seed2, 20M]": {
+      "value": 1.9029,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.8446,
+        "high": 1.9655,
+        "level": 0.95
+      }
+    },
+    "distance[four-seed2, 20M]": {
+      "value": 2039.7002,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1978.3702,
+        "high": 2099.0201,
+        "level": 0.95
+      }
+    },
+    "farthest[four-seed2, 20M]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[four-seed2, 20M]": {
+      "value": 1.9029,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[four-seed2, 20M]": {
+      "value": 3.0651,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[four-seed2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[four-seed2, 20M]": {
+      "value": 6.7,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[four-seed2, 20M]": {
+      "value": 0.9101,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[four-seed2, 20M]": {
+      "value": 2.5962,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[four-seed2, 80M]": {
+      "value": 1.3807,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.3271,
+        "high": 1.4396,
+        "level": 0.95
+      }
+    },
+    "distance[four-seed2, 80M]": {
+      "value": 2269.8734,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2231.2202,
+        "high": 2305.6167,
+        "level": 0.95
+      }
+    },
+    "farthest[four-seed2, 80M]": {
+      "value": 2388.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[four-seed2, 80M]": {
+      "value": 1.3322,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[four-seed2, 80M]": {
+      "value": 3.3822,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[four-seed2, 80M]": {
+      "value": 13,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[four-seed2, 80M]": {
+      "value": 6.57,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[four-seed2, 80M]": {
+      "value": 0.2932,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[four-seed2, 80M]": {
+      "value": 1.7793,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[four-seed2, 80M, dead bomb button]": {
+      "value": 1.9456,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.8645,
+        "high": 2.0328,
+        "level": 0.95
+      }
+    },
+    "distance[four-seed2, 80M, dead bomb button]": {
+      "value": 1980.9266,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1917.3734,
+        "high": 2042.3632,
+        "level": 0.95
+      }
+    },
+    "farthest[four-seed2, 80M, dead bomb button]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[four-seed2, 80M, dead bomb button]": {
+      "value": 1.9456,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[four-seed2, 80M, dead bomb button]": {
+      "value": 3.4644,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[four-seed2, 80M, dead bomb button]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[four-seed2, 80M, dead bomb button]": {
+      "value": 0.0,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[four-seed2, 80M, dead bomb button]": {
+      "value": 1.1263,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[four-seed2, 80M, dead bomb button]": {
+      "value": 2.5396,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed1, 20M]": {
+      "value": 1.8018,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.745,
+        "high": 1.8622,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed1, 20M]": {
+      "value": 2142.0868,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2095.4901,
+        "high": 2186.6466,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed1, 20M]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed1, 20M]": {
+      "value": 1.8018,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed1, 20M]": {
+      "value": 6.8906,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed1, 20M]": {
+      "value": 6.04,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed1, 20M]": {
+      "value": 0.8177,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed1, 20M]": {
+      "value": 2.4291,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed1, 40M]": {
+      "value": 1.731,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.6704,
+        "high": 1.796,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed1, 40M]": {
+      "value": 2019.1538,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1968.8737,
+        "high": 2064.4974,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed1, 40M]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed1, 40M]": {
+      "value": 1.731,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed1, 40M]": {
+      "value": 6.4514,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed1, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed1, 40M]": {
+      "value": 6.24,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed1, 40M]": {
+      "value": 1.3578,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed1, 40M]": {
+      "value": 1.9539,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed1, 80M]": {
+      "value": 1.3864,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.298,
+        "high": 1.4856,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed1, 80M]": {
+      "value": 2153.3134,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2054.7169,
+        "high": 2258.6298,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed1, 80M]": {
+      "value": 2648.26,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed1, 80M]": {
+      "value": 1.3392,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed1, 80M]": {
+      "value": 6.8903,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed1, 80M]": {
+      "value": 20,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed1, 80M]": {
+      "value": 6.04,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed1, 80M]": {
+      "value": 1.1777,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed1, 80M]": {
+      "value": 1.4124,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed1, 80M, dead bomb button]": {
+      "value": 2.9007,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 2.6635,
+        "high": 3.1882,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed1, 80M, dead bomb button]": {
+      "value": 1416.5798,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1338.053,
+        "high": 1494.92,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed1, 80M, dead bomb button]": {
+      "value": 2092.3,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed1, 80M, dead bomb button]": {
+      "value": 2.9007,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed1, 80M, dead bomb button]": {
+      "value": 6.9824,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed1, 80M, dead bomb button]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed1, 80M, dead bomb button]": {
+      "value": 0.0,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed1, 80M, dead bomb button]": {
+      "value": 3.3596,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed1, 80M, dead bomb button]": {
+      "value": 2.3068,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed2, 20M]": {
+      "value": 2.066,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 2.0166,
+        "high": 2.1198,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed2, 20M]": {
+      "value": 1986.1801,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1928.1738,
+        "high": 2040.4602,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed2, 20M]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed2, 20M]": {
+      "value": 2.066,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed2, 20M]": {
+      "value": 6.7981,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed2, 20M]": {
+      "value": 6.37,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed2, 20M]": {
+      "value": 1.4503,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed2, 20M]": {
+      "value": 2.5623,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed2, 40M]": {
+      "value": 1.6237,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.5738,
+        "high": 1.677,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed2, 40M]": {
+      "value": 1812.3268,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1764.5301,
+        "high": 1861.5899,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed2, 40M]": {
+      "value": 2322.54,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed2, 40M]": {
+      "value": 1.6237,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed2, 40M]": {
+      "value": 6.4571,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed2, 40M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed2, 40M]": {
+      "value": 6.27,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed2, 40M]": {
+      "value": 1.7126,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed2, 40M]": {
+      "value": 1.5756,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed2, 80M]": {
+      "value": 1.4299,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.3683,
+        "high": 1.4963,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed2, 80M]": {
+      "value": 2054.9669,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1994.0264,
+        "high": 2116.7704,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed2, 80M]": {
+      "value": 2357.62,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed2, 80M]": {
+      "value": 1.4127,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed2, 80M]": {
+      "value": 6.3799,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed2, 80M]": {
+      "value": 4,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed2, 80M]": {
+      "value": 6.25,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed2, 80M]": {
+      "value": 1.1572,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed2, 80M]": {
+      "value": 1.5276,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min[two-seed2, 80M, dead bomb button]": {
+      "value": 2.1425,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 2.0205,
+        "high": 2.2785,
+        "level": 0.95
+      }
+    },
+    "distance[two-seed2, 80M, dead bomb button]": {
+      "value": 1755.4062,
+      "unit": "mean place at which a game's ships were lost, in frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1671.0364,
+        "high": 1836.3694,
+        "level": 0.95
+      }
+    },
+    "farthest[two-seed2, 80M, dead bomb button]": {
+      "value": 2261.3,
+      "unit": "mean place at the game's end, in frames of scrolling",
+      "n": 100
+    },
+    "ships_per_min_stage1[two-seed2, 80M, dead bomb button]": {
+      "value": 2.1382,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "presses_per_s[two-seed2, 80M, dead bomb button]": {
+      "value": 6.7441,
+      "unit": "new shot presses chosen a second of play",
+      "n": 100
+    },
+    "past_stage1[two-seed2, 80M, dead bomb button]": {
+      "value": 1,
+      "unit": "games",
+      "n": 100
+    },
+    "bombs[two-seed2, 80M, dead bomb button]": {
+      "value": 0.0,
+      "unit": "a game",
+      "n": 100
+    },
+    "ships_per_min_before_the_boss[two-seed2, 80M, dead bomb button]": {
+      "value": 2.0031,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_per_min_at_the_boss[two-seed2, 80M, dead bomb button]": {
+      "value": 2.2486,
+      "unit": "lost ships a minute of play",
+      "n": 100
+    },
+    "ships_ratio_2_to_4": {
+      "value": 0.9999,
+      "unit": "the 2-frame runs' mean over the 4-frame runs'",
+      "n": 400,
+      "ci": {
+        "low": 0.9441,
+        "high": 1.0589,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[four-seed1, 80M]": {
+      "value": 0.979,
+      "unit": "0 to 3, mean over the time in play",
+      "n": 100
+    },
+    "shot_level_at_the_boss_entrance[four-seed1, 80M]": {
+      "value": 1.11,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_before_the_boss[four-seed2, 80M]": {
+      "value": 0.099,
+      "unit": "0 to 3, mean over the time in play",
+      "n": 100
+    },
+    "shot_level_at_the_boss_entrance[four-seed2, 80M]": {
+      "value": 0.17,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_before_the_boss[two-seed1, 80M]": {
+      "value": 0.038,
+      "unit": "0 to 3, mean over the time in play",
+      "n": 100
+    },
+    "shot_level_at_the_boss_entrance[two-seed1, 80M]": {
+      "value": 0.12,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_before_the_boss[two-seed2, 80M]": {
+      "value": 0.125,
+      "unit": "0 to 3, mean over the time in play",
+      "n": 100
+    },
+    "shot_level_at_the_boss_entrance[two-seed2, 80M]": {
+      "value": 0.43,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "hours_to_80M[four-seed1]": {
+      "value": 6.29,
+      "unit": "h, two runs side by side",
+      "n": 1
+    },
+    "entropy_move_shot_70_to_80M[four-seed1]": {
+      "value": 1.99,
+      "unit": "nats",
+      "n": 1
+    },
+    "hours_to_80M[four-seed2]": {
+      "value": 6.29,
+      "unit": "h, two runs side by side",
+      "n": 1
+    },
+    "entropy_move_shot_70_to_80M[four-seed2]": {
+      "value": 1.8,
+      "unit": "nats",
+      "n": 1
+    },
+    "hours_to_80M[two-seed1]": {
+      "value": 12.25,
+      "unit": "h, two runs side by side",
+      "n": 1
+    },
+    "entropy_move_shot_70_to_80M[two-seed1]": {
+      "value": 2.28,
+      "unit": "nats",
+      "n": 1
+    },
+    "hours_to_80M[two-seed2]": {
+      "value": 12.25,
+      "unit": "h, two runs side by side",
+      "n": 1
+    },
+    "entropy_move_shot_70_to_80M[two-seed2]": {
+      "value": 1.778,
+      "unit": "nats",
+      "n": 1
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed1, 20M]": {
+      "value": 0.9417,
+      "unit": "share of the threats whose end is clear",
+      "n": 343,
+      "ci": {
+        "low": 0.9149,
+        "high": 0.9655,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed1, 20M]": {
+      "value": 0.7943,
+      "unit": "share of the threats whose end is clear",
+      "n": 627,
+      "ci": {
+        "low": 0.7563,
+        "high": 0.8246,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed1, 20M]": {
+      "value": 0.6757,
+      "unit": "share of the threats whose end is clear",
+      "n": 37,
+      "ci": {
+        "low": 0.423,
+        "high": 0.829,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed1, 20M]": {
+      "value": 0.6468,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4066,
+      "ci": {
+        "low": 0.6203,
+        "high": 0.6731,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed2, 20M]": {
+      "value": 0.9277,
+      "unit": "share of the threats whose end is clear",
+      "n": 249,
+      "ci": {
+        "low": 0.8925,
+        "high": 0.9577,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed2, 20M]": {
+      "value": 0.7825,
+      "unit": "share of the threats whose end is clear",
+      "n": 561,
+      "ci": {
+        "low": 0.7407,
+        "high": 0.8176,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed2, 20M]": {
+      "value": 0.661,
+      "unit": "share of the threats whose end is clear",
+      "n": 118,
+      "ci": {
+        "low": 0.5532,
+        "high": 0.7394,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed2, 20M]": {
+      "value": 0.5289,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4434,
+      "ci": {
+        "low": 0.5067,
+        "high": 0.5521,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed1, 20M]": {
+      "value": 0.9218,
+      "unit": "share of the threats whose end is clear",
+      "n": 358,
+      "ci": {
+        "low": 0.8895,
+        "high": 0.9499,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed1, 20M]": {
+      "value": 0.8303,
+      "unit": "share of the threats whose end is clear",
+      "n": 778,
+      "ci": {
+        "low": 0.8051,
+        "high": 0.8524,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed1, 20M]": {
+      "value": 0.7176,
+      "unit": "share of the threats whose end is clear",
+      "n": 216,
+      "ci": {
+        "low": 0.6387,
+        "high": 0.7729,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed1, 20M]": {
+      "value": 0.4495,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4534,
+      "ci": {
+        "low": 0.432,
+        "high": 0.4653,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed2, 20M]": {
+      "value": 0.8843,
+      "unit": "share of the threats whose end is clear",
+      "n": 216,
+      "ci": {
+        "low": 0.8358,
+        "high": 0.9252,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed2, 20M]": {
+      "value": 0.7246,
+      "unit": "share of the threats whose end is clear",
+      "n": 501,
+      "ci": {
+        "low": 0.6845,
+        "high": 0.7563,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed2, 20M]": {
+      "value": 0.6667,
+      "unit": "share of the threats whose end is clear",
+      "n": 33,
+      "ci": {
+        "low": 0.2777,
+        "high": 0.7931,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed2, 20M]": {
+      "value": 0.519,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4245,
+      "ci": {
+        "low": 0.4993,
+        "high": 0.5383,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed1, 40M]": {
+      "value": 0.9749,
+      "unit": "share of the threats whose end is clear",
+      "n": 399,
+      "ci": {
+        "low": 0.9591,
+        "high": 0.9877,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed1, 40M]": {
+      "value": 0.9332,
+      "unit": "share of the threats whose end is clear",
+      "n": 838,
+      "ci": {
+        "low": 0.9133,
+        "high": 0.9496,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed1, 40M]": {
+      "value": 0.824,
+      "unit": "share of the threats whose end is clear",
+      "n": 551,
+      "ci": {
+        "low": 0.7985,
+        "high": 0.8458,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed1, 40M]": {
+      "value": 0.6513,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4198,
+      "ci": {
+        "low": 0.6272,
+        "high": 0.6753,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed2, 40M]": {
+      "value": 0.9375,
+      "unit": "share of the threats whose end is clear",
+      "n": 144,
+      "ci": {
+        "low": 0.8986,
+        "high": 0.9726,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed2, 40M]": {
+      "value": 0.9429,
+      "unit": "share of the threats whose end is clear",
+      "n": 998,
+      "ci": {
+        "low": 0.9278,
+        "high": 0.9563,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed2, 40M]": {
+      "value": 0.7567,
+      "unit": "share of the threats whose end is clear",
+      "n": 637,
+      "ci": {
+        "low": 0.7247,
+        "high": 0.7841,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed2, 40M]": {
+      "value": 0.5779,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4750,
+      "ci": {
+        "low": 0.5617,
+        "high": 0.5937,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed1, 40M]": {
+      "value": 0.9702,
+      "unit": "share of the threats whose end is clear",
+      "n": 336,
+      "ci": {
+        "low": 0.9486,
+        "high": 0.9881,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed1, 40M]": {
+      "value": 0.8871,
+      "unit": "share of the threats whose end is clear",
+      "n": 788,
+      "ci": {
+        "low": 0.8612,
+        "high": 0.908,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed1, 40M]": {
+      "value": 0.8174,
+      "unit": "share of the threats whose end is clear",
+      "n": 438,
+      "ci": {
+        "low": 0.7786,
+        "high": 0.8492,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed1, 40M]": {
+      "value": 0.4939,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4205,
+      "ci": {
+        "low": 0.4722,
+        "high": 0.5142,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed2, 40M]": {
+      "value": 0.9625,
+      "unit": "share of the threats whose end is clear",
+      "n": 267,
+      "ci": {
+        "low": 0.9387,
+        "high": 0.9829,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed2, 40M]": {
+      "value": 0.9571,
+      "unit": "share of the threats whose end is clear",
+      "n": 536,
+      "ci": {
+        "low": 0.9375,
+        "high": 0.9738,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed2, 40M]": {
+      "value": 0.7747,
+      "unit": "share of the threats whose end is clear",
+      "n": 546,
+      "ci": {
+        "low": 0.7367,
+        "high": 0.8042,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed2, 40M]": {
+      "value": 0.5355,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4237,
+      "ci": {
+        "low": 0.5178,
+        "high": 0.5512,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed1, 80M]": {
+      "value": 0.9241,
+      "unit": "share of the threats whose end is clear",
+      "n": 382,
+      "ci": {
+        "low": 0.8978,
+        "high": 0.9487,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed1, 80M]": {
+      "value": 0.8957,
+      "unit": "share of the threats whose end is clear",
+      "n": 719,
+      "ci": {
+        "low": 0.8704,
+        "high": 0.9168,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed1, 80M]": {
+      "value": 0.9413,
+      "unit": "share of the threats whose end is clear",
+      "n": 886,
+      "ci": {
+        "low": 0.9251,
+        "high": 0.9548,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed1, 80M]": {
+      "value": 0.6635,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4377,
+      "ci": {
+        "low": 0.6363,
+        "high": 0.6901,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[four-seed2, 80M]": {
+      "value": 0.9511,
+      "unit": "share of the threats whose end is clear",
+      "n": 307,
+      "ci": {
+        "low": 0.9233,
+        "high": 0.9745,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[four-seed2, 80M]": {
+      "value": 0.9487,
+      "unit": "share of the threats whose end is clear",
+      "n": 1267,
+      "ci": {
+        "low": 0.9344,
+        "high": 0.9604,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[four-seed2, 80M]": {
+      "value": 0.8143,
+      "unit": "share of the threats whose end is clear",
+      "n": 754,
+      "ci": {
+        "low": 0.7877,
+        "high": 0.8362,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[four-seed2, 80M]": {
+      "value": 0.5976,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4898,
+      "ci": {
+        "low": 0.5845,
+        "high": 0.6114,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed1, 80M]": {
+      "value": 0.9503,
+      "unit": "share of the threats whose end is clear",
+      "n": 382,
+      "ci": {
+        "low": 0.9254,
+        "high": 0.9724,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed1, 80M]": {
+      "value": 0.9239,
+      "unit": "share of the threats whose end is clear",
+      "n": 841,
+      "ci": {
+        "low": 0.9,
+        "high": 0.9433,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed1, 80M]": {
+      "value": 0.9128,
+      "unit": "share of the threats whose end is clear",
+      "n": 1044,
+      "ci": {
+        "low": 0.8953,
+        "high": 0.9279,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed1, 80M]": {
+      "value": 0.4908,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4531,
+      "ci": {
+        "low": 0.4775,
+        "high": 0.5043,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[two-seed2, 80M]": {
+      "value": 0.9453,
+      "unit": "share of the threats whose end is clear",
+      "n": 256,
+      "ci": {
+        "low": 0.917,
+        "high": 0.9705,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[two-seed2, 80M]": {
+      "value": 0.9594,
+      "unit": "share of the threats whose end is clear",
+      "n": 665,
+      "ci": {
+        "low": 0.9426,
+        "high": 0.974,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[two-seed2, 80M]": {
+      "value": 0.8695,
+      "unit": "share of the threats whose end is clear",
+      "n": 1088,
+      "ci": {
+        "low": 0.8488,
+        "high": 0.8881,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[two-seed2, 80M]": {
+      "value": 0.5641,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 4524,
+      "ci": {
+        "low": 0.5488,
+        "high": 0.5798,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[Zoey]": {
+      "value": 0.95,
+      "unit": "share of the threats whose end is clear",
+      "n": 100,
+      "ci": {
+        "low": 0.8953,
+        "high": 0.9832,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[Zoey]": {
+      "value": 0.9728,
+      "unit": "share of the threats whose end is clear",
+      "n": 184,
+      "ci": {
+        "low": 0.9461,
+        "high": 0.9946,
+        "level": 0.95
+      }
+    },
+    "dodged_after_60_s_at_the_boss[Zoey]": {
+      "value": 0.9609,
+      "unit": "share of the threats whose end is clear",
+      "n": 256,
+      "ci": {
+        "low": 0.9286,
+        "high": 0.9854,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[Zoey]": {
+      "value": 0.7854,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 932,
+      "ci": {
+        "low": 0.7532,
+        "high": 0.8169,
+        "level": 0.95
+      }
+    },
+    "dodged_15_to_30_s_at_the_boss[random play]": {
+      "value": 0.4938,
+      "unit": "share of the threats whose end is clear",
+      "n": 160,
+      "ci": {
+        "low": 0.391,
+        "high": 0.5904,
+        "level": 0.95
+      }
+    },
+    "dodged_30_to_60_s_at_the_boss[random play]": {
+      "value": 0.625,
+      "unit": "share of the threats whose end is clear",
+      "n": 32,
+      "ci": {
+        "low": 0.4443,
+        "high": 0.7419,
+        "level": 0.95
+      }
+    },
+    "shot_down_before_the_boss[random play]": {
+      "value": 0.3701,
+      "unit": "share of the enemies shot down before they leave",
+      "n": 3502,
+      "ci": {
+        "low": 0.3509,
+        "high": 0.3897,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed1, 80M, stage 1 before the boss]": {
+      "value": 2.244,
+      "unit": "nats; n is games",
+      "n": 40,
+      "ci": {
+        "low": 2.235,
+        "high": 2.255,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed1, 80M, stage 1 boss]": {
+      "value": 2.073,
+      "unit": "nats; n is games",
+      "n": 40,
+      "ci": {
+        "low": 1.998,
+        "high": 2.167,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed1, 80M, stage 2 before the boss]": {
+      "value": 0.585,
+      "unit": "nats; n is games",
+      "n": 27,
+      "ci": {
+        "low": 0.409,
+        "high": 0.715,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed2, 80M, stage 1 before the boss]": {
+      "value": 1.964,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 1.955,
+        "high": 1.973,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed2, 80M, stage 1 boss]": {
+      "value": 1.951,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 1.91,
+        "high": 1.994,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[four-seed2, 80M, stage 2 before the boss]": {
+      "value": 1.943,
+      "unit": "nats; n is games",
+      "n": 13,
+      "ci": {
+        "low": 1.906,
+        "high": 1.984,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed1, 80M, stage 1 before the boss]": {
+      "value": 2.554,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 2.543,
+        "high": 2.564,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed1, 80M, stage 1 boss]": {
+      "value": 2.329,
+      "unit": "nats; n is games",
+      "n": 43,
+      "ci": {
+        "low": 2.27,
+        "high": 2.39,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed1, 80M, stage 2 before the boss]": {
+      "value": 0.94,
+      "unit": "nats; n is games",
+      "n": 20,
+      "ci": {
+        "low": 0.753,
+        "high": 1.088,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed2, 80M, stage 1 before the boss]": {
+      "value": 2.093,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 2.078,
+        "high": 2.108,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed2, 80M, stage 1 boss]": {
+      "value": 1.689,
+      "unit": "nats; n is games",
+      "n": 45,
+      "ci": {
+        "low": 1.657,
+        "high": 1.725,
+        "level": 0.95
+      }
+    },
+    "entropy_move_shot[two-seed2, 80M, stage 2 before the boss]": {
+      "value": 2.054,
+      "unit": "nats; n is games",
+      "n": 4,
+      "ci": {
+        "low": 1.876,
+        "high": 2.142,
+        "level": 0.95
+      }
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "wall_clock_s": 69120.3,
+  "env": {
+    "python": "3.12.16",
+    "os": "Windows 10.0.26200 AMD64",
+    "packages": [
+      "cloudpickle==3.1.3",
+      "colorama==0.4.6",
+      "farama-notifications==0.0.6",
+      "filelock==4.3.2",
+      "fsspec==2026.9.0",
+      "gymnasium==1.4.0",
+      "hypothesis==6.170.36",
+      "imageio-ffmpeg==0.6.0",
+      "iniconfig==2.3.1",
+      "jinja2==3.1.6",
+      "markupsafe==3.0.4",
+      "maturin==1.16.0",
+      "mpmath==1.3.0",
+      "networkx==3.7",
+      "numpy==2.4.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "psutil==7.2.2",
+      "pygments==2.21.0",
+      "pytest==9.2.0",
+      "setuptools==84.2.1",
+      "sortedcontainers==2.4.0",
+      "sympy==1.14.0",
+      "torch==2.10.0+cu128",
+      "typing-extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": "NVIDIA GeForce RTX 3080, driver 621.01, torch 2.10.0+cu128",
+    "memory": null
+  },
+  "invocations": [
+    {
+      "start": "2026-12-26T01:34:05Z",
+      "wall_s": 69120.3,
+      "sha": "1ca2665fe2e685d196a8d584d41903ebfb37fab0",
+      "dirty": false
+    }
+  ],
+  "reading": {
+    "at": "80M",
+    "mark": "4 is enough",
+    "test_games_inputs": {
+      "lib": {
+        "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+        "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+      },
+      "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+      "run.sh": "b876aa9e20018a138f679eb57d1f99a007d39944",
+      "src": "923f4e162ba41d89e9fb903b3da038540c19b9cd"
+    }
+  }
+}
