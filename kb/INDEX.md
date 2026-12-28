@@ -841,4 +841,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-27-gunhed-longer | done |  |  |
 | 2026-12-27-two-games | done |  |  |
 | 2026-12-27-two-games-taught | done |  |  |
-| 2026-12-28-retries-copy | approved |  |  |
+| 2026-12-28-retries-copy | done |  |  |

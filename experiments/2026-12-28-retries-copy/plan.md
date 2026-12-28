@@ -3,7 +3,7 @@ id: 2026-12-28-retries-copy
 title: retries-copy - does an agent improve by learning from its own games with retries, more than from its plain games?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 1000
 budget_downloads_mb: 100

@@ -1,0 +1,220 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-28-retries-copy",
+ "date": "2026-12-28",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "bf1b986e94efd38672690ddd82f3f37ad16354d8",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "5788febed885a48c1310a393495bed5075ec44ba",
+  "run.sh": "fe9f2ad9543dc66c622875048bcdf7b887194f00",
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "lib": {
+   "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  }
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "playback_differences": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 4
+  },
+  "gunbird_ships_times": {
+   "value": 1.0570940305915266,
+   "unit": "1",
+   "n": 200,
+   "ci": {
+    "low": 0.9677802069159843,
+    "high": 1.1532241159046994,
+    "level": 0.95
+   }
+  },
+  "gunbird_points_same_places_times": {
+   "value": 1.03623906692404,
+   "unit": "1",
+   "n": 200,
+   "ci": {
+    "low": 0.9717280634276894,
+    "high": 1.1058292982804954,
+    "level": 0.95
+   }
+  },
+  "gunbird_points_stretch_times": {
+   "value": 1.0662176737536853,
+   "unit": "1",
+   "n": 200,
+   "ci": {
+    "low": 0.9655356933472037,
+    "high": 1.1776658127479072,
+    "level": 0.95
+   }
+  },
+  "gunbird_plain_gain": {
+   "value": 0.9753576635138411,
+   "unit": "1",
+   "n": 200
+  },
+  "gunbird_plain_over_agent": {
+   "value": 1.0289499378424667,
+   "unit": "1",
+   "n": 200
+  },
+  "gunbird_retry_1_ships_per_min": {
+   "value": 1.5047883860488203,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunbird_plain_1_ships_per_min": {
+   "value": 1.4235142215369183,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunbird_agent_ships_per_min": {
+   "value": 1.3834630521692688,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunbird_random_ships_per_min": {
+   "value": 3.008762235554152,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunhed_ships_times": {
+   "value": 1.0162493520709799,
+   "unit": "1",
+   "n": 200,
+   "ci": {
+    "low": 0.9571709616587829,
+    "high": 1.0784028945113302,
+    "level": 0.95
+   }
+  },
+  "gunhed_points_same_places_times": {
+   "value": 0.9650232738359731,
+   "unit": "1",
+   "n": 200,
+   "ci": {
+    "low": 0.90593898113598,
+    "high": 1.0298248809172714,
+    "level": 0.95
+   }
+  },
+  "gunhed_points_stretch_times": {
+   "value": 0.918362853370129,
+   "unit": "1",
+   "n": 200,
+   "ci": {
+    "low": 0.8152886194147742,
+    "high": 1.037606046079712,
+    "level": 0.95
+   }
+  },
+  "gunhed_plain_gain": {
+   "value": 0.9524185741088044,
+   "unit": "1",
+   "n": 200
+  },
+  "gunhed_plain_over_agent": {
+   "value": 1.0469673585073633,
+   "unit": "1",
+   "n": 200
+  },
+  "gunhed_retry_1_ships_per_min": {
+   "value": 1.2989192173219652,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunhed_plain_1_ships_per_min": {
+   "value": 1.2781501062460134,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunhed_agent_ships_per_min": {
+   "value": 1.220811800731058,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunhed_random_ships_per_min": {
+   "value": 2.425868278989419,
+   "unit": "1/min",
+   "n": 100
+  },
+  "gunhed_blind_ships_per_min": {
+   "value": 2.046947714207501,
+   "unit": "1/min",
+   "n": 100
+  }
+ },
+ "seeds": [
+  1
+ ],
+ "wall_clock_s": 11473.3,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": "Apple M4 (MPS) via torch 2.10.0",
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-28T17:03:52Z",
+   "wall_s": 0.0,
+   "sha": "bf1b986e94efd38672690ddd82f3f37ad16354d8",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-28T17:33:25Z",
+   "wall_s": 2686.4,
+   "sha": "bf1b986e94efd38672690ddd82f3f37ad16354d8",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-28T18:18:57Z",
+   "wall_s": 5723.0,
+   "sha": "bf1b986e94efd38672690ddd82f3f37ad16354d8",
+   "dirty": false
+  },
+  {
+   "start": "2026-12-28T19:54:39Z",
+   "wall_s": 3063.9,
+   "sha": "bf1b986e94efd38672690ddd82f3f37ad16354d8",
+   "dirty": false
+  }
+ ],
+ "reading": "no use for copying"
+}
