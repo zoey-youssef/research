@@ -46,6 +46,25 @@ New ground is how many frames the stage scrolled onto places not reached before 
 - **Agent 1 fell back between 10M and 20M** (return 37.1 to 30.3).
 - **Both improved strongly from 20M to 40M,** on return, score and new ground by more than luck in the games explains.
 
+## Correction: the power-ups
+
+Found on 27 December 2026, after the results. The count of power-ups that appeared in the test games was about twice too high. No mark, no other number here or on the live page and nothing in the training used it.
+
+- **Where it stood:** in the notes on the test games, and on the live page as "Power-ups taken" (the graph's share and the table). This page didn't state it.
+- **Why:** the reader took only the low byte of each item's place. One that crossed the picture's 255th pixel, or left below, began again as a new one.
+- **How it was counted anew:** all 600 games were played again from their stored decisions and ended as stored. The old way of reading gives the old numbers exactly; the right way gives these (the script and the code behind these counts come with the later write-up on longer Gunhed training). This section is added by hand: a rerun of `analysis/reading.py` writes the page without it.
+
+| Test games | Appeared: before | Appeared: now | Taken: before | Taken: now | Share taken: before | Share taken: now |
+|---|---|---|---|---|---|---|
+| Agent 1, 10M | 1,491 | 761 | 219 | 245 | 15% | 32% |
+| Agent 1, 20M | 1,709 | 838 | 185 | 218 | 11% | 26% |
+| Agent 1, 40M | 2,763 | 1,362 | 407 | 492 | 15% | 36% |
+| Agent 2, 10M | 1,099 | 518 | 68 | 77 | 6% | 15% |
+| Agent 2, 20M | 987 | 461 | 55 | 76 | 6% | 16% |
+| Agent 2, 40M | 3,300 | 1,721 | 644 | 680 | 20% | 40% |
+
+Counted: items for the shot that appeared before the first mini-boss. "Taken" stays rough: an item that goes while the ship is within 24 pixels counts.
+
 ## The learning curves
 
 Means over the training games that ended in each stretch of 4M frames.
