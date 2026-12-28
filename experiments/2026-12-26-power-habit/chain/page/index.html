@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gunbird power-ups</title>
+<meta name="claude:search" content="Results of three changes to how Gunbird agents learn, meant to make them pick up power-ups and keep a strong shot. Two agents for each change, beside two agents trained as before. Shows the shot's level and ships lost in test games, and the training's curves.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#14476b);--soft:light-dark(#e8f4fb,#132338);--mute:light-dark(#4a5d73,#9fb2c7);--line:light-dark(#d5e3ee,#24384f);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#1d8a5b,#3aa676);--n:light-dark(#6b7a8c,#8fa1b5);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4.6vw,44px)}h2{font-size:26px}h3{font-size:16px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--sky);color:light-dark(#10223a,#e6eef7);padding:32px 0 26px}
+#say{margin:10px 0 0;max-width:70ch}#say.bad{background:var(--bg);color:var(--bad);font-weight:600;padding:8px 12px;border-radius:8px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:22px}
+.figs b{display:block;font:600 28px/1.15 Outfit,sans-serif}.figs span{font-size:14px}
+.runs{display:grid;gap:10px;margin-top:20px}.run{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:12px;align-items:center;font-size:14px}
+@media(max-width:600px){.run{grid-template-columns:86px 1fr auto}}.bar{height:12px;border-radius:6px;background:light-dark(#ffffff99,#0b172699);overflow:hidden}.bar i{display:block;height:100%}
+section{padding:30px 0;border-top:1px solid var(--line)}main section:first-child{border:0}
+section>p{max-width:74ch;color:var(--mute);margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:26px 28px;margin-top:20px}
+.wide{grid-column:1/-1}
+figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin:2px 0 6px;min-height:21px}
+svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}svg text{fill:var(--mute);font:12px Inter,sans-serif}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:12px}.key i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+#tip{position:fixed;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px #0003;display:none;z-index:5;max-width:300px}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.tab{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}th,td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600}
+summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);margin-top:14px}
+</style></head><body>
+<header><div class="w"><h1 id="title">Loading the runs…</h1><p id="say"></p><div class="figs" id="figs"></div><div class="runs" id="runs"></div></div></header>
+<main class="w">
+<section><h2>What came out</h2>
+<p><b>None of the three changes passed.</b> Stronger start was stopped by the check at 20M frames, went on after all, and didn't pass at 40M. Pay by points and free critic were stopped at 20M.</p>
+<p><b>Stronger start's shot was stronger at 40M than at 20M, in both agents.</b> In training, half of its new ships began with a stronger shot; the test games are normal. At 20M frames both agents had a weak shot, 0.41 and 0.36 on average before the first boss, against 0.87 and 0.43 for the agents trained as before. At 40M they have 1.15 and 0.79, against 0.88 and 0.36.</p>
+<p>Run 1 now has the strongest shot of the four and gets as far as the agents trained as before. Run 2 is about level with the better one of them, loses more ships than both and gets less far. A pass needed 1.18 in both, a larger share of the power-ups than either agent trained as before, at most 10% more ships lost than their mean, and a mean distance of at least 2,021. None of these was met.</p>
+<p><b>More training and the restart can't be told apart.</b> The check at 20M led to a stop, and at 27.8M the training was started again. In the test games run 1 gained 0.07 levels before that, which is within luck, and 0.67 after it, most of it by 30M. Run 2 gained 0.36 before it, and after it 0.07, within luck again. In the training's own games both got a stronger shot right at the restart; run 1 kept it, run 2 lost it again by 30M. What caused run 1's jump is open. So this doesn't show that the check came too early.</p>
+<p><b>Pay by points and free critic were never seen past 20M,</b> so nobody knows what more training would have done. Run 2 of pay by points was still getting stronger in training when it was stopped.</p>
+<p><b>Looked at afterwards:</b> the gain from 20M to 40M is larger than luck in the test games allows, in both runs. Run 2's shot went up and down on the way. Given a strong shot from the start of a test game, run 1's first ship lasts much longer than at 20M, 51 seconds against 20. With the basic shot it gained about as much, so the strong shot doesn't look like the reason. Run 2's lasts no longer than before.</p>
+<p><b>Two agents can't show that the change did it.</b> The two trained as before had the same settings, and at 40M they are 0.52 levels apart; stronger start gained 0.74 and 0.43. This is also about Gunbird only, where a strong shot makes the first boss harder. What the plan expected: a pass for stronger start with a chance of 40%, for pay by points 20%, for free critic 10%.</p></section>
+<section><h2>Which change keeps the shot strong?</h2>
+<p>100 normal test games of each snapshot, on the same 100 seeds for all. The shot's level goes from 0 to 3. At 20M frames a change was stopped if neither of its agents had a stronger shot than the better agent trained as before. At 40M a change passed if both its agents were at least 0.3 levels above that one and at 1.18 or more, both took a larger share of the power-ups, and they didn't play worse. A pass would have been a lead, not a finding.</p>
+<div class="key" id="key"></div><div class="grid" id="tests"></div>
+<details><summary>The same as a table</summary><div class="tab" id="table"></div></details></section>
+<section id="dodging"><h2>Dodging, and clearing the screen</h2>
+<p>Every test game was played again to read its bullets and enemies. A threat is a bullet that would hit the ship within about half a second if it stood still. The share dodged leaves out the threats whose end can't be told, because a bomb went off or another bullet had hit first. The thin bars show the share if all of those had hit, and if none had. Dashed lines: random play and Zoey's own 16 recordings, with their bars at the right edge.</p>
+<p>The bullets change during the boss fight, so players are compared inside one part of it. The large graph shows 30 to 60 seconds. That part was chosen after seeing the numbers: before it, the agents trained as before already dodge about as much as Zoey, so it can't show their progress. Zoey also reaches the boss with a stronger shot (<span id="dodge-power"></span>). An agent's points say nothing about another training run of the same kind.</p>
+<div class="key" id="dodge-key"></div>
+<div class="grid" id="dodge-graphs"></div>
+<details><summary>The same as a table</summary><div class="tab" id="dodge-table"></div></details></section>
+<section id="toldbox"><h2>Results as they came</h2><p>The messages of the running experiment, newest first, as they were sent.</p><div id="told"></div></section>
+<section><h2>The training</h2><p>Every point is a mean over some of the training's own games, which start anew all the time. Games that are still going on count only when they end. Shaded: paused.</p><div class="grid" id="training"></div></section>
+<section><h2>What a game earns</h2><p>The reward of a mean training game, by part. A cleared stage pays 10, however its boss ended.</p><div class="grid" id="pay"></div></section>
+<section><h2>Shooting, bombs and power-ups</h2><p>Logged only, never paid.</p><div class="grid" id="hands"></div></section>
+</main><div id="tip" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg";
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;return e};
+const M=n=>n==null?"–":Math.abs(n)>=1e6?+(n/1e6).toFixed(1)+"M":Math.abs(n)>=1e4?Math.round(n/1e3)+"k":String(Math.round(n));
+const pct=x=>x==null?"–":Math.round(100*x)+"%",num=d=>x=>x==null?"–":x.toFixed(d),sci=x=>x==null?"–":x.toExponential(1);
+const dur=s=>s>=172800?(s/86400).toFixed(1)+" days":s>=7200?(s/3600).toFixed(1)+" h":Math.max(0,Math.round(s/60))+" min";
+const COL={control:"var(--n)",levels:"var(--a)",points:"var(--b)",free:"var(--c)"},NAME={control:"as before",levels:"stronger start",points:"pay by points",free:"free critic"},DASH={1:"",2:"6 5"},tip=$("tip");
+function nice(lo,hi){const r=hi-lo||1,p=10**Math.floor(Math.log10(r/3)),s=[1,2,5,10].map(k=>k*p).find(k=>r/k<=4.5),o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+s*1e-6;v+=s)o.push(Math.abs(v)<s*1e-6?0:v);return o}
+/* series: [{name,color,pts:[{x,y,lo,hi,say}]}] */
+function chart(title,note,series,o){
+ const f=el("figure",o.wide?"wide":""),big=o.wide&&innerWidth>700,W=big?1000:340,H=big?300:190,L=46,R=10,T=8,B=24,all=series.flatMap(s=>s.pts).filter(p=>p.y!=null);
+ f.append(el("h3","",title),el("figcaption","",note));
+ if(!all.length){f.append(el("p","none","Nothing yet."));return f}
+ const ys=all.flatMap(p=>[p.y,p.lo??p.y,p.hi??p.y]);let lo=o.min??Math.min(...ys),hi=o.max??Math.max(...ys);if(hi-lo<1e-12){hi+=Math.abs(hi)||1}if(o.max==null)hi+=.06*(hi-lo);if(o.min==null)lo-=.04*(hi-lo);
+ const X=x=>L+(W-L-R)*x/o.length,Y=y=>H-B-(H-B-T)*(Math.min(hi,Math.max(lo,y))-lo)/(hi-lo),s=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":title+". "+series.map(q=>{const p=q.pts.filter(p=>p.y!=null).at(-1);return p?`${q.name}: ${o.fmt(p.y)} at ${(o.at||(x=>M(x)+" frames"))(p.x)}`:""}).join(". ")});
+ if(o.mark&&o.mark<=o.length)s.append(sv("line",{x1:X(o.mark),x2:X(o.mark),y1:T,y2:H-B,stroke:"var(--mute)","stroke-dasharray":"2 4"}));
+ for(const [a,b] of o.pauses||[])s.append(sv("rect",{x:X(a)-1,y:T,width:Math.max(2,X(b)-X(a)),height:H-B-T,fill:"var(--soft)"}));
+ for(const v of nice(lo,hi))s.append(sv("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--line)"}),sv("text",{x:L-7,y:Y(v)+4,"text-anchor":"end"},o.fmt(v)));
+ const ticks=o.ticks||4,at=o.at||(x=>M(x)+" frames");for(let i=0;i<=ticks;i++)s.append(sv("text",{x:X(o.length*i/ticks),y:H-6,"text-anchor":i===ticks?"end":"middle"},M(o.length*i/ticks)));
+ for(const q of series){const p=q.pts.filter(p=>p.y!=null);if(!p.length)continue;
+  const path=(g,ps=p)=>ps.map((p,i)=>(i?"L":"M")+X(p.x).toFixed(1)+" "+Y(g(p)).toFixed(1)).join("");
+  if(p[0].lo!=null)s.append(sv("path",{d:path(p=>p.hi)+path(p=>p.lo,[...p].reverse()).replace("M","L")+"Z",fill:q.color,opacity:.1}));
+  s.append(sv("path",{d:path(p=>p.y),fill:"none",stroke:q.color,"stroke-width":2,"stroke-dasharray":q.dash||"none","stroke-linejoin":"round","stroke-linecap":"round"}));
+  if(o.dots||p.length<3)for(const d of p)s.append(sv("circle",{cx:X(d.x),cy:Y(d.y),r:4.5,fill:q.color,stroke:"var(--bg)","stroke-width":2}))}
+ const cross=sv("line",{y1:T,y2:H-B,stroke:"var(--mute)",visibility:"hidden"});s.append(cross);
+ const hide=()=>{tip.style.display="none";cross.setAttribute("visibility","hidden")};
+ s.addEventListener("pointermove",e=>{const b=s.getBoundingClientRect(),x=((e.clientX-b.left)/b.width*W-L)/(W-L-R)*o.length,near=all.reduce((a,p)=>Math.abs(p.x-x)<Math.abs(a.x-x)?p:a).x;
+  tip.replaceChildren(el("b","",o.at||near?at(near):"Before the training"));
+  for(const q of series){const c=q.pts.filter(p=>p.y!=null);if(!c.length)continue;const p=c.reduce((a,p)=>Math.abs(p.x-near)<Math.abs(a.x-near)?p:a);if(Math.abs(p.x-near)>o.length/40)continue;const d=el("div"),i=el("i");i.style.cssText=`display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle;background:${q.color}`;d.append(i,`${q.name}: ${p.say||o.fmt(p.y)}`);tip.append(d)}
+  cross.setAttribute("x1",X(near));cross.setAttribute("x2",X(near));cross.setAttribute("visibility","visible");tip.style.display="block";
+  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,e.clientX+14))+"px";tip.style.top=(e.clientY-h-12<6?e.clientY+16:e.clientY-h-12)+"px"});
+ s.addEventListener("pointerleave",hide);s.addEventListener("pointercancel",hide);f.append(s);return f}
+/* Only a reward's part or a setting (o.setting) that can't move is no graph: with the same value for every agent at every point, its name and value go in one line under its group. It comes back by itself once a value differs. A flat result is still a result, and a graph with a reference line compares with it: both are always drawn. */
+const flat={};
+function put(box,title,note,series,o){
+ const has=series.map(s=>s.pts.filter(p=>p.y!=null)).filter(p=>p.length),v=has.flat().flatMap(p=>[p.y,p.lo??p.y,p.hi??p.y]);
+ if(box!=="pay"&&!o.setting||o.refs||has.length<2||Math.max(...v)-Math.min(...v)>1e-12){$(box).append(chart(title,note,series,o));return}
+ if(!flat[box]){flat[box]=el("p","","The same for every agent at every point.");$(box).after(flat[box])}
+ flat[box].append(` ${title}: `,el("b","",o.fmt(v[0]).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")),".")}
+const table=(head,rows)=>{const t=el("table"),h=el("tr");head.forEach(x=>h.append(el("th","",x)));t.append(h);rows.forEach(r=>{const l=el("tr");r.forEach(x=>l.append(el("td","",x)));t.append(l)});return t};
+function show(d){
+ const R=Object.entries(d.runs).map(([k,r])=>({key:k,...r,name:`${NAME[r.arm]}, run ${r.seed}`,color:COL[r.arm],dash:DASH[r.seed]})),now=Date.now()/1e3,begun=d.status_t!=null,age=begun?now-d.status_t:0,over=d.stage==="done",far=Math.max(d.check,...R.filter(r=>!r.control).map(r=>r.frames)),A=R.filter(r=>!r.control);
+ const len=d.check*Math.max(1,Math.ceil(far/d.check-.002)),compared=A.map(r=>r.dropped?d.check:Math.min(d.check,r.frames)).reduce((a,b)=>a+b,0)/(d.check*A.length),live=R.filter(r=>r.running),sps=live.reduce((a,r)=>a+(r.sps||0),0),left=A.reduce((a,r)=>a+(r.stopped||r.dropped?0:Math.max(0,d.check-r.frames)),0),stopped=R.filter(r=>r.stopped);
+ $("title").textContent=!begun?"Three changes for a stronger shot, not started yet":left?`Three changes for a stronger shot: ${pct(compared)} of the way`:over?"None of three changes passed":`Past the check at ${M(d.check)} frames`;
+ const say=$("say");say.className="";
+ if(!over&&age>3*3600){say.className="bad";say.textContent=`This page's data is ${dur(age)} old. Something between the PC and this page is broken; the runs may well be going on.`}
+ else if(!begun)say.textContent="The curves appear here once the training runs.";
+ else say.textContent=stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}. Two train at a time.`:over?"Trained on 26 and 27 December 2026. This page is final.":"None is training right now.";
+ const paused=d.pauses.reduce((a,[f,t])=>a+(t||d.status_t)-f,0);
+ for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the plan's end, if none is stopped"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]].filter(x=>!over||x[1]==="trained")){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}
+ for(const r of R){const x=el("div","run"),b=el("div","bar"),i=el("i");i.style.cssText=`width:${Math.min(100,100*r.frames/len)}%;background:var(--ink)`;b.append(i);x.append(el("b","",r.name),b,el("span","",`${M(r.frames)} frames${r.dropped?", stopped by the mark at 20M":r.stopped?", stopped by a fault":r.control?", trained before":r.running?", training":r.done?", at its end":""}`));$("runs").append(x);
+  const k=el("span"),c=sv("svg",{viewBox:"0 0 26 4",style:"display:inline-block;width:26px;height:4px;margin-right:7px;vertical-align:middle"});c.append(sv("line",{x1:0,x2:26,y1:2,y2:2,stroke:r.color,"stroke-width":3,"stroke-dasharray":r.dash||"none"}));k.append(c,r.name);$("key").append(k)}
+ const ser=g=>R.map(r=>({name:r.name,color:r.color,dash:r.dash,pts:g(r)})),n1=num(1),n2=num(2);
+ const test=(t,n,g,fmt,o={},more=()=>({}))=>$("tests").append(chart(t,n,ser(r=>r.tests.map(s=>({x:s.x,y:g(s),...more(s)}))),{length:len,fmt,min:0,dots:true,mark:d.early,...o}));
+ test("Mean shot level before the first boss","test games; 0 to 3",s=>s.level,n2,{wide:true});
+ test("Shot level as the boss comes","mean over the games that get there",s=>s.level_in,n2);
+ test("Shot level at the first boss","mean over the fight, in stage 1",s=>s.level_at,n2);
+ test("Power-ups taken","share of those that appear before the boss",s=>s.share,pct,{},s=>({say:`${pct(s.share)} of ${s.of}`}));
+ test("Ships lost a minute","test games, all stages",s=>s.ships,n2,{wide:true},s=>s.band?{lo:s.band[0],hi:s.band[1],say:`${n2(s.ships)} (luck: ${n2(s.band[0])} to ${n2(s.band[1])})`}:{});
+ test("Ships lost a minute in stage 1","an agent that dies early sees only the easy part",s=>s.ships1,n2);
+ test("Ships lost a minute before the first boss","all of stage 1 up to it",s=>s.boss.before,n2);
+ test("Ships lost a minute at the first boss","only games that got there count",s=>s.boss.at,n2);
+ test("Mean distance","frames in which the stage scrolls; random play: 1,532",s=>s.distance,M);
+ test("Past stage 1","share of the test games",s=>s.past1/s.games,pct);
+ const seen="share of the decisions, one looked at every 4 frames";
+ test("Bomb pressed when it can go off",seen,s=>s.bomb.usable,pct,{max:1});
+ test("Bomb pressed right after another",`one is left, but nothing happens for about 2 s; ${seen}`,s=>s.bomb.waiting,pct,{max:1});
+ test("Bomb pressed with none left",`it does nothing then; ${seen}`,s=>s.bomb.none,pct,{max:1});
+ test("A new ship keeps its first bomb","seconds, median",s=>s.first_bomb_s,n2);
+ for(const [k,t] of [["before","before the first boss"],["at","at the first boss"]])$("tests").append(chart("Time to a lost ship by shot level",`${t}; seconds in play for each ship lost, each agent's newest test games. Levels with fewer than 5 lost ships are left out. No fair comparison: the levels are met at different moments`,ser(r=>{const l=r.tests.at(-1);return l?l.life[k].map(([x,y,n])=>({x,y,say:`${n1(y)} s (${n} ships, ${l.mark})`})):[]}),{length:3,ticks:3,at:x=>`Shot level ${x}`,fmt:n1,min:0,dots:true}));
+ $("table").append(table(["Agent","Frames","Shot level","As the boss comes","At the boss","Power-ups taken","Ships a minute","Ships in stage 1","Ships before the boss","Ships at the boss","Distance","Past stage 1","Score","Bombs a game"],R.flatMap(r=>r.tests.map(s=>[r.name,s.mark,n2(s.level),n2(s.level_in),n2(s.level_at),`${pct(s.share)} of ${s.of}`,n2(s.ships),n2(s.ships1),n2(s.boss.before),n2(s.boss.at),M(s.distance),`${s.past1} of ${s.games}`,M(s.score),n1(s.bombs)]))));
+ if(d.told.length)for(const x of [...d.told].reverse()){const p=el("p");p.style.maxWidth="80ch";p.append(el("b","",new Date(x.t*1e3).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"})+" "),R.reduce((t,r)=>t.replaceAll(r.key,r.name).replaceAll(`${r.arm}${r.every} at`,`${NAME[r.arm]} at`),x.text));$("told").append(p)}
+ else $("told").append(el("p","none","The first come when the first two agents reach 20M frames."));
+ const gapsOf=r=>{const at=t=>{let b=0;for(const p of r.curve)if(p.t<=t)b=p.x;return b};return d.pauses.filter(([f])=>r.curve.length&&f>r.curve[0].t&&f<r.curve.at(-1).t).map(([f,t])=>[at(f),at(t||d.status_t)])},gaps=R.flatMap(gapsOf);
+ const line=(box,t,n,g,fmt,o={})=>put(box,t,n,ser(r=>r.curve.map(p=>({x:p.x,y:g(p)}))),{length:len,fmt,pauses:gaps,mark:d.check,...o});
+ line("training","Shot level before the first boss","in training games; the stronger start's given levels count",p=>p.level,n2,{min:0});
+ line("training","Ships lost a minute","in training games",p=>p.ships,n2,{min:0});
+ line("training","Length of a game","minutes of play",p=>p.length_s==null?null:p.length_s/60,n1,{min:0});
+ line("training","Score of a game","points",p=>p.score,M,{min:0});
+ line("training","Randomness of move and shot","entropy; 2.89 is pure chance, under 1.0 sends a word",p=>p.entropy_move_shot,n2);
+ line("training","Randomness of the bomb button","entropy; 0.69 is a coin flip",p=>p.entropy_bomb,n2,{min:0});
+ line("training","Commonest action","share of all decisions",p=>p.commonest_action,pct,{min:0});
+ line("training","Critic","share of the returns it explains; over half is expected by 20M frames",p=>p.explained,pct,{min:0,max:1});
+ line("training","Change of the policy per update","KL divergence",p=>p.approx_kl,num(4),{min:0});
+ line("training","Learning rate","by plan",p=>p.lr,sci,{min:0,setting:true});line("training","Randomness bonus","by plan",p=>p.ent_coef,num(4),{min:0,setting:true});
+ line("training","Speed","game frames a second of one run",p=>p.sps,M,{min:0});
+ line("training","Share of the time spent playing","against learning; waiting for the card isn't in it",p=>{const a=p.rollout_s,b=p.update_s;return a==null||b==null?null:a/(a+b)},pct,{min:0,max:1});
+ for(const [k,t] of [["distance","Distance"],["stages cleared","Stages cleared"],["scoring","Scoring"],["lost ships","Lost ships"],["game over","Game over"]])line("pay",t,"reward per game",p=>p.pay?p.pay[k]:null,n1,k==="lost ships"||k==="game over"?{max:0}:{min:0});
+ for(const [k,t] of [["before","before the first boss"],["at","at the first boss"],["after","after it"]])line("hands","Shot presses a second",t+"; fire is full from about 3.7 on",p=>p.presses[k],n1,{min:0});
+ line("hands","Bombs used","per game",p=>p.bombs,n1,{min:0});line("hands","Power-ups picked up","per game, P and B",p=>p.got,n1,{min:0});
+}
+/* Dodging and the clear screen. Uses the page's own $, el, sv, chart, table, nice, M, pct, num, tip, COL, NAME, DASH. D: dodge.json. d: data.json. Call after show(d) has built the page. */
+function dodging(d, D) {
+  const runs = Object.entries(d.runs).map(([key, r]) => ({ key, name: `${NAME[r.arm]}, run ${r.seed}`, color: COL[r.arm], dash: DASH[r.seed], arm: r.arm, seed: r.seed, sets: D.agents[key] || {} })).filter(r => Object.keys(r.sets).length);
+  const LEVELS = [["Zoey", D.zoey], ["random play", D.random]], MARKS = [...new Set(runs.flatMap(r => Object.keys(r.sets)))].map(m => [m, 1e6 * parseInt(m)]).filter(([, x]) => x <= d.check).sort((a, b) => a[1] - b[1]), part = i => s => s.boss.windows[i];
+  const box = $("dodge-graphs"), one = x => (100 * x).toFixed(0) + "%", FEW = 20;
+  for (const r of runs) { const k = el("span"), c = sv("svg", { viewBox: "0 0 26 12", style: "display:inline-block;width:26px;height:12px;margin-right:7px;vertical-align:middle" }); c.append(sv("line", { x1: 0, x2: 26, y1: 6, y2: 6, stroke: r.color, "stroke-width": 2, "stroke-dasharray": r.dash || "none" }), sv("circle", { cx: 13, cy: 6, r: 4, fill: r.seed === 1 ? r.color : "var(--bg)", stroke: r.color, "stroke-width": 2 })); k.append(c, r.name); $("dodge-key").append(k) }
+  /* One point per run and mark, side by side, each with a thin bar from lo to hi. get(set) -> {y, lo, hi, say} or null. */
+  function marks(title, note, get, o = {}) {
+    const f = el("figure", o.wide ? "wide" : ""), big = o.wide && innerWidth > 700, W = big ? 1000 : 340, H = big ? 320 : 220, L = 46, R = big ? 150 : 120, T = 12, B = 24, lo = o.min ?? 0, hi = o.max ?? 1;
+    f.append(el("h3", "", title), el("figcaption", "", note));
+    const slot = (W - L - R) / Math.max(1, MARKS.length), step = Math.min(big ? 16 : 7, slot / (runs.length + 1)), X = (m, r) => L + slot * (m + .5) + (r - (runs.length - 1) / 2) * step, Y = y => H - B - (H - B - T) * (Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo);
+    const pts = runs.map((r, k) => MARKS.map(([m, frames], i) => r.sets[m] && { x: X(i, k), m, ...get(r.sets[m]) }).filter(p => p && p.y != null)), levels = LEVELS.map(([name, s]) => ({ name, ...get(s) })).filter(l => l.y != null);
+    if (!pts.flat().length) { f.append(el("p", "none", "Too few threats in this part.")); box.append(f); return }
+    const s = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title + ". " + runs.map((r, k) => pts[k].length ? `${r.name}: ${one(pts[k].at(-1).y)} at ${pts[k].at(-1).m} frames` : "").filter(Boolean).concat(levels.map(l => `${l.name}: ${one(l.y)}`)).join(". ") });
+    for (const v of nice(lo, hi)) s.append(sv("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--line)" }), sv("text", { x: L - 7, y: Y(v) + 4, "text-anchor": "end" }, one(v)));
+    MARKS.forEach(([m], i) => s.append(sv("text", { x: L + slot * (i + .5), y: H - 6, "text-anchor": "middle" }, m + " frames")));
+    const at = levels.map(l => Y(l.y));
+    if (at.length > 1 && Math.abs(at[0] - at[1]) < 14) { const mid = (at[0] + at[1]) / 2, up = at[0] <= at[1] ? 0 : 1; at[up] = mid - 7; at[1 - up] = mid + 7 }
+    levels.forEach((l, i) => { const x = W - R + 5 + 5 * i;
+      s.append(sv("line", { x1: L, x2: W - R, y1: Y(l.y), y2: Y(l.y), stroke: "var(--mute)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }), sv("line", { x1: x, x2: x, y1: Y(l.lo), y2: Y(l.hi), stroke: "var(--mute)", "stroke-width": 1.5 }), sv("text", { x: W - R + 16, y: at[i] + 4 }, `${l.name} ${one(l.y)}`)) });
+    runs.forEach((r, k) => { const p = pts[k];
+      if (p.length > 1) s.append(sv("path", { d: p.map((q, i) => (i ? "L" : "M") + q.x.toFixed(1) + " " + Y(q.y).toFixed(1)).join(""), fill: "none", stroke: r.color, "stroke-width": 2, "stroke-dasharray": r.dash || "none", opacity: .45 }));
+      for (const q of p) s.append(sv("line", { x1: q.x, x2: q.x, y1: Y(q.lo), y2: Y(q.hi), stroke: r.color, "stroke-width": 1.5 })) });
+    runs.forEach((r, k) => { for (const q of pts[k]) { const c = r.seed === 1 ? sv("circle", { cx: q.x, cy: Y(q.y), r: big ? 5 : 4, fill: r.color, stroke: "var(--bg)", "stroke-width": 2 }) : sv("circle", { cx: q.x, cy: Y(q.y), r: big ? 4 : 3.2, fill: "var(--bg)", stroke: r.color, "stroke-width": 2 }); s.append(c) } });
+    s.addEventListener("pointermove", e => { const b = s.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, i = Math.max(0, Math.min(MARKS.length - 1, Math.floor((x - L) / slot))), m = MARKS[i][0], line = (c, t) => { const v = el("div"), k = el("i"); k.style.cssText = `display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle;background:${c}`; v.append(k, t); return v };
+      tip.replaceChildren(el("b", "", m + " frames"), ...runs.flatMap((r, k) => pts[k].filter(p => p.m === m).map(p => line(r.color, `${r.name}: ${p.say}`))), ...levels.map(l => line("var(--mute)", `${l.name}: ${l.say}`)));
+      tip.style.display = "block"; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, e.clientX + 14)) + "px"; tip.style.top = Math.max(6, e.clientY - h - 12 < 6 ? Math.min(e.clientY + 16, innerHeight - h - 6) : e.clientY - h - 12) + "px" });
+    const hide = () => { tip.style.display = "none" }; s.addEventListener("pointerleave", hide); s.addEventListener("pointercancel", hide);
+    f.append(s); box.append(f);
+  }
+  const dodged = i => s => { const w = part(i)(s); return !w.enough || w.threats < FEW ? { y: null } : { y: w.dodged[0], lo: w.if_all_hit[0], hi: w.if_none_hit[0], say: `${one(w.dodged[0])} of ${w.threats} threats (${one(w.if_all_hit[0])} to ${one(w.if_none_hit[0])}); ${w.hits_per_100[0].toFixed(1)} hits per 100` } };
+  const few = `; left out under ${FEW} threats or ${D.few_games} games`;
+  marks("Threats dodged at the first boss, 30 to 60 seconds in", "share, with its bounds" + few, dodged(2), { wide: true, min: .2 });
+  marks("The first 15 seconds", "few bullets yet" + few, dodged(0), { min: .2 });
+  marks("15 to 30 seconds", "share dodged, with its bounds", dodged(1), { min: .2 });
+  marks("After 60 seconds", "only games that last so long; share dodged, with its bounds", dodged(3), { min: .2 });
+  marks("Enemies shot down before the first boss", "share shot down before they leave; kills by a bomb left out. Thin bars: luck of the games", s => { const e = s.enemies, v = e.shot_down; return { y: v[0], lo: v[1], hi: v[2], say: `${one(v[0])} of ${M(e.down + e.left)} (luck: ${one(v[1])} to ${one(v[2])}); by bombs ${e.bomb}` } }, { wide: true, min: .2, max: 1 });
+  /* By place: the two runs of a change as one line, at the newest mark that all of them have. */
+  const shared = MARKS.filter(([m]) => runs.every(r => r.sets[m])).at(-1), arms = [...new Set(runs.map(r => r.arm))];
+  if (shared) for (const [k, what] of [[1, "Enemies"], [2, "Bullets"]]) {
+    const curve = sets => { const by = {}; for (const s of sets) for (const c of s.screen_way.curve) (by[c[0]] ??= []).push(c[k]); return Object.entries(by).filter(([x, v]) => v.length === sets.length && x < 2100).map(([x, v]) => ({ x: +x + 150, y: v.reduce((a, b) => a + b, 0) / v.length })) };
+    const series = [...arms.map(a => ({ name: NAME[a], color: COL[a], pts: curve(runs.filter(r => r.arm === a).map(r => r.sets[shared[0]])) })), { name: "Zoey", color: "var(--ink)", pts: curve([D.zoey]) }, { name: "random play", color: "var(--mute)", dash: "2 4", pts: curve([D.random]) }];
+    const g = chart(`${what} on the screen`, `mean on the way to the first boss, by place in frames of scrolling; two runs a line, at ${shared[0]} frames`, series, { length: 2100, ticks: 3, at: x => `Place ${x - 150} to ${x + 150}`, fmt: num(1), min: 0 });
+    const key = el("div", "key"); key.style.marginTop = "4px"; for (const q of series) { const t = el("span"), c = sv("svg", { viewBox: "0 0 26 4", style: "display:inline-block;width:26px;height:4px;margin-right:7px;vertical-align:middle" }); c.append(sv("line", { x1: 0, x2: 26, y1: 2, y2: 2, stroke: q.color, "stroke-width": 3, "stroke-dasharray": q.dash || "none" })); t.append(c, q.name); key.append(t) }
+    g.append(key); box.append(g);
+  }
+  const power = runs.flatMap(r => Object.values(r.sets).map(s => s.shot_power_at_the_boss.mean)); $("dodge-power").textContent = `level ${D.zoey.shot_power_at_the_boss.mean.toFixed(1)}; the agents here ${Math.min(...power).toFixed(1)} to ${Math.max(...power).toFixed(1)}`;
+  const cell = w => w.dodged[0] == null ? "–" : `${one(w.dodged[0])} of ${w.threats} (${one(w.if_all_hit[0])}–${one(w.if_none_hit[0])})`, lost = s => { const l = s.boss.ships_lost, b = s.before.ships_lost, n = k => l[k] + b[k]; return `${n("flown into")} of ${n("threat") + n("at the edge") + n("flown into") + n("unclear")}` };
+  const row = (name, mark, s) => [name, mark, ...s.boss.windows.map(cell), cell(s.boss), s.boss.hits_per_100[0].toFixed(1), cell(s.before), one(s.enemies.shot_down[0]), one(s.enemies.with_bombs[0]), s.screen_way.enemies[0].toFixed(1), s.screen_way.bullets[0].toFixed(1), lost(s)];
+  $("dodge-table").append(table(["Player", "Frames", "Dodged, 0–15 s", "15–30 s", "30–60 s", "After 60 s", "Whole fight", "Hits per 100 threats, whole fight", "Dodged before the boss", "Enemies shot down", "With bombs", "Enemies on screen", "Bullets on screen", "Ships that flew into a harmless bullet"], [...runs.flatMap(r => MARKS.filter(([m]) => r.sets[m]).map(([m]) => row(r.name, m, r.sets[m]))), row("Zoey, 16 recordings", "–", D.zoey), row("random play", "–", D.random)]));
+}
+fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{show(d);
+ fetch("dodge.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(D=>dodging(d,D)).catch(e=>{$("dodging").remove();console.error("dodge.json",e)})}).catch(e=>{$("title").textContent="No data could be read";console.error(e)});
+}
+</script></body></html>

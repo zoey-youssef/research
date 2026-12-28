@@ -1,0 +1,599 @@
+#!/usr/bin/env python3
+"""Every link of the chain, each alarm on a case where it must say yes and one where it mustn't: `python3 check_chain.py <watch.py's path>`. The PC is a folder here, and `ssh`, `claude` and the launcher
+are stand-ins; the watch job's own file, the processes and the clock's distances are real. About 20 s."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+
+import chain as C  # noqa: E402
+import page_data  # noqa: E402
+
+MIN = 60
+RUNS = ("levels4-seed1", "levels4-seed2", "points4-seed1", "points4-seed2", "free4-seed1", "free4-seed2")
+M = 1_000_000
+
+
+def put(path, obj, lines=False):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("".join(json.dumps(x) + "\n" for x in obj) if lines else json.dumps(obj))
+
+
+def script(path, text):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\n" + text)
+    os.chmod(path, 0o755)
+
+
+class Case:
+    """A chain with its PC, set to `at` minutes after its start."""
+
+    def __init__(self, root, watch):
+        self.root = tempfile.mkdtemp(dir=root)
+        p = lambda *x: os.path.join(self.root, *x)  # noqa: E731
+        self.p = p
+        script(p("ssh"), 'shift\n[ -e "%s" ] && exit 255\nexec "$@"\n' % p("down"))
+        script(p("claude"), 'if [ "$1" = agents ]; then cat "%s"; else printf "%%s\\n" "$@" >> "%s"; fi\n' % (p("agents.json"), p("claude.txt")))
+        put(p("agents.json"), [])
+        put(p("launch.json"), {"jobs": [{"id": "the-job-2", "status": "failed"}, {"id": "the-job", "status": "running"}]})
+        put(p("config.json"), {
+            "dir": p("chain"), "host": "pc", "remote": p("pc"), "ssh": [p("ssh")], "claude": p("claude"), "job": "the-job", "launch": ["cat", p("launch.json")], "watch": watch, "watch_file": p("watches.json"), "along": ["sh", p("along.sh")], "awake": ["sleep", "300"],
+            "games": p("games"), "slug": "page", "version": "v0", "scale": "full-4", "controls": p("colour")})
+
+        script(p("along.sh"), "exit 0\n")
+        self.c = C.Chain(p("config.json"))
+        self.t0 = time.time()
+        put(self.c.at("started.json"), {"t": self.t0})
+        self.runs(0)
+
+    def runs(self, frames, t=None, stage="training", paused=None, train=RUNS[:2], **one):
+        t = self.t0 if t is None else t
+        rows = [{"run": r, "frames": frames if r in train else None, "until": None, "t": t if r in train else None, "sps": 850.0, "running": r in train, "done": False, "halted": None} for r in RUNS]
+        rows[0].update(one)
+        self.status = {"t": t, "stage": stage, "paused": paused, "worked_min": 5, "gpu_gb": 6.0, "runs": rows}
+        put(self.p("pc", "status.json"), self.status)
+
+    def snapshots(self, run, marks):
+        for m in marks:
+            put(self.p("pc", "runs", run, "snapshots", m + ".json"), {"file": m + ".pt", "snapshot_id": m})
+            with open(self.p("pc", "runs", run, "snapshots", m + ".pt"), "wb") as f:
+                f.write(os.urandom(5000))
+
+    def after(self, minutes):
+        self.c.now = lambda: self.t0 + minutes * MIN
+        return self.c.wrong()
+
+    def copied(self, minutes=0):
+        self.c.now = lambda: self.t0 + minutes * MIN
+        self.c.copy()
+
+    def published(self, minutes, ok=True, what="v1"):
+        self.c.now = lambda: self.t0 + minutes * MIN
+        self.c.note(ok, what)
+
+
+def alarms(new):
+    """{alarm: (as it must be quiet, as it must speak)}."""
+    out = {}
+
+    def expect(name, case, minutes, there, words=""):
+        got = case.after(minutes)
+        assert (name in got) == there and (not there or words in got[name]), (name, minutes, there, got)
+        out.setdefault(name.split("-levels4")[0].split("-points4-seed")[0], set()).add(there)
+
+    a = new()
+    expect("no-data", a, 44, False)
+    expect("no-data", a, 46, True, "nothing was ever copied")
+    expect("no-page", a, 149, False)
+    expect("no-page", a, 151, True, "no note")
+    a.copied()
+    a.published(100)
+    expect("no-page", a, 240, False)
+    a.published(200, False, "a conflict")
+    expect("no-page", a, 260, True, "a conflict")
+
+    b = new()
+    b.runs(M, b.t0 + 60 * MIN)
+    b.copied(60)
+    b.after(60)  # ticks come every 3 minutes: the runs are seen training
+    expect("no-data", b, 100, False)
+    expect("no-data", b, 106, True, "levels4-seed1 and levels4-seed2")
+    b.status["runs"][0]["t"] = b.t0 + 100 * MIN  # one goes on, the other stands still
+    put(b.p("pc", "status.json"), b.status)
+    b.copied(106)
+    expect("no-data", b, 106, True, "of levels4-seed2 for")
+    b.status["runs"][1]["running"] = False
+    b.status["runs"][1]["halted"] = {"t": b.t0 + 100 * MIN, "why": "nan", "text": "not finite"}  # stopped by itself: the PC's own alarm says that, and after an hour ours
+    put(b.p("pc", "status.json"), b.status)
+    b.copied(106)
+    expect("no-data", b, 107, False)
+    expect("halted-levels4-seed2", b, 129, False)
+    expect("halted-levels4-seed2", b, 131, True, "not finite")
+    expect("halted-levels4-seed2", b, 131, True, "delete runs/<run>/halted.json")
+
+    c = new()
+    c.runs(M, c.t0, paused={"why": "user", "text": "", "t": c.t0})
+    c.copied(5)
+    expect("no-data", c, 300, False)
+    expect("no-copy", c, 49, False)
+    expect("no-copy", c, 51, True, "paused")
+    expect("paused", c, 23 * 60, False)
+    expect("paused", c, 25 * 60, True, "asked")
+    for why in ("card", "disk", "memory", "time"):
+        c.runs(M, c.t0, paused={"why": why, "text": "over 9 GB", "t": c.t0})
+        c.copied(5)
+        expect("paused", c, 59, False)
+        expect("paused", c, 61, True, "by a fault (%s): over 9 GB" % why)
+        expect("paused", c, 50 * 60, True)
+    c.runs(15 * M, c.t0, stage="done")
+    for r in c.status["runs"]:
+        r["done"] = True
+    put(c.p("pc", "status.json"), c.status)
+    c.copied(60)
+    for name in ("no-copy", "no-data", "job", "paused"):
+        expect(name, c, 900, False)
+    expect("no-copy", c, 900, False)
+
+    d = new()
+    d.copied(1)
+    expect("job", d, 2, False)
+    put(d.p("launch.json"), {"jobs": [{"id": "the-job", "status": "failed"}]})
+    d.copied(3)
+    expect("job", d, 4, True, "failed")
+    put(d.p("launch.json"), {"jobs": []})
+    d.copied(5)
+    expect("job", d, 6, True, "not listed")
+
+    # The scheduler ends "done", with exit 0, also when it has given runs up: over only if every run is at its end.
+    h = new()
+    h.runs(80 * M, h.t0, stage="done", train=())
+    for r in h.status["runs"]:
+        r.update(done=True, frames=80 * M, t=h.t0)
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    h.copied(1)
+    assert not [k for k in h.after(40) if k == "job" or k.startswith("halted")], h.after(40)
+    h.status["runs"][3]["halted"] = {"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"}  # given up, and then told to stop there: nobody waits for it
+    for stage, job in (("done", "succeeded"), ("training", "running")):
+        h.status["stage"] = stage
+        put(h.p("pc", "status.json"), h.status)
+        put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": job}]})
+        h.copied(1)
+        assert not [k for k in h.after(40) if k == "job" or k.startswith("halted")], (stage, h.after(40))
+    h.status["stage"] = "done"
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    h.status["runs"][3].update(done=False, frames=12 * M, halted={"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"})
+    put(h.p("pc", "status.json"), h.status)
+    h.copied(1)
+    expect("job", h, 1, True, "ended (succeeded), and the training isn't over: points4-seed2 at 12.0M frames (stopped: 4 deaths in a row)")
+    expect("job", h, 1, True, "start it again with --resume")
+    expect("halted-points4-seed2", h, 40, False)  # one message, not two
+    h.c.c["leave"] = ["points4-seed2"]  # meant to stay stopped, whether the job goes on or has ended
+    expect("job", h, 40, False)
+    h.status["stage"] = "training"
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "running"}]})
+    h.copied(1)
+    expect("halted-points4-seed2", h, 40, False)
+    h.c.c["leave"] = ["points4-seed1"]  # another one
+    expect("halted-points4-seed2", h, 40, True, "next free place")
+    h.status["runs"][3]["halted"] = None  # one that isn't stopped is waited for, whatever "leave" says
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "failed"}]})
+    h.c.c["leave"] = ["points4-seed2"]
+    h.copied(1)
+    expect("job", h, 40, True, "points4-seed2")
+    old, new_ = "20261226T010000Z-power-habit-train-1ca2665f", "20261227T010000Z-power-habit-train-1ca2665f"
+    h.c.c["job"] = old  # started again: the newest training job counts, not the config's and not another kind
+    h.status["stage"] = "training"
+    h.status["runs"][3]["halted"] = None
+    put(h.p("pc", "status.json"), h.status)
+    put(h.p("launch.json"), {"jobs": [{"id": old, "status": "succeeded"}, {"id": new_, "status": "running"}, {"id": "20261228T010000Z-power-habit-smoke-1ca2665f", "status": "failed"}, {"id": "20261228T010000Z-long-run-train-1ca2665f", "status": "failed"}]})
+    h.copied(1)
+    expect("job", h, 40, False)
+    put(h.p("launch.json"), {"jobs": [{"id": old, "status": "running"}, {"id": new_, "status": "failed"}]})
+    h.copied(1)
+    expect("job", h, 40, True, "failed")
+    h.c.c["job"] = "the-job"
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    # Copied while the job ended: the status is from before, and is copied again.
+    h.runs(79 * M, h.t0, train=RUNS[2:4])
+    late = {**h.status, "stage": "done", "runs": [{**r, "done": True, "running": False} for r in h.status["runs"]]}
+    put(h.p("late.json"), late)
+    script(h.p("launch.sh"), 'cp "%s" "%s"; cat "%s"\n' % (h.p("late.json"), h.p("pc", "status.json"), h.p("launch.json")))
+    h.c.c["launch"] = [h.p("launch.sh")]
+    h.copied(2)
+    expect("job", h, 2, False)
+
+    # A run that gets its turn long after its last line has time to begin; one that never had a line too.
+    t = new()
+    t.runs(80 * M, t.t0, train=RUNS[2:4])
+    t.copied(300)
+    expect("no-data", t, 300, False)
+    expect("no-data", t, 344, False)
+    expect("no-data", t, 346, True, "points4-seed1 and points4-seed2")
+    t.runs(80 * M, t.t0, train=())  # none trains, and nothing says why
+    t.copied(346)
+    expect("no-data", t, 346, True, "any run")
+
+    e = new()
+    e.runs(20 * M, e.t0 + 10 * MIN)
+    e.snapshots(RUNS[0], ("20M",))
+    e.copied(10)
+    expect("snapshot-levels4-seed1-20M", e, 200, False)
+    expect("snapshot-levels4-seed2-20M", e, 200, False)  # first missed now
+    expect("snapshot-levels4-seed2-20M", e, 321, True)
+    os.utime(e.c.at("trained", "runs", RUNS[0], "snapshots", "20M.json"), (e.t0, e.t0))
+    expect("games-levels4-seed1-20M", e, 219, False)
+    expect("games-levels4-seed1-20M", e, 221, True)
+    put(e.p("games", "measured", "levels4-seed1-20M.json"), {})
+    expect("games-levels4-seed1-20M", e, 400, False)
+    os.remove(e.p("games", "measured", "levels4-seed1-20M.json"))
+    e.runs(245 * M, e.t0 + 10 * MIN, train=("levels4-seed1", "points4-seed1"))
+    put(e.c.at("trained", "status.json"), e.status)
+    assert [e.c.tested(r) for r in ("levels4-seed1", "points4-seed1", "points4-seed2")] == [["20M", "40M", "80M", "160M", "240M"], ["20M", "40M", "80M", "160M", "240M"], []]
+    e.runs(20 * M, e.t0 + 10 * MIN)
+    e.copied(10)
+
+    # An arm that the mark has stopped: the word goes with the next copy; a PC that doesn't answer hears it later, and the chat is told when it lasts.
+    word = {"arm": "levels4", "mark": "20M", "stop": True, "why": "no sign"}
+    put(e.p("games", "drops", "levels4.json"), word)
+    put(e.p("games", "drops", "levels2.json"), {**word, "arm": "levels2"})  # not one of these runs
+    with open(e.p("down"), "w"):
+        pass
+    try:
+        e.copied(10)
+    except RuntimeError:
+        pass
+    expect("drop-levels4", e, 11, False)
+    expect("drop-levels4", e, 55, False)
+    expect("drop-levels4", e, 57, True, "the PC hasn't been told")
+    os.remove(e.p("down"))
+    e.copied(10)
+    expect("drop-levels4", e, 57, False)
+    assert C.read(e.p("pc", "drops", "levels4.json")) == word and os.listdir(e.p("pc", "drops")) == ["levels4.json"], os.listdir(e.p("pc", "drops"))
+    at = os.stat(e.p("pc", "drops", "levels4.json")).st_ino
+    e.copied(10)
+    assert os.stat(e.p("pc", "drops", "levels4.json")).st_ino == at, "told again"
+
+    expect("along", e, 11, False)
+    script(e.p("along.sh"), "exit 14\n")
+    e.c.now = time.time
+    assert e.c.run("along") == 14
+    expect("along", e, 12, True, "14")
+    e.c.begun("along", os.getpid())
+    expect("along", e, 12, True)  # tried again: not over before it has worked
+    script(e.p("along.sh"), "exit 0\n")
+    e.c.run("along")
+    expect("along", e, 12, False)
+    C.write(e.c.at("jobs", "along.json"), {"pid": 1, "born": "never", "started": 0, "ended": None, "code": 0})
+    expect("along", e, 12, True)  # cut off
+
+    # Randomness, over the last 2M frames alone, with a line every 0.4M.
+    f = new()
+    f.runs(20 * M)
+    f.copied()
+
+    def settles(run, values, action=0.1, **more):
+        put(f.c.at("trained", "runs", run, "feed.jsonl"), [{**feed(k), "frames": k * 400_000, "entropy_move_shot": x, "entropy_bomb": 0.5, "commonest_action": action, **more} for k, x in enumerate([2.3] + values)], lines=True)
+
+    low, gone = "random-low-levels4-seed1", "random-gone-levels4-seed1"
+    settles(RUNS[1], [1.5] * 20)
+    for values, says in (([1.21] * 9, None), ([0.5] * 5 + [1.5] * 5, None), ([1.5] * 5 + [1.19] * 5, low), ([1.5] * 5 + [1.01] * 5, low), ([1.5] * 5 + [0.99] * 5, gone), ([0.5] * 2, None)):
+        settles(RUNS[0], values)
+        for name in (low, gone):
+            expect(name, f, 1, name == says, "levels4-seed1")
+    settles(RUNS[0], [2.0] * 9, action=0.51)
+    expect(gone, f, 1, True, "51%")
+    settles(RUNS[0], [2.0] * 9, action=0.49)
+    expect(gone, f, 1, False)
+    assert not any(k.endswith(RUNS[1]) for k in f.after(1) if k.startswith("random"))
+    C.write(f.c.at("raised.json"), {low: 1, gone: 1})  # already on: over only when it is well back
+    for values, says in (([1.22] * 9, low), ([1.26] * 9, None), ([1.03] * 9, gone), ([1.06] * 9, low)):
+        settles(RUNS[0], values)
+        for name in (low, gone):
+            expect(name, f, 1, name == says)
+    os.remove(f.c.at("raised.json"))
+    settles(RUNS[0], [0.5] * 9)
+    for done in ({"stage": "done"}, {"running": False, "halted": {"t": f.t0, "why": "x", "text": "x"}}, {"train": RUNS[2:4]}):
+        f.runs(20 * M, **done)
+        f.copied()
+        settles(RUNS[0], [0.5] * 9)
+        expect(gone, f, 1, False)
+
+    good, e.c.data = e.c.data, lambda: 1 / 0  # the page's builder fails: the copy counts, and the chat hears of it
+    expect("page-data", e, 12, False)
+    e.copied(12)
+    e.copied(22)
+    expect("page-data", e, 32, True, "for 20 min (ZeroDivisionError)")
+    expect("no-copy", e, 32, False)
+    e.c.data = good
+    e.copied(32)
+    expect("page-data", e, 33, False)
+
+    expect("mac-disk", e, 12, False)
+    e.c.free = lambda: 3.9
+    expect("mac-disk", e, 12, True, "3.9")
+    assert all(seen == {True, False} for seen in out.values()), out
+    return sorted(out)
+
+
+def copying(new):
+    a = new()
+    a.runs(20 * M)
+    put(a.p("pc", "runs", RUNS[0], "feed.jsonl"), [feed(k) for k in range(500)], lines=True)
+    with open(a.p("pc", "runs", RUNS[0], "feed.jsonl"), "a", encoding="utf-8") as f:
+        f.write('{"iteration": 9')  # cut off
+    a.snapshots(RUNS[0], ("5M", "20M"))
+    a.snapshots(RUNS[1], ("20M",))
+    os.remove(a.p("pc", "runs", RUNS[1], "snapshots", "20M.pt"))
+    a.c.copy()
+    assert set(a.c.here()) == {"levels4-seed1-20M"} and a.c.sidecar(RUNS[1], "20M") is None, "a note without its snapshot counts as one"
+    assert a.c.sidecar(RUNS[0], "5M") and a.c.tested(RUNS[0]) == ["20M"], "a network that is only kept isn't copied, or its games are due"
+    snap = lambda *p: open(os.path.join(*p, "runs", RUNS[0], "snapshots", "20M.pt"), "rb").read()  # noqa: E731
+    assert snap(a.p("pc")) == snap(a.c.at("trained")) and len(C.rows(a.c.at("trained", "runs", RUNS[0], "feed.jsonl"))) == 500
+    page(a)
+    before = C.read(a.c.at("copied.json"))
+    with open(a.p("down"), "w"):
+        pass
+    try:
+        a.c.copy()
+    except RuntimeError as e:
+        assert "no answer" in str(e)
+    else:
+        raise AssertionError("a PC that doesn't answer was copied")
+    assert C.read(a.c.at("copied.json")) == before
+    try:
+        a.c.fetch(["x; rm y"])
+    except ValueError:
+        return
+    raise AssertionError("an odd name was sent to a shell")
+
+
+def page(a):
+    """The page's data over the copied logs and two summaries of test games, by hand."""
+    summed = {"mark": "20M", "frames": 20 * M, "games": 100, "ships": 400, "ships_per_min": 2.0, "stage1_ships_per_min": 1.5, "by": {"before": {"ships_per_min": 1.2}, "at": {"ships_per_min": None}}, "distance": 1900.4, "score": 1, "past_stage1": 3, "bombs_per_game": 4.0, "strength": {"level_before": 1.25, "level_entrance": None, "level_stage1": 0.5, "level_at": 0.1, "share_taken": 0.25, "bombs": {"pressed_usable": 0.1, "pressed_waiting": 0.6, "pressed_none": 0.55, "first_kept_s": None}, "ps": {"before": {"appeared": 40}}}, "lives": {"before": {"2": {"frames": round(300 * page_data.FPS), "lost": 10}, "0": {"frames": round(100 * page_data.FPS), "lost": 5}, "3": {"frames": 900, "lost": 4}}}}
+    put(a.p("games", "measured", "levels4-seed1-20M.json"), summed)
+    put(a.p("games", "measured", "four-seed1-20M.json"), {**summed, "distance": 2000})
+    put(a.p("games", "measured", "four-seed1-80M.json"), {**summed, "mark": "80M", "frames": 80 * M})
+    put(a.p("colour", "runs", "four-seed1", "feed.jsonl"), [{**feed(k), "frames": k * M} for k in range(1, 80)], lines=True)
+    put(a.p("games", "told.jsonl"), [{"t": 5.5, "text": "said"}], lines=True)
+    a.c.data()
+    data = C.read(a.c.at("page", "data.json"))
+    one, other = data["runs"][RUNS[0]], data["runs"][RUNS[2]]
+    curve = one["curve"]
+    assert 0 < len(curve) <= page_data.POINTS and curve[-1]["x"] == 499 and not other["curve"] and (one["arm"], other["arm"], one["every"]) == ("levels", "points", 4) and (one["running"], other["running"]) == (True, False), one
+    p = curve[0]
+    assert abs(p["ships"] - 2) < 0.01 and abs(p["presses"]["before"] - 2) < 0.01 and p["presses"]["at"] is None and p["sps"] == 400 and abs(p["explained"] - 0.9) < 1e-9, p
+    assert abs(p["length_s"] - 800 / page_data.FPS) < 0.01 and p["score"] == 1000 and p["bombs"] == 2.5 and p["pay"]["distance"] == 15 and p["pay"]["lost ships"] == -3, p
+    assert p["level"] == 1.5 and abs(page_data.curve([feed(1)], 4, True)[0]["pay"]["scoring"] - 1.5) < 1e-9 and p["pay"]["scoring"] == 0, p
+    control = data["runs"]["four-seed1"]
+    assert control["control"] and control["frames"] == 40 * M and [t["mark"] for t in control["tests"]] == ["20M"] and max(x["x"] for x in control["curve"]) == 40 * M and list(data["runs"])[:2] == ["four-seed1", "four-seed2"], control["tests"]
+    s = one["tests"][0]
+    assert (s["ships"], s["distance"], s["past1"], s["boss"], s["level"], s["level_in"], s["share"], s["of"], s["level_at"], s["bomb"], s["first_bomb_s"], s["life"]) == (2.0, 1900, 3, {"before": 1.2, "at": None}, 1.25, None, 0.25, 40, 0.1, {"usable": 0.1, "waiting": 0.6, "none": 0.55}, None, {"before": [[0, 20.0, 5], [2, 30.0, 10]], "at": []}) and s["band"] == [1.804, 2.196] and data["told"] == [{"t": 6, "text": "said"}], s
+    with open(a.c.at("page", "data.json"), encoding="utf-8") as f:
+        text = f.read()
+    assert not any(x in text for x in ("/", "\\\\", "pc", "ssh")), "the page's data names a folder or a machine"
+    # A file of others beside it: taken when there, again when newer, never half written, and sent along.
+    src, mine = a.p("dodge.json"), a.c.at("page", "dodge.json")
+    a.c.c["beside"] = {"dodge.json": src}
+    a.c.data()
+    assert not os.path.exists(mine) and a.c.ready() == ["data.json"], a.c.ready()
+    for text, when, want in (('{"n":1}', 100, 1), ('{"n":2}', 100, 1), ('{"n":3', 200, 1), ('{"n":4}', 300, 4)):
+        with open(src, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.utime(src, (when, when))
+        a.c.data()
+        assert C.read(mine) == {"n": want}, (text, C.read(mine))
+    os.remove(src)
+    a.c.data()
+    assert C.read(mine) == {"n": 4} and a.c.ready() == ["data.json", "dodge.json"], a.c.ready()
+    del a.c.c["beside"]
+    os.remove(a.p("games", "measured", "levels4-seed1-20M.json"))
+
+
+def feed(k):
+    minute = round(60 * page_data.FPS)
+    counted = {"frames_before": minute, "frames_stage1": minute, "ships_before": 2, "ships_stage1": 2, "presses_before": 120, "ship_frames:own:0:before": 100, "ship_frames:given:3:before": 100}
+    return {"iteration": k, "of": 50, "frames": k, "t": 1000 + k, "lr": 1e-4, "sps": 100, "entropy_move_shot": 2.0, "counted": counted, "truth": [100.0, 0.0, 6400.0, 0.0, 640.0], "games": {"games": 2, "length": 400, "score": 2000, "terms": {"scroll": 3000, "lost": 6, "bombs_used": 5, "scored-thousandths": 3000}}}
+
+
+def ticking(new):
+    """The watch job's own passes over the two watches: jobs start as processes of their own, alarms become messages, and each once."""
+    a = new()
+    a.runs(20 * M, time.time())
+    a.snapshots(RUNS[0], ("20M",))
+    put(a.p("pc", "alarms.jsonl"), [{"t": 1, "text": "the first"}], lines=True)
+    games = a.p("games", "measured", "levels4-seed1-20M.json")
+    script(a.p("along.sh"), "sleep 3; mkdir -p '%s' '%s'; echo '{}' > '%s'; echo '{}' > '%s'; echo '{\"t\": 1, \"text\": \"2.10 ships lost a minute\"}' >> '%s'\n" % (os.path.dirname(games), a.p("games", "paired"), games, a.p("games", "paired", "levels4-seed1-20M.json"), a.p("games", "told.jsonl")))
+    a.c.now = time.time
+    a.c.start()
+    watcher, keeper = a.c.watcher(), a.c.keeper()
+    assert keeper is not None, "nothing keeps the Mac awake"
+    os.kill(keeper, 15)  # as after a restart: the next tick starts another
+    os.waitpid(keeper, 0)
+    assert a.c.keeper() is None
+
+    messages = a.p("messages.txt")
+    script(a.p("deliver"), 'if [ "$1" = agents ]; then echo "[]"; else printf "%%s\\n" "$@" >> "%s"; fi\n' % messages)
+    env = {**os.environ, "WATCH_CLAUDE": a.p("deliver"), "WATCH_SECURITY": "/usr/bin/false"}
+
+    def turn():
+        """What the launchd job runs every 3 minutes, and what it sent this time."""
+        p = subprocess.run([*watcher, "tick"], capture_output=True, text=True, timeout=120, env=env)
+        assert p.returncode == 0, p.stderr
+        out = open(messages).read() if os.path.exists(messages) else ""
+        open(messages, "w").close()
+        return out
+
+    def until(what, most=40):
+        end = time.time() + most
+        while not what():
+            assert time.time() < end, (open(a.c.at("chain.log")).read(), os.listdir(a.c.at()))
+            time.sleep(0.2)
+
+    turn()
+    until(lambda: a.c.job("copy") and a.c.job("copy")["ended"])
+    assert a.c.job("copy")["code"] == 0, open(a.c.at("copy.log")).read()
+    t = time.time()
+    said = turn()  # `along` and `publish` start, the PC's alarm is added
+    assert time.time() - t < 5, "a tick waits for its jobs"
+    assert a.c.job("along")["alive"], a.c.job("along")
+    said += turn()
+    assert "the first" in said, said
+    until(lambda: os.path.exists(games) and a.c.job("along")["ended"] and a.c.job("publish")["ended"])
+    asked = open(a.p("claude.txt")).read()
+    assert "base_version v0" in asked and a.c.at("page", "data.json") in asked and asked.count("--bg") == 1
+    later = turn() + turn() + turn()
+    assert later.count("2.10 ships lost a minute") == 1, later
+    assert "the first" not in later and open(a.p("claude.txt")).read().count("--bg") == 1 and a.c.job("along")["code"] == 0
+    # What the session is told to run, as it is told.
+    note = asked.split("If it worked, run: ")[1].split("<the new version>")[0]
+    subprocess.run(["sh", "-c", note + "7-a"], check=True)
+    for version, code, says in (("7-a", 0, "nothing changed. You are done"), ("done", 1, "no version: 'done'")):  # the version that was there, and none: it ends, or knows what to do
+        p = subprocess.run(["sh", "-c", note + version], capture_output=True, text=True)
+        assert p.returncode == code and says in p.stdout, (version, p)
+    fail = asked.split("If it still fails, run: ")[1].split("'<")[0]
+    subprocess.run(["sh", "-c", fail + "'no; good'"], check=True)
+    assert [(ok, what) for _, ok, what in a.c.publishes()] == [(True, "7-a"), (False, "the session gave no new version: 7-a"), (False, "the session gave no new version: done"), (False, "no; good")]
+    # The next takes the version noted, and none starts beside one that works.
+    put(a.p("agents.json"), [{"id": "one", "name": C.SESSION, "status": "busy", "startedAt": time.time() * 1000}, {"id": "other", "name": "Supervisor", "status": "idle", "startedAt": 0}])
+    a.c.publish()
+    assert open(a.p("claude.txt")).read().count("--bg") == 1
+    put(a.p("agents.json"), [{"id": "one", "name": C.SESSION, "status": "idle", "startedAt": time.time() * 1000}, {"id": "other", "name": "Supervisor", "status": "idle", "startedAt": 0}])
+    a.c.publish()
+    asked = open(a.p("claude.txt")).read()
+    assert asked.count("--bg") == 2 and "base_version 7-a" in asked and "stop\none\nrm\none\n" in asked and "other" not in asked
+    # Everything is played, but the last start was cut off: another one looks for a note that is missing. After a good one none starts.
+    for code, starts in ((1, True), (0, False)):
+        C.write(a.c.at("jobs", "along.json"), {"pid": 1, "born": "never", "started": 0, "ended": 1, "code": code})
+        a.c.awake, a.c.spawn, began = lambda: None, lambda name: began.append(name), []
+        a.c.tick()
+        assert ("along" in began) == starts and not set(a.c.here()) - a.c.measured(), (code, began)
+        if not starts:  # a paired test is missing
+            os.rename(a.p("games", "paired"), a.p("games", "away"))
+            a.c.tick()
+            assert "along" in began, began
+            os.rename(a.p("games", "away"), a.p("games", "paired"))
+        del a.c.awake, a.c.spawn
+    # The dead man's watch: quiet while the ticks come, one message when they don't.
+    assert "hasn't come to its end" not in turn()
+    C.write(a.c.at("tick.json"), {"t": time.time() - 21 * MIN})
+    C.write(a.c.at("started.json"), {"t": time.time() - 21 * MIN})
+    p = subprocess.run([sys.executable, os.path.join(HERE, "chain.py"), a.p("config.json"), "stale"], capture_output=True, text=True)
+    assert p.returncode == 0 and "hasn't come to its end for 21 min" in p.stdout, p
+    keeper = a.c.keeper()
+    assert keeper is not None
+    a.c.stop()
+    time.sleep(0.5)
+    assert a.c.keeper() is None and C.born(keeper) is None, "the chain is stopped, and still keeps the Mac awake"
+    assert "chain" not in "".join(k for k in subprocess.run([*watcher, "list"], capture_output=True, text=True).stdout.split() if "alarm" not in k and "cmd" not in k and "/" not in k)
+    # A watch that can't be added is tried again at the next tick.
+    a.c.c = {**a.c.c, "watch": a.p("none.py")}
+    put(a.c.at("trained", "alarms.jsonl"), [{"t": 1, "text": "the first"}, {"t": 2, "text": "the second"}], lines=True)
+    a.c.alarms()
+    assert C.read(a.c.at("told.json")) == 1
+    # More than fit in one message: how many are left out is said.
+    told = []
+    a.c.send = lambda key, text: told.append(text) or True
+    put(a.c.at("trained", "alarms.jsonl"), [{"t": 1, "text": "number %d;" % i} for i in range(1 + C.TOLD_MOST + 3)], lines=True)
+    a.c.alarms()
+    text = next(t for t in told if "number" in t)
+    assert "3 earlier ones are left out" in text and "number 3;" not in text and "number 4;" in text and C.read(a.c.at("told.json")) == 14, text
+
+
+def lasting(new):
+    """An alarm that lasts is sent once in `REMIND`, and again after it was over."""
+    a, sent = new(), []
+    a.c.send = lambda key, text: sent.append(key) or True
+    for minutes in range(0, 400, 3):
+        a.c.now = lambda m=minutes: a.t0 + m * MIN
+        a.c.alarms()
+    assert sent == ["no-data", "no-page"], sent
+    a.published(400)
+    a.c.alarms()
+    a.c.now = lambda: a.t0 + 551 * MIN
+    a.c.alarms()
+    assert sent == ["no-data", "no-page", "no-page"], sent
+    a.c.now = lambda: a.t0 + 46 * MIN + C.REMIND + 5 * MIN
+    a.c.alarms()
+    assert sent.count("no-data") == 2
+    # A run that has stopped for good, and then a job that ended with exit 0 without it: every half hour, until it is brought back.
+    h, sent = new(), []
+    h.c.send = lambda key, text: sent.append((key, round((h.c.now() - h.t0) / MIN))) or True
+    h.runs(20 * M)
+    h.status["runs"][1].update(running=False, halted={"t": h.t0, "why": "died again and again", "text": "4 deaths in a row"})
+
+    def go(since, until):
+        for m in range(since, until, 3):
+            h.status["runs"][0]["t"] = h.t0 + m * MIN
+            put(h.p("pc", "status.json"), h.status)
+            h.copied(m)
+            h.published(m)
+            h.c.alarms()
+        got = [x for x in sent if x[0] in ("job", "halted-levels4-seed2")]
+        sent.clear()
+        return got
+
+    got = go(0, 135)
+    assert [k for k, _ in got] == ["halted-levels4-seed2"] * 4 and all(30 <= y - x <= 33 for (_, x), (_, y) in zip(got, got[1:])), got
+    h.status["stage"] = "done"
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "succeeded"}]})
+    got = go(135, 240)
+    assert [k for k, _ in got] == ["job"] * 4 and got[0][1] == 135 and all(30 <= y - x <= 33 for (_, x), (_, y) in zip(got, got[1:])), got
+    h.status["stage"] = "training"
+    h.status["runs"][1]["halted"] = None
+    put(h.p("launch.json"), {"jobs": [{"id": "the-job", "status": "running"}]})
+    assert go(240, 300) == [], "still said after it was brought back"
+    # Each run's randomness too, once in `REMIND` and not at every copy.
+    b, sent = new(), []
+    b.c.send = lambda key, text: sent.append(key) or True
+    for run in RUNS:
+        put(b.c.at("trained", "runs", run, "feed.jsonl"), [{**feed(k), "frames": k * 400_000, "entropy_move_shot": 0.9, "entropy_bomb": 0.5, "commonest_action": 0.1} for k in range(9)], lines=True)
+    b.runs(20 * M)
+    b.copied()
+    for minutes in (0, 10, 20, 30, 40, C.REMIND / MIN + 1):
+        put(b.p("pc", "status.json"), b.status)
+        b.c.now = lambda m=minutes: b.t0 + m * MIN
+        b.c.alarms()
+    assert [sum(k == "random-gone-" + r for k in sent) for r in RUNS] == [2, 2, 0, 0, 0, 0], sent  # the others don't train
+
+
+def weights():
+    """The page's own copies of the game's speed and the reward's weights, where the training's packages are."""
+    try:
+        from boss import reward
+        from scoring import game
+    except ImportError:
+        return "the page's weights weren't compared: no numpy here"
+    w = reward.weights()
+    assert page_data.FPS == game.GUNBIRD.fps and {k: x for k, x in page_data.PAY.values()} == {k: w[k] for k, _ in page_data.PAY.values()} and len(w) == len(page_data.PAY), w
+    return "the page's weights and speed are the training's"
+
+
+def main(watch):
+    root = tempfile.mkdtemp(prefix="chain-")
+    new = lambda: Case(root, watch)  # noqa: E731
+    try:
+        print("alarms, each quiet and speaking:", ", ".join(alarms(new)))
+        copying(new)
+        print("copying: a snapshot's note last, a line cut off, a PC that doesn't answer")
+        ticking(new)
+        print("ticking: through watch.py itself, publishing never twice at once, and the dead man's watch")
+        lasting(new)
+        print("an alarm that lasts is sent once in 12 h, one of a run or a job that has stopped every half hour; " + weights())
+    finally:
+        shutil.rmtree(root)
+
+
+if __name__ == "__main__":
+    main(os.path.abspath(os.path.expanduser(sys.argv[1])))

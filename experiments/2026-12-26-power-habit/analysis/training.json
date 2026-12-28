@@ -1,0 +1,3623 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-26-power-habit",
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "inputs": {
+  "lib": {
+   "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+   "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+  },
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "run.sh": "c41a16bb3419eda035b21a62913eb7ab5d0e13b4",
+  "src": "2f3f59f20e4fb3a695ce65ec029dfd76bbb82341"
+ },
+ "src_of_the_test_games": [
+  "0b5cedfa33c5b0c0c8beae7265128d9733841ae7",
+  "2f3f59f20e4fb3a695ce65ec029dfd76bbb82341"
+ ],
+ "look": {
+  "metrics": {
+   "control_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 24
+   },
+   "points_term_differences": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 10780
+   },
+   "levels4_ships_given_a_level": {
+    "value": 0.46296296296296297,
+    "unit": "share",
+    "n": 54
+   },
+   "levels2_ships_given_a_level": {
+    "value": 0.46296296296296297,
+    "unit": "share",
+    "n": 54
+   },
+   "test_games_levels_written": {
+    "value": 0.0,
+    "unit": "writes",
+    "n": 46
+   }
+  },
+  "commits": [
+   {
+    "repo": "research",
+    "sha": "465f811c79689d808df13838830549a401feb1bd",
+    "dirty": false
+   },
+   {
+    "repo": "game-transformer-harness",
+    "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+    "dirty": false
+   }
+  ],
+  "inputs": {
+   "src": "8caa1053aae246b7912cac7c7fa44b8b1280ad7a",
+   "run.sh": "c41a16bb3419eda035b21a62913eb7ab5d0e13b4",
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "lib": {
+    "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+    "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+   }
+  }
+ },
+ "checks": [
+  "- checks.check_arms (reference, planted fault): the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms; 24 games and 2488 comparisons without a difference; 183 stacks picture by picture; 17 of 40 games lost inside 4 frames",
+  "- checks.check_control (reference, planted fault): whole random games and a short training of both of the colour runs' arms, by this code and by theirs: the same pictures, pay, counts, losses and weights, bit for bit; the arms of this experiment differ from their control in the one setting that plan.md names, and train otherwise; 8 games and 24 iterations without a difference",
+  "- checks.check_course (hand-worked): the learning rate at the start, half way, at 80M frames and long after; a bonus that falls by the same factor every frame, a second change inside the first; what a pause's command refuses; whose turn it is, from the start to runs without an end; 15 values, 10 refusals and 6 line-ups",
+  "- checks.check_games (hand-worked): ships lost a minute from games of different lengths, by part and stage; which snapshots are played, the normal games of all before the paired ones, a mark's controls first; a snapshot that was made again is played again; the words for the chat, also where a number is missing; the sums, 5 snapshots and 15 sets of games in order",
+  "- checks.check_learner (reference, planted fault): a minibatch in two halves has the gradient of one piece, and halves normalised by themselves don't; a saved and loaded run goes on bit for bit in both arms; the learning rate and the bonus are the plan's at every iteration, and a change of course begins at its frame; what is only measured changes nothing; the arms' settings are equal per frame of play; on cpu: a minibatch in two halves has the gradient of one piece within 5e-07 of its length; a loaded run goes on as the one that stayed: bit for bit, bit for bit, bit for bit, bit for bit, bit for bit, bit for bit; a change of course begins at its frame; measuring the entropy's and the gradient's parts left the weights as they were, bit for bit",
+  "- checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 29 units and one of 58",
+  "- checks.check_reading (hand-worked, planted fault): the 20M rule stops a planted bad arm and one without effect, and lets a good one go on; the 40M reading on each side of each mark; an arm is read only once both its agents and both controls are there; a stop is written for the PC and the scheduler ends that arm's runs and no others, also from a torn file; the shot's level, the power-ups taken and the ships' lives on a made-up trace; 22 cases of the marks, a stop on its way, a made-up trace",
+  "- checks.check_shots (hand-worked, statistics): in training half of the new ships are given level 1, 2 or 3, each as often, the first ship of a game too, also after a resume, which draws other ones; writing a level changes only the level and its time; a given level is no power-up picked up, and is logged apart, also by the level that a ship began with; the other arms and the test games never give one; the points are paid as the offline term says; the test games' own savestate sets what it is told to; 719 and 719 ships in training, given [351, 130, 118, 120] and [351, 130, 118, 120]",
+  "- checks.check_tail (reference): the last rows, and a log cut back to an iteration, against reading the whole file, at every block size, with a torn last line, empty and missing files, rows longer than a block, several rows an iteration and headers without one; a cut log goes on without a gap or a repeat; 1202 cases",
+  "- checks.check_truth (reference, hand-worked): the returns against the sum written out; made-up games cut into rollouts anywhere give the score computed on whole games, late and full ones apart; a perfect critic scores 1, one off by a constant scores 1 with that bias, one that says the mean scores 0; an unfinished game counts for nothing; the learner hands over its own rollouts; 35 games in 15 rollouts"
+ ],
+ "worked_min": 432.7,
+ "began": 1798319759,
+ "ended": 1798358487,
+ "ended_at": {
+  "levels4-seed1": 40001536,
+  "levels4-seed2": 40001536,
+  "points4-seed1": 26025984,
+  "points4-seed2": 26025984,
+  "free4-seed1": 26050560,
+  "free4-seed2": 26050560
+ },
+ "readings": {
+  "free4-20M": {
+   "arm": "free4",
+   "mark": "20M",
+   "stop": true,
+   "t": 1798341613.738571,
+   "why": "neither agent's mean shot level before the boss (0.23 and 0.08) is above the better control's (0.87)"
+  },
+  "levels4-20M": {
+   "arm": "levels4",
+   "mark": "20M",
+   "stop": true,
+   "t": 1798326895.483974,
+   "why": "neither agent's mean shot level before the boss (0.41 and 0.36) is above the better control's (0.87)"
+  },
+  "levels4-40M": {
+   "arm": "levels4",
+   "mark": "40M",
+   "marks": {
+    "control_distance": false,
+    "distance": false,
+    "level": false,
+    "share": false,
+    "ships": false
+   },
+   "reading": "no pass",
+   "t": 1798359850.772189
+  },
+  "points4-20M": {
+   "arm": "points4",
+   "mark": "20M",
+   "stop": true,
+   "t": 1798334217.783803,
+   "why": "neither agent's mean shot level before the boss (0.10 and 0.71) is above the better control's (0.87)"
+  }
+ },
+ "measured": {
+  "four-seed1, 20M": {
+   "ships_per_min": 2.0237950756254075,
+   "stage1_ships_per_min": 2.0237950756254075,
+   "distance": 2037.4066666666665,
+   "past_stage1": 0,
+   "bombs_per_game": 6.75,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "1cee0bcfcec14cae85235d8df8e0dffa",
+   "strength": {
+    "level_before": 0.8733816147733797,
+    "level_entrance": 1.0,
+    "level_at": 0.6994920556261034,
+    "level_stage1": 0.7786746286784241,
+    "share_taken": 0.7427536231884058,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.337,
+     "first_used": 300,
+     "pressed_none": 0.5497056182017763,
+     "pressed_usable": 0.20018734109460726,
+     "pressed_waiting": 0.5188931297709923,
+     "rows": {
+      "none": 100210,
+      "usable": 7473,
+      "waiting": 10480
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 276,
+    "left": 70,
+    "taken": 205
+   },
+   "before": 1.5891168204843522,
+   "at": 2.3615305297209868
+  },
+  "four-seed1, 40M": {
+   "ships_per_min": 1.659730516572111,
+   "stage1_ships_per_min": 1.659730516572111,
+   "distance": 2020.6866666666665,
+   "past_stage1": 0,
+   "bombs_per_game": 6.83,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "be23c5697e944be18883c2da6d6c33f5",
+   "strength": {
+    "level_before": 0.8761839319540913,
+    "level_entrance": 0.74,
+    "level_at": 0.43707145113141993,
+    "level_stage1": 0.5926301176996914,
+    "share_taken": 0.6925675675675675,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.337,
+     "first_used": 300,
+     "pressed_none": 0.5054920538124595,
+     "pressed_usable": 0.2438829361906285,
+     "pressed_waiting": 0.5550243633354786,
+     "rows": {
+      "none": 134467,
+      "usable": 6253,
+      "waiting": 10877
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 296,
+    "left": 91,
+    "taken": 205
+   },
+   "before": 1.6509160146423554,
+   "at": 1.6646579899331788
+  },
+  "four-seed1, 80M": {
+   "ships_per_min": 1.4357090967794008,
+   "stage1_ships_per_min": 1.3208388726032807,
+   "distance": 2194.2066666666665,
+   "past_stage1": 27,
+   "bombs_per_game": 6.82,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "325d6b27251f46598728ff0d259c936b",
+   "strength": {
+    "level_before": 0.9792029933158966,
+    "level_entrance": 1.1111111111111112,
+    "level_at": 0.5209701738271434,
+    "level_stage1": 0.6689741754567108,
+    "share_taken": 0.6795366795366795,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.5427981588434144,
+     "pressed_usable": 0.2555017605633803,
+     "pressed_waiting": 0.4794072363356428,
+     "rows": {
+      "none": 160334,
+      "usable": 4544,
+      "waiting": 10392
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 259,
+    "left": 82,
+    "taken": 176
+   },
+   "before": 1.082291684775995,
+   "at": 1.4330744503337258
+  },
+  "four-seed2, 20M": {
+   "ships_per_min": 1.9028956565152273,
+   "stage1_ships_per_min": 1.9028956565152273,
+   "distance": 2039.7,
+   "past_stage1": 0,
+   "bombs_per_game": 6.7,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "a1ac326e41924cd599cdc4ce2bf3b15e",
+   "strength": {
+    "level_before": 0.4315038893690579,
+    "level_entrance": 0.59,
+    "level_at": 0.35856618368319276,
+    "level_stage1": 0.3904868477044555,
+    "share_taken": 0.5147058823529411,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.5831202957288558,
+     "pressed_usable": 0.27682926829268295,
+     "pressed_waiting": 0.5993772146461935,
+     "rows": {
+      "none": 112265,
+      "usable": 4920,
+      "waiting": 9313
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 136,
+    "left": 66,
+    "taken": 70
+   },
+   "before": 0.9101287010216295,
+   "at": 2.5961862713034627
+  },
+  "four-seed2, 40M": {
+   "ships_per_min": 1.5467135850850442,
+   "stage1_ships_per_min": 1.5467135850850442,
+   "distance": 2216.66,
+   "past_stage1": 0,
+   "bombs_per_game": 6.7,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "411eda10d1504ae7bb78385ed8bc57ed",
+   "strength": {
+    "level_before": 0.3594439814896899,
+    "level_entrance": 0.68,
+    "level_at": 0.4972022307670822,
+    "level_stage1": 0.449770462981051,
+    "share_taken": 0.5843373493975904,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.337,
+     "first_used": 300,
+     "pressed_none": 0.5271209822991235,
+     "pressed_usable": 0.149390611801617,
+     "pressed_waiting": 0.5096582466567607,
+     "rows": {
+      "none": 145699,
+      "usable": 8287,
+      "waiting": 9422
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 166,
+    "left": 69,
+    "taken": 97
+   },
+   "before": 0.5245901354938325,
+   "at": 2.059666367744238
+  },
+  "four-seed2, 80M": {
+   "ships_per_min": 1.3807281289621447,
+   "stage1_ships_per_min": 1.3321822252841886,
+   "distance": 2269.8733333333334,
+   "past_stage1": 13,
+   "bombs_per_game": 6.57,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "13f2e459fe404033adcd0f77ce3fb54b",
+   "strength": {
+    "level_before": 0.09895302673646489,
+    "level_entrance": 0.17,
+    "level_at": 0.2187716545467579,
+    "level_stage1": 0.18139272346651908,
+    "share_taken": 0.16521739130434782,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.4806766157322076,
+     "pressed_usable": 0.1809924306139613,
+     "pressed_waiting": 0.4416648695277119,
+     "rows": {
+      "none": 168190,
+      "usable": 5945,
+      "waiting": 9274
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 115,
+    "left": 95,
+    "taken": 19
+   },
+   "before": 0.29315331101125935,
+   "at": 1.779270960084206
+  },
+  "levels4-seed1, 20M": {
+   "ships_per_min": 2.4169308814204187,
+   "stage1_ships_per_min": 2.4169308814204187,
+   "distance": 1823.0866666666666,
+   "past_stage1": 0,
+   "bombs_per_game": 6.52,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "473a38ee73d7494cb86555900c3e2532",
+   "strength": {
+    "level_before": 0.4113141171130277,
+    "level_entrance": 0.63,
+    "level_at": 0.6995820699827912,
+    "level_stage1": 0.5496931670665984,
+    "share_taken": 0.5869565217391305,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.202,
+     "first_used": 300,
+     "pressed_none": 0.4438101634206402,
+     "pressed_usable": 0.3784916201117318,
+     "pressed_waiting": 0.41145374449339206,
+     "rows": {
+      "none": 89340,
+      "usable": 2864,
+      "waiting": 9080
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 230,
+    "left": 95,
+    "taken": 135
+   },
+   "before": 2.0826784970857615,
+   "at": 2.7822750369724316
+  },
+  "levels4-seed1, 40M": {
+   "ships_per_min": 1.698518598684755,
+   "stage1_ships_per_min": 1.698518598684755,
+   "distance": 2120.3133333333335,
+   "past_stage1": 0,
+   "bombs_per_game": 6.63,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "6510b52ffe2e4856b06ad41f658d8475",
+   "strength": {
+    "level_before": 1.1496630593846544,
+    "level_entrance": 1.02,
+    "level_at": 0.7035122412570126,
+    "level_stage1": 0.8699232464268145,
+    "share_taken": 0.6042402826855123,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.54,
+     "first_used": 300,
+     "pressed_none": 0.4376763311123117,
+     "pressed_usable": 0.22439613526570049,
+     "pressed_waiting": 0.44289088332546056,
+     "rows": {
+      "none": 133272,
+      "usable": 4140,
+      "waiting": 10585
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 283,
+    "left": 112,
+    "taken": 171
+   },
+   "before": 0.9874637844589789,
+   "at": 2.1106858407079647
+  },
+  "levels4-seed2, 20M": {
+   "ships_per_min": 2.44896554256237,
+   "stage1_ships_per_min": 2.44896554256237,
+   "distance": 1849.14,
+   "past_stage1": 0,
+   "bombs_per_game": 6.74,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "6e588c5a505f48f196c438375920e1f4",
+   "strength": {
+    "level_before": 0.36149308650873435,
+    "level_entrance": 0.5454545454545454,
+    "level_at": 0.69157265532918,
+    "level_stage1": 0.5179528108943982,
+    "share_taken": 0.5042016806722689,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.5552814091941325,
+     "pressed_usable": 0.1410039481105471,
+     "pressed_waiting": 0.5052598358931202,
+     "rows": {
+      "none": 81465,
+      "usable": 8865,
+      "waiting": 9506
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 238,
+    "left": 117,
+    "taken": 120
+   },
+   "before": 2.117720825946397,
+   "at": 2.8196539718353693
+  },
+  "levels4-seed2, 40M": {
+   "ships_per_min": 1.929189654299742,
+   "stage1_ships_per_min": 1.929189654299742,
+   "distance": 1831.7266666666665,
+   "past_stage1": 0,
+   "bombs_per_game": 6.61,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "0bc478d06df64803b6fb12046efce0f4",
+   "strength": {
+    "level_before": 0.7881380096948959,
+    "level_entrance": 0.9693877551020408,
+    "level_at": 0.9756766238322311,
+    "level_stage1": 0.899535379105952,
+    "share_taken": 0.6751824817518248,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.5244311596413103,
+     "pressed_usable": 0.2258201959948871,
+     "pressed_waiting": 0.40596401028277634,
+     "rows": {
+      "none": 114751,
+      "usable": 4694,
+      "waiting": 9725
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 274,
+    "left": 87,
+    "taken": 185
+   },
+   "before": 2.151740613740405,
+   "at": 1.7710438106075599
+  },
+  "points4-seed1, 20M": {
+   "ships_per_min": 2.1384603053741036,
+   "stage1_ships_per_min": 2.1384603053741036,
+   "distance": 2085.4466666666667,
+   "past_stage1": 0,
+   "bombs_per_game": 6.42,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "08b3599d8f5949ef9faa88003231d8e3",
+   "strength": {
+    "level_before": 0.09876096590395225,
+    "level_entrance": 0.3,
+    "level_at": 0.26142935465044304,
+    "level_stage1": 0.18101012268841435,
+    "share_taken": 0.1619718309859155,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.5094146913680123,
+     "pressed_usable": 0.342430974293875,
+     "pressed_waiting": 0.43487059324741717,
+     "rows": {
+      "none": 98888,
+      "usable": 3151,
+      "waiting": 9389
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 142,
+    "left": 119,
+    "taken": 23
+   },
+   "before": 1.0182513661202186,
+   "at": 3.1005348629320615
+  },
+  "points4-seed2, 20M": {
+   "ships_per_min": 2.422021096969807,
+   "stage1_ships_per_min": 2.422021096969807,
+   "distance": 1803.14,
+   "past_stage1": 0,
+   "bombs_per_game": 6.24,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "48c66d53cf9a40569ebeb31205b92e20",
+   "strength": {
+    "level_before": 0.7086255458308917,
+    "level_entrance": 1.26,
+    "level_at": 1.0618037791897021,
+    "level_stage1": 0.8775067322962802,
+    "share_taken": 0.6958041958041958,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.27,
+     "first_used": 300,
+     "pressed_none": 0.47758080132786207,
+     "pressed_usable": 0.2160919540229885,
+     "pressed_waiting": 0.42221280203476047,
+     "rows": {
+      "none": 86756,
+      "usable": 4785,
+      "waiting": 9436
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 286,
+    "left": 86,
+    "taken": 199
+   },
+   "before": 2.0675022987109872,
+   "at": 2.811129729420949
+  },
+  "free4-seed1, 20M": {
+   "ships_per_min": 1.8631764188297404,
+   "stage1_ships_per_min": 1.8631764188297404,
+   "distance": 2050.98,
+   "past_stage1": 0,
+   "bombs_per_game": 6.2,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "46a90da3a1654c69ab01017487d96b33",
+   "strength": {
+    "level_before": 0.2268129544916073,
+    "level_entrance": 0.4444444444444444,
+    "level_at": 0.35841987477683623,
+    "level_stage1": 0.3046939519519073,
+    "share_taken": 0.36875,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.202,
+     "first_used": 300,
+     "pressed_none": 0.5026809979678281,
+     "pressed_usable": 0.5632855890090617,
+     "pressed_waiting": 0.49702159344750557,
+     "rows": {
+      "none": 122529,
+      "usable": 3421,
+      "waiting": 8058
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 160,
+    "left": 100,
+    "taken": 59
+   },
+   "before": 1.1598401989253855,
+   "at": 2.3352053915275994
+  },
+  "free4-seed2, 20M": {
+   "ships_per_min": 2.0850330566887045,
+   "stage1_ships_per_min": 2.0850330566887045,
+   "distance": 1933.3133333333335,
+   "past_stage1": 0,
+   "bombs_per_game": 6.53,
+   "truncated": 0,
+   "games": 100,
+   "snapshot_id": "1927674327ac4c0483124c7947e89c68",
+   "strength": {
+    "level_before": 0.08189743685478,
+    "level_entrance": 0.36,
+    "level_at": 0.33214100885871717,
+    "level_stage1": 0.21974594390642688,
+    "share_taken": 0.12041884816753927,
+    "bombs": {
+     "first_bombs": 300,
+     "first_kept_s": 0.337,
+     "first_used": 300,
+     "pressed_none": 0.5452202712236419,
+     "pressed_usable": 0.1557412476588388,
+     "pressed_waiting": 0.5400283745439806,
+     "rows": {
+      "none": 102056,
+      "usable": 6941,
+      "waiting": 9868
+     }
+    }
+   },
+   "ps_before": {
+    "appeared": 191,
+    "left": 168,
+    "taken": 23
+   },
+   "before": 1.7743489876997276,
+   "at": 2.339695823438233
+  },
+  "levels4-seed1, 25M": {
+   "ships_per_min": 2.450089994122833,
+   "stage1_ships_per_min": 2.450089994122833,
+   "distance": 1854.5933333333335,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.5466057515497337,
+    "share_taken": 0.6479400749063671
+   }
+  },
+  "levels4-seed1, 27.8M": {
+   "ships_per_min": 2.2280353071841934,
+   "stage1_ships_per_min": 2.2280353071841934,
+   "distance": 1819.9,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.4842428754127775,
+    "share_taken": 0.4745098039215686
+   }
+  },
+  "levels4-seed1, 30M": {
+   "ships_per_min": 2.026269622473856,
+   "stage1_ships_per_min": 2.026269622473856,
+   "distance": 1938.22,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.9589231196225367,
+    "share_taken": 0.5899280575539568
+   }
+  },
+  "levels4-seed1, 35M": {
+   "ships_per_min": 1.8974554092111624,
+   "stage1_ships_per_min": 1.8974554092111624,
+   "distance": 2079.02,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.9878540295077781,
+    "share_taken": 0.592057761732852
+   }
+  },
+  "levels4-seed2, 25M": {
+   "ships_per_min": 2.3342723908345655,
+   "stage1_ships_per_min": 2.3342723908345655,
+   "distance": 1947.2066666666665,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.549392735210164,
+    "share_taken": 0.5373134328358209
+   }
+  },
+  "levels4-seed2, 27.8M": {
+   "ships_per_min": 2.3662994891443168,
+   "stage1_ships_per_min": 2.3662994891443168,
+   "distance": 1901.6733333333334,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.7224572305618987,
+    "share_taken": 0.6962962962962963
+   }
+  },
+  "levels4-seed2, 30M": {
+   "ships_per_min": 2.2886982629208665,
+   "stage1_ships_per_min": 2.2886982629208665,
+   "distance": 1763.9266666666665,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.5120777614593801,
+    "share_taken": 0.472
+   }
+  },
+  "levels4-seed2, 35M": {
+   "ships_per_min": 2.1165760977351153,
+   "stage1_ships_per_min": 2.1165760977351153,
+   "distance": 1821.06,
+   "past_stage1": 0,
+   "truncated": 0,
+   "games": 100,
+   "strength": {
+    "level_before": 0.6787015253851407,
+    "share_taken": 0.6177606177606177
+   }
+  }
+ },
+ "paired": {
+  "four-seed1, 20M": {
+   "reward": {
+    "changed": 18.885,
+    "control": 18.557,
+    "difference": 0.328,
+    "n": 100,
+    "se": 0.086
+   },
+   "critic_1s": {
+    "changed": 17.847,
+    "control": 17.849,
+    "difference": -0.003,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 16.489,
+    "control": 16.56,
+    "difference": -0.071,
+    "n": 96,
+    "se": 0.011
+   },
+   "first_ship_s": {
+    "changed": 26.01,
+    "control": 26.98,
+    "difference": -0.97,
+    "n": 100,
+    "se": 1.65
+   }
+  },
+  "four-seed1, 40M": {
+   "reward": {
+    "changed": 19.784,
+    "control": 19.285,
+    "difference": 0.499,
+    "n": 100,
+    "se": 0.092
+   },
+   "critic_1s": {
+    "changed": 19.818,
+    "control": 19.827,
+    "difference": -0.009,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 18.34,
+    "control": 18.36,
+    "difference": -0.02,
+    "n": 92,
+    "se": 0.008
+   },
+   "first_ship_s": {
+    "changed": 30.4,
+    "control": 26.87,
+    "difference": 3.52,
+    "n": 100,
+    "se": 2.31
+   }
+  },
+  "four-seed1, 80M": {
+   "reward": {
+    "changed": 20.606,
+    "control": 19.571,
+    "difference": 1.035,
+    "n": 100,
+    "se": 0.237
+   },
+   "critic_1s": {
+    "changed": 19.457,
+    "control": 19.456,
+    "difference": 0.001,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 18.006,
+    "control": 17.975,
+    "difference": 0.031,
+    "n": 97,
+    "se": 0.009
+   },
+   "first_ship_s": {
+    "changed": 39.59,
+    "control": 40.25,
+    "difference": -0.66,
+    "n": 100,
+    "se": 3.62
+   }
+  },
+  "four-seed2, 20M": {
+   "reward": {
+    "changed": 18.669,
+    "control": 18.337,
+    "difference": 0.332,
+    "n": 100,
+    "se": 0.115
+   },
+   "critic_1s": {
+    "changed": 18.464,
+    "control": 18.473,
+    "difference": -0.009,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 17.088,
+    "control": 17.122,
+    "difference": -0.033,
+    "n": 100,
+    "se": 0.012
+   },
+   "first_ship_s": {
+    "changed": 32.93,
+    "control": 46.43,
+    "difference": -13.5,
+    "n": 100,
+    "se": 4.29
+   }
+  },
+  "four-seed2, 40M": {
+   "reward": {
+    "changed": 19.67,
+    "control": 19.25,
+    "difference": 0.419,
+    "n": 100,
+    "se": 0.082
+   },
+   "critic_1s": {
+    "changed": 19.012,
+    "control": 19.039,
+    "difference": -0.027,
+    "n": 100,
+    "se": 0.003
+   },
+   "critic_5s": {
+    "changed": 17.633,
+    "control": 17.69,
+    "difference": -0.057,
+    "n": 100,
+    "se": 0.012
+   },
+   "first_ship_s": {
+    "changed": 32.48,
+    "control": 72.56,
+    "difference": -40.09,
+    "n": 100,
+    "se": 4.03
+   }
+  },
+  "four-seed2, 80M": {
+   "reward": {
+    "changed": 19.907,
+    "control": 19.798,
+    "difference": 0.109,
+    "n": 100,
+    "se": 0.123
+   },
+   "critic_1s": {
+    "changed": 20.026,
+    "control": 20.045,
+    "difference": -0.019,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 18.649,
+    "control": 18.68,
+    "difference": -0.031,
+    "n": 100,
+    "se": 0.011
+   },
+   "first_ship_s": {
+    "changed": 40.26,
+    "control": 79.86,
+    "difference": -39.6,
+    "n": 100,
+    "se": 3.66
+   }
+  },
+  "levels4-seed1, 20M": {
+   "reward": {
+    "changed": 18.289,
+    "control": 17.6,
+    "difference": 0.689,
+    "n": 100,
+    "se": 0.134
+   },
+   "critic_1s": {
+    "changed": 17.706,
+    "control": 17.693,
+    "difference": 0.013,
+    "n": 100,
+    "se": 0.002
+   },
+   "critic_5s": {
+    "changed": 16.443,
+    "control": 16.353,
+    "difference": 0.09,
+    "n": 98,
+    "se": 0.01
+   },
+   "first_ship_s": {
+    "changed": 19.63,
+    "control": 20.53,
+    "difference": -0.9,
+    "n": 100,
+    "se": 2.15
+   }
+  },
+  "levels4-seed1, 40M": {
+   "reward": {
+    "changed": 20.255,
+    "control": 19.63,
+    "difference": 0.625,
+    "n": 100,
+    "se": 0.12
+   },
+   "critic_1s": {
+    "changed": 19.975,
+    "control": 19.921,
+    "difference": 0.054,
+    "n": 100,
+    "se": 0.003
+   },
+   "critic_5s": {
+    "changed": 18.665,
+    "control": 18.599,
+    "difference": 0.066,
+    "n": 93,
+    "se": 0.01
+   },
+   "first_ship_s": {
+    "changed": 51.18,
+    "control": 46.96,
+    "difference": 4.22,
+    "n": 100,
+    "se": 3.66
+   }
+  },
+  "levels4-seed2, 20M": {
+   "reward": {
+    "changed": 18.75,
+    "control": 17.505,
+    "difference": 1.244,
+    "n": 100,
+    "se": 0.117
+   },
+   "critic_1s": {
+    "changed": 18.748,
+    "control": 18.737,
+    "difference": 0.011,
+    "n": 100,
+    "se": 0.002
+   },
+   "critic_5s": {
+    "changed": 17.032,
+    "control": 16.934,
+    "difference": 0.097,
+    "n": 100,
+    "se": 0.006
+   },
+   "first_ship_s": {
+    "changed": 27.33,
+    "control": 19.85,
+    "difference": 7.47,
+    "n": 100,
+    "se": 1.66
+   }
+  },
+  "levels4-seed2, 40M": {
+   "reward": {
+    "changed": 19.589,
+    "control": 18.539,
+    "difference": 1.05,
+    "n": 100,
+    "se": 0.182
+   },
+   "critic_1s": {
+    "changed": 19.377,
+    "control": 19.376,
+    "difference": 0.001,
+    "n": 100,
+    "se": 0.003
+   },
+   "critic_5s": {
+    "changed": 18.211,
+    "control": 18.115,
+    "difference": 0.095,
+    "n": 96,
+    "se": 0.015
+   },
+   "first_ship_s": {
+    "changed": 25.6,
+    "control": 20.0,
+    "difference": 5.6,
+    "n": 100,
+    "se": 2.23
+   }
+  },
+  "points4-seed1, 20M": {
+   "reward": {
+    "changed": 18.318,
+    "control": 17.918,
+    "difference": 0.4,
+    "n": 100,
+    "se": 0.127
+   },
+   "critic_1s": {
+    "changed": 18.679,
+    "control": 18.667,
+    "difference": 0.012,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 16.929,
+    "control": 16.96,
+    "difference": -0.031,
+    "n": 100,
+    "se": 0.008
+   },
+   "first_ship_s": {
+    "changed": 22.4,
+    "control": 40.57,
+    "difference": -18.16,
+    "n": 100,
+    "se": 2.63
+   }
+  },
+  "points4-seed2, 20M": {
+   "reward": {
+    "changed": 18.605,
+    "control": 18.187,
+    "difference": 0.419,
+    "n": 100,
+    "se": 0.184
+   },
+   "critic_1s": {
+    "changed": 17.454,
+    "control": 17.47,
+    "difference": -0.016,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 15.642,
+    "control": 15.69,
+    "difference": -0.048,
+    "n": 68,
+    "se": 0.011
+   },
+   "first_ship_s": {
+    "changed": 21.36,
+    "control": 19.38,
+    "difference": 1.98,
+    "n": 100,
+    "se": 1.98
+   }
+  },
+  "free4-seed1, 20M": {
+   "reward": {
+    "changed": 18.739,
+    "control": 18.274,
+    "difference": 0.465,
+    "n": 100,
+    "se": 0.142
+   },
+   "critic_1s": {
+    "changed": 17.45,
+    "control": 17.502,
+    "difference": -0.051,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 16.175,
+    "control": 16.178,
+    "difference": -0.003,
+    "n": 100,
+    "se": 0.007
+   },
+   "first_ship_s": {
+    "changed": 22.58,
+    "control": 44.3,
+    "difference": -21.72,
+    "n": 100,
+    "se": 3.1
+   }
+  },
+  "free4-seed2, 20M": {
+   "reward": {
+    "changed": 18.511,
+    "control": 17.939,
+    "difference": 0.573,
+    "n": 100,
+    "se": 0.13
+   },
+   "critic_1s": {
+    "changed": 17.27,
+    "control": 17.298,
+    "difference": -0.029,
+    "n": 100,
+    "se": 0.004
+   },
+   "critic_5s": {
+    "changed": 16.266,
+    "control": 16.367,
+    "difference": -0.101,
+    "n": 100,
+    "se": 0.019
+   },
+   "first_ship_s": {
+    "changed": 21.55,
+    "control": 26.0,
+    "difference": -4.45,
+    "n": 100,
+    "se": 2.12
+   }
+  }
+ },
+ "curves_4M": {
+  "four-seed1": {
+   "4": {
+    "games": 956,
+    "return": 18.63,
+    "score": 18822,
+    "ships_per_min": 2.786,
+    "ps_per_game": 0.31,
+    "ps_per_min": 0.295,
+    "level_own_before": null,
+    "explained": 0.9654,
+    "entropy": 2.452,
+    "kl": 0.00222
+   },
+   "8": {
+    "games": 957,
+    "return": 19.35,
+    "score": 23632,
+    "ships_per_min": 2.49,
+    "ps_per_game": 0.9,
+    "ps_per_min": 0.759,
+    "level_own_before": null,
+    "explained": 0.9994,
+    "entropy": 2.203,
+    "kl": 0.0032
+   },
+   "12": {
+    "games": 906,
+    "return": 19.87,
+    "score": 29748,
+    "ships_per_min": 2.361,
+    "ps_per_game": 1.68,
+    "ps_per_min": 1.318,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 2.232,
+    "kl": 0.004
+   },
+   "16": {
+    "games": 856,
+    "return": 20.37,
+    "score": 32862,
+    "ships_per_min": 2.225,
+    "ps_per_game": 1.98,
+    "ps_per_min": 1.474,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 2.15,
+    "kl": 0.00534
+   },
+   "20": {
+    "games": 735,
+    "return": 20.61,
+    "score": 33753,
+    "ships_per_min": 2.13,
+    "ps_per_game": 2.07,
+    "ps_per_min": 1.479,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.988,
+    "kl": 0.00688
+   },
+   "24": {
+    "games": 747,
+    "return": 20.89,
+    "score": 32819,
+    "ships_per_min": 1.948,
+    "ps_per_game": 2.38,
+    "ps_per_min": 1.544,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 1.9,
+    "kl": 0.00802
+   },
+   "28": {
+    "games": 701,
+    "return": 21.29,
+    "score": 34654,
+    "ships_per_min": 1.824,
+    "ps_per_game": 2.47,
+    "ps_per_min": 1.502,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.801,
+    "kl": 0.00839
+   },
+   "32": {
+    "games": 681,
+    "return": 21.42,
+    "score": 34754,
+    "ships_per_min": 1.78,
+    "ps_per_game": 2.48,
+    "ps_per_min": 1.469,
+    "level_own_before": null,
+    "explained": 0.999,
+    "entropy": 1.802,
+    "kl": 0.00885
+   },
+   "36": {
+    "games": 592,
+    "return": 21.51,
+    "score": 34454,
+    "ships_per_min": 1.707,
+    "ps_per_game": 2.63,
+    "ps_per_min": 1.497,
+    "level_own_before": null,
+    "explained": 0.999,
+    "entropy": 1.763,
+    "kl": 0.00958
+   },
+   "40": {
+    "games": 641,
+    "return": 21.51,
+    "score": 33787,
+    "ships_per_min": 1.674,
+    "ps_per_game": 2.26,
+    "ps_per_min": 1.263,
+    "level_own_before": null,
+    "explained": 0.9989,
+    "entropy": 1.705,
+    "kl": 0.00972
+   }
+  },
+  "four-seed2": {
+   "4": {
+    "games": 993,
+    "return": 18.79,
+    "score": 22256,
+    "ships_per_min": 2.894,
+    "ps_per_game": 1.57,
+    "ps_per_min": 1.527,
+    "level_own_before": null,
+    "explained": 0.9601,
+    "entropy": 2.586,
+    "kl": 0.00215
+   },
+   "8": {
+    "games": 1049,
+    "return": 19.08,
+    "score": 24274,
+    "ships_per_min": 2.73,
+    "ps_per_game": 2.42,
+    "ps_per_min": 2.201,
+    "level_own_before": null,
+    "explained": 0.9986,
+    "entropy": 2.431,
+    "kl": 0.00272
+   },
+   "12": {
+    "games": 966,
+    "return": 19.67,
+    "score": 25293,
+    "ships_per_min": 2.513,
+    "ps_per_game": 1.96,
+    "ps_per_min": 1.64,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 2.307,
+    "kl": 0.00335
+   },
+   "16": {
+    "games": 831,
+    "return": 20.03,
+    "score": 28152,
+    "ships_per_min": 2.159,
+    "ps_per_game": 1.14,
+    "ps_per_min": 0.821,
+    "level_own_before": null,
+    "explained": 0.9994,
+    "entropy": 2.124,
+    "kl": 0.00516
+   },
+   "20": {
+    "games": 673,
+    "return": 20.32,
+    "score": 28495,
+    "ships_per_min": 1.95,
+    "ps_per_game": 0.96,
+    "ps_per_min": 0.617,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.954,
+    "kl": 0.00642
+   },
+   "24": {
+    "games": 697,
+    "return": 20.59,
+    "score": 26179,
+    "ships_per_min": 1.817,
+    "ps_per_game": 1.1,
+    "ps_per_min": 0.667,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.887,
+    "kl": 0.00657
+   },
+   "28": {
+    "games": 683,
+    "return": 20.75,
+    "score": 24792,
+    "ships_per_min": 1.787,
+    "ps_per_game": 0.9,
+    "ps_per_min": 0.542,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.871,
+    "kl": 0.00699
+   },
+   "32": {
+    "games": 637,
+    "return": 20.89,
+    "score": 24482,
+    "ships_per_min": 1.653,
+    "ps_per_game": 0.87,
+    "ps_per_min": 0.481,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.784,
+    "kl": 0.00742
+   },
+   "36": {
+    "games": 584,
+    "return": 20.93,
+    "score": 25196,
+    "ships_per_min": 1.691,
+    "ps_per_game": 1.16,
+    "ps_per_min": 0.648,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.771,
+    "kl": 0.00736
+   },
+   "40": {
+    "games": 603,
+    "return": 21.34,
+    "score": 25115,
+    "ships_per_min": 1.571,
+    "ps_per_game": 1.23,
+    "ps_per_min": 0.647,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.704,
+    "kl": 0.00793
+   }
+  },
+  "levels4-seed1": {
+   "4": {
+    "games": 974,
+    "return": 19.44,
+    "score": 26087,
+    "ships_per_min": 2.836,
+    "ps_per_game": 0.66,
+    "ps_per_min": 0.633,
+    "level_own_before": 0.091,
+    "explained": 0.9584,
+    "entropy": 2.575,
+    "kl": 0.00218
+   },
+   "8": {
+    "games": 1061,
+    "return": 19.67,
+    "score": 27444,
+    "ships_per_min": 2.768,
+    "ps_per_game": 1.0,
+    "ps_per_min": 0.92,
+    "level_own_before": 0.167,
+    "explained": 0.9987,
+    "entropy": 2.446,
+    "kl": 0.00253
+   },
+   "12": {
+    "games": 982,
+    "return": 20.35,
+    "score": 32178,
+    "ships_per_min": 2.552,
+    "ps_per_game": 1.06,
+    "ps_per_min": 0.908,
+    "level_own_before": 0.152,
+    "explained": 0.9992,
+    "entropy": 2.339,
+    "kl": 0.00366
+   },
+   "16": {
+    "games": 935,
+    "return": 20.77,
+    "score": 36941,
+    "ships_per_min": 2.443,
+    "ps_per_game": 2.0,
+    "ps_per_min": 1.638,
+    "level_own_before": 0.355,
+    "explained": 0.9991,
+    "entropy": 2.218,
+    "kl": 0.0048
+   },
+   "20": {
+    "games": 829,
+    "return": 21.35,
+    "score": 41810,
+    "ships_per_min": 2.393,
+    "ps_per_game": 3.04,
+    "ps_per_min": 2.426,
+    "level_own_before": 0.698,
+    "explained": 0.9992,
+    "entropy": 2.191,
+    "kl": 0.00563
+   },
+   "24": {
+    "games": 920,
+    "return": 21.2,
+    "score": 39189,
+    "ships_per_min": 2.395,
+    "ps_per_game": 2.54,
+    "ps_per_min": 2.035,
+    "level_own_before": 0.479,
+    "explained": 0.9992,
+    "entropy": 2.174,
+    "kl": 0.00644
+   },
+   "28": {
+    "games": 861,
+    "return": 21.39,
+    "score": 41868,
+    "ships_per_min": 2.255,
+    "ps_per_game": 2.6,
+    "ps_per_min": 1.945,
+    "level_own_before": 0.5,
+    "explained": 0.9985,
+    "entropy": 2.065,
+    "kl": 0.00742
+   },
+   "32": {
+    "games": 746,
+    "return": 22.24,
+    "score": 44777,
+    "ships_per_min": 1.94,
+    "ps_per_game": 2.56,
+    "ps_per_min": 1.677,
+    "level_own_before": 0.954,
+    "explained": 0.9991,
+    "entropy": 1.853,
+    "kl": 0.00814
+   },
+   "36": {
+    "games": 661,
+    "return": 22.35,
+    "score": 46077,
+    "ships_per_min": 1.917,
+    "ps_per_game": 2.68,
+    "ps_per_min": 1.713,
+    "level_own_before": 1.027,
+    "explained": 0.999,
+    "entropy": 1.873,
+    "kl": 0.0081
+   },
+   "40": {
+    "games": 682,
+    "return": 22.69,
+    "score": 47050,
+    "ships_per_min": 1.778,
+    "ps_per_game": 2.61,
+    "ps_per_min": 1.532,
+    "level_own_before": 1.084,
+    "explained": 0.999,
+    "entropy": 1.747,
+    "kl": 0.00854
+   }
+  },
+  "levels4-seed2": {
+   "4": {
+    "games": 969,
+    "return": 19.44,
+    "score": 25075,
+    "ships_per_min": 2.819,
+    "ps_per_game": 0.42,
+    "ps_per_min": 0.395,
+    "level_own_before": 0.038,
+    "explained": 0.9635,
+    "entropy": 2.478,
+    "kl": 0.00223
+   },
+   "8": {
+    "games": 963,
+    "return": 20.13,
+    "score": 30936,
+    "ships_per_min": 2.51,
+    "ps_per_game": 0.71,
+    "ps_per_min": 0.599,
+    "level_own_before": 0.061,
+    "explained": 0.9992,
+    "entropy": 2.228,
+    "kl": 0.00354
+   },
+   "12": {
+    "games": 918,
+    "return": 20.72,
+    "score": 36187,
+    "ships_per_min": 2.392,
+    "ps_per_game": 1.6,
+    "ps_per_min": 1.291,
+    "level_own_before": 0.257,
+    "explained": 0.9992,
+    "entropy": 2.179,
+    "kl": 0.00471
+   },
+   "16": {
+    "games": 942,
+    "return": 20.89,
+    "score": 38411,
+    "ships_per_min": 2.452,
+    "ps_per_game": 2.09,
+    "ps_per_min": 1.72,
+    "level_own_before": 0.32,
+    "explained": 0.9991,
+    "entropy": 2.152,
+    "kl": 0.00555
+   },
+   "20": {
+    "games": 819,
+    "return": 21.19,
+    "score": 40730,
+    "ships_per_min": 2.372,
+    "ps_per_game": 2.74,
+    "ps_per_min": 2.157,
+    "level_own_before": 0.478,
+    "explained": 0.9991,
+    "entropy": 2.091,
+    "kl": 0.00694
+   },
+   "24": {
+    "games": 903,
+    "return": 21.19,
+    "score": 40475,
+    "ships_per_min": 2.355,
+    "ps_per_game": 2.81,
+    "ps_per_min": 2.205,
+    "level_own_before": 0.489,
+    "explained": 0.9991,
+    "entropy": 2.045,
+    "kl": 0.00779
+   },
+   "28": {
+    "games": 878,
+    "return": 21.5,
+    "score": 41949,
+    "ships_per_min": 2.297,
+    "ps_per_game": 2.81,
+    "ps_per_min": 2.163,
+    "level_own_before": 0.592,
+    "explained": 0.9986,
+    "entropy": 1.992,
+    "kl": 0.00796
+   },
+   "32": {
+    "games": 848,
+    "return": 21.54,
+    "score": 41002,
+    "ships_per_min": 2.209,
+    "ps_per_game": 2.9,
+    "ps_per_min": 2.143,
+    "level_own_before": 0.685,
+    "explained": 0.9989,
+    "entropy": 1.875,
+    "kl": 0.0087
+   },
+   "36": {
+    "games": 734,
+    "return": 21.54,
+    "score": 39915,
+    "ships_per_min": 2.132,
+    "ps_per_game": 2.68,
+    "ps_per_min": 1.92,
+    "level_own_before": 0.621,
+    "explained": 0.9988,
+    "entropy": 1.856,
+    "kl": 0.00834
+   },
+   "40": {
+    "games": 733,
+    "return": 22.36,
+    "score": 43600,
+    "ships_per_min": 1.902,
+    "ps_per_game": 2.97,
+    "ps_per_min": 1.876,
+    "level_own_before": 0.674,
+    "explained": 0.9982,
+    "entropy": 1.671,
+    "kl": 0.00905
+   }
+  },
+  "points4-seed1": {
+   "4": {
+    "games": 975,
+    "return": 18.73,
+    "score": 19880,
+    "ships_per_min": 2.841,
+    "ps_per_game": 0.55,
+    "ps_per_min": 0.535,
+    "level_own_before": 0.071,
+    "explained": 0.9613,
+    "entropy": 2.571,
+    "kl": 0.00225
+   },
+   "8": {
+    "games": 1016,
+    "return": 19.46,
+    "score": 23441,
+    "ships_per_min": 2.648,
+    "ps_per_game": 0.94,
+    "ps_per_min": 0.825,
+    "level_own_before": 0.182,
+    "explained": 0.9994,
+    "entropy": 2.409,
+    "kl": 0.00266
+   },
+   "12": {
+    "games": 939,
+    "return": 19.62,
+    "score": 25960,
+    "ships_per_min": 2.441,
+    "ps_per_game": 0.77,
+    "ps_per_min": 0.632,
+    "level_own_before": 0.136,
+    "explained": 0.9994,
+    "entropy": 2.298,
+    "kl": 0.0034
+   },
+   "16": {
+    "games": 839,
+    "return": 20.16,
+    "score": 30187,
+    "ships_per_min": 2.188,
+    "ps_per_game": 0.79,
+    "ps_per_min": 0.579,
+    "level_own_before": 0.169,
+    "explained": 0.9994,
+    "entropy": 2.124,
+    "kl": 0.00457
+   },
+   "20": {
+    "games": 759,
+    "return": 20.31,
+    "score": 30607,
+    "ships_per_min": 2.194,
+    "ps_per_game": 0.93,
+    "ps_per_min": 0.676,
+    "level_own_before": 0.175,
+    "explained": 0.9994,
+    "entropy": 1.99,
+    "kl": 0.00571
+   },
+   "24": {
+    "games": 822,
+    "return": 20.32,
+    "score": 31273,
+    "ships_per_min": 2.139,
+    "ps_per_game": 0.65,
+    "ps_per_min": 0.461,
+    "level_own_before": 0.139,
+    "explained": 0.9993,
+    "entropy": 2.074,
+    "kl": 0.00582
+   }
+  },
+  "points4-seed2": {
+   "4": {
+    "games": 981,
+    "return": 18.61,
+    "score": 19280,
+    "ships_per_min": 2.854,
+    "ps_per_game": 0.6,
+    "ps_per_min": 0.571,
+    "level_own_before": 0.084,
+    "explained": 0.9613,
+    "entropy": 2.565,
+    "kl": 0.0021
+   },
+   "8": {
+    "games": 989,
+    "return": 19.54,
+    "score": 23962,
+    "ships_per_min": 2.579,
+    "ps_per_game": 1.06,
+    "ps_per_min": 0.918,
+    "level_own_before": 0.221,
+    "explained": 0.9993,
+    "entropy": 2.353,
+    "kl": 0.00285
+   },
+   "12": {
+    "games": 934,
+    "return": 20.23,
+    "score": 31049,
+    "ships_per_min": 2.429,
+    "ps_per_game": 1.69,
+    "ps_per_min": 1.384,
+    "level_own_before": 0.362,
+    "explained": 0.9993,
+    "entropy": 2.231,
+    "kl": 0.00408
+   },
+   "16": {
+    "games": 902,
+    "return": 20.59,
+    "score": 33427,
+    "ships_per_min": 2.353,
+    "ps_per_game": 2.09,
+    "ps_per_min": 1.633,
+    "level_own_before": 0.497,
+    "explained": 0.9994,
+    "entropy": 2.115,
+    "kl": 0.0049
+   },
+   "20": {
+    "games": 813,
+    "return": 20.88,
+    "score": 35621,
+    "ships_per_min": 2.351,
+    "ps_per_game": 2.4,
+    "ps_per_min": 1.884,
+    "level_own_before": 0.57,
+    "explained": 0.9994,
+    "entropy": 2.042,
+    "kl": 0.00586
+   },
+   "24": {
+    "games": 903,
+    "return": 21.24,
+    "score": 37668,
+    "ships_per_min": 2.359,
+    "ps_per_game": 3.1,
+    "ps_per_min": 2.442,
+    "level_own_before": 0.838,
+    "explained": 0.9994,
+    "entropy": 2.071,
+    "kl": 0.0064
+   }
+  },
+  "free4-seed1": {
+   "4": {
+    "games": 1003,
+    "return": 18.21,
+    "score": 18218,
+    "ships_per_min": 2.923,
+    "ps_per_game": 0.34,
+    "ps_per_min": 0.33,
+    "level_own_before": 0.037,
+    "explained": 0.976,
+    "entropy": 2.598,
+    "kl": 0.0023
+   },
+   "8": {
+    "games": 1059,
+    "return": 18.99,
+    "score": 20788,
+    "ships_per_min": 2.758,
+    "ps_per_game": 0.64,
+    "ps_per_min": 0.585,
+    "level_own_before": 0.098,
+    "explained": 0.9991,
+    "entropy": 2.416,
+    "kl": 0.00249
+   },
+   "12": {
+    "games": 919,
+    "return": 19.68,
+    "score": 24756,
+    "ships_per_min": 2.388,
+    "ps_per_game": 0.93,
+    "ps_per_min": 0.75,
+    "level_own_before": 0.18,
+    "explained": 0.9995,
+    "entropy": 2.315,
+    "kl": 0.0032
+   },
+   "16": {
+    "games": 853,
+    "return": 19.85,
+    "score": 26200,
+    "ships_per_min": 2.229,
+    "ps_per_game": 1.26,
+    "ps_per_min": 0.934,
+    "level_own_before": 0.263,
+    "explained": 0.9992,
+    "entropy": 2.301,
+    "kl": 0.00405
+   },
+   "20": {
+    "games": 709,
+    "return": 20.08,
+    "score": 25889,
+    "ships_per_min": 2.049,
+    "ps_per_game": 1.09,
+    "ps_per_min": 0.752,
+    "level_own_before": 0.259,
+    "explained": 0.9991,
+    "entropy": 2.138,
+    "kl": 0.00557
+   },
+   "24": {
+    "games": 697,
+    "return": 20.45,
+    "score": 25560,
+    "ships_per_min": 1.815,
+    "ps_per_game": 1.17,
+    "ps_per_min": 0.701,
+    "level_own_before": 0.3,
+    "explained": 0.9991,
+    "entropy": 1.988,
+    "kl": 0.00651
+   }
+  },
+  "free4-seed2": {
+   "4": {
+    "games": 971,
+    "return": 18.6,
+    "score": 19211,
+    "ships_per_min": 2.83,
+    "ps_per_game": 0.44,
+    "ps_per_min": 0.419,
+    "level_own_before": 0.047,
+    "explained": 0.9696,
+    "entropy": 2.539,
+    "kl": 0.00224
+   },
+   "8": {
+    "games": 1061,
+    "return": 19.19,
+    "score": 22510,
+    "ships_per_min": 2.761,
+    "ps_per_game": 1.23,
+    "ps_per_min": 1.15,
+    "level_own_before": 0.225,
+    "explained": 0.9991,
+    "entropy": 2.416,
+    "kl": 0.00263
+   },
+   "12": {
+    "games": 945,
+    "return": 19.72,
+    "score": 25668,
+    "ships_per_min": 2.456,
+    "ps_per_game": 0.94,
+    "ps_per_min": 0.762,
+    "level_own_before": 0.151,
+    "explained": 0.9994,
+    "entropy": 2.298,
+    "kl": 0.00368
+   },
+   "16": {
+    "games": 911,
+    "return": 19.64,
+    "score": 26627,
+    "ships_per_min": 2.378,
+    "ps_per_game": 0.94,
+    "ps_per_min": 0.744,
+    "level_own_before": 0.161,
+    "explained": 0.999,
+    "entropy": 2.228,
+    "kl": 0.00434
+   },
+   "20": {
+    "games": 727,
+    "return": 20.32,
+    "score": 28229,
+    "ships_per_min": 2.105,
+    "ps_per_game": 0.69,
+    "ps_per_min": 0.483,
+    "level_own_before": 0.108,
+    "explained": 0.9994,
+    "entropy": 2.062,
+    "kl": 0.00542
+   },
+   "24": {
+    "games": 770,
+    "return": 20.6,
+    "score": 29122,
+    "ships_per_min": 2.008,
+    "ps_per_game": 0.77,
+    "ps_per_min": 0.513,
+    "level_own_before": 0.116,
+    "explained": 0.9993,
+    "entropy": 1.975,
+    "kl": 0.00653
+   }
+  }
+ },
+ "curves_2M": {
+  "four-seed1": {
+   "2": {
+    "games": 433,
+    "return": 18.46,
+    "score": 18499,
+    "ships_per_min": 2.875,
+    "ps_per_game": 0.36,
+    "ps_per_min": 0.347,
+    "level_own_before": null,
+    "explained": 0.923,
+    "entropy": 2.612,
+    "kl": 0.00198
+   },
+   "4": {
+    "games": 523,
+    "return": 18.77,
+    "score": 19090,
+    "ships_per_min": 2.715,
+    "ps_per_game": 0.27,
+    "ps_per_min": 0.254,
+    "level_own_before": null,
+    "explained": 0.9994,
+    "entropy": 2.325,
+    "kl": 0.0024
+   },
+   "6": {
+    "games": 485,
+    "return": 19.13,
+    "score": 21920,
+    "ships_per_min": 2.522,
+    "ps_per_game": 0.64,
+    "ps_per_min": 0.544,
+    "level_own_before": null,
+    "explained": 0.9995,
+    "entropy": 2.189,
+    "kl": 0.00321
+   },
+   "8": {
+    "games": 472,
+    "return": 19.57,
+    "score": 25390,
+    "ships_per_min": 2.458,
+    "ps_per_game": 1.17,
+    "ps_per_min": 0.974,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 2.217,
+    "kl": 0.0032
+   },
+   "10": {
+    "games": 471,
+    "return": 19.56,
+    "score": 27148,
+    "ships_per_min": 2.442,
+    "ps_per_game": 1.58,
+    "ps_per_min": 1.301,
+    "level_own_before": null,
+    "explained": 0.9988,
+    "entropy": 2.244,
+    "kl": 0.00383
+   },
+   "12": {
+    "games": 435,
+    "return": 20.21,
+    "score": 32562,
+    "ships_per_min": 2.281,
+    "ps_per_game": 1.77,
+    "ps_per_min": 1.336,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 2.221,
+    "kl": 0.00416
+   },
+   "14": {
+    "games": 433,
+    "return": 20.17,
+    "score": 32540,
+    "ships_per_min": 2.263,
+    "ps_per_game": 2.06,
+    "ps_per_min": 1.577,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 2.201,
+    "kl": 0.00497
+   },
+   "16": {
+    "games": 423,
+    "return": 20.57,
+    "score": 33191,
+    "ships_per_min": 2.187,
+    "ps_per_game": 1.89,
+    "ps_per_min": 1.371,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 2.098,
+    "kl": 0.00571
+   },
+   "18": {
+    "games": 331,
+    "return": 20.57,
+    "score": 33692,
+    "ships_per_min": 2.163,
+    "ps_per_game": 2.01,
+    "ps_per_min": 1.433,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 2.032,
+    "kl": 0.00645
+   },
+   "20": {
+    "games": 404,
+    "return": 20.64,
+    "score": 33803,
+    "ships_per_min": 2.104,
+    "ps_per_game": 2.12,
+    "ps_per_min": 1.516,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.953,
+    "kl": 0.00722
+   },
+   "22": {
+    "games": 390,
+    "return": 20.77,
+    "score": 33243,
+    "ships_per_min": 2.038,
+    "ps_per_game": 2.41,
+    "ps_per_min": 1.629,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.9,
+    "kl": 0.00813
+   },
+   "24": {
+    "games": 357,
+    "return": 21.01,
+    "score": 32355,
+    "ships_per_min": 1.859,
+    "ps_per_game": 2.35,
+    "ps_per_min": 1.459,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 1.899,
+    "kl": 0.00791
+   },
+   "26": {
+    "games": 348,
+    "return": 21.24,
+    "score": 34197,
+    "ships_per_min": 1.815,
+    "ps_per_game": 2.57,
+    "ps_per_min": 1.562,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.809,
+    "kl": 0.0084
+   },
+   "28": {
+    "games": 353,
+    "return": 21.34,
+    "score": 35104,
+    "ships_per_min": 1.833,
+    "ps_per_game": 2.36,
+    "ps_per_min": 1.442,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 1.794,
+    "kl": 0.00839
+   },
+   "30": {
+    "games": 338,
+    "return": 21.57,
+    "score": 35347,
+    "ships_per_min": 1.775,
+    "ps_per_game": 2.38,
+    "ps_per_min": 1.393,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.771,
+    "kl": 0.00894
+   },
+   "32": {
+    "games": 343,
+    "return": 21.28,
+    "score": 34169,
+    "ships_per_min": 1.786,
+    "ps_per_game": 2.58,
+    "ps_per_min": 1.544,
+    "level_own_before": null,
+    "explained": 0.9989,
+    "entropy": 1.833,
+    "kl": 0.00877
+   },
+   "34": {
+    "games": 326,
+    "return": 21.5,
+    "score": 34502,
+    "ships_per_min": 1.697,
+    "ps_per_game": 2.59,
+    "ps_per_min": 1.466,
+    "level_own_before": null,
+    "explained": 0.999,
+    "entropy": 1.78,
+    "kl": 0.00929
+   },
+   "36": {
+    "games": 266,
+    "return": 21.51,
+    "score": 34396,
+    "ships_per_min": 1.72,
+    "ps_per_game": 2.69,
+    "ps_per_min": 1.535,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 1.743,
+    "kl": 0.00994
+   },
+   "38": {
+    "games": 331,
+    "return": 21.41,
+    "score": 33752,
+    "ships_per_min": 1.734,
+    "ps_per_game": 2.23,
+    "ps_per_min": 1.294,
+    "level_own_before": null,
+    "explained": 0.9989,
+    "entropy": 1.742,
+    "kl": 0.00951
+   },
+   "40": {
+    "games": 310,
+    "return": 21.63,
+    "score": 33825,
+    "ships_per_min": 1.614,
+    "ps_per_game": 2.29,
+    "ps_per_min": 1.232,
+    "level_own_before": null,
+    "explained": 0.999,
+    "entropy": 1.668,
+    "kl": 0.00992
+   }
+  },
+  "four-seed2": {
+   "2": {
+    "games": 446,
+    "return": 18.55,
+    "score": 21086,
+    "ships_per_min": 2.955,
+    "ps_per_game": 1.04,
+    "ps_per_min": 1.083,
+    "level_own_before": null,
+    "explained": 0.912,
+    "entropy": 2.644,
+    "kl": 0.0019
+   },
+   "4": {
+    "games": 547,
+    "return": 18.99,
+    "score": 23211,
+    "ships_per_min": 2.845,
+    "ps_per_game": 2.0,
+    "ps_per_min": 1.881,
+    "level_own_before": null,
+    "explained": 0.9985,
+    "entropy": 2.539,
+    "kl": 0.00235
+   },
+   "6": {
+    "games": 528,
+    "return": 19.03,
+    "score": 24443,
+    "ships_per_min": 2.757,
+    "ps_per_game": 2.47,
+    "ps_per_min": 2.262,
+    "level_own_before": null,
+    "explained": 0.9986,
+    "entropy": 2.471,
+    "kl": 0.00261
+   },
+   "8": {
+    "games": 521,
+    "return": 19.14,
+    "score": 24103,
+    "ships_per_min": 2.703,
+    "ps_per_game": 2.38,
+    "ps_per_min": 2.14,
+    "level_own_before": null,
+    "explained": 0.9986,
+    "entropy": 2.391,
+    "kl": 0.00283
+   },
+   "10": {
+    "games": 503,
+    "return": 19.53,
+    "score": 24888,
+    "ships_per_min": 2.623,
+    "ps_per_game": 2.09,
+    "ps_per_min": 1.839,
+    "level_own_before": null,
+    "explained": 0.9989,
+    "entropy": 2.372,
+    "kl": 0.0029
+   },
+   "12": {
+    "games": 463,
+    "return": 19.83,
+    "score": 25734,
+    "ships_per_min": 2.404,
+    "ps_per_game": 1.81,
+    "ps_per_min": 1.44,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 2.242,
+    "kl": 0.00381
+   },
+   "14": {
+    "games": 422,
+    "return": 19.94,
+    "score": 28153,
+    "ships_per_min": 2.196,
+    "ps_per_game": 1.08,
+    "ps_per_min": 0.799,
+    "level_own_before": null,
+    "explained": 0.9994,
+    "entropy": 2.134,
+    "kl": 0.00468
+   },
+   "16": {
+    "games": 409,
+    "return": 20.12,
+    "score": 28150,
+    "ships_per_min": 2.123,
+    "ps_per_game": 1.2,
+    "ps_per_min": 0.842,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 2.114,
+    "kl": 0.00564
+   },
+   "18": {
+    "games": 306,
+    "return": 20.25,
+    "score": 28641,
+    "ships_per_min": 2.004,
+    "ps_per_game": 0.99,
+    "ps_per_min": 0.651,
+    "level_own_before": null,
+    "explained": 0.9994,
+    "entropy": 1.989,
+    "kl": 0.00617
+   },
+   "20": {
+    "games": 367,
+    "return": 20.38,
+    "score": 28373,
+    "ships_per_min": 1.907,
+    "ps_per_game": 0.93,
+    "ps_per_min": 0.589,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.926,
+    "kl": 0.00662
+   },
+   "22": {
+    "games": 352,
+    "return": 20.55,
+    "score": 26305,
+    "ships_per_min": 1.838,
+    "ps_per_game": 1.08,
+    "ps_per_min": 0.66,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.874,
+    "kl": 0.0067
+   },
+   "24": {
+    "games": 345,
+    "return": 20.62,
+    "score": 26051,
+    "ships_per_min": 1.796,
+    "ps_per_game": 1.12,
+    "ps_per_min": 0.674,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.901,
+    "kl": 0.00645
+   },
+   "26": {
+    "games": 341,
+    "return": 20.76,
+    "score": 24469,
+    "ships_per_min": 1.78,
+    "ps_per_game": 0.78,
+    "ps_per_min": 0.476,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.908,
+    "kl": 0.00654
+   },
+   "28": {
+    "games": 342,
+    "return": 20.74,
+    "score": 25113,
+    "ships_per_min": 1.793,
+    "ps_per_game": 1.02,
+    "ps_per_min": 0.608,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.834,
+    "kl": 0.00745
+   },
+   "30": {
+    "games": 325,
+    "return": 20.75,
+    "score": 24176,
+    "ships_per_min": 1.678,
+    "ps_per_game": 0.8,
+    "ps_per_min": 0.439,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.773,
+    "kl": 0.0075
+   },
+   "32": {
+    "games": 312,
+    "return": 21.04,
+    "score": 24801,
+    "ships_per_min": 1.628,
+    "ps_per_game": 0.94,
+    "ps_per_min": 0.523,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.795,
+    "kl": 0.00733
+   },
+   "34": {
+    "games": 331,
+    "return": 20.99,
+    "score": 26034,
+    "ships_per_min": 1.727,
+    "ps_per_game": 1.34,
+    "ps_per_min": 0.761,
+    "level_own_before": null,
+    "explained": 0.9992,
+    "entropy": 1.756,
+    "kl": 0.00737
+   },
+   "36": {
+    "games": 253,
+    "return": 20.85,
+    "score": 24099,
+    "ships_per_min": 1.646,
+    "ps_per_game": 0.92,
+    "ps_per_min": 0.506,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.79,
+    "kl": 0.00735
+   },
+   "38": {
+    "games": 303,
+    "return": 21.33,
+    "score": 24758,
+    "ships_per_min": 1.586,
+    "ps_per_game": 1.23,
+    "ps_per_min": 0.66,
+    "level_own_before": null,
+    "explained": 0.9991,
+    "entropy": 1.718,
+    "kl": 0.00778
+   },
+   "40": {
+    "games": 300,
+    "return": 21.35,
+    "score": 25475,
+    "ships_per_min": 1.556,
+    "ps_per_game": 1.23,
+    "ps_per_min": 0.634,
+    "level_own_before": null,
+    "explained": 0.9993,
+    "entropy": 1.69,
+    "kl": 0.00809
+   }
+  },
+  "levels4-seed1": {
+   "2": {
+    "games": 436,
+    "return": 19.17,
+    "score": 25245,
+    "ships_per_min": 2.892,
+    "ps_per_game": 0.5,
+    "ps_per_min": 0.48,
+    "level_own_before": 0.056,
+    "explained": 0.9077,
+    "entropy": 2.661,
+    "kl": 0.00195
+   },
+   "4": {
+    "games": 538,
+    "return": 19.65,
+    "score": 26768,
+    "ships_per_min": 2.791,
+    "ps_per_game": 0.78,
+    "ps_per_min": 0.756,
+    "level_own_before": 0.12,
+    "explained": 0.9989,
+    "entropy": 2.507,
+    "kl": 0.00237
+   },
+   "6": {
+    "games": 545,
+    "return": 19.58,
+    "score": 26390,
+    "ships_per_min": 2.842,
+    "ps_per_game": 0.99,
+    "ps_per_min": 0.905,
+    "level_own_before": 0.154,
+    "explained": 0.9986,
+    "entropy": 2.469,
+    "kl": 0.00237
+   },
+   "8": {
+    "games": 516,
+    "return": 19.77,
+    "score": 28557,
+    "ships_per_min": 2.694,
+    "ps_per_game": 1.02,
+    "ps_per_min": 0.935,
+    "level_own_before": 0.181,
+    "explained": 0.9988,
+    "entropy": 2.423,
+    "kl": 0.0027
+   },
+   "10": {
+    "games": 505,
+    "return": 20.14,
+    "score": 29609,
+    "ships_per_min": 2.618,
+    "ps_per_game": 0.8,
+    "ps_per_min": 0.702,
+    "level_own_before": 0.115,
+    "explained": 0.9991,
+    "entropy": 2.402,
+    "kl": 0.00326
+   },
+   "12": {
+    "games": 477,
+    "return": 20.58,
+    "score": 34898,
+    "ships_per_min": 2.486,
+    "ps_per_game": 1.34,
+    "ps_per_min": 1.115,
+    "level_own_before": 0.19,
+    "explained": 0.9993,
+    "entropy": 2.276,
+    "kl": 0.00406
+   },
+   "14": {
+    "games": 475,
+    "return": 20.69,
+    "score": 36082,
+    "ships_per_min": 2.482,
+    "ps_per_game": 1.74,
+    "ps_per_min": 1.433,
+    "level_own_before": 0.305,
+    "explained": 0.9989,
+    "entropy": 2.222,
+    "kl": 0.00473
+   },
+   "16": {
+    "games": 460,
+    "return": 20.85,
+    "score": 37828,
+    "ships_per_min": 2.404,
+    "ps_per_game": 2.28,
+    "ps_per_min": 1.843,
+    "level_own_before": 0.407,
+    "explained": 0.9992,
+    "entropy": 2.215,
+    "kl": 0.00487
+   },
+   "18": {
+    "games": 374,
+    "return": 21.27,
+    "score": 41371,
+    "ships_per_min": 2.406,
+    "ps_per_game": 3.13,
+    "ps_per_min": 2.532,
+    "level_own_before": 0.688,
+    "explained": 0.9991,
+    "entropy": 2.184,
+    "kl": 0.00569
+   },
+   "20": {
+    "games": 455,
+    "return": 21.42,
+    "score": 42170,
+    "ships_per_min": 2.383,
+    "ps_per_game": 2.97,
+    "ps_per_min": 2.341,
+    "level_own_before": 0.707,
+    "explained": 0.9992,
+    "entropy": 2.197,
+    "kl": 0.00558
+   },
+   "22": {
+    "games": 479,
+    "return": 20.99,
+    "score": 37209,
+    "ships_per_min": 2.487,
+    "ps_per_game": 2.46,
+    "ps_per_min": 2.041,
+    "level_own_before": 0.398,
+    "explained": 0.9991,
+    "entropy": 2.176,
+    "kl": 0.0062
+   },
+   "24": {
+    "games": 441,
+    "return": 21.42,
+    "score": 41338,
+    "ships_per_min": 2.303,
+    "ps_per_game": 2.63,
+    "ps_per_min": 2.029,
+    "level_own_before": 0.566,
+    "explained": 0.9994,
+    "entropy": 2.172,
+    "kl": 0.00667
+   },
+   "26": {
+    "games": 449,
+    "return": 21.26,
+    "score": 41631,
+    "ships_per_min": 2.341,
+    "ps_per_game": 2.8,
+    "ps_per_min": 2.175,
+    "level_own_before": 0.55,
+    "explained": 0.9991,
+    "entropy": 2.109,
+    "kl": 0.00693
+   },
+   "28": {
+    "games": 412,
+    "return": 21.54,
+    "score": 42126,
+    "ships_per_min": 2.168,
+    "ps_per_game": 2.38,
+    "ps_per_min": 1.716,
+    "level_own_before": 0.443,
+    "explained": 0.9978,
+    "entropy": 2.02,
+    "kl": 0.0079
+   },
+   "30": {
+    "games": 389,
+    "return": 22.17,
+    "score": 45293,
+    "ships_per_min": 2.013,
+    "ps_per_game": 2.64,
+    "ps_per_min": 1.805,
+    "level_own_before": 0.975,
+    "explained": 0.9992,
+    "entropy": 1.892,
+    "kl": 0.00807
+   },
+   "32": {
+    "games": 357,
+    "return": 22.32,
+    "score": 44216,
+    "ships_per_min": 1.867,
+    "ps_per_game": 2.47,
+    "ps_per_min": 1.549,
+    "level_own_before": 0.933,
+    "explained": 0.999,
+    "entropy": 1.814,
+    "kl": 0.00821
+   },
+   "34": {
+    "games": 374,
+    "return": 22.32,
+    "score": 46310,
+    "ships_per_min": 1.949,
+    "ps_per_game": 2.69,
+    "ps_per_min": 1.747,
+    "level_own_before": 1.092,
+    "explained": 0.9989,
+    "entropy": 1.894,
+    "kl": 0.00796
+   },
+   "36": {
+    "games": 287,
+    "return": 22.4,
+    "score": 45774,
+    "ships_per_min": 1.876,
+    "ps_per_game": 2.68,
+    "ps_per_min": 1.67,
+    "level_own_before": 0.934,
+    "explained": 0.999,
+    "entropy": 1.847,
+    "kl": 0.00828
+   },
+   "38": {
+    "games": 345,
+    "return": 22.61,
+    "score": 46550,
+    "ships_per_min": 1.795,
+    "ps_per_game": 2.72,
+    "ps_per_min": 1.616,
+    "level_own_before": 1.05,
+    "explained": 0.999,
+    "entropy": 1.747,
+    "kl": 0.00868
+   },
+   "40": {
+    "games": 337,
+    "return": 22.77,
+    "score": 47561,
+    "ships_per_min": 1.761,
+    "ps_per_game": 2.49,
+    "ps_per_min": 1.449,
+    "level_own_before": 1.122,
+    "explained": 0.9991,
+    "entropy": 1.748,
+    "kl": 0.00841
+   }
+  },
+  "levels4-seed2": {
+   "2": {
+    "games": 432,
+    "return": 19.26,
+    "score": 25388,
+    "ships_per_min": 2.87,
+    "ps_per_game": 0.41,
+    "ps_per_min": 0.389,
+    "level_own_before": 0.037,
+    "explained": 0.919,
+    "entropy": 2.652,
+    "kl": 0.00185
+   },
+   "4": {
+    "games": 537,
+    "return": 19.59,
+    "score": 24823,
+    "ships_per_min": 2.777,
+    "ps_per_game": 0.42,
+    "ps_per_min": 0.4,
+    "level_own_before": 0.038,
+    "explained": 0.9991,
+    "entropy": 2.339,
+    "kl": 0.00252
+   },
+   "6": {
+    "games": 502,
+    "return": 19.96,
+    "score": 28857,
+    "ships_per_min": 2.612,
+    "ps_per_game": 0.68,
+    "ps_per_min": 0.596,
+    "level_own_before": 0.064,
+    "explained": 0.9991,
+    "entropy": 2.25,
+    "kl": 0.00314
+   },
+   "8": {
+    "games": 461,
+    "return": 20.33,
+    "score": 33200,
+    "ships_per_min": 2.407,
+    "ps_per_game": 0.75,
+    "ps_per_min": 0.603,
+    "level_own_before": 0.059,
+    "explained": 0.9993,
+    "entropy": 2.206,
+    "kl": 0.00393
+   },
+   "10": {
+    "games": 460,
+    "return": 20.63,
+    "score": 35259,
+    "ships_per_min": 2.399,
+    "ps_per_game": 1.63,
+    "ps_per_min": 1.32,
+    "level_own_before": 0.249,
+    "explained": 0.9992,
+    "entropy": 2.145,
+    "kl": 0.00441
+   },
+   "12": {
+    "games": 458,
+    "return": 20.81,
+    "score": 37118,
+    "ships_per_min": 2.385,
+    "ps_per_game": 1.58,
+    "ps_per_min": 1.263,
+    "level_own_before": 0.265,
+    "explained": 0.9992,
+    "entropy": 2.212,
+    "kl": 0.005
+   },
+   "14": {
+    "games": 474,
+    "return": 20.85,
+    "score": 37832,
+    "ships_per_min": 2.463,
+    "ps_per_game": 1.89,
+    "ps_per_min": 1.551,
+    "level_own_before": 0.277,
+    "explained": 0.9991,
+    "entropy": 2.187,
+    "kl": 0.00525
+   },
+   "16": {
+    "games": 468,
+    "return": 20.94,
+    "score": 38996,
+    "ships_per_min": 2.441,
+    "ps_per_game": 2.29,
+    "ps_per_min": 1.888,
+    "level_own_before": 0.362,
+    "explained": 0.9991,
+    "entropy": 2.116,
+    "kl": 0.00585
+   },
+   "18": {
+    "games": 371,
+    "return": 21.19,
+    "score": 40318,
+    "ships_per_min": 2.414,
+    "ps_per_game": 2.43,
+    "ps_per_min": 1.958,
+    "level_own_before": 0.441,
+    "explained": 0.9992,
+    "entropy": 2.059,
+    "kl": 0.00706
+   },
+   "20": {
+    "games": 448,
+    "return": 21.2,
+    "score": 41072,
+    "ships_per_min": 2.338,
+    "ps_per_game": 2.99,
+    "ps_per_min": 2.315,
+    "level_own_before": 0.507,
+    "explained": 0.9991,
+    "entropy": 2.117,
+    "kl": 0.00685
+   },
+   "22": {
+    "games": 447,
+    "return": 21.25,
+    "score": 40328,
+    "ships_per_min": 2.336,
+    "ps_per_game": 2.94,
+    "ps_per_min": 2.314,
+    "level_own_before": 0.494,
+    "explained": 0.9992,
+    "entropy": 2.057,
+    "kl": 0.00727
+   },
+   "24": {
+    "games": 456,
+    "return": 21.14,
+    "score": 40619,
+    "ships_per_min": 2.373,
+    "ps_per_game": 2.67,
+    "ps_per_min": 2.097,
+    "level_own_before": 0.484,
+    "explained": 0.9991,
+    "entropy": 2.033,
+    "kl": 0.0083
+   },
+   "26": {
+    "games": 445,
+    "return": 21.49,
+    "score": 42067,
+    "ships_per_min": 2.315,
+    "ps_per_game": 2.89,
+    "ps_per_min": 2.232,
+    "level_own_before": 0.606,
+    "explained": 0.9993,
+    "entropy": 2.017,
+    "kl": 0.00828
+   },
+   "28": {
+    "games": 433,
+    "return": 21.5,
+    "score": 41828,
+    "ships_per_min": 2.279,
+    "ps_per_game": 2.73,
+    "ps_per_min": 2.093,
+    "level_own_before": 0.578,
+    "explained": 0.9979,
+    "entropy": 1.966,
+    "kl": 0.00765
+   },
+   "30": {
+    "games": 418,
+    "return": 21.72,
+    "score": 42019,
+    "ships_per_min": 2.182,
+    "ps_per_game": 2.99,
+    "ps_per_min": 2.185,
+    "level_own_before": 0.676,
+    "explained": 0.9991,
+    "entropy": 1.88,
+    "kl": 0.00854
+   },
+   "32": {
+    "games": 430,
+    "return": 21.37,
+    "score": 40013,
+    "ships_per_min": 2.236,
+    "ps_per_game": 2.82,
+    "ps_per_min": 2.102,
+    "level_own_before": 0.694,
+    "explained": 0.9986,
+    "entropy": 1.869,
+    "kl": 0.00886
+   },
+   "34": {
+    "games": 409,
+    "return": 21.45,
+    "score": 38558,
+    "ships_per_min": 2.137,
+    "ps_per_game": 2.51,
+    "ps_per_min": 1.796,
+    "level_own_before": 0.577,
+    "explained": 0.9988,
+    "entropy": 1.858,
+    "kl": 0.00856
+   },
+   "36": {
+    "games": 325,
+    "return": 21.66,
+    "score": 41622,
+    "ships_per_min": 2.126,
+    "ps_per_game": 2.89,
+    "ps_per_min": 2.076,
+    "level_own_before": 0.68,
+    "explained": 0.9989,
+    "entropy": 1.854,
+    "kl": 0.00807
+   },
+   "38": {
+    "games": 380,
+    "return": 22.13,
+    "score": 43399,
+    "ships_per_min": 1.977,
+    "ps_per_game": 2.95,
+    "ps_per_min": 1.907,
+    "level_own_before": 0.65,
+    "explained": 0.9984,
+    "entropy": 1.686,
+    "kl": 0.0091
+   },
+   "40": {
+    "games": 353,
+    "return": 22.6,
+    "score": 43817,
+    "ships_per_min": 1.828,
+    "ps_per_game": 2.98,
+    "ps_per_min": 1.845,
+    "level_own_before": 0.698,
+    "explained": 0.998,
+    "entropy": 1.655,
+    "kl": 0.009
+   }
+  },
+  "points4-seed1": {
+   "2": {
+    "games": 444,
+    "return": 18.38,
+    "score": 18656,
+    "ships_per_min": 2.929,
+    "ps_per_game": 0.45,
+    "ps_per_min": 0.441,
+    "level_own_before": 0.05,
+    "explained": 0.9139,
+    "entropy": 2.673,
+    "kl": 0.00208
+   },
+   "4": {
+    "games": 531,
+    "return": 19.02,
+    "score": 20904,
+    "ships_per_min": 2.771,
+    "ps_per_game": 0.65,
+    "ps_per_min": 0.61,
+    "level_own_before": 0.089,
+    "explained": 0.9992,
+    "entropy": 2.49,
+    "kl": 0.00238
+   },
+   "6": {
+    "games": 532,
+    "return": 19.43,
+    "score": 23018,
+    "ships_per_min": 2.771,
+    "ps_per_game": 1.15,
+    "ps_per_min": 1.051,
+    "level_own_before": 0.226,
+    "explained": 0.9993,
+    "entropy": 2.436,
+    "kl": 0.00248
+   },
+   "8": {
+    "games": 484,
+    "return": 19.49,
+    "score": 23905,
+    "ships_per_min": 2.526,
+    "ps_per_game": 0.71,
+    "ps_per_min": 0.599,
+    "level_own_before": 0.135,
+    "explained": 0.9995,
+    "entropy": 2.383,
+    "kl": 0.00284
+   },
+   "10": {
+    "games": 484,
+    "return": 19.47,
+    "score": 24287,
+    "ships_per_min": 2.512,
+    "ps_per_game": 0.82,
+    "ps_per_min": 0.695,
+    "level_own_before": 0.158,
+    "explained": 0.9994,
+    "entropy": 2.413,
+    "kl": 0.00312
+   },
+   "12": {
+    "games": 455,
+    "return": 19.79,
+    "score": 27740,
+    "ships_per_min": 2.369,
+    "ps_per_game": 0.71,
+    "ps_per_min": 0.57,
+    "level_own_before": 0.112,
+    "explained": 0.9994,
+    "entropy": 2.183,
+    "kl": 0.00368
+   },
+   "14": {
+    "games": 427,
+    "return": 20.12,
+    "score": 29550,
+    "ships_per_min": 2.213,
+    "ps_per_game": 0.78,
+    "ps_per_min": 0.578,
+    "level_own_before": 0.133,
+    "explained": 0.9994,
+    "entropy": 2.151,
+    "kl": 0.00451
+   },
+   "16": {
+    "games": 412,
+    "return": 20.21,
+    "score": 30847,
+    "ships_per_min": 2.163,
+    "ps_per_game": 0.81,
+    "ps_per_min": 0.58,
+    "level_own_before": 0.206,
+    "explained": 0.9994,
+    "entropy": 2.096,
+    "kl": 0.00462
+   },
+   "18": {
+    "games": 341,
+    "return": 20.33,
+    "score": 30974,
+    "ships_per_min": 2.215,
+    "ps_per_game": 0.93,
+    "ps_per_min": 0.688,
+    "level_own_before": 0.166,
+    "explained": 0.9995,
+    "entropy": 1.966,
+    "kl": 0.00561
+   },
+   "20": {
+    "games": 418,
+    "return": 20.29,
+    "score": 30308,
+    "ships_per_min": 2.178,
+    "ps_per_game": 0.92,
+    "ps_per_min": 0.667,
+    "level_own_before": 0.181,
+    "explained": 0.9993,
+    "entropy": 2.01,
+    "kl": 0.00579
+   },
+   "22": {
+    "games": 411,
+    "return": 20.3,
+    "score": 31077,
+    "ships_per_min": 2.133,
+    "ps_per_game": 0.64,
+    "ps_per_min": 0.464,
+    "level_own_before": 0.146,
+    "explained": 0.9992,
+    "entropy": 2.072,
+    "kl": 0.00564
+   },
+   "24": {
+    "games": 411,
+    "return": 20.35,
+    "score": 31470,
+    "ships_per_min": 2.145,
+    "ps_per_game": 0.66,
+    "ps_per_min": 0.459,
+    "level_own_before": 0.132,
+    "explained": 0.9993,
+    "entropy": 2.076,
+    "kl": 0.00599
+   },
+   "26": {
+    "games": 404,
+    "return": 20.32,
+    "score": 30638,
+    "ships_per_min": 2.107,
+    "ps_per_game": 0.66,
+    "ps_per_min": 0.481,
+    "level_own_before": 0.128,
+    "explained": 0.9994,
+    "entropy": 1.996,
+    "kl": 0.00694
+   }
+  },
+  "points4-seed2": {
+   "2": {
+    "games": 439,
+    "return": 18.4,
+    "score": 18344,
+    "ships_per_min": 2.896,
+    "ps_per_game": 0.42,
+    "ps_per_min": 0.408,
+    "level_own_before": 0.044,
+    "explained": 0.9145,
+    "entropy": 2.643,
+    "kl": 0.00184
+   },
+   "4": {
+    "games": 542,
+    "return": 18.78,
+    "score": 20037,
+    "ships_per_min": 2.819,
+    "ps_per_game": 0.75,
+    "ps_per_min": 0.702,
+    "level_own_before": 0.117,
+    "explained": 0.9987,
+    "entropy": 2.503,
+    "kl": 0.00231
+   },
+   "6": {
+    "games": 509,
+    "return": 19.39,
+    "score": 22815,
+    "ships_per_min": 2.659,
+    "ps_per_game": 1.15,
+    "ps_per_min": 1.023,
+    "level_own_before": 0.234,
+    "explained": 0.9992,
+    "entropy": 2.398,
+    "kl": 0.00269
+   },
+   "8": {
+    "games": 480,
+    "return": 19.7,
+    "score": 25179,
+    "ships_per_min": 2.5,
+    "ps_per_game": 0.97,
+    "ps_per_min": 0.813,
+    "level_own_before": 0.206,
+    "explained": 0.9994,
+    "entropy": 2.308,
+    "kl": 0.00301
+   },
+   "10": {
+    "games": 470,
+    "return": 20.02,
+    "score": 29191,
+    "ships_per_min": 2.441,
+    "ps_per_game": 1.36,
+    "ps_per_min": 1.12,
+    "level_own_before": 0.273,
+    "explained": 0.9993,
+    "entropy": 2.282,
+    "kl": 0.00384
+   },
+   "12": {
+    "games": 464,
+    "return": 20.44,
+    "score": 32932,
+    "ships_per_min": 2.418,
+    "ps_per_game": 2.02,
+    "ps_per_min": 1.648,
+    "level_own_before": 0.451,
+    "explained": 0.9993,
+    "entropy": 2.18,
+    "kl": 0.00431
+   },
+   "14": {
+    "games": 453,
+    "return": 20.58,
+    "score": 32732,
+    "ships_per_min": 2.368,
+    "ps_per_game": 2.08,
+    "ps_per_min": 1.617,
+    "level_own_before": 0.529,
+    "explained": 0.9994,
+    "entropy": 2.141,
+    "kl": 0.00478
+   },
+   "16": {
+    "games": 449,
+    "return": 20.6,
+    "score": 34130,
+    "ships_per_min": 2.338,
+    "ps_per_game": 2.1,
+    "ps_per_min": 1.648,
+    "level_own_before": 0.464,
+    "explained": 0.9994,
+    "entropy": 2.09,
+    "kl": 0.00502
+   },
+   "18": {
+    "games": 356,
+    "return": 20.87,
+    "score": 35605,
+    "ships_per_min": 2.321,
+    "ps_per_game": 2.42,
+    "ps_per_min": 1.882,
+    "level_own_before": 0.61,
+    "explained": 0.9994,
+    "entropy": 1.997,
+    "kl": 0.0061
+   },
+   "20": {
+    "games": 457,
+    "return": 20.89,
+    "score": 35632,
+    "ships_per_min": 2.374,
+    "ps_per_game": 2.39,
+    "ps_per_min": 1.885,
+    "level_own_before": 0.538,
+    "explained": 0.9995,
+    "entropy": 2.078,
+    "kl": 0.00568
+   },
+   "22": {
+    "games": 452,
+    "return": 21.02,
+    "score": 36310,
+    "ships_per_min": 2.359,
+    "ps_per_game": 2.92,
+    "ps_per_min": 2.322,
+    "level_own_before": 0.755,
+    "explained": 0.9993,
+    "entropy": 2.073,
+    "kl": 0.00603
+   },
+   "24": {
+    "games": 451,
+    "return": 21.45,
+    "score": 39030,
+    "ships_per_min": 2.359,
+    "ps_per_game": 3.27,
+    "ps_per_min": 2.562,
+    "level_own_before": 0.922,
+    "explained": 0.9995,
+    "entropy": 2.068,
+    "kl": 0.00678
+   },
+   "26": {
+    "games": 444,
+    "return": 21.28,
+    "score": 38305,
+    "ships_per_min": 2.302,
+    "ps_per_game": 2.83,
+    "ps_per_min": 2.17,
+    "level_own_before": 0.917,
+    "explained": 0.9994,
+    "entropy": 2.118,
+    "kl": 0.0063
+   }
+  },
+  "free4-seed1": {
+   "2": {
+    "games": 440,
+    "return": 18.26,
+    "score": 18428,
+    "ships_per_min": 2.916,
+    "ps_per_game": 0.35,
+    "ps_per_min": 0.339,
+    "level_own_before": 0.039,
+    "explained": 0.9481,
+    "entropy": 2.661,
+    "kl": 0.00251
+   },
+   "4": {
+    "games": 563,
+    "return": 18.17,
+    "score": 18055,
+    "ships_per_min": 2.929,
+    "ps_per_game": 0.33,
+    "ps_per_min": 0.323,
+    "level_own_before": 0.035,
+    "explained": 0.9982,
+    "entropy": 2.548,
+    "kl": 0.00213
+   },
+   "6": {
+    "games": 538,
+    "return": 18.88,
+    "score": 19800,
+    "ships_per_min": 2.81,
+    "ps_per_game": 0.58,
+    "ps_per_min": 0.559,
+    "level_own_before": 0.09,
+    "explained": 0.9992,
+    "entropy": 2.463,
+    "kl": 0.00233
+   },
+   "8": {
+    "games": 521,
+    "return": 19.11,
+    "score": 21809,
+    "ships_per_min": 2.706,
+    "ps_per_game": 0.7,
+    "ps_per_min": 0.61,
+    "level_own_before": 0.108,
+    "explained": 0.999,
+    "entropy": 2.37,
+    "kl": 0.00266
+   },
+   "10": {
+    "games": 477,
+    "return": 19.67,
+    "score": 24179,
+    "ships_per_min": 2.474,
+    "ps_per_game": 0.77,
+    "ps_per_min": 0.653,
+    "level_own_before": 0.138,
+    "explained": 0.9995,
+    "entropy": 2.28,
+    "kl": 0.003
+   },
+   "12": {
+    "games": 442,
+    "return": 19.7,
+    "score": 25378,
+    "ships_per_min": 2.302,
+    "ps_per_game": 1.1,
+    "ps_per_min": 0.848,
+    "level_own_before": 0.224,
+    "explained": 0.9994,
+    "entropy": 2.349,
+    "kl": 0.0034
+   },
+   "14": {
+    "games": 433,
+    "return": 19.81,
+    "score": 26516,
+    "ships_per_min": 2.262,
+    "ps_per_game": 1.4,
+    "ps_per_min": 1.063,
+    "level_own_before": 0.29,
+    "explained": 0.999,
+    "entropy": 2.345,
+    "kl": 0.00369
+   },
+   "16": {
+    "games": 420,
+    "return": 19.89,
+    "score": 25875,
+    "ships_per_min": 2.196,
+    "ps_per_game": 1.1,
+    "ps_per_min": 0.804,
+    "level_own_before": 0.235,
+    "explained": 0.9993,
+    "entropy": 2.256,
+    "kl": 0.0044
+   },
+   "18": {
+    "games": 323,
+    "return": 19.92,
+    "score": 25568,
+    "ships_per_min": 2.097,
+    "ps_per_game": 1.0,
+    "ps_per_min": 0.682,
+    "level_own_before": 0.195,
+    "explained": 0.9989,
+    "entropy": 2.156,
+    "kl": 0.00518
+   },
+   "20": {
+    "games": 386,
+    "return": 20.22,
+    "score": 26157,
+    "ships_per_min": 2.01,
+    "ps_per_game": 1.17,
+    "ps_per_min": 0.808,
+    "level_own_before": 0.312,
+    "explained": 0.9992,
+    "entropy": 2.124,
+    "kl": 0.00589
+   },
+   "22": {
+    "games": 352,
+    "return": 20.47,
+    "score": 25106,
+    "ships_per_min": 1.833,
+    "ps_per_game": 1.06,
+    "ps_per_min": 0.627,
+    "level_own_before": 0.295,
+    "explained": 0.9992,
+    "entropy": 2.008,
+    "kl": 0.00652
+   },
+   "24": {
+    "games": 345,
+    "return": 20.44,
+    "score": 26022,
+    "ships_per_min": 1.798,
+    "ps_per_game": 1.29,
+    "ps_per_min": 0.775,
+    "level_own_before": 0.305,
+    "explained": 0.9989,
+    "entropy": 1.968,
+    "kl": 0.0065
+   },
+   "26": {
+    "games": 333,
+    "return": 20.67,
+    "score": 26133,
+    "ships_per_min": 1.73,
+    "ps_per_game": 1.22,
+    "ps_per_min": 0.698,
+    "level_own_before": 0.264,
+    "explained": 0.9991,
+    "entropy": 1.844,
+    "kl": 0.00755
+   }
+  },
+  "free4-seed2": {
+   "2": {
+    "games": 430,
+    "return": 18.49,
+    "score": 19235,
+    "ships_per_min": 2.86,
+    "ps_per_game": 0.6,
+    "ps_per_min": 0.565,
+    "level_own_before": 0.079,
+    "explained": 0.9325,
+    "entropy": 2.692,
+    "kl": 0.00225
+   },
+   "4": {
+    "games": 541,
+    "return": 18.7,
+    "score": 19192,
+    "ships_per_min": 2.807,
+    "ps_per_game": 0.32,
+    "ps_per_min": 0.302,
+    "level_own_before": 0.021,
+    "explained": 0.9993,
+    "entropy": 2.417,
+    "kl": 0.00222
+   },
+   "6": {
+    "games": 544,
+    "return": 19.08,
+    "score": 21295,
+    "ships_per_min": 2.824,
+    "ps_per_game": 1.04,
+    "ps_per_min": 0.978,
+    "level_own_before": 0.191,
+    "explained": 0.9991,
+    "entropy": 2.376,
+    "kl": 0.00254
+   },
+   "8": {
+    "games": 517,
+    "return": 19.3,
+    "score": 23790,
+    "ships_per_min": 2.698,
+    "ps_per_game": 1.44,
+    "ps_per_min": 1.322,
+    "level_own_before": 0.26,
+    "explained": 0.999,
+    "entropy": 2.455,
+    "kl": 0.00271
+   },
+   "10": {
+    "games": 497,
+    "return": 19.6,
+    "score": 24423,
+    "ships_per_min": 2.59,
+    "ps_per_game": 0.87,
+    "ps_per_min": 0.736,
+    "level_own_before": 0.141,
+    "explained": 0.9994,
+    "entropy": 2.351,
+    "kl": 0.00338
+   },
+   "12": {
+    "games": 448,
+    "return": 19.85,
+    "score": 27049,
+    "ships_per_min": 2.322,
+    "ps_per_game": 1.02,
+    "ps_per_min": 0.787,
+    "level_own_before": 0.163,
+    "explained": 0.9994,
+    "entropy": 2.245,
+    "kl": 0.00398
+   },
+   "14": {
+    "games": 449,
+    "return": 19.65,
+    "score": 26817,
+    "ships_per_min": 2.355,
+    "ps_per_game": 0.99,
+    "ps_per_min": 0.794,
+    "level_own_before": 0.164,
+    "explained": 0.9991,
+    "entropy": 2.199,
+    "kl": 0.00437
+   },
+   "16": {
+    "games": 462,
+    "return": 19.63,
+    "score": 26443,
+    "ships_per_min": 2.401,
+    "ps_per_game": 0.89,
+    "ps_per_min": 0.695,
+    "level_own_before": 0.159,
+    "explained": 0.9989,
+    "entropy": 2.258,
+    "kl": 0.0043
+   },
+   "18": {
+    "games": 326,
+    "return": 20.35,
+    "score": 28198,
+    "ships_per_min": 2.119,
+    "ps_per_game": 0.85,
+    "ps_per_min": 0.601,
+    "level_own_before": 0.139,
+    "explained": 0.9994,
+    "entropy": 2.145,
+    "kl": 0.00494
+   },
+   "20": {
+    "games": 401,
+    "return": 20.3,
+    "score": 28254,
+    "ships_per_min": 2.093,
+    "ps_per_game": 0.57,
+    "ps_per_min": 0.389,
+    "level_own_before": 0.083,
+    "explained": 0.9994,
+    "entropy": 1.995,
+    "kl": 0.0058
+   },
+   "22": {
+    "games": 392,
+    "return": 20.48,
+    "score": 28882,
+    "ships_per_min": 2.05,
+    "ps_per_game": 0.6,
+    "ps_per_min": 0.424,
+    "level_own_before": 0.093,
+    "explained": 0.9994,
+    "entropy": 1.978,
+    "kl": 0.0062
+   },
+   "24": {
+    "games": 378,
+    "return": 20.72,
+    "score": 29370,
+    "ships_per_min": 1.966,
+    "ps_per_game": 0.94,
+    "ps_per_min": 0.603,
+    "level_own_before": 0.14,
+    "explained": 0.9993,
+    "entropy": 1.972,
+    "kl": 0.00687
+   },
+   "26": {
+    "games": 368,
+    "return": 20.83,
+    "score": 27498,
+    "ships_per_min": 1.909,
+    "ps_per_game": 0.75,
+    "ps_per_min": 0.476,
+    "level_own_before": 0.09,
+    "explained": 0.9993,
+    "entropy": 1.962,
+    "kl": 0.00685
+   }
+  }
+ },
+ "restart": {
+  "levels4-seed1": {
+   "before": {
+    "to": 27852800,
+    "level_own_before": 0.44
+   },
+   "after": {
+    "to": 29081600,
+    "level_own_before": 0.989
+   },
+   "then": {
+    "to": 30310400,
+    "level_own_before": 0.936
+   },
+   "given": [
+    0.5065,
+    0.4943
+   ]
+  },
+  "levels4-seed2": {
+   "before": {
+    "to": 27852800,
+    "level_own_before": 0.567
+   },
+   "after": {
+    "to": 29081600,
+    "level_own_before": 0.768
+   },
+   "then": {
+    "to": 30310400,
+    "level_own_before": 0.563
+   },
+   "given": [
+    0.5063,
+    0.501
+   ]
+  }
+ }
+}

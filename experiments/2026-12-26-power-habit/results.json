@@ -1,0 +1,1985 @@
+{
+  "schema": 1,
+  "experiment": "2026-12-26-power-habit",
+  "date": "2026-12-27",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "24f501e06f1ab0b29568fa11fc003f130b670eb4",
+      "dirty": false
+    },
+    {
+      "repo": "game-transformer-harness",
+      "sha": "50c9528986094d83791c294ebc13dc6b6d4b6b13",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "lib": {
+      "gthrl": "723d081b20f0cb70838b4d5a46278c655be49fd9",
+      "gthrun": "e51ef4f4aa5cf5da6bb6e0227b95fc3545fa39a7"
+    },
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "run.sh": "c41a16bb3419eda035b21a62913eb7ab5d0e13b4",
+    "src": "2f3f59f20e4fb3a695ce65ec029dfd76bbb82341"
+  },
+  "exploratory": true,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "shot_level_before_the_boss[control 1, 20M]": {
+      "value": 0.8734,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.7871,
+        "high": 0.9652,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[control 1, 20M]": {
+      "value": 0.7428,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.694,
+        "high": 0.7906,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[control 1, 20M]": {
+      "value": 2.0238,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.9744,
+        "high": 2.0741,
+        "level": 0.95
+      }
+    },
+    "distance[control 1, 20M]": {
+      "value": 2037.4067,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2000.2567,
+        "high": 2071.0234,
+        "level": 0.95
+      }
+    },
+    "past_stage1[control 1, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[control 1, 20M]": {
+      "value": 1.2167,
+      "unit": "power-ups a ship",
+      "n": 203
+    },
+    "shot_level_at_the_bosss_entrance[control 1, 20M]": {
+      "value": 1.0,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[control 1, 20M]": {
+      "value": 0.6995,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[control 1, 20M]": {
+      "value": 6.75,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[control 1, 20M]": {
+      "value": 0.328,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.159,
+        "high": 0.4971,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[control 1, 20M]": {
+      "value": -0.003,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.01,
+        "high": 0.004,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[control 1, 20M]": {
+      "value": -0.071,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 96,
+      "ci": {
+        "low": -0.0925,
+        "high": -0.0494,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[control 1, 20M]": {
+      "value": -0.9668,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -4.1922,
+        "high": 2.2585,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[control 1, 40M]": {
+      "value": 0.8762,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.8014,
+        "high": 0.9566,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[control 1, 40M]": {
+      "value": 0.6926,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.6441,
+        "high": 0.744,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[control 1, 40M]": {
+      "value": 1.6597,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.6095,
+        "high": 1.7172,
+        "level": 0.95
+      }
+    },
+    "distance[control 1, 40M]": {
+      "value": 2020.6866,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1982.6,
+        "high": 2053.8499,
+        "level": 0.95
+      }
+    },
+    "past_stage1[control 1, 40M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[control 1, 40M]": {
+      "value": 1.1594,
+      "unit": "power-ups a ship",
+      "n": 207
+    },
+    "shot_level_at_the_bosss_entrance[control 1, 40M]": {
+      "value": 0.74,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[control 1, 40M]": {
+      "value": 0.4371,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[control 1, 40M]": {
+      "value": 6.83,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[control 1, 40M]": {
+      "value": 0.4992,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.3195,
+        "high": 0.679,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[control 1, 40M]": {
+      "value": -0.0093,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0165,
+        "high": -0.0021,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[control 1, 40M]": {
+      "value": -0.0196,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 92,
+      "ci": {
+        "low": -0.0354,
+        "high": -0.0038,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[control 1, 40M]": {
+      "value": 3.5236,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.9963,
+        "high": 8.0436,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[control 1, 80M]": {
+      "value": 0.9792,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.8931,
+        "high": 1.0663,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[control 1, 80M]": {
+      "value": 0.6795,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.6306,
+        "high": 0.7273,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[control 1, 80M]": {
+      "value": 1.3208,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.194,
+        "high": 1.4575,
+        "level": 0.95
+      }
+    },
+    "distance[control 1, 80M]": {
+      "value": 2194.2067,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2120.1233,
+        "high": 2267.07,
+        "level": 0.95
+      }
+    },
+    "past_stage1[control 1, 80M]": {
+      "value": 27.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[control 1, 80M]": {
+      "value": 1.2012,
+      "unit": "power-ups a ship",
+      "n": 169
+    },
+    "shot_level_at_the_bosss_entrance[control 1, 80M]": {
+      "value": 1.1111,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[control 1, 80M]": {
+      "value": 0.521,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[control 1, 80M]": {
+      "value": 6.82,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[control 1, 80M]": {
+      "value": 1.0348,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.5702,
+        "high": 1.4993,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[control 1, 80M]": {
+      "value": 0.0007,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0068,
+        "high": 0.0081,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[control 1, 80M]": {
+      "value": 0.0309,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 97,
+      "ci": {
+        "low": 0.0128,
+        "high": 0.0489,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[control 1, 80M]": {
+      "value": -0.6564,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -7.7484,
+        "high": 6.4356,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[control 2, 20M]": {
+      "value": 0.4315,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.3612,
+        "high": 0.5057,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[control 2, 20M]": {
+      "value": 0.5147,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.4286,
+        "high": 0.6013,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[control 2, 20M]": {
+      "value": 1.9029,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.8421,
+        "high": 1.9662,
+        "level": 0.95
+      }
+    },
+    "distance[control 2, 20M]": {
+      "value": 2039.7,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1976.2333,
+        "high": 2098.4667,
+        "level": 0.95
+      }
+    },
+    "past_stage1[control 2, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[control 2, 20M]": {
+      "value": 0.7736,
+      "unit": "power-ups a ship",
+      "n": 159
+    },
+    "shot_level_at_the_bosss_entrance[control 2, 20M]": {
+      "value": 0.59,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[control 2, 20M]": {
+      "value": 0.3586,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[control 2, 20M]": {
+      "value": 6.7,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[control 2, 20M]": {
+      "value": 0.3318,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.106,
+        "high": 0.5575,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[control 2, 20M]": {
+      "value": -0.0089,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.017,
+        "high": -0.0008,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[control 2, 20M]": {
+      "value": -0.0335,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0574,
+        "high": -0.0095,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[control 2, 20M]": {
+      "value": -13.5031,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -21.9053,
+        "high": -5.1009,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[control 2, 40M]": {
+      "value": 0.3594,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.3108,
+        "high": 0.4078,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[control 2, 40M]": {
+      "value": 0.5843,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.509,
+        "high": 0.659,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[control 2, 40M]": {
+      "value": 1.5467,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.5069,
+        "high": 1.5905,
+        "level": 0.95
+      }
+    },
+    "distance[control 2, 40M]": {
+      "value": 2216.66,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2176.7867,
+        "high": 2250.8133,
+        "level": 0.95
+      }
+    },
+    "past_stage1[control 2, 40M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[control 2, 40M]": {
+      "value": 0.7761,
+      "unit": "power-ups a ship",
+      "n": 134
+    },
+    "shot_level_at_the_bosss_entrance[control 2, 40M]": {
+      "value": 0.68,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[control 2, 40M]": {
+      "value": 0.4972,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[control 2, 40M]": {
+      "value": 6.7,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[control 2, 40M]": {
+      "value": 0.4194,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.2579,
+        "high": 0.5809,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[control 2, 40M]": {
+      "value": -0.027,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0331,
+        "high": -0.0209,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[control 2, 40M]": {
+      "value": -0.0567,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0799,
+        "high": -0.0335,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[control 2, 40M]": {
+      "value": -40.087,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -47.9873,
+        "high": -32.1867,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[control 2, 80M]": {
+      "value": 0.099,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.0618,
+        "high": 0.1412,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[control 2, 80M]": {
+      "value": 0.1652,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.1,
+        "high": 0.2348,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[control 2, 80M]": {
+      "value": 1.3322,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.2611,
+        "high": 1.4069,
+        "level": 0.95
+      }
+    },
+    "distance[control 2, 80M]": {
+      "value": 2269.8733,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2230.69,
+        "high": 2304.8867,
+        "level": 0.95
+      }
+    },
+    "past_stage1[control 2, 80M]": {
+      "value": 13.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[control 2, 80M]": {
+      "value": 0.2521,
+      "unit": "power-ups a ship",
+      "n": 119
+    },
+    "shot_level_at_the_bosss_entrance[control 2, 80M]": {
+      "value": 0.17,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[control 2, 80M]": {
+      "value": 0.2188,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[control 2, 80M]": {
+      "value": 6.57,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[control 2, 80M]": {
+      "value": 0.1088,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.1331,
+        "high": 0.3507,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[control 2, 80M]": {
+      "value": -0.019,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0261,
+        "high": -0.0118,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[control 2, 80M]": {
+      "value": -0.0308,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0531,
+        "high": -0.0085,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[control 2, 80M]": {
+      "value": -39.5966,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -46.7615,
+        "high": -32.4316,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[levels 1, 20M]": {
+      "value": 0.4113,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.3478,
+        "high": 0.4749,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 1, 20M]": {
+      "value": 0.587,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.5236,
+        "high": 0.6468,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 1, 20M]": {
+      "value": 2.4169,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.3483,
+        "high": 2.486,
+        "level": 0.95
+      }
+    },
+    "distance[levels 1, 20M]": {
+      "value": 1823.0867,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1759.9934,
+        "high": 1888.68,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 1, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 1, 20M]": {
+      "value": 0.6894,
+      "unit": "power-ups a ship",
+      "n": 235
+    },
+    "shot_level_at_the_bosss_entrance[levels 1, 20M]": {
+      "value": 0.63,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[levels 1, 20M]": {
+      "value": 0.6996,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[levels 1, 20M]": {
+      "value": 6.52,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[levels 1, 20M]": {
+      "value": 0.6892,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.4261,
+        "high": 0.9523,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[levels 1, 20M]": {
+      "value": 0.0131,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.0088,
+        "high": 0.0175,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[levels 1, 20M]": {
+      "value": 0.0899,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 98,
+      "ci": {
+        "low": 0.071,
+        "high": 0.1088,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[levels 1, 20M]": {
+      "value": -0.8973,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -5.1095,
+        "high": 3.3149,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[levels 1, 40M]": {
+      "value": 1.1497,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 1.038,
+        "high": 1.2534,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 1, 40M]": {
+      "value": 0.6042,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.5607,
+        "high": 0.6479,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 1, 40M]": {
+      "value": 1.6985,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.6555,
+        "high": 1.7422,
+        "level": 0.95
+      }
+    },
+    "distance[levels 1, 40M]": {
+      "value": 2120.3133,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2065.9967,
+        "high": 2170.5,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 1, 40M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 1, 40M]": {
+      "value": 1.1159,
+      "unit": "power-ups a ship",
+      "n": 164
+    },
+    "shot_level_at_the_bosss_entrance[levels 1, 40M]": {
+      "value": 1.02,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[levels 1, 40M]": {
+      "value": 0.7035,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[levels 1, 40M]": {
+      "value": 6.63,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[levels 1, 40M]": {
+      "value": 0.6249,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.3892,
+        "high": 0.8605,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[levels 1, 40M]": {
+      "value": 0.0534,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.0484,
+        "high": 0.0584,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[levels 1, 40M]": {
+      "value": 0.0658,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 93,
+      "ci": {
+        "low": 0.0465,
+        "high": 0.0851,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[levels 1, 40M]": {
+      "value": 4.2159,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -2.9597,
+        "high": 11.3915,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[levels 2, 20M]": {
+      "value": 0.3615,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.3102,
+        "high": 0.4161,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 2, 20M]": {
+      "value": 0.5042,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.443,
+        "high": 0.5661,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 2, 20M]": {
+      "value": 2.449,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.3836,
+        "high": 2.5158,
+        "level": 0.95
+      }
+    },
+    "distance[levels 2, 20M]": {
+      "value": 1849.14,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1801.9734,
+        "high": 1897.0467,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 2, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 2, 20M]": {
+      "value": 0.661,
+      "unit": "power-ups a ship",
+      "n": 236
+    },
+    "shot_level_at_the_bosss_entrance[levels 2, 20M]": {
+      "value": 0.5455,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[levels 2, 20M]": {
+      "value": 0.6916,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[levels 2, 20M]": {
+      "value": 6.74,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[levels 2, 20M]": {
+      "value": 1.2444,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 1.015,
+        "high": 1.4738,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[levels 2, 20M]": {
+      "value": 0.0108,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.0062,
+        "high": 0.0154,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[levels 2, 20M]": {
+      "value": 0.0972,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.0849,
+        "high": 0.1094,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[levels 2, 20M]": {
+      "value": 7.4737,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 4.2266,
+        "high": 10.7209,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[levels 2, 40M]": {
+      "value": 0.7881,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.7209,
+        "high": 0.8566,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 2, 40M]": {
+      "value": 0.6752,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.6199,
+        "high": 0.7263,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 2, 40M]": {
+      "value": 1.9292,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.8485,
+        "high": 2.0188,
+        "level": 0.95
+      }
+    },
+    "distance[levels 2, 40M]": {
+      "value": 1831.7267,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1772.98,
+        "high": 1889.1433,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 2, 40M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 2, 40M]": {
+      "value": 1.0633,
+      "unit": "power-ups a ship",
+      "n": 237
+    },
+    "shot_level_at_the_bosss_entrance[levels 2, 40M]": {
+      "value": 0.9694,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[levels 2, 40M]": {
+      "value": 0.9757,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[levels 2, 40M]": {
+      "value": 6.61,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[levels 2, 40M]": {
+      "value": 1.0504,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.6927,
+        "high": 1.4081,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[levels 2, 40M]": {
+      "value": 0.0011,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0055,
+        "high": 0.0077,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[levels 2, 40M]": {
+      "value": 0.0953,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 96,
+      "ci": {
+        "low": 0.0654,
+        "high": 0.1252,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[levels 2, 40M]": {
+      "value": 5.5996,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 1.2213,
+        "high": 9.9779,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[points 1, 20M]": {
+      "value": 0.0988,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.0657,
+        "high": 0.1369,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[points 1, 20M]": {
+      "value": 0.162,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.1071,
+        "high": 0.2222,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[points 1, 20M]": {
+      "value": 2.1385,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.0811,
+        "high": 2.197,
+        "level": 0.95
+      }
+    },
+    "distance[points 1, 20M]": {
+      "value": 2085.4466,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2029.9134,
+        "high": 2139.6566,
+        "level": 0.95
+      }
+    },
+    "past_stage1[points 1, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[points 1, 20M]": {
+      "value": 0.2229,
+      "unit": "power-ups a ship",
+      "n": 166
+    },
+    "shot_level_at_the_bosss_entrance[points 1, 20M]": {
+      "value": 0.3,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[points 1, 20M]": {
+      "value": 0.2614,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[points 1, 20M]": {
+      "value": 6.42,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[points 1, 20M]": {
+      "value": 0.4003,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.1522,
+        "high": 0.6484,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[points 1, 20M]": {
+      "value": 0.0125,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.0051,
+        "high": 0.0199,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[points 1, 20M]": {
+      "value": -0.0309,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0468,
+        "high": -0.015,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[points 1, 20M]": {
+      "value": -18.1649,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -23.3249,
+        "high": -13.0049,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[points 2, 20M]": {
+      "value": 0.7086,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.6351,
+        "high": 0.7775,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[points 2, 20M]": {
+      "value": 0.6958,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.635,
+        "high": 0.7517,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[points 2, 20M]": {
+      "value": 2.422,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.3631,
+        "high": 2.4807,
+        "level": 0.95
+      }
+    },
+    "distance[points 2, 20M]": {
+      "value": 1803.14,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1737.5433,
+        "high": 1869.8067,
+        "level": 0.95
+      }
+    },
+    "past_stage1[points 2, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[points 2, 20M]": {
+      "value": 1.1026,
+      "unit": "power-ups a ship",
+      "n": 234
+    },
+    "shot_level_at_the_bosss_entrance[points 2, 20M]": {
+      "value": 1.26,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[points 2, 20M]": {
+      "value": 1.0618,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[points 2, 20M]": {
+      "value": 6.24,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[points 2, 20M]": {
+      "value": 0.4186,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.0585,
+        "high": 0.7788,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[points 2, 20M]": {
+      "value": -0.0156,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0242,
+        "high": -0.0071,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[points 2, 20M]": {
+      "value": -0.0482,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 68,
+      "ci": {
+        "low": -0.0701,
+        "high": -0.0263,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[points 2, 20M]": {
+      "value": 1.9807,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -1.9083,
+        "high": 5.8697,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[free-critic 1, 20M]": {
+      "value": 0.2268,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.1771,
+        "high": 0.2805,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[free-critic 1, 20M]": {
+      "value": 0.3688,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.2911,
+        "high": 0.4452,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[free-critic 1, 20M]": {
+      "value": 1.8632,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.8133,
+        "high": 1.9181,
+        "level": 0.95
+      }
+    },
+    "distance[free-critic 1, 20M]": {
+      "value": 2050.98,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1991.4933,
+        "high": 2108.92,
+        "level": 0.95
+      }
+    },
+    "past_stage1[free-critic 1, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[free-critic 1, 20M]": {
+      "value": 0.477,
+      "unit": "power-ups a ship",
+      "n": 174
+    },
+    "shot_level_at_the_bosss_entrance[free-critic 1, 20M]": {
+      "value": 0.4444,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[free-critic 1, 20M]": {
+      "value": 0.3584,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[free-critic 1, 20M]": {
+      "value": 6.2,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[free-critic 1, 20M]": {
+      "value": 0.4651,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.1869,
+        "high": 0.7433,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[free-critic 1, 20M]": {
+      "value": -0.0514,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0598,
+        "high": -0.043,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[free-critic 1, 20M]": {
+      "value": -0.0029,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0162,
+        "high": 0.0104,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[free-critic 1, 20M]": {
+      "value": -21.7196,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -27.7956,
+        "high": -15.6437,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[free-critic 2, 20M]": {
+      "value": 0.0819,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.0561,
+        "high": 0.1099,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[free-critic 2, 20M]": {
+      "value": 0.1204,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.0794,
+        "high": 0.1632,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[free-critic 2, 20M]": {
+      "value": 2.085,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.0224,
+        "high": 2.1468,
+        "level": 0.95
+      }
+    },
+    "distance[free-critic 2, 20M]": {
+      "value": 1933.3133,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1879.0467,
+        "high": 1987.0,
+        "level": 0.95
+      }
+    },
+    "past_stage1[free-critic 2, 20M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[free-critic 2, 20M]": {
+      "value": 0.2047,
+      "unit": "power-ups a ship",
+      "n": 215
+    },
+    "shot_level_at_the_bosss_entrance[free-critic 2, 20M]": {
+      "value": 0.36,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "shot_level_at_the_boss[free-critic 2, 20M]": {
+      "value": 0.3321,
+      "unit": "0 to 3",
+      "n": 100
+    },
+    "bombs[free-critic 2, 20M]": {
+      "value": 6.53,
+      "unit": "a game",
+      "n": 100
+    },
+    "paired_reward[free-critic 2, 20M]": {
+      "value": 0.5725,
+      "unit": "discounted reward, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": 0.317,
+        "high": 0.828,
+        "level": 0.95
+      }
+    },
+    "paired_critic_1s[free-critic 2, 20M]": {
+      "value": -0.0288,
+      "unit": "critic's estimate in the first second, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.0358,
+        "high": -0.0218,
+        "level": 0.95
+      }
+    },
+    "paired_critic_5s[free-critic 2, 20M]": {
+      "value": -0.1008,
+      "unit": "critic's estimate 3 to 5 s in, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -0.1377,
+        "high": -0.0638,
+        "level": 0.95
+      }
+    },
+    "paired_first_ship_s[free-critic 2, 20M]": {
+      "value": -4.45,
+      "unit": "s that the first ship lasts, level 2 less level 0",
+      "n": 100,
+      "ci": {
+        "low": -8.5981,
+        "high": -0.3019,
+        "level": 0.95
+      }
+    },
+    "shot_level_before_the_boss[levels 1, 25M]": {
+      "value": 0.5466,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.4952,
+        "high": 0.6013,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 1, 25M]": {
+      "value": 0.6479,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.5962,
+        "high": 0.6978,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 1, 25M]": {
+      "value": 2.4501,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.3797,
+        "high": 2.5261,
+        "level": 0.95
+      }
+    },
+    "distance[levels 1, 25M]": {
+      "value": 1854.5933,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1801.21,
+        "high": 1906.3833,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 1, 25M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 1, 25M]": {
+      "value": 0.8462,
+      "unit": "power-ups a ship",
+      "n": 234
+    },
+    "shot_level_before_the_boss[levels 1, 27.8M]": {
+      "value": 0.4842,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.4052,
+        "high": 0.5687,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 1, 27.8M]": {
+      "value": 0.4745,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.413,
+        "high": 0.5354,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 1, 27.8M]": {
+      "value": 2.228,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.138,
+        "high": 2.3274,
+        "level": 0.95
+      }
+    },
+    "distance[levels 1, 27.8M]": {
+      "value": 1819.9,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1754.8967,
+        "high": 1884.4367,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 1, 27.8M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 1, 27.8M]": {
+      "value": 0.5957,
+      "unit": "power-ups a ship",
+      "n": 235
+    },
+    "shot_level_before_the_boss[levels 1, 30M]": {
+      "value": 0.9589,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.8414,
+        "high": 1.0735,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 1, 30M]": {
+      "value": 0.5899,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.5387,
+        "high": 0.639,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 1, 30M]": {
+      "value": 2.0263,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.9582,
+        "high": 2.1023,
+        "level": 0.95
+      }
+    },
+    "distance[levels 1, 30M]": {
+      "value": 1938.22,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1868.6899,
+        "high": 2005.7167,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 1, 30M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 1, 30M]": {
+      "value": 0.8763,
+      "unit": "power-ups a ship",
+      "n": 194
+    },
+    "shot_level_before_the_boss[levels 1, 35M]": {
+      "value": 0.9879,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.8754,
+        "high": 1.0935,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 1, 35M]": {
+      "value": 0.5921,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.5399,
+        "high": 0.6401,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 1, 35M]": {
+      "value": 1.8975,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 1.8364,
+        "high": 1.9634,
+        "level": 0.95
+      }
+    },
+    "distance[levels 1, 35M]": {
+      "value": 2079.02,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 2022.4733,
+        "high": 2128.08,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 1, 35M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 1, 35M]": {
+      "value": 1.1006,
+      "unit": "power-ups a ship",
+      "n": 179
+    },
+    "shot_level_before_the_boss[levels 2, 25M]": {
+      "value": 0.5494,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.4702,
+        "high": 0.6354,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 2, 25M]": {
+      "value": 0.5373,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.463,
+        "high": 0.6089,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 2, 25M]": {
+      "value": 2.3343,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.2851,
+        "high": 2.3862,
+        "level": 0.95
+      }
+    },
+    "distance[levels 2, 25M]": {
+      "value": 1947.2067,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1896.21,
+        "high": 1997.86,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 2, 25M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 2, 25M]": {
+      "value": 0.9579,
+      "unit": "power-ups a ship",
+      "n": 214
+    },
+    "shot_level_before_the_boss[levels 2, 27.8M]": {
+      "value": 0.7225,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.6524,
+        "high": 0.7936,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 2, 27.8M]": {
+      "value": 0.6963,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.6391,
+        "high": 0.7519,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 2, 27.8M]": {
+      "value": 2.3663,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.2957,
+        "high": 2.4398,
+        "level": 0.95
+      }
+    },
+    "distance[levels 2, 27.8M]": {
+      "value": 1901.6733,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1847.8333,
+        "high": 1953.03,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 2, 27.8M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 2, 27.8M]": {
+      "value": 1.1187,
+      "unit": "power-ups a ship",
+      "n": 219
+    },
+    "shot_level_before_the_boss[levels 2, 30M]": {
+      "value": 0.5121,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.4456,
+        "high": 0.5808,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 2, 30M]": {
+      "value": 0.472,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.4064,
+        "high": 0.5344,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 2, 30M]": {
+      "value": 2.2887,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.1974,
+        "high": 2.3972,
+        "level": 0.95
+      }
+    },
+    "distance[levels 2, 30M]": {
+      "value": 1763.9266,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1698.18,
+        "high": 1829.6399,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 2, 30M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 2, 30M]": {
+      "value": 0.6883,
+      "unit": "power-ups a ship",
+      "n": 247
+    },
+    "shot_level_before_the_boss[levels 2, 35M]": {
+      "value": 0.6787,
+      "unit": "0 to 3",
+      "n": 100,
+      "ci": {
+        "low": 0.5939,
+        "high": 0.7668,
+        "level": 0.95
+      }
+    },
+    "power_ups_taken_before_the_boss[levels 2, 35M]": {
+      "value": 0.6178,
+      "unit": "share",
+      "n": 100,
+      "ci": {
+        "low": 0.5581,
+        "high": 0.6742,
+        "level": 0.95
+      }
+    },
+    "ships_per_min_stage1[levels 2, 35M]": {
+      "value": 2.1166,
+      "unit": "lost ships a minute of play in stage 1",
+      "n": 100,
+      "ci": {
+        "low": 2.0378,
+        "high": 2.2073,
+        "level": 0.95
+      }
+    },
+    "distance[levels 2, 35M]": {
+      "value": 1821.06,
+      "unit": "mean place of a game's lost ships, frames of scrolling",
+      "n": 100,
+      "ci": {
+        "low": 1756.87,
+        "high": 1883.7133,
+        "level": 0.95
+      }
+    },
+    "past_stage1[levels 2, 35M]": {
+      "value": 0.0,
+      "unit": "games",
+      "n": 100
+    },
+    "ps_picked_up_a_ship_before_the_boss[levels 2, 35M]": {
+      "value": 0.9163,
+      "unit": "power-ups a ship",
+      "n": 227
+    },
+    "control_differences": {
+      "value": 0.0,
+      "unit": "values",
+      "n": 24
+    },
+    "points_term_differences": {
+      "value": 0.0,
+      "unit": "steps",
+      "n": 10780
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "wall_clock_s": 25962.0,
+  "env": {
+    "python": "3.12.16",
+    "os": "macOS 26.6.2 arm64",
+    "packages": [
+      "cloudpickle==3.1.3",
+      "farama-notifications==0.0.6",
+      "filelock==4.3.2",
+      "fsspec==2026.9.0",
+      "gymnasium==1.4.0",
+      "hypothesis==6.170.36",
+      "imageio-ffmpeg==0.6.0",
+      "iniconfig==2.3.1",
+      "jinja2==3.1.6",
+      "markupsafe==3.0.4",
+      "maturin==1.16.0",
+      "mpmath==1.3.0",
+      "networkx==3.7",
+      "numpy==2.4.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "psutil==7.2.2",
+      "pygments==2.21.0",
+      "pytest==9.2.0",
+      "setuptools==84.2.1",
+      "sortedcontainers==2.4.0",
+      "sympy==1.14.0",
+      "torch==2.10.0",
+      "typing-extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of env is the Mac's)",
+    "memory": null
+  },
+  "invocations": [
+    {
+      "start": "2026-12-26T21:15:59Z",
+      "wall_s": 25962.0,
+      "sha": "24f501e06f1ab0b29568fa11fc003f130b670eb4",
+      "dirty": false
+    }
+  ],
+  "readings": {
+    "20M": {
+      "levels4": {
+        "stop": true,
+        "why": "neither agent's mean shot level before the boss (0.41 and 0.36) is above the better control's (0.87)"
+      },
+      "points4": {
+        "stop": true,
+        "why": "neither agent's mean shot level before the boss (0.10 and 0.71) is above the better control's (0.87)"
+      },
+      "free4": {
+        "stop": true,
+        "why": "neither agent's mean shot level before the boss (0.23 and 0.08) is above the better control's (0.87)"
+      }
+    },
+    "40M": {
+      "levels4": {
+        "reading": "no pass",
+        "marks": {
+          "level": false,
+          "share": false,
+          "ships": false,
+          "distance": false,
+          "control_distance": false
+        }
+      }
+    }
+  }
+}
