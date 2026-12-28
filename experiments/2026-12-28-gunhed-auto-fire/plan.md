@@ -139,7 +139,7 @@ Nothing is reproduced by a second training. What can be run again is exact.
 - tolerance reward_differences: 0
 - tolerance unheld_decisions: 0
 
-`single_game_differences` counts numbers that differ between the code that trained the stored pair and this code when the agent fires by itself; `reward_differences` steps paid differently from the stored rule; `unheld_decisions` decisions of the new agents that reach the emulator without the shot.
+`single_game_differences` counts numbers that differ between the code that trained the stored pair and this code when the agent fires by itself; `reward_differences` steps paid differently from the stored rule; `unheld_decisions` decisions that reach the emulator without the shot, when this setting plays real games with random choices among its 18 actions. The trained agents' own share is in each set of test games, and a set in which it isn't 100% is refused.
 
 ## Method
 
@@ -165,7 +165,9 @@ Picture, network, reward, 16 games a run, a decision every 4 frames, bonus 0.01,
 
 ### Early stop
 
-**After the first two agents' 20M frames,** by the mark above, from their test games on the Mac. The next two begin at once and have trained for about 20 minutes when the word comes; they then save and leave. The word goes to the PC by itself.
+**After the first two agents' 20M frames,** by the mark above, from their test games on the Mac. The next two begin at once and have trained for 15 to 60 minutes when the word comes: the networks are copied every 10 minutes, two sets of games take 15 to 35, and the next copy takes the word along. They then save and leave. These games go before all others that are due.
+
+**They stand on the Mac:** while it trains, nothing uncommitted may lie in the folder that plays them, since the games refuse to start then, and 4.5 GB of disk must be free. An alarm comes when they fail.
 
 ### Checks before the training
 
@@ -176,7 +178,8 @@ Each can fail, and each is tried with a planted fault.
 - **The shot reaches the emulator:** in real games of Gunhed the button is down in every decision, and the ship fires all the time. An action list with one action that lacks the shot is noticed.
 - The first weights equal the stored setting's for the same seed.
 - The marks of both shapes, both extra lines and the early stop on made-up games, on both sides of each mark. A shape without marks can't begin. The two settings' logs and test games can't be read as each other.
-- The automatic pause while the PC is used, on the card, with this code; pause by hand, also for a queued run.
+- **The automatic pause while the PC is used,** on the card, with this code and a made-up watcher. **The live test, with the PC's own watcher and a real full screen, hasn't passed:** Zoey put it off on 2026-12-27. Seen live that day, in an earlier run with the same pause: both runs left the card two seconds after the watcher said busy. Never seen live: their return after 5 idle minutes. It works with the made-up watcher only. The live test comes before Zoey next uses the PC, and the run's records say that it is missing.
+- **The pause by hand:** in the first minutes of the training I press both buttons on the PC. `pause.cmd` must clear the card, and `go-on.cmd` must bring both runs back without a lost iteration. If not, the training stops until it is fixed.
 - **On the PC:** the checks on the card, then speed and memory. Limits: 9 GB on the card, 24 GB of RAM. Under 70% of 1,798 decisions a second it doesn't start without the supervisor's word.
 
 ### What stops it besides
