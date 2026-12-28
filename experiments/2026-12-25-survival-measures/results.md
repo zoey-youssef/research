@@ -531,7 +531,7 @@ python analysis/let_go.py play <folders>; python analysis/let_go.py report <fold
 python analysis/after_run.py GAMES_DIR SNAPSHOTS_DIR analysis/after_run.json
 ```
 
-`GAMES_DIR` is `runs/<id>/games`; after_run.py also reads the fair test's games beside it, so it comes second, and stops if they aren't there. let_go.py's docstring lists its folders. Its games were played by the version in commit 7d14d9cb; the version here gives the same report from them.
+`GAMES_DIR` is `runs/<id>/games`; after_run.py also reads the fair test's games beside it, so it comes second, and stops if they aren't there. `SNAPSHOTS_DIR` must hold `snapshots/` AND the `start-<agent>.pt` files: it reads every `.pt` below it, so without the latter the starting agents drop out of its `snapshots` table without a message. let_go.py's docstring lists its folders. Its games were played by the version in commit 7d14d9cb; the version here gives the same report from them.
 
 Expected wall clock: about 1.7 h for `run.sh`, 40 min for let_go.py.
 Tolerances (plan.md): none.
