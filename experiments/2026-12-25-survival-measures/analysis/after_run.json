@@ -1,0 +1,1861 @@
+{
+ "agents": {
+  "C-seed1 start": {
+   "boss_no_bomb_in_play": {
+    "ships": 258,
+    "minutes": 72.17968179007138,
+    "share_of_fight": 0.7321949995437538,
+    "lost_per_min": [
+     3.5744130980013407,
+     3.4000340326418423,
+     3.767455961196651
+    ]
+   },
+   "past": 0,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6200,
+   "fight_s_when_past": null,
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    89,
+    53,
+    53,
+    30,
+    40,
+    19,
+    4,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 55,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -0.5813686239620404,
+     -0.49547746144721233
+    ],
+    "not held": [
+     0.4897742716033014,
+     0.25145016407570686
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 27,
+    "minutes": 3.716197222690729,
+    "lost_per_min": [
+     7.265491679273827,
+     6.784777614158896,
+     7.78146442921904
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 0,
+    "minutes": 0.0,
+    "lost_per_min": null
+   },
+   "no_bomb_games": {
+    "reach_boss": 83,
+    "ships_then": {
+     "1": 53,
+     "2": 30,
+     "3": 0
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.8179929033146511,
+      0.7656860149675409,
+      0.8768131405098043
+     ],
+     "hits count as close, 16 px": [
+      0.8853354090295034,
+      0.8427580852022994,
+      0.9279995739324862
+     ],
+     "distance only, 12 px": [
+      0.4683563832375754,
+      0.40799410040518536,
+      0.5268300061097075
+     ],
+     "distance only, 16 px": [
+      0.7054967329157195,
+      0.6579897617546341,
+      0.7522419866080967
+     ]
+    },
+    "hits": 289,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 175,
+     "16": 242,
+     "24": 287
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      1,
+      0,
+      1,
+      0.34744476302917865,
+      1.0
+     ],
+     "2": [
+      9,
+      0,
+      18,
+      7.307584190701075,
+      0.8888888888888888
+     ],
+     "3": [
+      90,
+      0,
+      270,
+      90.81239107213132,
+      2.1555555555555554
+     ]
+    },
+    "button let go": {
+     "1": [
+      62,
+      0,
+      62,
+      26.04711306010007,
+      0.6935483870967742
+     ],
+     "2": [
+      24,
+      0,
+      48,
+      13.180412660932143,
+      0.16666666666666666
+     ],
+     "3": [
+      0,
+      0,
+      0,
+      0.0,
+      null
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 100,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 100,
+      "minutes": 46.34958115477596,
+      "lost_per_min": [
+       2.1575167996894784,
+       2.067289476750157,
+       2.243185132146899
+      ]
+     },
+     "after it": {
+      "ships": 189,
+      "minutes": 52.117838871085624,
+      "lost_per_min": [
+       3.62639748872732,
+       3.4035693958761652,
+       3.8844831825913007
+      ]
+     },
+     "ships that come back there": {
+      "n": 189,
+      "lost there": 189,
+      "median s until lost, of those lost": 13.49300050598751,
+      "median s until the first bomb goes off": 0.2023950075898142,
+      "bomb within 1 s": 189,
+      "bomb within 5 s": 189,
+      "never bomb": 0,
+      "median s until the agent holds the button": 0.06746500252994281
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 86,
+     "games at the boss": 86,
+     "until the first ship lost there": {
+      "ships": 86,
+      "minutes": 37.340754483611626,
+      "lost_per_min": [
+       2.303113613779397,
+       2.194916062923542,
+       2.4127514399051537
+      ]
+     },
+     "after it": {
+      "ships": 24,
+      "minutes": 1.886771237420588,
+      "lost_per_min": [
+       12.720143027413588,
+       10.77708276129986,
+       14.717602936445935
+      ]
+     },
+     "ships that come back there": {
+      "n": 24,
+      "lost there": 24,
+      "median s until lost, of those lost": 2.4962050936076885,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 24,
+      "median s until the agent holds the button": 0.06746500252994281
+     }
+    }
+   }
+  },
+  "C-seed1 40M": {
+   "boss_no_bomb_in_play": {
+    "ships": 143,
+    "minutes": 187.50885478158204,
+    "share_of_fight": 0.9085366850268866,
+    "lost_per_min": [
+     0.7626306510515048,
+     0.6767971899289182,
+     0.8582746373198177
+    ]
+   },
+   "past": 74,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    134.93000505987519,
+    135.30106257378986,
+    137.0888851408332
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    3,
+    12,
+    14,
+    8,
+    17,
+    28,
+    30,
+    1,
+    11,
+    12,
+    9,
+    5,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 62,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -1.700096598357828,
+     -1.8608983647277997
+    ],
+    "not held": [
+     1.6712419993340486,
+     1.6665803396352066
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 130,
+    "minutes": 23.150615618148084,
+    "lost_per_min": [
+     5.615401427946963,
+     5.381645369229341,
+     5.873726230425057
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 29,
+    "minutes": 3.8601225614212624,
+    "lost_per_min": [
+     7.512714826682203,
+     6.947994696816799,
+     7.993204591225125
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 43,
+    "ships_then": {
+     "1": 37,
+     "2": 6,
+     "3": 0
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.31114494559580924,
+      0.28354896142901853,
+      0.33930494222045926
+     ],
+     "hits count as close, 16 px": [
+      0.4694627314643588,
+      0.44217006505034656,
+      0.4967766036353933
+     ],
+     "distance only, 12 px": [
+      0.22047230699407808,
+      0.19485898325140855,
+      0.24517719173830127
+     ],
+     "distance only, 16 px": [
+      0.42985039877088593,
+      0.40181303493821896,
+      0.4576864625308525
+     ]
+    },
+    "hits": 150,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 93,
+     "16": 126,
+     "24": 148
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      3,
+      0,
+      3,
+      4.063641985719907,
+      0.6666666666666666
+     ],
+     "2": [
+      37,
+      24,
+      47,
+      71.49828526451903,
+      0.32432432432432434
+     ],
+     "3": [
+      60,
+      50,
+      100,
+      130.79440040479003,
+      1.9166666666666667
+     ]
+    },
+    "button let go": {
+     "1": [
+      39,
+      7,
+      32,
+      53.680778096362495,
+      0.7435897435897436
+     ],
+     "2": [
+      23,
+      5,
+      39,
+      37.179962894248604,
+      0.13043478260869565
+     ],
+     "3": [
+      0,
+      0,
+      0,
+      0.0,
+      null
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 94,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 94,
+      "minutes": 123.52054871535391,
+      "lost_per_min": [
+       0.7610069820578408,
+       0.6774124229775562,
+       0.8455529979119341
+      ]
+     },
+     "after it": {
+      "ships": 56,
+      "minutes": 82.83577893967504,
+      "lost_per_min": [
+       0.6760363784444143,
+       0.5153349391005091,
+       0.8658790916784014
+      ]
+     },
+     "ships that come back there": {
+      "n": 124,
+      "lost there": 56,
+      "median s until lost, of those lost": 20.644290774160908,
+      "median s until the first bomb goes off": 0.2023950075898142,
+      "bomb within 1 s": 121,
+      "bomb within 5 s": 122,
+      "never bomb": 2,
+      "median s until the agent holds the button": 0.06746500252994281
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 53,
+     "games at the boss": 62,
+     "until the first ship lost there": {
+      "ships": 53,
+      "minutes": 83.86237139483893,
+      "lost_per_min": [
+       0.6319878524596758,
+       0.5241488890605733,
+       0.7549549981536988
+      ]
+     },
+     "after it": {
+      "ships": 18,
+      "minutes": 6.998369595772193,
+      "lost_per_min": [
+       2.5720276349614397,
+       1.6782061703320577,
+       3.9380009308469517
+      ]
+     },
+     "ships that come back there": {
+      "n": 21,
+      "lost there": 18,
+      "median s until lost, of those lost": 10.92933040984989,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 21,
+      "median s until the agent holds the button": 0.06746500252994281
+     }
+    }
+   }
+  },
+  "C-seed1 60M": {
+   "boss_no_bomb_in_play": {
+    "ships": 92,
+    "minutes": 196.82464721425762,
+    "share_of_fight": 0.9527712915639308,
+    "lost_per_min": [
+     0.4674211350159386,
+     0.3863832751987611,
+     0.5641408572979729
+    ]
+   },
+   "past": 69,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    135.06493506493504,
+    135.53719008264463,
+    138.64058019902174
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    1,
+    1,
+    8,
+    0,
+    1,
+    27,
+    8,
+    10,
+    2,
+    5,
+    6,
+    13,
+    16,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 39,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -0.28432663227183774,
+     -0.6635829923501156
+    ],
+    "not held": [
+     0.28720479114090924,
+     0.2950770273833289
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 172,
+    "minutes": 34.68825546747625,
+    "lost_per_min": [
+     4.958450567260939,
+     4.75830012820509,
+     5.17029833817806
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 25,
+    "minutes": 3.6813403047169277,
+    "lost_per_min": [
+     6.791004886988394,
+     6.031660141912533,
+     7.585662826156308
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 75,
+    "ships_then": {
+     "1": 56,
+     "2": 16,
+     "3": 3
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.22698503483765842,
+      0.2002608609058151,
+      0.25596362647099374
+     ],
+     "hits count as close, 16 px": [
+      0.40218890693399756,
+      0.37528007100000677,
+      0.42976565400314004
+     ],
+     "distance only, 12 px": [
+      0.18495076912698094,
+      0.1598075208174653,
+      0.21340053345932597
+     ],
+     "distance only, 16 px": [
+      0.38131960495099343,
+      0.3556054729175494,
+      0.40660410420026555
+     ]
+    },
+    "hits": 98,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 51,
+     "16": 73,
+     "24": 89
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      19,
+      6,
+      13,
+      31.763647607803453,
+      0.47368421052631576
+     ],
+     "2": [
+      43,
+      30,
+      38,
+      89.45184685444426,
+      0.3953488372093023
+     ],
+     "3": [
+      38,
+      33,
+      47,
+      85.33085961657389,
+      1.0
+     ]
+    },
+    "button let go": {
+     "1": [
+      37,
+      9,
+      28,
+      57.95356158992522,
+      0.4594594594594595
+     ],
+     "2": [
+      17,
+      6,
+      24,
+      28.758081745094735,
+      0.23529411764705882
+     ],
+     "3": [
+      1,
+      1,
+      0,
+      2.281441502220723,
+      0.0
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 67,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 67,
+      "minutes": 163.4575813796593,
+      "lost_per_min": [
+       0.4098922756258126,
+       0.3332396098761555,
+       0.4983533981216412
+      ]
+     },
+     "after it": {
+      "ships": 31,
+      "minutes": 43.08877269916231,
+      "lost_per_min": [
+       0.7194449518540749,
+       0.4881031617029146,
+       0.9910828324225358
+      ]
+     },
+     "ships that come back there": {
+      "n": 67,
+      "lost there": 31,
+      "median s until lost, of those lost": 28.065441052454048,
+      "median s until the first bomb goes off": 0.2698600101197428,
+      "bomb within 1 s": 59,
+      "bomb within 5 s": 59,
+      "never bomb": 8,
+      "median s until the agent holds the button": 0.06746500252994281
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 41,
+     "games at the boss": 55,
+     "until the first ship lost there": {
+      "ships": 41,
+      "minutes": 85.31399336594141,
+      "lost_per_min": [
+       0.48057766823944953,
+       0.3694888036986912,
+       0.6009784537209834
+      ]
+     },
+     "after it": {
+      "ships": 11,
+      "minutes": 3.6790914712992637,
+      "lost_per_min": [
+       2.98986858190709,
+       1.6601217311135938,
+       5.5297348466381555
+      ]
+     },
+     "ships that come back there": {
+      "n": 13,
+      "lost there": 11,
+      "median s until lost, of those lost": 7.488615280823083,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 13,
+      "median s until the agent holds the button": 0.0
+     }
+    }
+   }
+  },
+  "C-seed1 80M": {
+   "boss_no_bomb_in_play": {
+    "ships": 85,
+    "minutes": 201.36841513464887,
+    "share_of_fight": 0.9479013391203093,
+    "lost_per_min": [
+     0.4221118785841519,
+     0.34795150517341417,
+     0.5007836033183333
+    ]
+   },
+   "past": 81,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    133.1759149940968,
+    135.46972508011467,
+    137.22381514589307
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    2,
+    1,
+    5,
+    6,
+    0,
+    1,
+    24,
+    10,
+    18,
+    1,
+    3,
+    5,
+    8,
+    10,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 43,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     -1.0741049681358648,
+     -1.3705582062660573
+    ],
+    "not held": [
+     1.2719104729052184,
+     1.0469696361959007
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 197,
+    "minutes": 53.75836284927193,
+    "lost_per_min": [
+     3.664546120058566,
+     3.510493985244032,
+     3.8248940066013235
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 35,
+    "minutes": 6.0898408950357,
+    "lost_per_min": [
+     5.74727658788774,
+     5.112232769259225,
+     6.45718168770879
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 97,
+    "ships_then": {
+     "1": 60,
+     "2": 36,
+     "3": 1
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.3722029623784138,
+      0.34302079336007496,
+      0.4034852500403335
+     ],
+     "hits count as close, 16 px": [
+      0.5377180100502057,
+      0.5136205969916507,
+      0.5619000953297345
+     ],
+     "distance only, 12 px": [
+      0.3228163014057094,
+      0.2946514025854928,
+      0.35167272089382057
+     ],
+     "distance only, 16 px": [
+      0.5140076096070471,
+      0.49034264105838493,
+      0.5376863807897072
+     ]
+    },
+    "hits": 94,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 61,
+     "16": 81,
+     "24": 93
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      9,
+      6,
+      3,
+      17.69719458031146,
+      0.4444444444444444
+     ],
+     "2": [
+      57,
+      46,
+      50,
+      120.75898127846177,
+      0.5263157894736842
+     ],
+     "3": [
+      34,
+      29,
+      41,
+      73.9585090234441,
+      0.8823529411764706
+     ]
+    },
+    "button let go": {
+     "1": [
+      49,
+      15,
+      34,
+      75.88013717883845,
+      0.3877551020408163
+     ],
+     "2": [
+      40,
+      17,
+      51,
+      68.52195423623995,
+      0.25
+     ],
+     "3": [
+      3,
+      2,
+      4,
+      5.807612301118795,
+      0.0
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 69,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 69,
+      "minutes": 157.38010906842075,
+      "lost_per_min": [
+       0.438428975608362,
+       0.36337900953699287,
+       0.5315454379016789
+      ]
+     },
+     "after it": {
+      "ships": 25,
+      "minutes": 55.03457581379659,
+      "lost_per_min": [
+       0.45425988354275215,
+       0.2793028647030695,
+       0.6605369197711363
+      ]
+     },
+     "ships that come back there": {
+      "n": 75,
+      "lost there": 25,
+      "median s until lost, of those lost": 12.548490470568396,
+      "median s until the first bomb goes off": 0.2023950075898142,
+      "bomb within 1 s": 63,
+      "bomb within 5 s": 67,
+      "never bomb": 8,
+      "median s until the agent holds the button": 0.06746500252994281
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 64,
+     "games at the boss": 92,
+     "until the first ship lost there": {
+      "ships": 64,
+      "minutes": 143.40023612750886,
+      "lost_per_min": [
+       0.4463033097315989,
+       0.3576974230767652,
+       0.5390463531860631
+      ]
+     },
+     "after it": {
+      "ships": 25,
+      "minutes": 6.809467588688368,
+      "lost_per_min": [
+       3.671358982826948,
+       2.300231254693439,
+       6.007773982745449
+      ]
+     },
+     "ships that come back there": {
+      "n": 31,
+      "lost there": 25,
+      "median s until lost, of those lost": 6.881430258053626,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 31,
+      "median s until the agent holds the button": 0.1349300050598714
+     }
+    }
+   }
+  },
+  "GLR-seed3 start": {
+   "boss_no_bomb_in_play": {
+    "ships": 240,
+    "minutes": 80.15854275594536,
+    "share_of_fight": 0.7612198481596566,
+    "lost_per_min": [
+     2.9940664057568487,
+     2.8393441980604575,
+     3.151979298530828
+    ]
+   },
+   "past": 0,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6200,
+   "fight_s_when_past": null,
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    1,
+    80,
+    43,
+    41,
+    24,
+    38,
+    37,
+    12,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 63,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     0.22104714381470172,
+     -0.19866686527146793
+    ],
+    "not held": [
+     -0.1734738250543569,
+     -0.1108212075597926
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 18,
+    "minutes": 2.3174228369033565,
+    "lost_per_min": [
+     7.767248908296943,
+     7.332003910004753,
+     8.33527004250017
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 1,
+    "minutes": 0.14280092202170122,
+    "lost_per_min": null
+   },
+   "no_bomb_games": {
+    "reach_boss": 67,
+    "ships_then": {
+     "1": 48,
+     "2": 19,
+     "3": 0
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.8511256171007942,
+      0.7885525998224382,
+      0.9185081034441005
+     ],
+     "hits count as close, 16 px": [
+      0.8755785639151957,
+      0.8310263688208265,
+      0.9203631234767462
+     ],
+     "distance only, 12 px": [
+      0.460827514804106,
+      0.3976138718521379,
+      0.5206930076492474
+     ],
+     "distance only, 16 px": [
+      0.6886615748359083,
+      0.6364397246545999,
+      0.7399784403677082
+     ]
+    },
+    "hits": 278,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 175,
+     "16": 240,
+     "24": 276
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      1,
+      0,
+      1,
+      0.3328273458143588,
+      1.0
+     ],
+     "2": [
+      20,
+      0,
+      40,
+      16.60763478945297,
+      1.3
+     ],
+     "3": [
+      79,
+      0,
+      237,
+      88.24984539270253,
+      2.6582278481012658
+     ]
+    },
+    "button let go": {
+     "1": [
+      44,
+      0,
+      44,
+      20.139427671895206,
+      0.8636363636363636
+     ],
+     "2": [
+      24,
+      0,
+      48,
+      12.477652217911958,
+      0.3333333333333333
+     ],
+     "3": [
+      0,
+      0,
+      0,
+      0.0,
+      null
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 100,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 100,
+      "minutes": 47.85967279473773,
+      "lost_per_min": [
+       2.089441781787426,
+       1.9427581728775722,
+       2.230960264900662
+      ]
+     },
+     "after it": {
+      "ships": 178,
+      "minutes": 57.33063473323214,
+      "lost_per_min": [
+       3.104797301272873,
+       2.8995348058583934,
+       3.359771398217491
+      ]
+     },
+     "ships that come back there": {
+      "n": 178,
+      "lost there": 178,
+      "median s until lost, of those lost": 14.066453027491985,
+      "median s until the first bomb goes off": 0.13493000505988562,
+      "bomb within 1 s": 174,
+      "bomb within 5 s": 178,
+      "never bomb": 0,
+      "median s until the agent holds the button": 0.0
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 68,
+     "games at the boss": 68,
+     "until the first ship lost there": {
+      "ships": 68,
+      "minutes": 30.08939112835217,
+      "lost_per_min": [
+       2.259932735426009,
+       2.0475163111939243,
+       2.466924899234696
+      ]
+     },
+     "after it": {
+      "ships": 24,
+      "minutes": 2.5276887614549954,
+      "lost_per_min": [
+       9.494839857651245,
+       6.867516590967451,
+       13.227064226274786
+      ]
+     },
+     "ships that come back there": {
+      "n": 24,
+      "lost there": 24,
+      "median s until lost, of those lost": 2.9009951087873134,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 24,
+      "median s until the agent holds the button": 0.0
+     }
+    }
+   }
+  },
+  "GLR-seed3 40M": {
+   "boss_no_bomb_in_play": {
+    "ships": 125,
+    "minutes": 174.8760330578513,
+    "share_of_fight": 0.8937145878107371,
+    "lost_per_min": [
+     0.7147920604914932,
+     0.65344066593644,
+     0.7797130148470067
+    ]
+   },
+   "past": 83,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6200,
+   "fight_s_when_past": [
+    119.95277449822905,
+    127.30645977399223,
+    136.41423511553384
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    5,
+    10,
+    2,
+    3,
+    33,
+    79,
+    8,
+    0,
+    2,
+    4,
+    2,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 96,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     1.7292034241651963,
+     -0.3550937724629158
+    ],
+    "not held": [
+     -0.7340310096211811,
+     -0.05112005980082467
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 83,
+    "minutes": 14.978354978354979,
+    "lost_per_min": [
+     5.541329479768786,
+     5.267763099004475,
+     5.830253172923179
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 4,
+    "minutes": 0.6577837746668915,
+    "lost_per_min": null
+   },
+   "no_bomb_games": {
+    "reach_boss": 99,
+    "ships_then": {
+     "1": 49,
+     "2": 41,
+     "3": 9
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.22816072843893928,
+      0.202907487207229,
+      0.25530411135932934
+     ],
+     "hits count as close, 16 px": [
+      0.46809568825324976,
+      0.4466652198459636,
+      0.4902340954446718
+     ],
+     "distance only, 12 px": [
+      0.1540825698548681,
+      0.1302248141623566,
+      0.17841255233170944
+     ],
+     "distance only, 16 px": [
+      0.43899179746769734,
+      0.4161430462234714,
+      0.46206506457933905
+     ]
+    },
+    "hits": 148,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 113,
+     "16": 135,
+     "24": 147
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      1,
+      0,
+      1,
+      0.6150559397312645,
+      1.0
+     ],
+     "2": [
+      20,
+      9,
+      31,
+      31.68268960476753,
+      0.25
+     ],
+     "3": [
+      79,
+      74,
+      116,
+      163.3563838758644,
+      0.5316455696202531
+     ]
+    },
+    "button let go": {
+     "1": [
+      10,
+      0,
+      10,
+      5.726654298082869,
+      0.8
+     ],
+     "2": [
+      49,
+      0,
+      98,
+      54.21712486647552,
+      0.1836734693877551
+     ],
+     "3": [
+      39,
+      0,
+      117,
+      52.631697307021994,
+      0.0
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 100,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 100,
+      "minutes": 112.32360712880194,
+      "lost_per_min": [
+       0.8902847990389909,
+       0.8533448222041085,
+       0.9320314487747889
+      ]
+     },
+     "after it": {
+      "ships": 48,
+      "minutes": 83.33052229156125,
+      "lost_per_min": [
+       0.5760194305761704,
+       0.4298636343214139,
+       0.7379908022763183
+      ]
+     },
+     "ships that come back there": {
+      "n": 131,
+      "lost there": 48,
+      "median s until lost, of those lost": 9.546297857986168,
+      "median s until the first bomb goes off": 1.0119750379490569,
+      "bomb within 1 s": 64,
+      "bomb within 5 s": 124,
+      "never bomb": 7,
+      "median s until the agent holds the button": 0.0
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 98,
+     "games at the boss": 98,
+     "until the first ship lost there": {
+      "ships": 98,
+      "minutes": 99.25676055546185,
+      "lost_per_min": [
+       0.9873382876045042,
+       0.9262718689787363,
+       1.0594624257862502
+      ]
+     },
+     "after it": {
+      "ships": 127,
+      "minutes": 13.318715916118514,
+      "lost_per_min": [
+       9.535453777965387,
+       8.597211115088328,
+       10.494718870524148
+      ]
+     },
+     "ships that come back there": {
+      "n": 127,
+      "lost there": 127,
+      "median s until lost, of those lost": 3.9804351492663272,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 127,
+      "median s until the agent holds the button": 0.0
+     }
+    }
+   }
+  },
+  "GLR-seed3 60M": {
+   "boss_no_bomb_in_play": {
+    "ships": 130,
+    "minutes": 182.53780851183447,
+    "share_of_fight": 0.9043960757878787,
+    "lost_per_min": [
+     0.7121812245903659,
+     0.6450352473420072,
+     0.7794883754621331
+    ]
+   },
+   "past": 80,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    121.5044695564176,
+    129.43160735368528,
+    137.4936751560128
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    1,
+    4,
+    0,
+    0,
+    23,
+    80,
+    22,
+    1,
+    0,
+    3,
+    7,
+    1,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 100,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     1.524967989756722,
+     -0.1314165987661506
+    ],
+    "not held": [
+     -0.3556926457228572,
+     -0.23176219550841906
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 139,
+    "minutes": 23.07303086523866,
+    "lost_per_min": [
+     6.024349415204678,
+     5.739015395681194,
+     6.301830183206651
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 8,
+    "minutes": 1.0614493731376848,
+    "lost_per_min": [
+     7.536864406779661,
+     6.307446808510638,
+     8.538443458213257
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 82,
+    "ships_then": {
+     "1": 22,
+     "2": 52,
+     "3": 8
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.25296222039926675,
+      0.22962326550569528,
+      0.2778039502885039
+     ],
+     "hits count as close, 16 px": [
+      0.506141305190358,
+      0.4823703954878702,
+      0.528706688133744
+     ],
+     "distance only, 12 px": [
+      0.18206438849879614,
+      0.15689355630035434,
+      0.20848918792242271
+     ],
+     "distance only, 16 px": [
+      0.4824907372028404,
+      0.45781494130665845,
+      0.5055551644333118
+     ]
+    },
+    "hits": 142,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 112,
+     "16": 139,
+     "24": 142
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      4,
+      0,
+      4,
+      4.661831674818687,
+      0.0
+     ],
+     "2": [
+      37,
+      26,
+      48,
+      72.21453870804521,
+      0.10810810810810811
+     ],
+     "3": [
+      59,
+      54,
+      90,
+      124.93506493506496,
+      0.23728813559322035
+     ]
+    },
+    "button let go": {
+     "1": [
+      36,
+      0,
+      36,
+      31.337493675156015,
+      0.05555555555555555
+     ],
+     "2": [
+      32,
+      0,
+      64,
+      40.98611345364592,
+      0.21875
+     ],
+     "3": [
+      27,
+      0,
+      81,
+      39.17917580255242,
+      0.0
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 100,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 100,
+      "minutes": 121.82942598527015,
+      "lost_per_min": [
+       0.8208197583734044,
+       0.7996523915197128,
+       0.845353172115363
+      ]
+     },
+     "after it": {
+      "ships": 42,
+      "minutes": 79.98200933265868,
+      "lost_per_min": [
+       0.5251180903109712,
+       0.37620605028726256,
+       0.6840847260309331
+      ]
+     },
+     "ships that come back there": {
+      "n": 122,
+      "lost there": 42,
+      "median s until lost, of those lost": 12.717152976893239,
+      "median s until the first bomb goes off": 0.6071850227694426,
+      "bomb within 1 s": 85,
+      "bomb within 5 s": 118,
+      "never bomb": 4,
+      "median s until the agent holds the button": 0.0
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 95,
+     "games at the boss": 95,
+     "until the first ship lost there": {
+      "ships": 95,
+      "minutes": 102.18249283184348,
+      "lost_per_min": [
+       0.9297091641357453,
+       0.8783178655701311,
+       0.9923231078373905
+      ]
+     },
+     "after it": {
+      "ships": 86,
+      "minutes": 9.32029009951088,
+      "lost_per_min": [
+       9.227180600796236,
+       7.947113319801665,
+       10.598045597331282
+      ]
+     },
+     "ships that come back there": {
+      "n": 86,
+      "lost there": 86,
+      "median s until lost, of those lost": 4.149097655591163,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 86,
+      "median s until the agent holds the button": 0.0
+     }
+    }
+   }
+  },
+  "GLR-seed3 80M": {
+   "boss_no_bomb_in_play": {
+    "ships": 112,
+    "minutes": 182.38039017259794,
+    "share_of_fight": 0.9176959156308171,
+    "lost_per_min": [
+     0.6141011097410605,
+     0.5610361215834255,
+     0.6777130647829992
+    ]
+   },
+   "past": 82,
+   "past_with_a_kill": 0,
+   "largest_step_of_points_in_stage_1": 6000,
+   "fight_s_when_past": [
+    121.77432956653735,
+    128.4196323157362,
+    136.211840107944
+   ],
+   "ships_lost_per_10_s_of_fight": [
+    0,
+    0,
+    3,
+    5,
+    4,
+    2,
+    21,
+    70,
+    15,
+    0,
+    0,
+    1,
+    3,
+    0,
+    0
+   ],
+   "games_that_lose_a_ship_between_60_and_90_s": 97,
+   "move_per_step_before_boss": {
+    "bomb held": [
+     1.4717051032694266,
+     -1.3690840048161526
+    ],
+    "not held": [
+     -0.45035334108596475,
+     0.09978531174523661
+    ]
+   },
+   "stage_2_boss_from_equal_starts, with bombs": {
+    "ships": 191,
+    "minutes": 54.59043121380784,
+    "lost_per_min": [
+     3.49878166838311,
+     3.376292890756571,
+     3.6280384642963805
+    ]
+   },
+   "stage_2_boss_from_equal_starts, without": {
+    "ships": 9,
+    "minutes": 1.7462191488165515,
+    "lost_per_min": [
+     5.153992273019961,
+     4.695555792768721,
+     5.609713798162358
+    ]
+   },
+   "no_bomb_games": {
+    "reach_boss": 59,
+    "ships_then": {
+     "1": 45,
+     "2": 11,
+     "3": 3
+    }
+   },
+   "close_balls": {
+    "ratio": {
+     "hits count as close, 12 px": [
+      0.2976562241597713,
+      0.2735460081767722,
+      0.3230800553876767
+     ],
+     "hits count as close, 16 px": [
+      0.5650511095956676,
+      0.5470502264123734,
+      0.5838916026416902
+     ],
+     "distance only, 12 px": [
+      0.22762902295187748,
+      0.2012715083526385,
+      0.25524609738667386
+     ],
+     "distance only, 16 px": [
+      0.539961225348565,
+      0.5209224405538412,
+      0.559612065094928
+     ]
+    },
+    "hits": 124,
+    "hits with a ball within that many px in the last 3 steps": {
+     "12": 95,
+     "16": 115,
+     "24": 124
+    }
+   },
+   "by_ships_at_the_boss": {
+    "with bombs": {
+     "1": [
+      3,
+      0,
+      3,
+      3.4204756282678366,
+      0.3333333333333333
+     ],
+     "2": [
+      51,
+      42,
+      59,
+      101.38303255186372,
+      0.5294117647058824
+     ],
+     "3": [
+      46,
+      40,
+      62,
+      93.91353235509078,
+      1.1521739130434783
+     ]
+    },
+    "button let go": {
+     "1": [
+      53,
+      0,
+      53,
+      44.36723449710464,
+      0.20754716981132076
+     ],
+     "2": [
+      16,
+      0,
+      32,
+      18.814864788890763,
+      0.25
+     ],
+     "3": [
+      0,
+      0,
+      0,
+      0.0,
+      null
+     ]
+    }
+   },
+   "around_the_first_loss_at_the_boss": {
+    "with bombs": {
+     "games that lose a ship there": 99,
+     "games at the boss": 100,
+     "until the first ship lost there": {
+      "ships": 99,
+      "minutes": 119.6694214876033,
+      "lost_per_min": [
+       0.8272790055248618,
+       0.7826680673227963,
+       0.8679928204013876
+      ]
+     },
+     "after it": {
+      "ships": 25,
+      "minutes": 79.04761904761905,
+      "lost_per_min": [
+       0.3162650602409639,
+       0.17941633277633567,
+       0.479254672129712
+      ]
+     },
+     "ships that come back there": {
+      "n": 106,
+      "lost there": 25,
+      "median s until lost, of those lost": 11.941305447798953,
+      "median s until the first bomb goes off": 0.742115027829314,
+      "bomb within 1 s": 73,
+      "bomb within 5 s": 104,
+      "never bomb": 2,
+      "median s until the agent holds the button": 0.0
+     }
+    },
+    "button let go": {
+     "games that lose a ship there": 69,
+     "games at the boss": 69,
+     "until the first ship lost there": {
+      "ships": 69,
+      "minutes": 61.81480856805532,
+      "lost_per_min": [
+       1.116237380627558,
+       1.0145469298017187,
+       1.2315246696529707
+      ]
+     },
+     "after it": {
+      "ships": 16,
+      "minutes": 1.3672907179400686,
+      "lost_per_min": [
+       11.701973684210525,
+       10.045180011099703,
+       13.346772324324018
+      ]
+     },
+     "ships that come back there": {
+      "n": 16,
+      "lost there": 16,
+      "median s until lost, of those lost": 3.609377635351663,
+      "median s until the first bomb goes off": null,
+      "bomb within 1 s": 0,
+      "bomb within 5 s": 0,
+      "never bomb": 16,
+      "median s until the agent holds the button": 0.0
+     }
+    }
+   }
+  }
+ },
+ "snapshots": {
+  "snapshots/C-seed1-long/snapshots/37M-494ea95c.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8146387308366874,
+   "move_changed": 0.810989630687962
+  },
+  "snapshots/C-seed1-long/snapshots/38M-985c3bec.pt": {
+   "frames": 32,
+   "bomb_chance": 0.728432952022533,
+   "move_changed": 0.7044016217288934
+  },
+  "snapshots/C-seed1-long/snapshots/39M-23a58721.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7065342305858098,
+   "move_changed": 0.6555399143938678
+  },
+  "snapshots/C-seed1-long/snapshots/40M-7b8db7e0.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7112326345894403,
+   "move_changed": 0.6346422073952964
+  },
+  "snapshots/C-seed1-long/snapshots/57M-7ab9c2ce.pt": {
+   "frames": 32,
+   "bomb_chance": 0.6613808315057523,
+   "move_changed": 0.6432243052269258
+  },
+  "snapshots/C-seed1-long/snapshots/58M-b3bb862b.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8271428179127371,
+   "move_changed": 0.8267786686653493
+  },
+  "snapshots/C-seed1-long/snapshots/59M-a4da7361.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7625634026998167,
+   "move_changed": 0.7269304679711377
+  },
+  "snapshots/C-seed1-long/snapshots/60M-36790b26.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7283654796792287,
+   "move_changed": 0.7265320998332451
+  },
+  "snapshots/C-seed1-long/snapshots/77M-4639f8ed.pt": {
+   "frames": 32,
+   "bomb_chance": 0.845801664826788,
+   "move_changed": 0.8453350489964411
+  },
+  "snapshots/C-seed1-long/snapshots/78M-b47a2048.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8417013950164786,
+   "move_changed": 0.8416143384437349
+  },
+  "snapshots/C-seed1-long/snapshots/79M-e21da3a6.pt": {
+   "frames": 32,
+   "bomb_chance": 0.8438706763769566,
+   "move_changed": 0.8347982262292956
+  },
+  "snapshots/C-seed1-long/snapshots/80M-bb35f65a.pt": {
+   "frames": 32,
+   "bomb_chance": 0.7849449086625391,
+   "move_changed": 0.7446461153493732
+  },
+  "snapshots/GLR-seed3-long/snapshots/37M-33232d91.pt": {
+   "frames": 32,
+   "bomb_chance": 0.3217155639375795,
+   "move_changed": 0.3215304704922589
+  },
+  "snapshots/GLR-seed3-long/snapshots/38M-15ef94b3.pt": {
+   "frames": 32,
+   "bomb_chance": 0.1568322402964643,
+   "move_changed": 0.1540059961201572
+  },
+  "snapshots/GLR-seed3-long/snapshots/39M-764b3ad5.pt": {
+   "frames": 32,
+   "bomb_chance": 0.11936734490476954,
+   "move_changed": 0.11923398608525468
+  },
+  "snapshots/GLR-seed3-long/snapshots/40M-fd825729.pt": {
+   "frames": 32,
+   "bomb_chance": 0.2746409651309305,
+   "move_changed": 0.27037013951872424
+  },
+  "snapshots/GLR-seed3-long/snapshots/57M-0ad6897c.pt": {
+   "frames": 32,
+   "bomb_chance": 0.20374180214648105,
+   "move_changed": 0.20373183644834345
+  },
+  "snapshots/GLR-seed3-long/snapshots/58M-5293f475.pt": {
+   "frames": 32,
+   "bomb_chance": 0.18282911771895788,
+   "move_changed": 0.18280714211333077
+  },
+  "snapshots/GLR-seed3-long/snapshots/59M-5fcbc3be.pt": {
+   "frames": 32,
+   "bomb_chance": 0.12598773072371397,
+   "move_changed": 0.12573451521547813
+  },
+  "snapshots/GLR-seed3-long/snapshots/60M-87b83e7f.pt": {
+   "frames": 32,
+   "bomb_chance": 0.10290439678058459,
+   "move_changed": 0.10254403977341592
+  },
+  "snapshots/GLR-seed3-long/snapshots/77M-64716d88.pt": {
+   "frames": 32,
+   "bomb_chance": 0.2686015924663743,
+   "move_changed": 0.26859519848454017
+  },
+  "snapshots/GLR-seed3-long/snapshots/78M-0618f7b5.pt": {
+   "frames": 32,
+   "bomb_chance": 0.24762083178084363,
+   "move_changed": 0.24761131388373386
+  },
+  "snapshots/GLR-seed3-long/snapshots/79M-017aab3e.pt": {
+   "frames": 32,
+   "bomb_chance": 0.15794359202288094,
+   "move_changed": 0.15794003260611572
+  },
+  "snapshots/GLR-seed3-long/snapshots/80M-6efb1af7.pt": {
+   "frames": 32,
+   "bomb_chance": 0.12538257225702557,
+   "move_changed": 0.12537908694459457
+  },
+  "start-C-seed1.pt": {
+   "frames": 32,
+   "bomb_chance": 0.38344907719482263,
+   "move_changed": 0.1440314212277095
+  },
+  "start-GLR-seed3.pt": {
+   "frames": 32,
+   "bomb_chance": 0.40676278143504796,
+   "move_changed": 0.16560476321536416
+  }
+ },
+ "after_run.py sha256": "de043ae60ba0bf1e2fe3cbf331c88a4b10b812205e8d9b4eaa79a923e6c3e40b"
+}

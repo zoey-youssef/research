@@ -1,0 +1,1341 @@
+{
+ "games": {
+  "C-seed1 start, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 1,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    0.1695732436601896,
+    0.07705600737562143,
+    0.27757538769968043
+   ],
+   "boss": [
+    2.934980929977618,
+    2.8254189653761634,
+    3.0681627395501283
+   ]
+  },
+  "C-seed1 start, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 83,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 280,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    3.06876130198915,
+    2.7862012740995,
+    3.3703713604389827
+   ],
+   "boss": [
+    3.061399153136138,
+    2.814041597073776,
+    3.2848550850765577
+   ]
+  },
+  "C-seed1 start, full, button let go": {
+   "n": 100,
+   "reach_boss": 86,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 319,
+   "steps_the_agent_held_the_bomb": 0.5093329765170268,
+   "steps_with_a_bomb_in_hand": 0.7478089248678664,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    3.0837941418012593,
+    2.84571289187062,
+    3.3398821340696956
+   ],
+   "boss": [
+    2.8041534095795,
+    2.6237072289651944,
+    2.9934956343425014
+   ]
+  },
+  "C-seed1 60M, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.69,
+    0.6,
+    0.78
+   ],
+   "lost_no_ship_at_boss_and_past": 33,
+   "touched": 3,
+   "two": [
+    1.7444737140726572,
+    1.6016992347775034,
+    1.8970924032427428
+   ],
+   "way": [
+    1.2480483367983366,
+    1.0175064837175696,
+    1.4638884726136485
+   ],
+   "boss": [
+    0.4744697646059709,
+    0.38977839731318487,
+    0.5711600028302211
+   ]
+  },
+  "C-seed1 60M, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 75,
+   "past": [
+    0.01,
+    0.0,
+    0.03
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 187,
+   "two": [
+    1.3495447647951442,
+    1.3495447647951442,
+    1.3495447647951442
+   ],
+   "way": [
+    3.45150840231709,
+    3.117941509138994,
+    3.81852616290199
+   ],
+   "boss": [
+    1.284685064251106,
+    1.158063388442529,
+    1.4218398329453314
+   ]
+  },
+  "C-seed1 60M, full, button let go": {
+   "n": 100,
+   "reach_boss": 55,
+   "past": [
+    0.16,
+    0.09,
+    0.24
+   ],
+   "lost_no_ship_at_boss_and_past": 14,
+   "touched": 206,
+   "steps_the_agent_held_the_bomb": 0.4908039268504385,
+   "steps_with_a_bomb_in_hand": 0.5414309658495705,
+   "two": [
+    3.9241275571600482,
+    3.091064373137171,
+    4.996523994927226
+   ],
+   "way": [
+    4.189974984365227,
+    3.753499178275426,
+    4.650345597990044
+   ],
+   "boss": [
+    0.5843150633007353,
+    0.4455743291143213,
+    0.7424367683229799
+   ]
+  },
+  "C-seed1 80M, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.81,
+    0.73,
+    0.88
+   ],
+   "lost_no_ship_at_boss_and_past": 31,
+   "touched": 4,
+   "two": [
+    1.573603063333198,
+    1.4609052517039294,
+    1.6860042884036417
+   ],
+   "way": [
+    1.1550400013853293,
+    0.9841858958328832,
+    1.339846981657202
+   ],
+   "boss": [
+    0.44253060965216423,
+    0.3675309441666657,
+    0.5331512869331987
+   ]
+  },
+  "C-seed1 80M, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 97,
+   "past": [
+    0.01,
+    0.0,
+    0.03
+   ],
+   "lost_no_ship_at_boss_and_past": 1,
+   "touched": 261,
+   "two": [
+    6.948046875,
+    6.948046875,
+    6.948046875
+   ],
+   "way": [
+    2.5696555528315765,
+    2.396745729275199,
+    2.7517780098378104
+   ],
+   "boss": [
+    1.906888440860215,
+    1.6900255179221342,
+    2.13100097443526
+   ]
+  },
+  "C-seed1 80M, full, button let go": {
+   "n": 100,
+   "reach_boss": 92,
+   "past": [
+    0.34,
+    0.25,
+    0.44
+   ],
+   "lost_no_ship_at_boss_and_past": 28,
+   "touched": 262,
+   "steps_the_agent_held_the_bomb": 0.5454921753364347,
+   "steps_with_a_bomb_in_hand": 0.4014543949350179,
+   "two": [
+    2.2446765220974556,
+    2.009920317377899,
+    2.5465022956478576
+   ],
+   "way": [
+    2.5734977850814515,
+    2.331700279116412,
+    2.833663393007022
+   ],
+   "boss": [
+    0.5925049966688875,
+    0.4774740616608195,
+    0.7302665036082501
+   ]
+  },
+  "C-seed1 60M, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 97,
+   "touched": 1,
+   "two": [
+    2.255744939887384,
+    2.197910829787619,
+    2.31730804766602
+   ],
+   "two_way": [
+    1.3006203941730934,
+    1.1555114106842177,
+    1.4463041656961833
+   ],
+   "to_boss": [
+    0.97,
+    0.93,
+    1.0
+   ]
+  },
+  "C-seed1 60M, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 19,
+   "touched": 148,
+   "two": [
+    3.767846803462739,
+    3.5680733070992763,
+    3.9807115995695628
+   ],
+   "two_way": [
+    3.6202742909586125,
+    3.345792320148426,
+    3.899641971805935
+   ],
+   "to_boss": [
+    0.19,
+    0.11,
+    0.27
+   ]
+  },
+  "C-seed1 60M, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 46,
+   "touched": 176,
+   "steps_the_agent_held_the_bomb": 0.34731322149422805,
+   "steps_with_a_bomb_in_hand": 0.8677610579115367,
+   "two": [
+    3.2016343869249044,
+    3.030807344482584,
+    3.397209137795656
+   ],
+   "two_way": [
+    2.7669254805416155,
+    2.4815345733121763,
+    3.074593377434057
+   ],
+   "to_boss": [
+    0.46,
+    0.36,
+    0.55
+   ]
+  },
+  "C-seed1 80M, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 100,
+   "touched": 6,
+   "two": [
+    1.965819837609231,
+    1.9198323128637003,
+    2.0163968996853305
+   ],
+   "two_way": [
+    1.040801822478753,
+    0.9296059807307764,
+    1.1521658531673193
+   ],
+   "to_boss": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "C-seed1 80M, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 26,
+   "touched": 201,
+   "two": [
+    3.6568667763157894,
+    3.428091278335718,
+    3.901912928525669
+   ],
+   "two_way": [
+    3.487905135415125,
+    3.184253709251664,
+    3.8013540428188404
+   ],
+   "to_boss": [
+    0.26,
+    0.18,
+    0.35
+   ]
+  },
+  "C-seed1 80M, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 83,
+   "touched": 195,
+   "steps_the_agent_held_the_bomb": 0.3638919918339047,
+   "steps_with_a_bomb_in_hand": 0.691209891760718,
+   "two": [
+    2.5692866222410538,
+    2.490106375860108,
+    2.6664234816761776
+   ],
+   "two_way": [
+    1.5684071299222386,
+    1.3805656508542556,
+    1.7824266340709403
+   ],
+   "to_boss": [
+    0.83,
+    0.75,
+    0.9
+   ]
+  },
+  "C-seed1 40M, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.74,
+    0.65,
+    0.82
+   ],
+   "lost_no_ship_at_boss_and_past": 6,
+   "touched": 1,
+   "two": [
+    1.6682815869287004,
+    1.5294531390537445,
+    1.807686111300007
+   ],
+   "way": [
+    0.6626360202384253,
+    0.5080376930562108,
+    0.832726524129821
+   ],
+   "boss": [
+    0.7268979909875056,
+    0.6397661049307791,
+    0.8154614807851335
+   ]
+  },
+  "C-seed1 40M, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 43,
+   "past": [
+    0.02,
+    0.0,
+    0.05
+   ],
+   "lost_no_ship_at_boss_and_past": 1,
+   "touched": 223,
+   "two": [
+    5.62879746835443,
+    4.859836065573771,
+    6.686842105263158
+   ],
+   "way": [
+    4.955311001598295,
+    4.517828318166908,
+    5.444712706906957
+   ],
+   "boss": [
+    1.2327312138728324,
+    1.0115216595545538,
+    1.4823121978337128
+   ]
+  },
+  "C-seed1 40M, full, button let go": {
+   "n": 100,
+   "reach_boss": 62,
+   "past": [
+    0.12,
+    0.06,
+    0.19
+   ],
+   "lost_no_ship_at_boss_and_past": 9,
+   "touched": 269,
+   "steps_the_agent_held_the_bomb": 0.4913807829710118,
+   "steps_with_a_bomb_in_hand": 0.5018233673249605,
+   "two": [
+    2.9063725490196077,
+    2.0072116887447535,
+    5.0470889144589295
+   ],
+   "way": [
+    3.918082250727429,
+    3.515536994142665,
+    4.348089578019303
+   ],
+   "boss": [
+    0.7814155951835856,
+    0.6349894110472555,
+    0.9315523578257764
+   ]
+  },
+  "C-seed1 40M, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 91,
+   "touched": 3,
+   "two": [
+    2.491944296561966,
+    2.4241105439304778,
+    2.5680779361920973
+   ],
+   "two_way": [
+    1.7464623595051347,
+    1.6045605908323954,
+    1.8992016716630937
+   ],
+   "to_boss": [
+    0.91,
+    0.85,
+    0.96
+   ]
+  },
+  "C-seed1 40M, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 21,
+   "touched": 85,
+   "two": [
+    3.7385449653896816,
+    3.536731344218156,
+    3.9514358997192582
+   ],
+   "two_way": [
+    3.5467205756835503,
+    3.258332896886779,
+    3.8256304168059403
+   ],
+   "to_boss": [
+    0.21,
+    0.13,
+    0.29
+   ]
+  },
+  "C-seed1 40M, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 43,
+   "touched": 63,
+   "steps_the_agent_held_the_bomb": 0.2663772458621869,
+   "steps_with_a_bomb_in_hand": 0.9732325079335119,
+   "two": [
+    3.1475102339353755,
+    3.0219489446431855,
+    3.282646843614698
+   ],
+   "two_way": [
+    2.786069741166804,
+    2.567470826307568,
+    3.0127088736881635
+   ],
+   "to_boss": [
+    0.43,
+    0.33,
+    0.53
+   ]
+  },
+  "C-seed1 start, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 23,
+   "touched": 1,
+   "two": [
+    4.217460718914988,
+    3.960936221480171,
+    4.523887944595759
+   ],
+   "two_way": [
+    4.0478917972657555,
+    3.72489102959504,
+    4.419109242545835
+   ],
+   "to_boss": [
+    0.23,
+    0.15,
+    0.31
+   ]
+  },
+  "C-seed1 start, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 0,
+   "touched": 171,
+   "two": [
+    5.367877836793819,
+    5.205923291134181,
+    5.524279044956681
+   ],
+   "two_way": [
+    5.367877836793819,
+    5.205923291134181,
+    5.524279044956681
+   ],
+   "to_boss": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "C-seed1 start, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 0,
+   "touched": 181,
+   "steps_the_agent_held_the_bomb": 0.6026761925437645,
+   "steps_with_a_bomb_in_hand": 0.9276875407053623,
+   "two": [
+    5.265645661055084,
+    5.127199931926862,
+    5.408813385365791
+   ],
+   "two_way": [
+    5.265645661055084,
+    5.127199931926862,
+    5.408813385365791
+   ],
+   "to_boss": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "GLR-seed3 start, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 0,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    0.3391464873203792,
+    0.20050544530971218,
+    0.477864003910587
+   ],
+   "boss": [
+    2.6428290451197745,
+    2.5304847776390655,
+    2.769651985413366
+   ]
+  },
+  "GLR-seed3 start, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 67,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 253,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    3.761356943813119,
+    3.383554101368815,
+    4.158497870675765
+   ],
+   "boss": [
+    2.9664546406546948,
+    2.689495625592845,
+    3.267934605055085
+   ]
+  },
+  "GLR-seed3 start, full, button let go": {
+   "n": 100,
+   "reach_boss": 68,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 241,
+   "steps_the_agent_held_the_bomb": 0.5637710032703078,
+   "steps_with_a_bomb_in_hand": 0.7670187572830132,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    3.6413613905238087,
+    3.2814676117082024,
+    4.029424940830743
+   ],
+   "boss": [
+    2.8206081081081087,
+    2.4800664285433642,
+    3.165556704736165
+   ]
+  },
+  "GLR-seed3 60M, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.8,
+    0.72,
+    0.88
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 19,
+   "two": [
+    1.799658858923391,
+    1.6933910021187526,
+    1.9227126007966011
+   ],
+   "way": [
+    0.6936846757838905,
+    0.524052590969848,
+    0.8634480990056943
+   ],
+   "boss": [
+    0.7036271248767278,
+    0.6362979583958518,
+    0.7756583872090311
+   ]
+  },
+  "GLR-seed3 60M, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 82,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 301,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    2.4817684594348224,
+    2.153580509552846,
+    2.8521705966403306
+   ],
+   "boss": [
+    3.274966858152894,
+    2.9995748932085404,
+    3.5611832076457928
+   ]
+  },
+  "GLR-seed3 60M, full, button let go": {
+   "n": 100,
+   "reach_boss": 95,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 256,
+   "steps_the_agent_held_the_bomb": 0.387152075508042,
+   "steps_with_a_bomb_in_hand": 0.45211082217727694,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    1.8704957582184518,
+    1.5751935707045301,
+    2.168353296321094
+   ],
+   "boss": [
+    1.6232778702163064,
+    1.5155600985416344,
+    1.7295618159530022
+   ]
+  },
+  "GLR-seed3 80M, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.82,
+    0.74,
+    0.89
+   ],
+   "lost_no_ship_at_boss_and_past": 1,
+   "touched": 3,
+   "two": [
+    1.2907050343919215,
+    1.2039535263841064,
+    1.3850128987869519
+   ],
+   "way": [
+    0.8783475413244619,
+    0.7092225139076824,
+    1.0481987382860094
+   ],
+   "boss": [
+    0.6240028518239791,
+    0.5573864694008865,
+    0.7010081277089131
+   ]
+  },
+  "GLR-seed3 80M, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 59,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 280,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    4.141154949486551,
+    3.7176925778899492,
+    4.645961065297945
+   ],
+   "boss": [
+    2.737680748511483,
+    2.4164650087598916,
+    3.0597725637387807
+   ]
+  },
+  "GLR-seed3 80M, full, button let go": {
+   "n": 100,
+   "reach_boss": 69,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 255,
+   "steps_the_agent_held_the_bomb": 0.40838192898930425,
+   "steps_with_a_bomb_in_hand": 0.5807345221661925,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    3.8013966202783305,
+    3.4404109943295764,
+    4.187860538011976
+   ],
+   "boss": [
+    1.3453177555124485,
+    1.218116106018375,
+    1.4982540102416053
+   ]
+  },
+  "GLR-seed3 60M, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 91,
+   "touched": 2,
+   "two": [
+    2.4936211972522084,
+    2.4327762124900842,
+    2.5634404803134347
+   ],
+   "two_way": [
+    1.6540599080470393,
+    1.5172258767848323,
+    1.8067305880388191
+   ],
+   "to_boss": [
+    0.91,
+    0.85,
+    0.96
+   ]
+  },
+  "GLR-seed3 60M, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 6,
+   "touched": 121,
+   "two": [
+    4.767013882685058,
+    4.490749994989352,
+    5.05676433797051
+   ],
+   "two_way": [
+    4.718980211153713,
+    4.400198141861102,
+    5.030119288248524
+   ],
+   "to_boss": [
+    0.06,
+    0.02,
+    0.11
+   ]
+  },
+  "GLR-seed3 60M, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 9,
+   "touched": 146,
+   "steps_the_agent_held_the_bomb": 0.5685949566049341,
+   "steps_with_a_bomb_in_hand": 0.863988929132782,
+   "two": [
+    4.558275814938837,
+    4.2595011348791045,
+    4.889350295944191
+   ],
+   "two_way": [
+    4.503945431605509,
+    4.162260070138124,
+    4.857209509227768
+   ],
+   "to_boss": [
+    0.09,
+    0.04,
+    0.15
+   ]
+  },
+  "GLR-seed3 80M, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 95,
+   "touched": 2,
+   "two": [
+    1.961941388698289,
+    1.8949735616656875,
+    2.038458277574534
+   ],
+   "two_way": [
+    1.1029937644262238,
+    0.9363153761285253,
+    1.2873146352262392
+   ],
+   "to_boss": [
+    0.95,
+    0.9,
+    0.99
+   ]
+  },
+  "GLR-seed3 80M, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 8,
+   "touched": 213,
+   "two": [
+    4.753086419753086,
+    4.458369644795343,
+    5.0730521138350415
+   ],
+   "two_way": [
+    4.740984282259837,
+    4.4279225715810675,
+    5.069872278947909
+   ],
+   "to_boss": [
+    0.08,
+    0.03,
+    0.13
+   ]
+  },
+  "GLR-seed3 80M, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 42,
+   "touched": 136,
+   "steps_the_agent_held_the_bomb": 0.627301426947847,
+   "steps_with_a_bomb_in_hand": 0.7799217072862735,
+   "two": [
+    3.369175400934462,
+    3.1504416944249005,
+    3.64612978425958
+   ],
+   "two_way": [
+    3.017618648839862,
+    2.6836505466819505,
+    3.391562044214215
+   ],
+   "to_boss": [
+    0.42,
+    0.32,
+    0.51
+   ]
+  },
+  "GLR-seed3 40M, full, with bombs": {
+   "n": 100,
+   "reach_boss": 100,
+   "past": [
+    0.83,
+    0.75,
+    0.9002499999999987
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 11,
+   "two": [
+    2.257101302149425,
+    2.110123239774367,
+    2.4237073469325763
+   ],
+   "way": [
+    0.3390054578532444,
+    0.2155133283171224,
+    0.4776984064385823
+   ],
+   "boss": [
+    0.7564368839975864,
+    0.6792100913349866,
+    0.8402661166445586
+   ]
+  },
+  "GLR-seed3 40M, full, bomb actions left out": {
+   "n": 100,
+   "reach_boss": 99,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 320,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    2.19711024896049,
+    1.981199489031703,
+    2.401594987863167
+   ],
+   "boss": [
+    2.6130599721059977,
+    2.36367544982312,
+    2.8833506401332687
+   ]
+  },
+  "GLR-seed3 40M, full, button let go": {
+   "n": 100,
+   "reach_boss": 98,
+   "past": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lost_no_ship_at_boss_and_past": 0,
+   "touched": 252,
+   "steps_the_agent_held_the_bomb": 0.4618434093161546,
+   "steps_with_a_bomb_in_hand": 0.42406800335442557,
+   "two": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "way": [
+    1.1643754909662216,
+    0.9584651011643381,
+    1.3860461583385304
+   ],
+   "boss": [
+    1.9986590956761456,
+    1.8965020060819389,
+    2.1194182551947707
+   ]
+  },
+  "GLR-seed3 40M, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 65,
+   "touched": 1,
+   "two": [
+    2.8797085806799787,
+    2.7472412926849836,
+    3.0237186965522507
+   ],
+   "two_way": [
+    2.4307749955916065,
+    2.2120847886383737,
+    2.656474502530745
+   ],
+   "to_boss": [
+    0.65,
+    0.55,
+    0.74
+   ]
+  },
+  "GLR-seed3 40M, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 3,
+   "touched": 200,
+   "two": [
+    5.740828402366864,
+    5.384441516785214,
+    6.097438348108537
+   ],
+   "two_way": [
+    5.736116619092236,
+    5.372503743780204,
+    6.092540514419472
+   ],
+   "to_boss": [
+    0.03,
+    0.0,
+    0.07
+   ]
+  },
+  "GLR-seed3 40M, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 13,
+   "touched": 218,
+   "steps_the_agent_held_the_bomb": 0.698761028721607,
+   "steps_with_a_bomb_in_hand": 0.8348038295475878,
+   "two": [
+    5.008541392904074,
+    4.608656454161644,
+    5.462219947157212
+   ],
+   "two_way": [
+    4.89889537960912,
+    4.42285100490995,
+    5.4063275400136135
+   ],
+   "to_boss": [
+    0.13,
+    0.07,
+    0.2
+   ]
+  },
+  "GLR-seed3 start, two, with bombs": {
+   "n": 100,
+   "reach_its_boss": 18,
+   "touched": 1,
+   "two": [
+    4.471792035398229,
+    4.192932573933111,
+    4.763273558330027
+   ],
+   "two_way": [
+    4.35252251783204,
+    4.019235771250847,
+    4.691078517437645
+   ],
+   "to_boss": [
+    0.18,
+    0.11,
+    0.26
+   ]
+  },
+  "GLR-seed3 start, two, bomb actions left out": {
+   "n": 100,
+   "reach_its_boss": 1,
+   "touched": 134,
+   "two": [
+    5.961590025472583,
+    5.676687031653491,
+    6.258921670273055
+   ],
+   "two_way": [
+    5.958493546652326,
+    5.667378313649577,
+    6.258921670273055
+   ],
+   "to_boss": [
+    0.01,
+    0.0,
+    0.03
+   ]
+  },
+  "GLR-seed3 start, two, button let go": {
+   "n": 100,
+   "reach_its_boss": 0,
+   "touched": 174,
+   "steps_the_agent_held_the_bomb": 0.5728106353106354,
+   "steps_with_a_bomb_in_hand": 0.8544006669006668,
+   "two": [
+    5.85304054054054,
+    5.671266158963655,
+    6.035820631177993
+   ],
+   "two_way": [
+    5.85304054054054,
+    5.671266158963655,
+    6.035820631177993
+   ],
+   "to_boss": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "readings": {
+  "C-seed1 40M": {
+   "1. bombs": "Carried by bombs",
+   "3. stage 2": "Neither shown"
+  },
+  "C-seed1 60M": {
+   "1. bombs": "Carried by bombs",
+   "3. stage 2": "Neither shown"
+  },
+  "C-seed1 80M": {
+   "1. bombs": "Carried by bombs",
+   "3. stage 2": "Neither shown"
+  },
+  "GLR-seed3 40M": {
+   "1. bombs": "Carried by bombs",
+   "3. stage 2": "Stage 2 itself"
+  },
+  "GLR-seed3 60M": {
+   "1. bombs": "Carried by bombs",
+   "3. stage 2": "Stage 2 itself"
+  },
+  "GLR-seed3 80M": {
+   "1. bombs": "Carried by bombs",
+   "3. stage 2": "Neither shown"
+  }
+ },
+ "compared": {
+  "C-seed1 40M": {
+   "games past the boss, with bombs less without": [
+    0.62,
+    0.51,
+    0.72
+   ],
+   "ships per minute at the boss, without over with": [
+    1.0750003506296897,
+    0.836234467857862,
+    1.3507128227179201
+   ],
+   "ships per minute at the boss, over the starting agent's, both without": [
+    0.27866363962617996,
+    0.22320621700649446,
+    0.3353191460536673
+   ],
+   "ships per minute, stage 2 over stage 1's way, both without": [
+    0.8033292903310058,
+    0.7247145299749591,
+    0.8917577988119441
+   ],
+   "ships per minute in stage 2 from equal starts, without over with": [
+    1.2630740736371464,
+    1.203834515156625,
+    1.3267036315104446
+   ]
+  },
+  "C-seed1 60M": {
+   "games past the boss, with bombs less without": [
+    0.5299999999999999,
+    0.4,
+    0.6499999999999999
+   ],
+   "ships per minute at the boss, without over with": [
+    1.2315116934500279,
+    0.8744917590058522,
+    1.6913132230126582
+   ],
+   "ships per minute at the boss, over the starting agent's, both without": [
+    0.20837485613469237,
+    0.15624638320813308,
+    0.2683176538923031
+   ],
+   "ships per minute, stage 2 over stage 1's way, both without": [
+    0.764117780863063,
+    0.6734064139445278,
+    0.8773103706150227
+   ],
+   "ships per minute in stage 2 from equal starts, without over with": [
+    1.4193246454028368,
+    1.336749018342555,
+    1.511908883983127
+   ]
+  },
+  "C-seed1 80M": {
+   "games past the boss, with bombs less without": [
+    0.47000000000000003,
+    0.33999999999999997,
+    0.5900000000000001
+   ],
+   "ships per minute at the boss, without over with": [
+    1.3389017250910742,
+    1.0033724602513447,
+    1.7869621560412354
+   ],
+   "ships per minute at the boss, over the starting agent's, both without": [
+    0.21129549996971714,
+    0.16938275848691858,
+    0.26312190864962925
+   ],
+   "ships per minute, stage 2 over stage 1's way, both without": [
+    0.9983636423295913,
+    0.9035861668081869,
+    1.1028373420784912
+   ],
+   "ships per minute in stage 2 from equal starts, without over with": [
+    1.30697970031971,
+    1.2543276846019653,
+    1.3662020842103713
+   ]
+  },
+  "GLR-seed3 40M": {
+   "games past the boss, with bombs less without": [
+    0.83,
+    0.75,
+    0.9002499999999987
+   ],
+   "ships per minute at the boss, without over with": [
+    2.642202063328423,
+    2.367762767658535,
+    2.9717252217747685
+   ],
+   "ships per minute at the boss, over the starting agent's, both without": [
+    0.7085915586538974,
+    0.622801596668379,
+    0.8241961214348505
+   ],
+   "ships per minute, stage 2 over stage 1's way, both without": [
+    4.301483011075653,
+    3.5098061799303855,
+    5.321790273847617
+   ],
+   "ships per minute in stage 2 from equal starts, without over with": [
+    1.7392528627745447,
+    1.5798514503551384,
+    1.925694517018676
+   ]
+  },
+  "GLR-seed3 60M": {
+   "games past the boss, with bombs less without": [
+    0.8,
+    0.72,
+    0.88
+   ],
+   "ships per minute at the boss, without over with": [
+    2.307014344423827,
+    2.042713968482626,
+    2.5962673654219492
+   ],
+   "ships per minute at the boss, over the starting agent's, both without": [
+    0.5755063475674052,
+    0.4968027205848751,
+    0.6738607578935559
+   ],
+   "ships per minute, stage 2 over stage 1's way, both without": [
+    2.4369345906885957,
+    2.0372504369337316,
+    2.979542386591977
+   ],
+   "ships per minute in stage 2 from equal starts, without over with": [
+    1.8279744413312375,
+    1.708659229883207,
+    1.9628475538637733
+   ]
+  },
+  "GLR-seed3 80M": {
+   "games past the boss, with bombs less without": [
+    0.82,
+    0.74,
+    0.89
+   ],
+   "ships per minute at the boss, without over with": [
+    2.155948088346142,
+    1.8346906789124633,
+    2.5546057922006566
+   ],
+   "ships per minute at the boss, over the starting agent's, both without": [
+    0.47696018161658243,
+    0.4134235979329618,
+    0.5635637346552038
+   ],
+   "ships per minute, stage 2 over stage 1's way, both without": [
+    0.8862993624400544,
+    0.7908686116207018,
+    1.0007440877932512
+   ],
+   "ships per minute in stage 2 from equal starts, without over with": [
+    1.7172660816181904,
+    1.597588168632343,
+    1.861646485689403
+   ]
+  }
+ },
+ "checks": {
+  "games checked": 1600,
+  "steps on which the game got a bomb": 0,
+  "games in which the agent never chose a bomb": 0,
+  "bombs taken by touching an enemy": 3349,
+  "minutes of games": 36.44370315074921
+ },
+ "code": {
+  "let_go.py sha256": "d5b45e7eb222b8dfbfe50928e2aa389ee479658ddc96dbf6254316286854a5d9",
+  "commit": "7d14d9cb157cae2116385d1927b9896dab5f0a73"
+ }
+}
