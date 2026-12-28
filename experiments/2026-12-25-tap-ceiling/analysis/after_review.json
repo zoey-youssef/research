@@ -1,0 +1,190 @@
+{
+ "last_form": {
+  "flip48": {
+   "presses_per_s": 3.73,
+   "to_kill_s": 39.0,
+   "least_left": 0.0,
+   "most_left": 0.0007
+  },
+  "flip37": {
+   "presses_per_s": 3.46,
+   "to_kill_s": 39.3,
+   "least_left": 0.0,
+   "most_left": 0.031
+  },
+  "C-start": {
+   "presses_per_s": 3.79,
+   "to_kill_s": 39.8,
+   "least_left": 0.0,
+   "most_left": 0.009
+  },
+  "GLR-start": {
+   "presses_per_s": 3.68,
+   "to_kill_s": 39.1,
+   "least_left": 0.0,
+   "most_left": 0.0293
+  },
+  "C-60M": {
+   "presses_per_s": 2.1,
+   "to_kill_s": null,
+   "least_left": 0.067,
+   "most_left": 0.1817
+  },
+  "GLR-60M": {
+   "presses_per_s": 1.33,
+   "to_kill_s": null,
+   "least_left": 0.1953,
+   "most_left": 0.3233
+  },
+  "turns15": {
+   "presses_per_s": 7.41,
+   "to_kill_s": 37.7,
+   "least_left": 0.0,
+   "most_left": 0.0
+  },
+  "turns15-clean": {
+   "presses_per_s": 7.41,
+   "to_kill_s": 37.7,
+   "least_left": 0.0,
+   "most_left": 0.0
+  },
+  "three": {
+   "presses_per_s": 9.9,
+   "to_kill_s": 37.5,
+   "least_left": 0.0,
+   "most_left": 0.0
+  },
+  "flip60": {
+   "presses_per_s": 14.83,
+   "to_kill_s": 37.8,
+   "least_left": 0.0,
+   "most_left": 0.0
+  },
+  "turns60": {
+   "presses_per_s": 29.64,
+   "to_kill_s": 37.6,
+   "least_left": 0.0,
+   "most_left": 0.0
+  },
+  "places": {
+   "presses_per_s": 3.72,
+   "to_kill_s": null,
+   "least_left": 0.2237,
+   "most_left": 0.975
+  },
+  "never": {
+   "presses_per_s": 0.0,
+   "to_kill_s": null,
+   "least_left": 0.4487,
+   "most_left": 0.5127
+  }
+ },
+ "sequences": {
+  "C-start": {
+   "different": 1,
+   "of": 39,
+   "longest_fight_s": 76.4
+  },
+  "GLR-start": {
+   "different": 1,
+   "of": 39,
+   "longest_fight_s": 94.8
+  },
+  "C-60M": {
+   "different": 12,
+   "of": 39,
+   "longest_fight_s": 144.0
+  },
+  "GLR-60M": {
+   "different": 10,
+   "of": 39,
+   "longest_fight_s": 146.1
+  }
+ },
+ "sticky_moves": {
+  "together": {
+   "fights": 78,
+   "killed": 71,
+   "most_left": 0.0267
+  },
+  "apart": {
+   "fights": 78,
+   "killed": 76,
+   "most_left": 0.0017
+  }
+ },
+ "wins": [
+  {
+   "kill_s": 91.2,
+   "bomb_presses": 0,
+   "ships_lost": 0
+  },
+  {
+   "kill_s": 101.9,
+   "bomb_presses": 2,
+   "ships_lost": 2
+  },
+  {
+   "kill_s": 90.5,
+   "bomb_presses": 0,
+   "ships_lost": 0
+  },
+  {
+   "kill_s": 96.0,
+   "bomb_presses": 1,
+   "ships_lost": 1
+  },
+  {
+   "kill_s": 115.6,
+   "bomb_presses": 1,
+   "ships_lost": 2
+  },
+  {
+   "kill_s": 118.7,
+   "bomb_presses": 1,
+   "ships_lost": 1
+  },
+  {
+   "kill_s": 106.9,
+   "bomb_presses": 0,
+   "ships_lost": 1
+  },
+  {
+   "kill_s": 103.7,
+   "bomb_presses": 4,
+   "ships_lost": 2
+  },
+  {
+   "kill_s": 96.3,
+   "bomb_presses": 0,
+   "ships_lost": 0
+  },
+  {
+   "kill_s": 103.0,
+   "bomb_presses": 1,
+   "ships_lost": 2
+  },
+  {
+   "kill_s": 85.2,
+   "bomb_presses": 1,
+   "ships_lost": 1
+  },
+  {
+   "kill_s": 99.0,
+   "bomb_presses": 0,
+   "ships_lost": 2
+  },
+  {
+   "kill_s": 95.5,
+   "bomb_presses": 1,
+   "ships_lost": 2
+  }
+ ],
+ "recorded": {
+  "agent": "C-60M",
+  "seed": 1000,
+  "frames_agree": 0.972,
+  "chosen": 284,
+  "seen": 282
+ }
+}

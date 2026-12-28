@@ -1,0 +1,102 @@
+{
+ "flip48": {
+  "fights": 26,
+  "kills_s": [
+   128.0,
+   128.9,
+   130.2
+  ],
+  "leaves_s": null,
+  "no_ship_in_last_form": 0.306,
+  "level": [
+   0.948,
+   0.02,
+   0.0,
+   0.032
+  ]
+ },
+ "flip37": {
+  "fights": 26,
+  "kills_s": [
+   127.1,
+   129.1,
+   130.3
+  ],
+  "leaves_s": [
+   132.1,
+   132.2,
+   132.4
+  ],
+  "no_ship_in_last_form": 0.296,
+  "level": [
+   0.945,
+   0.024,
+   0.0,
+   0.031
+  ]
+ },
+ "C-60M": {
+  "fights": 26,
+  "kills_s": null,
+  "leaves_s": [
+   132.1,
+   132.8,
+   134.0
+  ],
+  "no_ship_in_last_form": 0.319,
+  "level": [
+   0.952,
+   0.017,
+   0.0,
+   0.032
+  ]
+ },
+ "GLR-60M": {
+  "fights": 26,
+  "kills_s": null,
+  "leaves_s": [
+   125.4,
+   132.5,
+   133.1
+  ],
+  "no_ship_in_last_form": 0.287,
+  "level": [
+   0.941,
+   0.028,
+   0.0,
+   0.031
+  ]
+ },
+ "turns15": {
+  "fights": 26,
+  "kills_s": [
+   126.9,
+   127.4,
+   127.7
+  ],
+  "leaves_s": null,
+  "no_ship_in_last_form": 0.313,
+  "level": [
+   0.936,
+   0.031,
+   0.0,
+   0.033
+  ]
+ },
+ "places": {
+  "fights": 26,
+  "kills_s": null,
+  "leaves_s": [
+   132.0,
+   132.3,
+   132.6
+  ],
+  "no_ship_in_last_form": 0.211,
+  "level": [
+   0.853,
+   0.06,
+   0.025,
+   0.061
+  ]
+ }
+}

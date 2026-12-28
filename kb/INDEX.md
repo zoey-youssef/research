@@ -832,6 +832,7 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-25-color-timing | done |  |  |
 | 2026-12-25-reward-check | done |  |  |
 | 2026-12-25-survival-measures | done |  |  |
+| 2026-12-25-tap-ceiling | done |  |  |
 | 2026-12-26-gunhed-color | done |  |  |
 | 2026-12-26-points-pay | done |  |  |
 | 2026-12-26-power-habit | done |  |  |
