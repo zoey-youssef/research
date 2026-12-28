@@ -494,6 +494,21 @@ At the boss, by the level the ship had just before the change. Few games in most
 
 The full run needs `./run.sh --where <file.json>`, a file that names the folders of the emulator, the ROM, the agents and their stored games on this machine; they aren't in the repo. With `--games <folder>` it asks the questions of games already played there and plays none. `./run.sh --smoke` runs the checks that need no game.
 
+**A plain rerun may play other games in four rows:** four-seed2 at 20M and 40M, at the boss and before it. `pool.py` plays these seeds in several processes and stops a row once it has enough games, so which seeds are in depends on how fast each process was. (Added by hand; a rerun of `run.sh` writes this page without it.)
+
+To play the recorded games, pass each seed to `play.py` as its own share (share = seed - 1000, of 100), with the Python of the color agents' environment (`color.python` in `<file.json>`). In the games folder of a finished run, first empty the four folders `four-seed2-{20M,40M}-{boss,start}`, then for each row and each of its seeds:
+
+```sh
+python -B -X utf8 src/play.py <file.json> <games folder> four-seed2 <20M|40M> <boss|start> 'weak;strong' 100 <draws> $((seed - 1000)) 100
+```
+
+and ask the questions again with `./run.sh --where <file.json> --games <games folder>`. `<draws>` is 2 at the boss and 1 at the start. The seeds:
+
+- 20M, boss (25 games): 1001 1002 1003 1007 1008 1012 1013 1014 1018 1019 1020 1024 1031 1032 1038 1042 1043 1044 1050 1054 1055 1067 1073 1078 1084
+- 20M, start (42 games): 1000 1001 1002 1003 1006 1007 1008 1009 1012 1013 1014 1015 1018 1019 1020 1024 1025 1026 1030 1031 1032 1036 1037 1042 1043 1048 1049 1054 1055 1060 1061 1066 1067 1072 1073 1078 1079 1084 1085 1090 1091 1096
+- 40M, boss (25 games): 1000 1001 1006 1007 1008 1012 1013 1014 1019 1020 1024 1026 1036 1042 1043 1048 1054 1060 1066 1067 1072 1079 1084 1090 1097
+- 40M, start (42 games): 1000 1001 1002 1003 1006 1007 1008 1009 1012 1013 1014 1015 1018 1019 1020 1021 1024 1025 1026 1030 1031 1032 1036 1037 1038 1042 1043 1044 1048 1049 1050 1054 1055 1056 1060 1061 1066 1072 1078 1084 1090 1096
+
 Expected wall clock: about 2.0 h.
 Tolerances (plan.md): none.
 A rerun reproduces when every criterion's verdict is unchanged and each toleranced metric is within its tolerance.
