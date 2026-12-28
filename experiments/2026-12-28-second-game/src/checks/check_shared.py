@@ -261,13 +261,14 @@ def waits():
 
         # One turn for the test games of both pairs.
         games.TURN_S, was, order = 0.05, games.TURN_S, []
-        locked = types.SimpleNamespace(d={"lock": at("out", "lock.json")})
+        locked = types.SimpleNamespace(d={"lock": at("out", "lock.json")}, state=at("out", "games-new", "gunhed"))
 
         def second():
             with games.turn(locked, said.append):
                 order.append("second")
 
         with games.turn(locked, said.append):
+            assert os.path.isdir(locked.state), "a pair's first test games have no folder"
             t = threading.Thread(target=second)
             t.start()
             time.sleep(0.3)

@@ -190,6 +190,7 @@ def turn(ctx, log):
                 said = True
             time.sleep(TURN_S)
     try:
+        os.makedirs(ctx.state, exist_ok=True)  # the lock for all pairs makes another folder
         yield
     finally:
         lock.__exit__()

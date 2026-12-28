@@ -248,7 +248,7 @@ def begun(scenario, d, old, state):
     quiet = dict(log=lambda _: None, guard=lambda _: None)
     make = lambda d: context.Context(games.one_game(d, "toy"))  # noqa: E731
     of = context.Context({**d, "state": state, "held": "320"})
-    ctx, done = make({**d, "state": os.path.join(state, "games")}), None
+    ctx, done = make({**d, "state": os.path.join(state, "games"), "lock": os.path.join(state, "test-working.json")}), None
     done = games.catch_up(ctx, of, each={games.MEASURED: 2, games.HELD: 2}, **quiet)
     need(len(done) == 10 and sorted(done[8:]) == ["%s-320-held" % n for n in names], "played: %s" % done)
     old_ctx = make({**d, "state": ctx.path("stored")})
