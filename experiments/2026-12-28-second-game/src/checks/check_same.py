@@ -39,7 +39,7 @@ def settings_now():
 def full_card():
     """A game fills the card before the watcher has seen it: the fault's pause becomes one for the PC's use and ends as that. Without the watcher's word, or after too long, or beside a pause that is on, it
     stays what it was. Also the button pressed at that moment, and a run that is killed as it leaves."""
-    from boss import control, progress, scheduler, settings
+    from boss import control, progress, scheduler, settings, unheard
     from gthrun import pcuse
 
     def made(folder, says):
@@ -51,6 +51,7 @@ def full_card():
         s.said, s.leaving = [], set()
         s.log, s.alarm = s.said.append, lambda kind, text, run=None: s.said.append(text)
         s.pc = pcuse.Watch(path, log=s.said.append, alarm=s.said.append, idle_s=0, every_s=0)
+        s.unheard = unheard.Unheard(s.pc)
         s.clock, s.guard = types.SimpleNamespace(tick=lambda _: None), types.SimpleNamespace(tripped=None)
         s.trainers, s.used_fn = types.SimpleNamespace(running={"a": 1}), lambda: 9.5
         s.last_status, s.last_gpu, s.gpu_peak, s.gpu_over = time.time(), 0.0, None, settings.GPU_LOOKS - 1

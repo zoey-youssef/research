@@ -91,6 +91,7 @@ function show(ds,alone){
  $("title").textContent=!begun?`${H}: not started yet`:over||!left?`${H}: the training is over`:`${H}: ${pct(done)} of the way`;
  const say=$("say");say.className="";
  if(!over&&age>3*3600){say.className="bad";say.textContent=`This page's data is ${dur(age)} old. Something between the PC and this page is broken; the runs may well be going on.`}
+ else if(!over&&d.unwatched_min!=null){say.className="bad";say.textContent=`The program that sees when the PC is in use has been silent for ${dur(60*d.unwatched_min)}. ${d.paused?"The runs are paused.":"The automatic pause doesn't work without it; after 15 min the runs pause by themselves."}`}
  else say.textContent=!begun?"The curves appear here once the training runs.":stopped.length?`${stopped.map(r=>r.name).join(" and ")} stopped because of a fault. The others aren't touched by it.`:d.paused?"Paused right now.":live.length?`Training now: ${live.map(r=>r.name).join(" and ")}.`:"None is training right now.";
  const paused=d.pauses.reduce((a,[f,t])=>a+(t||d.status_t)-f,0);
  for(const [b,l] of [[over||!begun?"–":d.paused?"paused":M(sps),"game frames a second, both runs"],[!sps||d.paused||!left?"–":dur(left/sps),"to the end"],[dur((d.worked_min||0)*60),"trained"],[dur(paused),"paused so far"],[d.card_gb==null?"–":d.card_gb.toFixed(1)+" GB","card memory in use"],[begun?dur(age):"–","since the PC last wrote"]].filter(x=>!over||x[1]==="trained"||x[1]==="paused so far")){const x=el("div");x.append(el("b","",b),el("span","",l));$("figs").append(x)}

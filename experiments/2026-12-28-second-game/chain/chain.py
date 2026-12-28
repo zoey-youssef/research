@@ -34,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src"))
 sys.dont_write_bytecode = True
 
-from boss import progress, reading, settings, start  # noqa: E402
+from boss import control, progress, reading, settings, start  # noqa: E402
 
 MIN = 60.0
 COPY_EVERY, PUBLISH_EVERY, TRY_AGAIN = 10 * MIN, 60 * MIN, 30 * MIN
@@ -336,7 +336,10 @@ class Chain:
             out["no-copy"] = "The Mac hasn't been able to copy from the PC for %s%s." % (ago(copied["t"] if copied else began), ", while the runs are paused" if paused else "")
         if not over and paused:
             stood, asked, used = now - paused["t"], paused["why"] == "user", paused["why"] == USED
-            if stood > (FORGOTTEN if asked or used else STANDS):
+            if paused["why"] == control.BLIND:
+                if stood > STANDS:
+                    out["paused"] = "The runs have been paused for %s: %s. They go on by themselves once it reports again." % (ago(paused["t"]), paused["text"])
+            elif stood > (FORGOTTEN if asked or used else STANDS):
                 out["paused"] = "The runs have been paused for %s%s." % (ago(paused["t"]), ", as someone asked" if asked else ", as the PC is in use (%s). They go on by themselves after it" % paused["text"] if used else " by a fault (%s): %s. They don't go on by themselves" % (paused["why"], paused["text"]))
         for r in status.get("runs", []) if not over else []:
             if r["running"]:

@@ -140,6 +140,10 @@ def alarms(new):
     c.copied(5)
     expect("paused", c, 23 * 60, False)
     expect("paused", c, 25 * 60, True, "the PC is in use (fullscreen: firefox.exe). They go on by themselves")
+    c.runs(M, c.t0, paused={"why": C.control.BLIND, "text": "the PC's watcher has given no usable report", "t": c.t0})
+    c.copied(5)
+    expect("paused", c, 59, False)
+    expect("paused", c, 61, True, "no usable report. They go on by themselves once it reports again")
     c.runs(15 * M, c.t0, stage="done")
     for r in c.status["runs"]:
         r["done"] = True
@@ -388,6 +392,7 @@ def page(new):
     a, b = new("a"), new("b")
     for c, game in ((a, "gunhed"), (b, "gunbird")):
         c.runs(10 * M, train=RUNS)
+        put(c.p("pc", "status.json"), {**c.status, "unheard_min": 7.5 if c is a else None})
         put(c.p("pc", "runs", RUNS[0], "feed.jsonl"), [feed(k, game) for k in range(500)], lines=True)
         c.copied()
     told = {"own_frames": 10 * M, "mark": "10M", "game": "gunhed", "ships": [1.3, 1.31], "stored_ships": [1.52, 1.48], "reading": "helps", "parked": [[0.1, 50.0], [0.2, 40.0]], "held": [[0.9, 0.9], [1.0, 1.0]]}
@@ -407,6 +412,7 @@ def page(new):
     hed, bird = C.read(a.c.at("page", "data-a.json")), C.read(b.c.at("page", "data-b.json"))
     one, other, curve = hed["runs"][RUNS[0]], hed["runs"][RUNS[1]], hed["runs"][RUNS[0]]["curve"]
     assert 0 < len(curve) <= page_data.POINTS and curve[-1]["x"] == 499 and not other["curve"] and not other["pace"] and (one["seed"], other["seed"], one["every"]) == (1, 2, 4) and (one["running"], other["running"]) == (True, True), one
+    assert (hed["unwatched_min"], bird["unwatched_min"]) == (7.5, None)
     p = one["pace"]
     assert p[-1]["x"] == 499 and (p[0]["sps"], p[0]["lr"], p[0]["ent_coef"], p[0]["rollout_s"], p[0]["update_s"], p[0]["turn_wait_s"]) == (400, 1e-4, 0.01, 2.0, 3.0, 0.5), p[0]
     p = curve[0]

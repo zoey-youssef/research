@@ -197,7 +197,7 @@ Each can fail, and each is tried with a planted fault.
 
 ### What stops it besides
 
-**Only faults:** a number that is no longer finite, four crashes in a row, too little memory or disk, a load that isn't exact. Zoey can pause at any time, by hand or by filling the screen.
+**Only faults:** a number that is no longer finite, four crashes in a row, too little memory or disk, a load that isn't exact. Zoey can pause at any time, by hand or by filling the screen. If the program that sees the full screen gives no report, no run starts; a running pair sends a message after 5 minutes, leaves the card after 15, and goes on by itself once the reports are back.
 
 ### Order
 

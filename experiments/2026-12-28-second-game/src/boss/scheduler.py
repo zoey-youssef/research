@@ -13,7 +13,7 @@ from gthrun import memguard, pcuse
 
 from scoring import stages
 
-from . import context, control, course, progress, settings, shared, tail
+from . import context, control, course, progress, settings, shared, tail, unheard
 from .trainers import Trainers, record_death
 
 GB = 1e9
@@ -65,7 +65,10 @@ class Scheduler:
         """{run: the frame that its trainer was last told to train to}."""
         self.leaving = set()
         """The runs that `drop` has asked to leave, until they have."""
-        self.pc = pcuse.Watch(**{"path": None, **(ctx.d.get("pc") or {})}, log=self.log, alarm=lambda text: self.alarm("watcher", text))
+        pc = {"path": None, **(ctx.d.get("pc") or {})}
+        times = pc.pop("unheard", (unheard.ALARM_S, unheard.LEAVE_S))
+        self.pc = pcuse.Watch(**pc, log=self.log, alarm=lambda text: self.why() == control.BLIND or self.alarm("watcher", text))  # its words are for a pause for the PC's use
+        self.unheard = unheard.Unheard(self.pc, times)
 
     def run(self):
         """(outcome, exit code, why)."""
@@ -124,11 +127,17 @@ class Scheduler:
             progress.append(self.ctx.path("memory.jsonl"), {"t": time.time(), "private_gb": round(private / GB, 3), "resident_gb": round(resident / GB, 3), "gpu_gb": self.gpu_now, "free_gb": round(free, 1), "running": sorted(self.trainers.running), "youngest_s": self.trainers.youngest()})
             self.status()
 
+    def why(self):
+        """The reason of the pause that is on, or None."""
+        return (control.paused(self.ctx.state) or {}).get("why")
+
     def in_use(self):
-        """Pauses while Zoey uses the PC, and ends that pause, and no other, once they have left it."""
-        said = self.pc.look((control.paused(self.ctx.state) or {}).get("why") == pcuse.REASON)
+        """Pauses while Zoey uses the PC, or while its watcher doesn't say whether they do, and ends those pauses, and no other, once they have left it."""
+        was = self.why()
+        said = self.pc.look(was in control.OWN)
+        self.silence()
         if said and said[0] == pcuse.GO_ON:
-            if control.go_on(self.ctx.state, only=pcuse.REASON):
+            if control.go_on(self.ctx.state, only=was):
                 self.log("the PC is free again (%s): the runs go on" % said[1])
         elif said and self.ctx.d["deadline"]:  # the speed test ends: it has no time to wait
             raise Stop(pcuse.REASON, settings.MEASURE_EXIT, "the PC is in use: " + said[1])
@@ -138,6 +147,19 @@ class Scheduler:
             was = control.paused(self.ctx.state)
             if was and was["why"] == settings.CARD and time.time() - was["t"] <= settings.CARD_WAIT_S and control.becomes(self.ctx.state, settings.CARD, pcuse.REASON, said[1]):
                 self.alarm(settings.CARD, "it was the PC's use that filled the card (%s): the runs go on by themselves after it" % said[1])
+
+    def silence(self):
+        """No usable report of the watcher: says so, whatever goes on but a pause for the PC's use, where `pcuse.Watch` does; then the runs leave the card. The speed test ends at the first."""
+        what = self.unheard.look()
+        if what is None or self.why() == pcuse.REASON:
+            return
+        text = "the PC's watcher has given no usable report for %.0f min (%s), so the runs wouldn't leave when the PC is used" % (self.unheard.silent / 60, pcuse.report(self.pc.path)[2])
+        if self.ctx.d["deadline"]:
+            raise Stop(control.BLIND, settings.MEASURE_EXIT, text)
+        if what == unheard.TELL:
+            self.alarm("watcher", "%s. After %.0f min without one they save and leave the card until it is back" % (text, self.unheard.leave_s / 60))
+        elif control.pause(self.ctx.state, control.BLIND, text):
+            self.alarm("watcher", "the runs are paused: %s. They go on by themselves once it reports again and the PC is free for %.0f min" % (text, self.pc.idle_s / 60))
 
     def fault(self, why, text):
         """Pauses the runs, and says so once. The speed test, which nobody would tell to go on, ends."""
@@ -296,7 +318,7 @@ class Scheduler:
                 "time": times_of(self.file(name, "times.jsonl")), "running": name in self.trainers.running, "done": self.finished(name), "dropped": self.dropped(name), "halted": self.halted(name),
             })
         progress.publish_json(self.ctx.path("status.json"), {
-            "t": time.time(), "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
+            "t": time.time(), "stage": self.stage, "paused": control.paused(self.ctx.state), "card_free": control.is_free(self.ctx.state), "unheard_min": round(self.unheard.silent / 60, 1) if self.unheard.told else None, "worked_min": round(self.clock.worked / 60, 1), "gpu_gb": self.gpu_now, "gpu_peak_gb": self.gpu_peak, "runs": rows,
         }, self.log)
         self.last_status = time.time()
 

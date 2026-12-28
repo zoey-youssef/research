@@ -14,6 +14,10 @@ import time
 PAUSE, FREE, LOG = "PAUSE", "CARD-FREE", "pauses.jsonl"
 USER, IN_USE = "user", "pc-in-use"
 """Who paused: the buttons, or `gthrun.pcuse` (its REASON) while Zoey uses the PC. Every other reason is a fault's."""
+BLIND = "pc-watcher-silent"
+"""The PC's watcher gives no report (`boss.unheard`), so nobody would pause the runs for Zoey. It ends by itself too."""
+OWN = (BLIND, IN_USE)
+"""The pauses that end by themselves, the weaker first: a later one here, and every other reason, takes over from an earlier one."""
 
 
 def _write(path, obj):
@@ -62,9 +66,9 @@ def paused(state):
 
 
 def pause(state, why=USER, text=""):
-    """Whether this began a pause: one that is on keeps its reason, but any other takes over from `IN_USE`, which would end by itself."""
-    was = paused(state)
-    if was and (was["why"] != IN_USE or why == IN_USE):
+    """Whether this began a pause: one that is on keeps its reason, but a stronger one takes over from those that would end by themselves (`OWN`)."""
+    was, rank = paused(state), lambda w: OWN.index(w) if w in OWN else len(OWN)
+    if was and (rank(was["why"]) == len(OWN) or rank(why) <= rank(was["why"])):
         return False
     _write(os.path.join(state, PAUSE), {"why": why, "text": text, "t": time.time()})
     _note(state, {"what": "pause", "why": why, "text": text})

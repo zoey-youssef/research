@@ -156,7 +156,7 @@ def build(chain):
     held = lambda *at: [[s["mark"], s["run"], short(s["ships_per_min"]), short(s.get("chose_shot"))] for s in inside(*at)]  # noqa: E731
     helps, hurts = shared.MARKS[game][shared.AT]
     return {
-        "built": round(chain.now()), "status_t": status.get("t"), "stage": status.get("stage"), "paused": bool(status.get("paused")), "check": chain.scale.ends_at, "worked_min": status.get("worked_min"), "card_gb": short(status.get("gpu_gb"), 3),
+        "built": round(chain.now()), "status_t": status.get("t"), "stage": status.get("stage"), "paused": bool(status.get("paused")), "unwatched_min": status.get("unheard_min"), "check": chain.scale.ends_at, "worked_min": status.get("worked_min"), "card_gb": short(status.get("gpu_gb"), 3),
         "pauses": pauses(rows(chain.at("trained", "pauses.jsonl"))), "runs": runs, "game": game, "knows": start.PAIRS[chain.pair].knows, "at": shared.AT, "marks": {"helps": helps, "hurts": hurts},
         "told": [{"t": round(r["t"]), "text": r["text"]} for r in rows(os.path.join(folder, "told.jsonl"))], "refs": {"random": reading.RANDOMS[4], "still": reading.STILL} if game == "gunhed" else None,
         "read": [{"own": r["own_frames"], "ships": [short(x) for x in r["ships"]], "reading": r["reading"], "text": shared.told(r)} for r in sorted(inside("read"), key=lambda r: r["own_frames"])], "held": held("held"), "held_stored": held("stored", "held"),
