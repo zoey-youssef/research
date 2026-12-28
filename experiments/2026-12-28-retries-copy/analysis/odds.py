@@ -1,7 +1,7 @@
 """How often each reading comes out for a given true effect (plan.md, "The odds"): `python odds.py <the stored folder>`.
 
 Every network's 100 test games are drawn from the agent's 100 stored plain games, with the time between lost ships stretched by the true effect. Trainings alike differ by a spread that nobody has measured, so
-three are tried. The plain side is as good as the agent here, so the guard never bites; the blind player is left out. Points at the same places are taken as noisy as points a minute over whole games."""
+three are tried. The plain side is as good as the agent here, so the guard never bites; the blind player always loses more. Points at the same places are taken as noisy as points a minute over whole games."""
 
 import json
 import os
@@ -49,7 +49,7 @@ def odds(games, ships, points, spread, rng):
             drawn[g] = v, s / m
         for rounds in (1, 2):
             cut = lambda d: {k: r[:rounds] for k, r in d.items()}
-            said = marks.reading({g: marks.game(cut(v["ships"]), marks.mean(v["points"]["retry"][:rounds]) / marks.mean(v["points"]["plain"][:rounds]), agent, 1e9) for g, (v, agent) in drawn.items()})
+            said = marks.reading({g: marks.game(cut(v["ships"]), marks.mean(v["points"]["retry"][:rounds]) / marks.mean(v["points"]["plain"][:rounds]), agent, 1e9, 1e9) for g, (v, agent) in drawn.items()})
             if said != marks.GO_ON:
                 break
         seen[said] = seen.get(said, 0) + 1
