@@ -3,13 +3,13 @@ id: 2026-12-28-gunhed-auto-fire
 title: gunhed-auto-fire - does an agent whose shot is always held play Gunhed better?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 360
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: zoey-youssef 2026-12-28
 ---
 
 # gunhed-auto-fire - does an agent whose shot is always held play Gunhed better?
@@ -21,7 +21,7 @@ approved:
 - **Cost:** 1.6 hours on the PC if it stops, 3.2 if not; 1 to 1.5 hours of test games on the Mac.
 - **What it can find:** a true gain of 15% reads "helps" about 1 time in 3, one of 25% 3 times in 4, and **no gain at all 3 to 6 times in 100.** The stored side has only two agents, which limits any design.
 - **What it changes:** only "helps, and better than the ship that never moves" would make held fire Gunhed's setting, and at 20M frames that is out of reach unless the effect is over 40%. Every other result is a lead, or leaves things as they are.
-- **Approved is another shape,** two agents to 40M frames, with the same cost. The change to four at 20M came out of the plan's review and is Zoey's to decide. Both are built, both have marks here, and one line of the settings chooses.
+- **This shape is the approved one.** An earlier version had two agents to 40M frames, at the same cost; the change to four at 20M came out of the plan's review. The other shape is still built, with its marks, and one line of the settings chooses.
 - **A free check on the Mac came first:** holding the shot for our stored agents took 5% and 12% off the ships they lose (below). That isn't an answer about learning without the button.
 
 ## Hypothesis
@@ -77,7 +77,7 @@ The first mini-boss reached and the score are told beside it, with ranges, and c
 
 Ships lost a minute in 100 normal test games of each agent, after its last frame.
 
-| Reading | **Four agents to 20M: their mean** | Two agents to 40M (the approved shape): each of them |
+| Reading | **Four agents to 20M: their mean** | Two agents to 40M (not run): each of them |
 |---|---|---|
 | **Helps** | at most **1.18** (19% under the stored pair's 1.45) | at most 1.02 (15% under 1.20) |
 | **Not worth it** | at least **1.34** (8% under: what holding the shot for the finished agents gave) | at least 1.09 |
