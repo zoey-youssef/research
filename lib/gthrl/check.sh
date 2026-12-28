@@ -23,7 +23,7 @@
 # the harness's docs/roms.md, "Atari ROMs").
 set -euo pipefail
 
-HARNESS_COMMIT=993122e25bfa6c8a2817238352a67f538c3afd50  # main: Gunhed's stage position, sections, weapon and ships in memory (FBNeo ec95617, with its hashes)
+HARNESS_COMMIT=664eaab20fede5c8d99cef400a34e89711f29ba7  # main: Batsugun Special Version, with the same cores (FBNeo ec95617, with its hashes)
 UV_VERSION=0.13.10
 # The same version for Linux, as its wheel: a rented machine's Python may lack venv and pip.
 UV_LINUX_WHEEL=https://files.pythonhosted.org/packages/8b/99/fad906311e48fce22e4db71ee4c3df29bdb17b29eb36878f52b8dcd79237/uv-0.13.10-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
