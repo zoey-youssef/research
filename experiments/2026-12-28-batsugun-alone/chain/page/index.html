@@ -36,6 +36,15 @@ summary{cursor:pointer;margin-top:18px;font-weight:600}.none{color:var(--mute);m
 <p>Two agents learn Batsugun Special Version from nothing, for up to 40M frames each. They see only the picture.</p>
 <p id="rule"></p>
 <div class="key" id="key"></div><div class="grid" id="answer"></div><div id="reads"></div><p>Two agents trained alike can differ by up to a quarter, so two of them give a lead, not a finding.</p></section>
+<section><h2>What came out at 40M frames</h2>
+<p><b>Unclear, by the marks set before the training.</b> The agents lose 2.18 and 2.04 ships a minute in the test games. “It learns” needed both at most 1.92.</p>
+<p>Both play better than any ship we found that doesn't look. They beat the first boss in 20 and 38 of 100 test games; the best blind ship never does. Agent 2's 38 is probably a good draw: in the training just before, it was 26 of 100, and agent 1's 21.</p>
+<p>Whether more frames would help is open. The test games were better at 40M frames than at 30M, but in training both agents were about level from 32M frames on.</p>
+<h3 style="margin-top:22px">Beside Gunbird</h3>
+<p>Test games of 100. Gunbird's pair here was trained alone with the same settings as Batsugun's.</p>
+<div class="tab"><table><tr><th>Frames</th><th>Batsugun: reach the first boss</th><th>Batsugun: beat it</th><th>Gunbird: reach the first boss</th><th>Gunbird: beat it</th></tr><tr><td>20M</td><td>44 and 56</td><td>8 and 7</td><td>100 and 100</td><td>0 and 0</td></tr><tr><td>40M</td><td>74 and 81</td><td>20 and 38</td><td>100 and 100</td><td>0 and 0</td></tr><tr><td>80M</td><td>not trained</td><td>not trained</td><td>99 and 100</td><td>27 and 13</td></tr></table></div>
+<p>Two other Gunbird pairs were trained otherwise, and none of their agents beat the boss at 20M or 40M frames either. One pair decided every 2 frames instead of 4; it beat the boss in 20 and 4 games at 80M. In the other, half of the new ships in training had a stronger shot; it wasn't tested at 80M.</p>
+<p>Batsugun's agents beat their boss earlier. That doesn't show that they learn better: nobody has measured which boss is harder.</p></section>
 <div id="games"></div>
 </main><div id="tip" role="status"></div>
 <script>
