@@ -3,13 +3,13 @@ id: 2026-12-29-two-games-let-go
 title: two-games-let-go - can the teachers go, slowly, without the skill going with them?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 650
 budget_downloads_mb: 0
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-29
 ---
 
 # two-games-let-go - can the teachers go, slowly, without the skill going with them?
