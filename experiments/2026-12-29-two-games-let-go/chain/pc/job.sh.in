@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# two-games-pull-stays at @SHA@ on TheaterPC, through the launcher: ps-@SHA@.sh made-up | measure <80M | 40M> | train [--resume]. train tries the pause buttons first, in a start of its own. made-up comes first: it makes the checkout.
+# measure's word is the mark that Gunhed's teachers are expected to have. The code picks them by the plan's rule; another mark than the expected one ends the job with 98 and
+# puts the speed test's result aside, so that no training can start on it. With 40M, a folder of the 80M agents that isn't there counts as none.
+set -u
+D=/d/research/boss-survival; R=$D/ps-@SHA@; E=2026-12-28-two-games-pull-stays; MODE=$1; shift
+LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which Zoey put off; only read, as the next four
+STORED='D:\research\boss-survival\tt-361d9e96\runs\2026-12-27-two-games-taught\measured-4.json'                # the stored run's speed test
+BIRD='D:\research\boss-survival\ct-1ca2665f\runs\2026-12-25-color-timing\state'
+HED80='D:\research\boss-survival\gl-b129e011\runs\2026-12-27-gunhed-longer\state'
+HED40='D:\research\boss-survival\gc-a70fc787\runs\2026-12-26-gunhed-color\state'
+if [ "$MODE" = made-up ] && [ ! -e "$R" ]; then
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-two-games-pull-stays "$D/ps-@SHA@.bundle" "$R" || exit 91
+  git -C "$R" config core.autocrlf false
+fi
+cd "$R" || exit 91
+case "$(git rev-parse HEAD)" in @SHA@*) ;; *) exit 92 ;; esac
+[ -z "$(git status --porcelain)" ] || exit 92
+PY0="$(tr -d '\r\n' < /d/research/tools/python312.txt)"
+export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c648ac1/runs/gthrl/.boot/Scripts/uv.exe UV_OFFLINE=1
+[ -x "$UV" ] || exit 96
+WANT=
+if [ "$MODE" = measure ]; then
+  WANT=${1:-}; case "$WANT" in 80M|40M) ;; *) echo "measure needs 80M or 40M"; exit 93 ;; esac
+  [ "$WANT" = 80M ] || [ -d "$HED80" ] || HED80=none
+  if [ ! -e "runs/$E/pause-live.json" ]; then
+    [ -e "$LIVE" ] || { echo "gunhed-longer has no pause-live.json"; exit 97; }
+    cp "$LIVE" "runs/$E/pause-live.json" || exit 97
+  fi
+fi
+date -u +"$MODE start %FT%TZ $*"
+ARGS=(--device cuda --data-dir 'D:\research\boss-survival\data-9f89893' --rom-dir 'D:\research\roms' --ram-cap-gb 24)
+case "$MODE" in
+  made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24; S=$? ;;
+  measure) bash experiments/$E/run.sh --stage measure --every 4 "${ARGS[@]}" --teach-gunbird "$BIRD" --teach-gunhed "$HED80" --teach-gunhed-else "$HED40" --stored-speed "$STORED"; S=$?
+    if [ $S = 0 ] && ! "runs/$E/.venv/Scripts/python.exe" -I -c 'import json, sys; t = json.load(open(sys.argv[1]))["teachers"]; m = sorted({x["gunhed"]["mark"] for x in t.values()}); print("Gunhed teachers:", m); sys.exit(m != [sys.argv[2]])' "runs/$E/measured-4.json" "$WANT"; then
+      echo "the teachers aren't the expected ones ($WANT)"; mv "runs/$E/measured-4.json" "runs/$E/measured-4-other-teachers.json"; S=98
+    fi ;;
+  train)
+    TRAIN=(experiments/$E/run.sh --stage train --every 4 --exploratory --gates-clear "${ARGS[@]}")
+    # First a start that only tries the two pause buttons, and is set aside (plan.md, "Is it the same run up to there?"). Then the training, from zero. One cut off in the trial begins with the trial again.
+    if [ ! -e "runs/$E/buttons-tried.json" ]; then
+      [ ! -e "runs/$E/state" ] || mv "runs/$E/state" "runs/$E/state-buttons-cut-off-$(date +%m%dT%H%M%S)" || exit 95
+      HERE="$(cygpath -w "$PWD/experiments/$E/chain/pc")"
+      "runs/$E/.venv/Scripts/python.exe" -I -B -u "$HERE\\buttons.py" "$(cygpath -w "$PWD/runs/$E")" "$HERE\\pause.cmd" "$HERE\\go-on.cmd" 'C:\Program Files\Git\bin\bash.exe' "${TRAIN[@]}" || { echo "the buttons' trial failed: no training begins"; exit 95; }
+    fi
+    MORE=("$@"); [ -e "runs/$E/state" ] || MORE=()  # nothing to resume yet
+    bash "${TRAIN[@]}" ${MORE[@]+"${MORE[@]}"}; S=$? ;;
+  *) exit 93 ;;
+esac
+echo "RUN_EXIT=$S"; date -u +"$MODE end %FT%TZ"
+exit $S
