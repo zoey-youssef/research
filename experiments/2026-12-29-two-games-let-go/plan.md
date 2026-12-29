@@ -18,7 +18,7 @@ approved: Zoey 2026-12-29
 
 - **Question:** our two agents play Gunbird and Gunhed about as well as their teachers, as long as the teachers keep pulling at a quarter of the first strength. Do they still play that well once the teachers are gone?
 - **Two sides, from the same stored agents:** on one the pull falls slowly to 0, and the agents then train 4M frames of each game alone. On the other the pull stays at a quarter. Nothing else differs.
-- **Cost:** about 4.6 hours on the PC, 5.7 at worst; about 3.7 if the skill goes as it did before and the run stops itself. Then about 3 hours of test games on the Mac.
+- **Cost:** about 4.6 hours on the PC, 5.8 at worst; about 3.7 if the skill goes as it did before and the run stops itself. Then about 3 hours of test games on the Mac.
 - **What each outcome means for the three-game run:**
 
 | Outcome | The three-game run |
@@ -221,17 +221,18 @@ Those that touch the card (load, going on, the random state, both sides equal) a
 
 | | Expected | At worst |
 |---|---|---|
-| Checks, the pause with a made-up watcher, and the speed test, on the PC | 20 min | 25 min |
+| Checks, the pause with a made-up watcher, the speed test, and a trial of the two pause buttons on this run's own folder, on the PC | 26 min | 30 min |
 | Training, 9.5M frames of each game for 4 runs, two at a time | 4.2 h | 5.3 h, at the speed limit below |
 | ... if it stops itself at 27.5M | 3.3 h | 4.2 h |
-| **PC in all** | **4.6 h** | **5.7 h** |
+| **PC in all** | **4.6 h** | **5.8 h** |
 | Test games on the Mac, 16 sets | 2.7 to 3.5 h | 4.2 h |
 | Smoke and checks on the Mac | 45 min | 55 min |
 
 - **4.2 h** comes from the last run's own time: 3.27 seconds for an update of both runs, 8,192 frames each.
+- **The trial of the buttons** takes about 12 of the 26 minutes, the start's checks included; the pause check took 9 last time and the speed test 4.5. It is a start of its own that is thrown away, so that the runs that count begin without a pause.
 - **It doesn't start** below 80% of the last run's speed (1,277 decisions a second), or above 9 GB on the card. The last run took 7.9 GB.
-- **At 6 hours of work on the PC it saves and stops,** whatever it has; "stays" can then not be read. Time in a pause isn't counted.
-- **650 minutes** are the worst case of every line. No downloads. No reproduction of the training, as for the last three; the checks are reproduced on the Mac.
+- **At 6 hours of work on the PC it saves and stops,** whatever it has; "stays" can then not be read. Time in a pause isn't counted. Every earlier attempt on the PC counts too, also one of other code or one that failed, and those with their pauses.
+- **650 minutes** were the worst case of every line when the plan was approved. The trial of the buttons was named here after that, on 2026-12-29, and adds 5 minutes at worst; the limit of 6 hours on the PC stays. No downloads. No reproduction of the training, as for the last three; the checks are reproduced on the Mac.
 
 **A smaller version: about 2.9 hours on the PC instead of 4.6.** The let-go side is the same, and the kept side trains only its first 2M frames, to check the restart. The let-go agents are then read against their own level at 20M.
 
