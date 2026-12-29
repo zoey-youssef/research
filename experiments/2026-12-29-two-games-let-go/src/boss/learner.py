@@ -41,8 +41,9 @@ class Learner(OverlapTrainer):
     bomb: the two parts of the entropy are logged. ``at_once``: a minibatch of more decisions is worked out in parts of so many. ``norms_every``: 0, or every how many iterations the policy's
     and the critic's share of the gradient is measured on so many decisions, which changes nothing. ``plays``: None, or the number of each environment's game, 0 and up, as many environments of each. It
     goes into the log and the step only: the network has one head for all (`game_of_env`), and never gets it. The row of an iteration then has "each": [a game's own numbers].
-    ``teach``: None, or {"policies": [the frozen teacher of each game], "weight", "fade", "floor"}: each game's loss also has the distance of the network's probabilities from that game's teacher's, KL(teacher || network), times a weight
-    that falls towards 0 at ``fade`` frames and stays at ``floor`` (`boss.teaching.weight`). The teachers see the rollout's pictures once, after it was played; at weight 0 they aren't run, and every number is as without them."""
+    ``teach``: None, or {"policies": [the frozen teacher of each game], "weight", "fade", "floor", "ends"}: each game's loss also has the distance of the network's probabilities from that game's teacher's, KL(teacher || network), times a weight
+    that falls towards 0 at ``fade`` frames and stays at ``floor``, until it falls to 0 over ``ends`` (`boss.teaching.weight`). The teachers see the rollout's pictures once, after it was played. At weight 0 they are run only every ``norms_every`` iterations, to log how
+    far the network is from them ("teacher_distance", before the update, at every weight alike), and every number of the training is as without them."""
 
     def __init__(self, *args, every, rates, bomb=None, at_once, norms_every=0, plays=None, teach=None, **kw):
         plays = np.zeros(len(kw["game_of_env"]), dtype=np.int64) if plays is None else np.asarray(plays, dtype=np.int64)
@@ -95,6 +96,19 @@ class Learner(OverlapTrainer):
             far = math.log(int(self.policy.masks[0].sum())) + (logp.exp() * logp).sum(-1)
         return out, torch.stack([far[of].mean() for of in self.of_game])
 
+    def _from_teachers(self, logits=None, even=None):
+        """([each game's mean distance of the network, as it played, from its teacher on the rollout's pictures], [that of even buttons]). ``logits``, ``even``: `_taught`'s, if the teachers have been asked already. It draws nothing at
+        random and changes no weight."""
+        obs, policy, far = self.obs.reshape(-1, *self.obs.shape[2:]), self.policy, torch.zeros(self.batch_size, device=self.device)
+        with self.times.span("distance"), self.times.gpu("distance"), torch.no_grad():
+            if logits is None:
+                logits, even = self._taught(obs)
+            for at in torch.arange(self.batch_size, device=self.device).split(self.at_once):
+                zeros = torch.zeros(len(at), device=self.device)
+                ours, theirs = torch.log_softmax(policy(obs[at], policy.initial_state(len(at), self.device), zeros, zeros.long())[0], -1), torch.log_softmax(logits[at], -1)
+                far[at] = (theirs.exp() * (theirs - ours)).sum(-1)
+            return torch.stack([far[of].mean() for of in self.of_game]).tolist(), even.tolist()
+
     def _batch(self, advantages, returns):
         b = super()._batch(advantages, returns)
         if self.tlogits is not None:
@@ -134,11 +148,13 @@ class Learner(OverlapTrainer):
             self.cfg = cfg  # what a checkpoint is checked by
 
     def _measured_update(self, advantages, returns):
-        self.pull = teaching.weight(self.teach["weight"], self.teach["fade"], self.teach["floor"], self.frames - self.batch_size * self.every) if self.teach else 0.0
-        self.tlogits = None
+        self.pull = teaching.weight(self.teach["weight"], self.teach["fade"], self.teach["floor"], self.frames - self.batch_size * self.every, self.teach.get("ends")) if self.teach else 0.0
+        self.tlogits, looks = None, self.teach and self.norms_every and self.iteration % self.norms_every == 0
+        apart = self._from_teachers() if looks and not self.pull else None
         if self.pull:
             with self.times.span("teachers"), self.times.gpu("teachers"):
                 self.tlogits, even = self._taught(self.obs.reshape(-1, *self.obs.shape[2:]))
+            apart = self._from_teachers(self.tlogits, even) if looks else None
         # Before the update: the critic as it was while these steps were played.
         with self.times.span("details"):
             rewards, ret, values, dones = (x.cpu().numpy() for x in (self.rewards, returns, self.values, self.dones))
@@ -173,6 +189,9 @@ class Learner(OverlapTrainer):
             if self.teach:
                 for mine, far in zip(each, even.tolist() if self.pull else [None] * self.games):
                     mine.update(pull_weight=self.pull, pull_distance=mine.pop("distill_kl_0", None), pull_even=far)
+                if apart is not None:
+                    for mine, now, far in zip(each, *apart):
+                        mine.update(teacher_distance=now, teacher_even=far)
             out["each"] = [{**x, "ent_coef": self.cfg.ent_coef} for x in each]
         return out
 

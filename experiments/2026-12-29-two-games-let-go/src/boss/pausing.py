@@ -239,9 +239,12 @@ def live(seen, gpu, say, path, idle_s):
         need(time.time() - used[0] < idle_s + BACK_S, "idle for %.0f s, and they haven't gone on" % (idle_s + BACK_S))
         return seen.why() is None
 
+    ends = lambda: [r for r in seen.pauses() if r["what"] == "go on"]  # noqa: E731
+    had = len(ends())
     seen.until("they go on", back, LIVE_S)
     found["on_after_s"] = [time.time() - used[0]]
-    end = [r for r in seen.pauses() if r["what"] == "go on"][-1]
+    seen.until("the record says that they go on", lambda: len(ends()) > had)  # its line is written after the pause's file is gone
+    end = ends()[-1]
     need(end["why"] == pcuse.REASON and end["paused_s"] >= idle_s - 5, "they went on by another way, or too soon: %s" % end)
     found["paused_s"] = [end["paused_s"]]
     seen.trains(LIVE_S)  # the PC may be in use again by now

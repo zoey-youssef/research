@@ -115,11 +115,11 @@ def test_spec(ctx):
 
 
 def film_all(ctx, *, log, how=film_one):
-    """The video of the median normal game of every snapshot from the scale's `stop` on that has none yet. One that can't be made is only logged, and tried again at the next call: the games go on."""
+    """The video of the median normal game of every snapshot that is due that has none yet. One that can't be made is only logged, and tried again at the next call: the games go on."""
     for s in summaries(ctx):
         name = name_of(s["run"], s["mark"])
         out, noted = ctx.path("videos", name + ".mp4"), ctx.path("videos", name + ".json")
-        if s["frames"] < ctx.scale.stop or os.path.exists(out) and os.path.exists(noted) and progress.read_json(noted)["snapshot_id"] == s["snapshot_id"]:
+        if s["frames"] < min(ctx.scale.tests) or os.path.exists(out) and os.path.exists(noted) and progress.read_json(noted)["snapshot_id"] == s["snapshot_id"]:
             continue
         try:
             g = film.median([progress.read_json(ctx.path("games", name, "%d.json" % seed)) for seed in range(SEED, SEED + s["games"])])
@@ -208,7 +208,7 @@ def settle(ctx, of, log):
     """All that follows from the summaries that are here, and isn't there yet: the word for the PC, the readings and the notes for the chat. Also for a summary that a stop came right after.
     ``of``: the copied state folder's context, for the training's returns."""
     found = {(s["run"], s["mark"]): s for s in summaries(ctx)}
-    if getattr(ctx, "along", None):  # a network of several games is read against the untaught pair (`boss.shared`, `--stage compare`), and nothing stops for it
+    if getattr(ctx, "along", None):  # a network of several games is read by `boss.marks`, and nothing stops for it
         return tell(ctx, list(found.values()))
     for arm in dict.fromkeys(a for a, _ in ctx.scale.runs):
         runs, every = [settings.run_name(a, s) for a, s in ctx.scale.runs if a == arm], settings.ARMS[arm].every
@@ -218,7 +218,7 @@ def settle(ctx, of, log):
             if len(pair) != 2 or None in pair:
                 continue
             path, ids = ctx.path("stop", arm + ".json"), [s["snapshot_id"] for s in pair]
-            if at == ctx.scale.stop and fresh(path, ids):
+            if at == ctx.scale.stops[0] and fresh(path, ids):
                 got = {"arm": arm, "mark": mark, "of": ids, "t": time.time(), **reading.early(pair, every)}
                 if got["stop"]:
                     progress.write_json(ctx.path("drops", arm + ".json"), {k: got[k] for k in ("arm", "mark", "stop", "why", "t")})
@@ -304,19 +304,18 @@ def compared(ctx, mark):
 
 def main(args, state, inputs, log):
     """`--stage games`. Returns the exit code."""
-    from . import context, stage
+    from . import context, marks, stage
 
-    scale = "full-%d" % args.every if args.of == "taught" else "untaught"
-    of = context.Context(stage.context_dict(args, os.path.abspath(args.trained), scale))
+    of = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full"))
+    of.scale = dataclasses.replace(of.scale, tests=marks.last_two(of))
     for game in of.names:  # a folder of its own for each: games, summaries, readings
-        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), scale), game))
+        ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), "full"), game))
+        ctx.scale = of.scale
         try:
-            done = catch_up(ctx, of, log=log, about={"inputs": inputs, "exploratory": True}, unseen=args.without_looking)
+            done = catch_up(ctx, of, log=log, about={"inputs": inputs, "exploratory": True})
         except Stop as e:
             log("%s stopped: %s" % (game, e))
             return settings.GAMES_EXIT
-        for line in compared(ctx, args.without_looking) if args.without_looking else []:
-            log("%s: %s" % (game, line))
         log("%s, played now: %s" % (game, ", ".join(done) or "nothing was due"))
     return 0
 

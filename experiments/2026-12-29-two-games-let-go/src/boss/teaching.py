@@ -11,7 +11,7 @@ M = 1_000_000
 WEIGHT = 1.0
 """The pull's weight at the start. It falls on a straight line that would reach 0 at `Scale.fade` frames, but never below `FLOOR`."""
 FLOOR = 0.25
-"""The one thing that differs from 2026-12-27-two-games-taught, whose floor was 0: the line comes to it at 12M frames in all, and the teachers pull to the end."""
+"""Where the line stays, from 12M frames in all on. An arm that lets go falls from it to 0 later, over `Scale.ends`."""
 LAST, UNDER = 50, 0.75
 """The early look, at `Scale.judged` frames: over the last `LAST` iterations a game's mean distance to its teacher must be under `UNDER` of what even button probabilities would have on the same pictures. Not of the
 distance at the start: that one changes with the pictures, by half within a few iterations."""
@@ -23,9 +23,12 @@ WHY = "teaching"
 FOUND, SEEN = "taught.json", "taught.seen"
 
 
-def weight(start, fade, floor, frame):
-    """The pull's weight in the iteration that begins at ``frame``."""
-    return max(floor, start * max(0.0, 1 - frame / fade))
+def weight(start, fade, floor, frame, ends=None):
+    """The pull's weight in the iteration that begins at ``frame``. ``ends``: None, or the frames between which it falls from what it is to 0, on a straight line."""
+    now = max(floor, start * max(0.0, 1 - frame / fade))
+    if ends is None or frame <= ends[0]:
+        return now
+    return now * max(0.0, (ends[1] - frame) / (ends[1] - ends[0]))
 
 
 def whole(state, run, mark):

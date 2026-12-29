@@ -160,7 +160,7 @@ def run(smoke):
     files()
     look()
     pause()
-    given = stage.context_dict(types.SimpleNamespace(device="cpu", data_dir=None, rom_dir=None, ram_cap_gb=1), "", "full-4", files={"one": {}})["teach"]
+    given = stage.context_dict(types.SimpleNamespace(device="cpu", data_dir=None, rom_dir=None, ram_cap_gb=1, stored_states=None), "", "full", files={"one": {}})["teach"]
     assert (given["weight"], given["floor"]) == (1.0, 0.25), "the training isn't given the plan's pull"
     ends = 12 * M // settings.FOUR.every
     pull = lambda decisions: teaching.weight(1.0, full.fade, teaching.FLOOR, decisions * settings.FOUR.every)  # noqa: E731

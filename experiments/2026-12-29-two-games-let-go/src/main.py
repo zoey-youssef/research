@@ -77,7 +77,7 @@ def put_first(path, paragraphs):
         f.write("%s\n\n%s\n%s" % (title, "\n\n".join("**%s**" % p for p in paragraphs), rest))
 
 
-REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage measure --every <4 or 2>`, then `--stage train --every <4 or 2> --exploratory --gates-clear`."]
+REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage pause`, `--stage measure`, then `--stage train --exploratory --gates-clear`."]
 
 
 def write_look(run, found, checks):
@@ -116,11 +116,12 @@ def training(args, began):
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
     files, live = stage.refuse(args, exp_dir, RUNS, harness_commit())
     run = entry.Run(__file__, args)
-    d = stage.context_dict(args, stage.state_of(run.work), "full-%d" % args.every, files=files)
+    d = stage.context_dict(args, stage.state_of(run.work), "full", files=files)
     if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
         checks = run_checks(run)
         os.makedirs(d["state"], exist_ok=True)
         RES.save_json(os.path.join(d["state"], "checks.json"), checks)
+    d["work_s"] = stage.work_s(run.work, d["state"], began, args.spent_min)
     progress.append(os.path.join(d["state"], "live-pause-test.jsonl"), {"t": time.time(), "live_pause_test": live})  # at every start
     code = stage.schedule(d, run.invocations.beat)[2]
     run.invocations.end()
@@ -128,17 +129,16 @@ def training(args, began):
 
 
 def main():
-    began = time.time()
-    p = entry.parser("One network on Gunbird and Gunhed, taught to the end by the agents of each, two agents (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "compare"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained; compare: 2026-12-27-two-games-taught's marks, not this plan's, on both pairs' test games and logs (the Mac)")
-    p.add_argument("--every", type=int, choices=(4, 2), help="frames per decision, as Zoey picked (measure, train, games)")
+    began = min(time.time(), float(os.environ.get("RUN_BEGAN") or "inf"))  # run.sh's own start: its set-up counts too
+    p = entry.parser("One network on Gunbird and Gunhed whose teachers let go slowly, beside the same agents whose teachers stay, two agents a side (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "read"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the last two networks in --trained; read: the plan's marks on them (the Mac)")
+    p.add_argument("--stored-states", metavar="STATE", help="the state folder of 2026-12-28-two-games-pull-stays, whose agents go on (measure, train)")
+    p.add_argument("--spent-min", type=float, metavar="MINUTES", help="what every other job of this experiment has taken on the PC, all earlier attempts included: chain/pc/submit.sh adds it up (train)")
     p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
     p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; 'none' if that training hasn't begun (measure)")
     p.add_argument("--teach-gunhed-else", metavar="STATE", help="the same for Gunhed's agents of 40M frames, which teach if those aren't both there (measure)")
-    p.add_argument("--stored-speed", metavar="JSON", help="the result of the stored taught pair's speed test, measured-4.json (measure)")
-    p.add_argument("--of", choices=("taught", "untaught"), default="taught", help="whose snapshots --trained has (games): the untaught pair's are played at 20M only, which its own plan leaves out")
-    p.add_argument("--trained", help="the copied state folder of the training (games)")
-    p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 40M, without looking (games; plan.md, \"Kept as a tool\")")
+    p.add_argument("--stored-speed", metavar="JSON", help="the result of the stored pair's speed test, measured-4.json (measure)")
+    p.add_argument("--trained", help="the copied state folder of the training (games, read)")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
     p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
@@ -146,14 +146,9 @@ def main():
     p.add_argument("--rom-dir", help="the ROMs' folder")
     p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (measure, train; 24 on TheaterPC)")
     p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the runs is clear (train)")
-    p.add_argument("--games-of-taught", nargs="+", metavar="FOLDER", help="the folders where --stage games put the taught pair's games (compare)")
-    p.add_argument("--games-of-untaught", nargs="+", metavar="FOLDER", help="the same of the untaught pair: this experiment's for 20M, its own for 40M (compare)")
-    p.add_argument("--trained-untaught", metavar="STATE", help="the copied state folder of the untaught training (compare)")
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
-    if args.without_looking and (args.stage != "games" or args.without_looking not in ("20M", "40M")):
-        p.error("--without-looking is for --stage games, with 20M or 40M")
     if args.trainer:
         from boss import trainer
 
@@ -172,25 +167,26 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("games_of_taught", "games_of_untaught", "trained", "trained_untaught") if args.stage == "compare" else ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + (() if args.stage == "look" else ("every", "trained") if args.stage == "games" else ("every", "device", "ram_cap_gb") + (("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "stored_speed") if args.stage == "measure" else ()))
+    needs = {"look": ("data_dir", "rom_dir"), "pause": ("watcher", "device", "ram_cap_gb"), "games": ("data_dir", "rom_dir", "trained"), "read": ("trained",)}.get(args.stage, ("data_dir", "rom_dir", "device", "ram_cap_gb", "stored_states"))
+    needs += ("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "stored_speed") if args.stage == "measure" else ()
+    needs += ("spent_min",) if args.stage == "train" else ()
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
     if not args.smoke and args.stage == "games":
         from boss import context, games
 
-        state, prov = os.path.join(RUNS, "games-%d" % args.every + ("" if args.of == "taught" else "-untaught")), RES.provenance(os.path.dirname(_SRC))
+        state, prov = os.path.join(RUNS, "games"), RES.provenance(os.path.dirname(_SRC))
         if prov[1]:
             sys.exit("the test games may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
         sys.exit(games.main(args, state, prov[2], context.logger(os.path.join(state, "log.txt"))))
-    if not args.smoke and args.stage == "compare":
-        from boss import progress, shared
+    if not args.smoke and args.stage == "read":
+        from boss import marks, progress
 
-        found = shared.compare(args.games_of_taught, args.games_of_untaught, args.trained, args.trained_untaught)
-        os.makedirs(RUNS, exist_ok=True)
-        progress.write_json(os.path.join(RUNS, "compared.json"), {**found, "inputs": RES.provenance(os.path.dirname(_SRC))[2]})
-        print("\n".join(shared.told(found)))
-        sys.exit(1 if found["missing"] else 0)
+        found = marks.read_folders(os.path.join(RUNS, "games"), args.trained)
+        progress.write_json(os.path.join(RUNS, "read.json"), {**found, "inputs": RES.provenance(os.path.dirname(_SRC))[2]})
+        print("\n".join(marks.told(found)))
+        return
     if not args.smoke and args.stage != "look":
         if args.stage == "train" and not args.exploratory:
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")

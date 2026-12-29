@@ -20,7 +20,7 @@ from gthrl import device as devices
 from gthrl.turns import Turns, gpu_path
 from gthrun import entry, memguard, resume
 
-from . import context, control, course, env, learner, model, progress, settings, shared, tail, teaching
+from . import begin, context, control, course, env, learner, model, progress, settings, shared, tail, teaching
 from .alone import alive
 from .tail import cut
 
@@ -52,7 +52,7 @@ class Run:
     def go(self):
         sc, ctx, arm = self.scale, self.ctx, self.arm
         taught = ctx.d.get("teach")
-        teach = taught and {"policies": teaching.load(taught["files"][self.name], ctx.names, ctx.picture_hwc, ctx.mask, self.device), "weight": taught["weight"], "fade": sc.fade, "floor": taught["floor"]}  # before the seed: loading draws random numbers
+        teach = taught and {"policies": teaching.load(taught["files"][settings.stored_name(self.name)], ctx.names, ctx.picture_hwc, ctx.mask, self.device), "weight": taught["weight"], "fade": sc.fade, "floor": taught["floor"], "ends": sc.ends if arm.lets_go else None}  # before the seed: loading draws random numbers
         entry.seed_all(self.seed)
         policy = model.make_policy(ctx.picture_hwc, ctx.mask, "+".join(ctx.names)).to(self.device)  # the same weights in both arms of a seed
         entry.seed_all(self.seed)
@@ -82,7 +82,7 @@ class Run:
             tr = self.tr = learner.Learner(
                 envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays, teach=teach,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-28-two-games-pull-stays", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-29-two-games-let-go", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -130,7 +130,8 @@ class Run:
             state = torch.get_rng_state()
             self.snapshot(self.tr.policy, frames, settings.mark_name(at))
             torch.set_rng_state(state)
-            self.compare(settings.mark_name(at))
+            if self.arm.like and at == self.scale.ends[0]:  # the last one where both pulls are equal
+                self.compare(settings.mark_name(at))
             if at % self.scale.check == 0 or at in self.scale.keep:
                 os.makedirs(self.file("kept"), exist_ok=True)
                 self.tr.save(self.file("kept", settings.mark_name(at) + ".pt"))
@@ -138,13 +139,14 @@ class Run:
             self.tr.save(self.file("checkpoint.pt"))
 
     def compare(self, mark):
-        """Says whether the network is the stored run's at ``mark``, number by number, if that one is known. A run that was paused before has had other games: "resumed_at"
-        says at which frames. It changes nothing; the scheduler passes the word on."""
-        stored = (self.ctx.d.get("stored") or {}).get(self.name, {}).get(mark)
-        if stored:
+        """Says whether the network is, number by number, that of the same seed on the side that this one is like, at ``mark``, up to which the pulls are equal. Either run that was paused or cut off since the stored state has had other games:
+        "resumed_at" says at which frames. It changes nothing; the scheduler passes the word on."""
+        other = settings.run_name(self.arm.like, self.seed)
+        there = context.sidecar(self.ctx.run_dir(other), mark)
+        if there:
             here = model.digest(self.tr.policy.state_dict())
-            resumed = [r["iteration"] * self.per for r in progress.read_jsonl(self.file("resumes.jsonl"))]
-            progress.write_json(self.file(shared.SAME), {"resumed_at": resumed, "t": time.time(), "mark": mark, "same": here == stored, "here": here, "stored": stored})
+            resumed = {n: [f for f in resumes(self.ctx.run_dir(n), self.per) if self.scale.start < f < there["frames"]] for n in (other, self.name)}
+            progress.write_json(self.file(shared.SAME), {"resumed_at": resumed, "t": time.time(), "mark": mark, "with": other, "same": here == there["network"], "here": here, "there": there["network"]})
 
     def on_iteration(self, row):
         tr, it = self.tr, row["iteration"]
@@ -198,7 +200,7 @@ class Run:
         sid = uuid.uuid4().hex
         rel = "%s-%s.pt" % (nominal, sid[:8])
         gap = model.save_snapshot(self.file("snapshots", rel), policy, self.ctx, snapshot_id=sid, arm=self.arm.name, frames=frames, nominal=nominal, device=self.device)
-        progress.write_json(self.file("snapshots", "%s.json" % nominal), {"file": rel, "snapshot_id": sid, "arm": self.arm.name, "every": self.arm.every, "seed": self.seed, "frames": frames, "nominal": nominal, "train_device_gap": gap})
+        progress.write_json(self.file("snapshots", "%s.json" % nominal), {"file": rel, "sha256": progress.sha256(self.file("snapshots", rel)), "snapshot_id": sid, "arm": self.arm.name, "every": self.arm.every, "seed": self.seed, "frames": frames, "nominal": nominal, "train_device_gap": gap, "network": model.digest(policy.state_dict())})
         self.log("%s: snapshot %s at frame %d, the training device's logits within %.3g of the CPU's" % (self.name, nominal, frames, gap))
 
     def check_stop(self):
@@ -211,11 +213,13 @@ class Run:
 
     def ended_by(self, saved, reached):
         """What ended the start before this one, as `resumes.jsonl` has it: "pause" when it was asked to leave, whether or not it managed to save; "left" when it saved and left by itself, as when
-        its scheduler was gone; "kill" for every other end. The note of a clean leave is taken away here, so it never speaks for a later start."""
+        its scheduler was gone; "stored" for the first start from a stored state; "kill" for every other end. The note of a clean leave is taken away here, so it never speaks for a later start."""
         path, left = self.file(LEFT), None
         if os.path.exists(path):
             left = progress.read_json(path)["iteration"]
             os.remove(path)
+        if os.path.exists(self.file(begin.NOTE)) and not os.path.exists(self.file("resumes.jsonl")):
+            return "stored"
         return "pause" if self.job["asked"] else "left" if left == saved == reached else "kill"
 
     def hooks(self, at):
@@ -240,7 +244,7 @@ class Run:
 
 MEANS = (
     "lr", "ent_coef", "entropy", "entropy_bomb", "entropy_move_shot", "explained_variance", "v_loss", "pg_loss", "approx_kl", "clipfrac", "grad_norm", "grad_norm_max", "grad_clipped", "grad_both", "grad_policy", "grad_critic",
-    "grad_pull", "pull_weight", "pull_distance", "pull_even", "value_off", "value_off_clear", "adv_mean", "adv_std", "shot_share", "bomb_share", "commonest_action", "rollout_s", "update_s", "turn_wait_s",
+    "grad_pull", "pull_weight", "pull_distance", "pull_even", "teacher_distance", "teacher_even", "value_off", "value_off_clear", "adv_mean", "adv_std", "shot_share", "bomb_share", "commonest_action", "rollout_s", "update_s", "turn_wait_s",
 )
 SHARED = ("iteration", "t", "wall_s", "sps_recent", "gpu_peak_bytes", "lr")
 """What a run's games have in common."""
@@ -270,6 +274,11 @@ def summed(rows, episodes, names=()):
 def mean_of(dicts):
     """The means of dicts with the same keys, or None without any."""
     return {k: sum(d[k] for d in dicts) / len(dicts) for k in dicts[0]} if dicts else None
+
+
+def resumes(rd, per):
+    """The frames at which the run in the folder ``rd`` has been started again."""
+    return [r["iteration"] * per for r in progress.read_jsonl(os.path.join(rd, "resumes.jsonl"))]
 
 
 def finite(policy):

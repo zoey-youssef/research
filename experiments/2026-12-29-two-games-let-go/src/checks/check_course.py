@@ -18,7 +18,7 @@ def run(smoke):
     from boss import course, scheduler, settings
 
     line = (settings.RATE, settings.RATE_THEN, 80 * M)
-    for frame, want in ((0, 2.5e-4), (40 * M, 1.75e-4), (80 * M, 1e-4), (900 * M, 1e-4)):
+    for frame, want in ((0, 2.5e-4), (40 * M, 1.75e-4), (51 * M, 1.54375e-4), (59 * M, 1.39375e-4), (80 * M, 1e-4), (900 * M, 1e-4)):
         assert abs(course.value(frame, line, [], "lr") - want) < 1e-15
     flat = (0.01, 0.01, 80 * M)
     first = {"from": 100 * M, "over": 80 * M, "lr": None, "entropy": 0.0025}

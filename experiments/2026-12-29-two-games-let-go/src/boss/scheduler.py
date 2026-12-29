@@ -4,6 +4,7 @@ Torch-free. From 2026-12-24-long-run."""
 
 from __future__ import annotations
 
+import itertools
 import os
 import subprocess
 import time
@@ -13,12 +14,14 @@ from gthrun import memguard, pcuse
 
 from scoring import stages
 
-from . import context, control, course, progress, settings, shared, tail, teaching, unheard
+from . import begin, context, control, course, progress, settings, shared, tail, teaching, unheard
 from .trainers import Trainers, record_death
 
 GB = 1e9
 POLL_S = 0.25
 DONE = "done"
+TIME_UP = "hours"
+"""The outcome when the work has taken the context's "work_s" seconds, pauses not counted: the runs save, and a start after it ends at once."""
 LEAVE_S = settings.GUARD_GRACE_S - 20
 
 
@@ -74,6 +77,7 @@ class Scheduler:
         """(outcome, exit code, why)."""
         try:
             self.ctx.make_probe()
+            begin.begin(self.ctx)
             self.stage = "training"
             self.train()
             self.stage = DONE
@@ -81,6 +85,8 @@ class Scheduler:
             return DONE, 0, ""
         except Stop as e:
             outcome, code, why = e.outcome, e.code, str(e)
+        except begin.Refused as e:
+            outcome, code, why = "stored state", settings.BEGIN_EXIT, str(e)
         except memguard.MemoryCapExceeded as e:  # still too much with the runs gone
             outcome, code, why = "guard", memguard.GUARD_EXIT, str(e)
         finally:
@@ -108,6 +114,8 @@ class Scheduler:
             self.fault("memory", self.guard.tripped)
             self.leave_card()
             self.guard.recover("the runs")
+        if self.ctx.d.get("work_s") is not None and self.clock.worked >= self.ctx.d["work_s"]:
+            raise Stop(TIME_UP, settings.TIME_EXIT, "%.1f hours of work are over, with what came before the training: the runs save and stop where they are" % settings.HOURS)
         if self.ctx.d["deadline"] and time.time() > self.ctx.d["deadline"]:
             raise Stop("time", settings.MEASURE_EXIT, "the time for this is up")
         if self.ctx.d["device"] == "cuda" and time.time() - self.last_gpu >= 5.0:
@@ -187,9 +195,16 @@ class Scheduler:
         return progress.read_json(path)["frames"] if os.path.exists(path) else 0
 
     def goal(self, name):
-        """The frame at which the run stops, or None: what the course says of it, else where it is for a run of a dropped arm, else `Scale.ends_at`."""
+        """The frame at which the run stops, or None: what the course says of it, else where it is for a run of a dropped arm, else the mark at which the arm that it is like was stopped, else `Scale.ends_at`."""
         until = course.read(self.ctx.state)["until"]
-        return until[name] if name in until else self.reached(name) if self.dropped(name) else self.ctx.scale.ends_at
+        if name in until:
+            return until[name]
+        if self.dropped(name):
+            return self.reached(name)
+        arm, seed = self.ctx.runs[name]
+        other = settings.ARMS[arm].like if arm in settings.ARMS else None
+        stop = self.dropped(settings.run_name(other, seed)) if other else None
+        return min(stop.get("frames", self.ctx.scale.ends_at), self.ctx.scale.ends_at) if stop else self.ctx.scale.ends_at
 
     def dropped(self, name):
         """What the Mac's reading of the test games said when it stopped the run's arm (`boss.reading`), or None. A run that the course names goes by that alone."""
@@ -203,28 +218,33 @@ class Scheduler:
         return found if found.get("stop") is True and found.get("arm") == self.ctx.runs[name][0] else None
 
     def judge(self):
-        """The plan's early stop: once both runs of an arm are at the scale's `stop`, says in ``stop/<arm>.json`` what their logs show, and in ``drops/<arm>.json`` when they are to end. Looked at once."""
-        rule, mark = self.ctx.d.get("stops"), settings.mark_name(self.ctx.scale.stop)
-        for arm in dict.fromkeys(a for a, _ in self.ctx.runs.values()) if rule else ():
-            path, runs = self.ctx.path("stop", arm + ".json"), [n for n, (a, _) in self.ctx.runs.items() if a == arm]
+        """The plan's early stop: once both runs of an arm are at one of the scale's `stops`, says in ``stop/<arm>-<mark>.json`` what their logs show, and in ``drops/<arm>.json`` when they are to end. Each mark is looked at once, in
+        order, and none after a stop. An arm that only follows another (`Arm.like`) is never looked at."""
+        rule = self.ctx.d.get("stops")
+        for arm, at in itertools.product(dict.fromkeys(a for a, _ in self.ctx.runs.values()), self.ctx.scale.stops) if rule else ():
+            if getattr(settings.ARMS.get(arm), "like", None) or os.path.exists(self.ctx.path("drops", arm + ".json")):
+                continue
+            mark = settings.mark_name(at)
+            path, runs = self.ctx.path("stop", "%s-%s.json" % (arm, mark)), [n for n, (a, _) in self.ctx.runs.items() if a == arm]
             if os.path.exists(path) or not all(context.sidecar(self.ctx.run_dir(n), mark) for n in runs):
                 continue
-            found = shared.stops([progress.read_jsonl(self.file(n, "feed.jsonl")) for n in runs], self.ctx.scale.stop // len(self.ctx.names), **rule)
+            found = shared.stops([progress.read_jsonl(self.file(n, "feed.jsonl")) for n in runs], at // len(self.ctx.names), **rule)
             if found is None:
                 continue
-            found = {"arm": arm, "mark": mark, "t": time.time(), **found}
+            found = {"arm": arm, "mark": mark, "frames": at, "t": time.time(), **found}
             if found["stop"]:  # first: a kill between the two is made good at the next start
                 progress.write_json(self.ctx.path("drops", arm + ".json"), found)
             self.alarm("mark", "the early look at %s: %s: %s" % (mark, "both runs stop" if found["stop"] else "they go on", found["why"]))
             progress.write_json(path, found)
 
     def compared(self):
-        """Passes on, once, whether each run's network is the stored run's (`Run.compare`)."""
+        """Passes on, once, whether each run's network is the other side's at the last mark where both pulls are equal (`Run.compare`)."""
         for name in self.ctx.runs:
             path, seen = self.file(name, shared.SAME), self.file(name, shared.SAME + ".seen")
             if os.path.exists(path) and not os.path.exists(seen):
                 x = progress.read_json(path)
-                self.alarm("stored", "%s at %s: every number of the network is the stored run's" % (name, x["mark"]) if x["same"] else "%s at %s: the network ISN'T the stored run's%s. The run goes on; the two share their seeds, but not their luck" % (name, x["mark"], ": it was paused or cut off before, at %s frames, and began new games there" % ", ".join("%.2fM" % (f / 1e6) for f in x["resumed_at"]) if x["resumed_at"] else ", and it was never paused"), name)
+                paused = "; ".join("%s was paused or cut off at %s frames, and began new games there" % (n, ", ".join("%.2fM" % (f / 1e6) for f in at)) for n, at in x["resumed_at"].items() if at)
+                self.alarm("sides", "%s at %s, up to where the pulls are equal: %s" % (name, x["mark"], "every number of the network is that of %s" % x["with"] if x["same"] else "the network ISN'T that of %s, %s. The run goes on" % (x["with"], "and this says nothing, as " + paused if paused else "AND NEITHER WAS EVER PAUSED: something else than the pull differs")), name)
                 open(seen, "w").close()
 
     def drop(self):

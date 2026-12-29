@@ -39,7 +39,7 @@ def ends(seed):
     from boss import env, settings
 
     spec, out = env.Spec.of(GAME, settings.TOY_PROTOCOL), {}
-    for name in ("alone", *settings.ARMS):
+    for name in ("alone", *(a.name for a in settings.RATES)):
         rng, e, over, played = np.random.default_rng(seed), env.base(spec) if name == "alone" else env.make_training(spec, name), False, 0
         _, info = e.reset(seed=seed)
         began, each = info["episode_frame"], settings.PIECE if name == "alone" else settings.ARMS[name].every

@@ -10,10 +10,15 @@ KIND = "reference, planted fault"
 WHAT = "every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
-MAY = {"early": tuple(k * 10 * M for k in range(1, 8)), "ends_at": 40 * M, "tests": (20 * M, 40 * M), "keep": (10 * M, 20 * M, 40 * M), "fade": 16 * M, "judged": 4 * M}
-"""{a field of `Scale`: this experiment's}: the only ones that differ. From the stored taught pair's only `keep` does."""
+MAY = {
+    "runs": (("let-go", 1), ("let-go", 2), ("kept", 1), ("kept", 2)), "early": tuple(k * M for k in range(41, 60)), "ends_at": 59 * M, "tests": (58 * M, 59 * M), "keep": (41 * M, 51 * M, 59 * M), "fade": 16 * M, "judged": 4 * M,
+    "stops": (53 * M, 55 * M, 57 * M), "start": 40_001_536, "ends": (41 * M, 51 * M),
+}
+"""{a field of `Scale`: this experiment's}: the only ones that differ, in frames of both games."""
+SIDES = {"let-go": {"began": "four", "lets_go": True, "like": None}, "kept": {"began": "four", "lets_go": False, "like": "let-go"}}
+"""What the two sides are beside the stored runs' arm: the pull is all that differs."""
 WAS = {
-    "scale": dict(runs=(("four", 1), ("four", 2)), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0, stop=20 * M),
+    "scale": dict(at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0),
     "arm": dict(name="four", every=4, gamma=0.999, lam=0.95, steps=128, minibatches=4),
     "protocol": dict(frameskip=2, maxpool=False, sticky_prob=0.25, noop_max=30, obs_size=(160, 112), grayscale=False, interpolation="area", max_episode_frames=288_000, later_episodes="reload", credits=1),
     "rest": dict(PIECE=2, PICTURES=4, UNIT=4, REWARD="out+scored", RULES="BEFORE", REWARD_SCALE=10.0, RATE=2.5e-4, RATE_THEN=1e-4, ENTROPY=0.01),
@@ -30,10 +35,15 @@ def changed(now):
 def settings_now():
     from boss import settings
 
-    scale = dataclasses.asdict(settings.SCALES["full-4"])
+    scale, arms = dataclasses.asdict(settings.FULL), []
+    for name, own in SIDES.items():
+        a = dataclasses.asdict(settings.ARMS[name])
+        assert a.pop("name") == name and {k: a.pop(k) for k in own} == own, "the side %s isn't the plan's" % name
+        arms.append({"name": "four", **a})
+    assert arms[0] == arms[1], "the sides differ in more than the pull: %s" % arms
     moved = {k: scale.pop(k) for k in MAY}
     assert moved == MAY and settings.GAMES == ("gunbird", "gunhed"), moved
-    return {"scale": scale, "arm": dataclasses.asdict(settings.FOUR), "protocol": dict(settings.PROTOCOL), "rest": {k: getattr(settings, k) for k in WAS["rest"]}}
+    return {"scale": scale, "arm": arms[0], "protocol": dict(settings.PROTOCOL), "rest": {k: getattr(settings, k) for k in WAS["rest"]}}
 
 
 def full_card():
@@ -86,11 +96,11 @@ def full_card():
 
 
 def speed():
-    """The plan's limit: 80% of the stored taught pair's speed, on both sides."""
+    """The plan's limit: 80% of the stored pair's speed, on both sides."""
     from boss import stage
 
-    slow = lambda now: stage.too_slow({"stored_decisions_per_s": 1282.9, "arms": {"four": {"decisions_per_s": now}}})  # noqa: E731
-    assert slow(1026.0) and not slow(1026.5), "the speed limit isn't the plan's"
+    slow = lambda now: stage.too_slow({"stored_decisions_per_s": 1277.4, "arms": {"let-go": {"decisions_per_s": now}}})  # noqa: E731
+    assert slow(1021.8) and not slow(1022.0), "the speed limit isn't the plan's"
 
 
 def run(smoke):

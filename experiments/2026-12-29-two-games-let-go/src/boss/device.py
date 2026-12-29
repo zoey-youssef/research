@@ -85,7 +85,7 @@ def run(name, quick=False):
     device = devices.resolve(name)
     found = [stored_teacher(device)]  # turns TF32 off by itself
     with devices.conv_tf32(False):  # as `Trainer.train` does for itself: what is worked out here beside it must round alike
-        found += [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), taught(device), taught_goes_on(device)]
+        found += [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), taught(device), taught_goes_on(device), sides(device)]
     if device.type == "cuda":
         with devices.conv_tf32(False):
             found.append(same_kernels(device))
@@ -364,6 +364,50 @@ def taught_goes_on(device):
     assert [p[0] for p in pulls[0]] == [w for w in (0.5, 0.375, 0.375, 0.375) for _ in range(2)] and all(p[1] > 0 for y in pulls for p in y), "the pull doesn't stay at its floor: %s" % pulls
     assert far <= (0 if device.type == "cpu" else 1e-4) and [p[0] for p in pulls[0]] == [p[0] for p in pulls[1]] and (device.type != "cpu" or pulls[0] == pulls[1]), "after a load in the pull the weights differ by %g: %s" % (far, pulls)
     return "a loaded run goes on %s from the falling pull to its floor" % ("bit for bit" if far == 0 else "within %.2g" % far)
+
+
+def sides(device):
+    """This experiment's two sides, from one saved state: the same network, optimizer and random state while both pulls are equal, others after it; and the distance to the teachers, also logged when they no longer pull, is worked
+    out right, and measuring it changes nothing. To the bit on the card too: the runs are compared so (`trainer.Run.compare`)."""
+    batch, per = ENVS * STEPS, ENVS * STEPS * settings.FOUR.every
+    pair = [frozen(device, 101, 1000), frozen(device, 102, 1000)]
+    how = lambda ends: {"teach": {"policies": pair, "weight": 1.0, "fade": per, "floor": 0.25, "ends": ends}}  # noqa: E731
+    everything = lambda tr: model.digest_all([tr.policy.state_dict(), tr.optimizer.state_dict(), resume.rng_state(), devices.rng_state(device)])  # noqa: E731
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "a.pt")
+        first = two_games(device, 7, lambda row: None, **how(None))
+        first.train(until_step=2 * batch)
+        first.save(path)
+
+        def on(ends, to, **more):
+            rows = []
+            tr = two_games(device, 7, rows.append, **how(ends), **more)
+            tr.load(path)
+            tr.train(until_step=to * batch)
+            return tr, everything(tr), rows
+
+        ends = (3 * per, 5 * per)  # the 5th iteration begins half way down, the 6th and 7th at the end
+        (a, was, _), (b, now, _) = on(None, 4), on(ends, 4)
+        assert was == now, "the sides differ while their pulls are equal: the weights by %g" % farthest(a, b)
+        (a, was, kept), (b, now, gone) = on(None, 7), on(ends, 7)
+        apart = farthest(a, b)
+        assert [r["each"][1]["pull_weight"] for r in gone] == [0.25, 0.25, 0.125, 0, 0] and {r["each"][1]["pull_weight"] for r in kept} == {0.25} and was != now and apart > 1e-5, "the pull's end changes nothing: %g" % apart
+        # Measured every second iteration, at the 4th with a pull and at the 6th without one; and not at all.
+        assert [("teacher_distance" in r["each"][0], r["each"][0]["pull_distance"] is None) for r in gone] == [(False, False), (True, False), (False, False), (True, True), (False, True)], gone
+        c, bare, rows = on(ends, 7, norms_every=0)
+        assert bare == now, "measuring the distance changes the training: the weights by %g" % farthest(b, c)
+        assert not any("teacher_distance" in x for r in rows for x in r["each"])
+    # The distance itself, by hand, on the pictures of a rollout and the network that played it.
+    tr = two_games(device, 13, lambda row: None, measure=False, **how((0, per)))
+    b, game = rollout(tr), torch.tensor(PLAYS, device=device).repeat(STEPS)
+    draws = lambda: model.digest_all([resume.rng_state(), devices.rng_state(device)])  # noqa: E731
+    drawn = draws()
+    with devices.conv_tf32(tr.conv_tf32):
+        far, even = tr._from_teachers()
+        assert draws() == drawn, "measuring the distance draws random numbers"
+        want = [distance(outputs(pair[g], b["obs"][game == g]), outputs(tr.policy, b["obs"][game == g])) for g in (0, 1)]
+    assert all(abs(x - y) < 1e-3 * y for x, y in zip(far, want)) and abs(want[0] - want[1]) > 0.01 * want[0] and all(x > 0 for x in even), (far, want)
+    return "both sides are one, bit for bit, while their pulls are equal, and %.2g apart after; measuring the distance to the teachers changes no bit" % apart
 
 
 def same_kernels(device):

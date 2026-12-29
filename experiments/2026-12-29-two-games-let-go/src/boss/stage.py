@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import glob
 import os
 import subprocess
 import sys
@@ -13,11 +14,11 @@ from gthrun import results as RES
 
 from scoring import game as G
 
-from . import alone, context, progress, scheduler, settings, shared, teaching
+from . import alone, begin, context, progress, scheduler, settings, shared, teaching
 
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
-MEASURED = "measured-%d.json"
-"""The speed test's result at a decision every so many frames."""
+MEASURED = "measured.json"
+"""The speed test's result."""
 HOLDER = "scheduler.json"
 """In the state folder: the scheduler that works there."""
 
@@ -91,7 +92,7 @@ def machine(d, harness):
         if not any(about.core in os.path.basename(p) for p in files):
             raise SystemExit("%s has no %s core" % (data, about.core))
     return {
-        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, **{"rom of " + a.name: progress.sha256(os.path.join(spec["rom_dir"], a.rom)) for a in games}, "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""), **teaching.hashes((d.get("teach") or {"files": {}})["files"]),
+        **{"data " + os.path.relpath(p, data).replace(os.sep, "/"): progress.sha256(p) for p in files}, **{"rom of " + a.name: progress.sha256(os.path.join(spec["rom_dir"], a.rom)) for a in games}, "harness": harness["sha"] + (" with changes" if harness["dirty"] else ""), **teaching.hashes((d.get("teach") or {"files": {}})["files"]), **(begin.hashes(d["began"]["state"], settings.SCALES[d["scale"]], d["began"]["mark"]) if d.get("began") else {}),
     }
 
 
@@ -163,24 +164,26 @@ def verdict(sched, outcome, why, dies=None):
         bad.append("it ended %s: %s" % (outcome, why))
     looks = ctx.path("memory.jsonl")
     looks = progress.read_jsonl(looks) if os.path.exists(looks) else []
+    start, new = ctx.scale.start, lambda rows, per: [r for r in rows if r["iteration"] * per > ctx.scale.start]  # what came with a stored state isn't this test's
     for arm in dict.fromkeys(a for a, _ in ctx.runs.values()):
         names = [n for n, (a, _) in ctx.runs.items() if a == arm]
         got = side_by_side(ctx, names, looks) if all(os.path.exists(os.path.join(ctx.run_dir(n), "curve.jsonl")) for n in names) else None
         if got is None:
             bad.append("the runs of %s didn't train side by side" % arm)
             continue
-        peaks = [r["gpu_peak_bytes"] for n in names for r in progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl"))]
-        arms[arm] = {**got, "update_ms": update_ms([x for n in names for x in progress.read_jsonl(os.path.join(ctx.run_dir(n), "times.jsonl")) if x.get("kind") == "iteration"]), "hours": round(len(names) * settings.FULL.ends_at / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
+        peaks = [r["gpu_peak_bytes"] for n in names for r in new(progress.read_jsonl(os.path.join(ctx.run_dir(n), "curve.jsonl")), ctx.scale.frames(settings.ARMS[arm]))]
+        arms[arm] = {**got, "update_ms": update_ms([x for n in names for x in progress.read_jsonl(os.path.join(ctx.run_dir(n), "times.jsonl")) if x.get("kind") == "iteration"]), "hours": round(len(settings.FULL.runs) * (settings.FULL.ends_at - settings.FULL.start) / got["frames_per_s"] / 3600, 2), "gpu_of_one_gb": max(peaks) / 1e9 if all(peaks) else None}
     for name, (arm, _) in ctx.runs.items():
         rd = ctx.run_dir(name)
         read = lambda f, rd=rd: progress.read_jsonl(os.path.join(rd, f)) if os.path.exists(os.path.join(rd, f)) else []  # noqa: E731
         if sched.halted(name) or not sched.finished(name):
             bad.append("%s didn't get to its end" % name)
             continue
-        its = -(-ctx.scale.check // ctx.scale.frames(settings.ARMS[arm]))
+        per = ctx.scale.frames(settings.ARMS[arm])
+        its = -(-ctx.scale.ends_at // per)
         if [x["iteration"] for x in read("curve.jsonl")] != list(range(1, its + 1)):
             bad.append("%s: its curve has a gap or a repeat" % name)
-        mark = settings.mark_name(ctx.scale.check)
+        mark = settings.mark_name(ctx.scale.ends_at)
         if not context.sidecar(rd, mark) or not os.path.exists(os.path.join(rd, "kept", mark + ".pt")):
             bad.append("%s: its snapshot or its kept checkpoint is missing" % name)
         times = [x for x in read("times.jsonl") if x.get("kind") == "iteration"]
@@ -191,11 +194,13 @@ def verdict(sched, outcome, why, dies=None):
         if ctx.d["device"] == "cuda" and ctx.d.get("teach") and not all((x.get("gpu") or {}).get("teachers") for x in times[:-1] if x.get("gpu")):
             bad.append("%s: its time log lacks the teachers' work" % name)
         for spec in ctx.specs:
-            unseen = uncounted(spec.about, progress.of_game(read("feed.jsonl"), spec.game))
+            unseen = uncounted(spec.about, progress.of_game(new(read("feed.jsonl"), per), spec.game))
             if unseen:
                 bad.append("%s: never counted in %s while it trained: %s" % (name, spec.game, ", ".join(unseen)))
         resumes = [(x["cause"], x["exact"]) for x in read("resumes.jsonl")]
-        if name == dies and resumes != [("kill", True)]:
+        if start and resumes[:1] != [("stored", True)]:
+            bad.append("%s didn't begin with the stored state as it was: %s" % (name, resumes))
+        if name == dies and resumes[bool(start) :] != [("kill", True)]:
             bad.append("%s was killed, and didn't go on from its checkpoint as it was: %s" % (name, resumes))
     if ctx.d["device"] == "cuda" and (sched.gpu_peak is None or sched.gpu_peak > settings.GPU_STOP_GB):
         bad.append("GPU memory reached %s GB, over %g, or wasn't read" % (sched.gpu_peak, settings.GPU_STOP_GB))
@@ -208,7 +213,7 @@ def verdict(sched, outcome, why, dies=None):
 def context_dict(args, state, scale, deadline=None, files=None):
     """`context.Context`'s dict. ``files``: `teaching.choose`'s."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "floor": teaching.FLOOR, "under": teaching.UNDER}, "stops": shared.STOPS, "stored": shared.STORED, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "floor": teaching.FLOOR, "under": teaching.UNDER}, "stops": shared.STOPS, "began": args.stored_states and {"state": full(args.stored_states), "mark": begin.MARK, "states": begin.STATES}, "hooks": {}}
 
 
 def teachers(args, runs):
@@ -228,7 +233,7 @@ def same_teachers(files):
 
 
 def stored_speed(path):
-    """Decisions a second of the stored taught pair, from its own speed test's result (`MEASURED`), which must have passed."""
+    """Decisions a second of the stored pair, from its own speed test's result (`MEASURED`), which must have passed."""
     found = progress.read_json(path)
     if not found["passed"]:
         raise SystemExit("the stored pair's speed test didn't pass: %s" % path)
@@ -242,8 +247,8 @@ def clean(exp_dir):
         raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
 
 
-DIES = 12
-"""In the speed test the first run's trainer is killed at this iteration, two past its checkpoint: it must go on from there on the card. Early: the other run goes on meanwhile, and enough must be left of
+DIES = settings.START // settings.PER // 10 * 10 + 12
+"""In the speed test the first run's trainer is killed at this iteration, two past its first checkpoint: it must go on from there on the card. Early: the other run goes on meanwhile, and enough must be left of
 it to train side by side."""
 
 
@@ -256,28 +261,32 @@ def measure(args, exp_dir, runs, harness, began):
     live = pauses(runs, RES.provenance(exp_dir)[2]) if args.device == "cuda" else None
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
-    dies = settings.SCALES["measure-%d" % args.every].names[0]
-    before, files = stored_speed(args.stored_speed), teachers(args, settings.SCALES["measure-%d" % args.every].names)
+    dies = settings.MEASURE.names[0]
+    before, files = stored_speed(args.stored_speed), teachers(args, begin.stored(settings.MEASURE))
     print("teachers: %s" % ", ".join("%s %s at %s" % (run, game, x["mark"]) for run, games in files.items() for game, x in games.items()), flush=True)
     same_teachers(files)
+    try:
+        begin.look(args.stored_states, settings.MEASURE)
+    except begin.Refused as e:
+        raise SystemExit("the speed test may not begin: %s" % e)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
     slow = [] if code is not None else ["the checks on %s took over %.0f s" % (args.device, settings.DEVICE_CHECK_S)]
     if code:
         raise SystemExit("the checks on %s failed (exit code %d)" % (args.device, code))
-    d = {**context_dict(args, os.path.join(work, "state"), "measure-%d" % args.every, began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S, files), "hooks": {"%s-die-%d" % (dies, DIES): 1}}
+    d = {**context_dict(args, os.path.join(work, "state"), "measure", began + 60 * settings.MEASURE_MIN - scheduler.LEAVE_S, files), "hooks": {"%s-die-%d" % (dies, DIES): 1}}
     now = machine(d, harness)
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()
     found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
     found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "teachers": files, "stored_decisions_per_s": before, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
-    progress.write_json(os.path.join(runs, MEASURED % args.every), found)
+    progress.write_json(os.path.join(runs, MEASURED), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
         print("  that is %.0f%% of the stored pair's speed: %s" % (100 * x["decisions_per_s"] / before, "too slow: the training doesn't start" if too_slow(found) else "fast enough"))
-        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h to 40M frames each from the start if they were taught all the way; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h for the four runs; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
@@ -296,14 +305,14 @@ def pause_check(args, exp_dir, runs):
     work = os.path.join(runs, "pause-%s" % time.strftime("%Y%m%dT%H%M%S"))
     clean(exp_dir)
     os.makedirs(work)
-    ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
+    ledger, t0 = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start(), time.time()
     d = {**context_dict(args, os.path.join(work, "state"), "smoke-pause"), "games": None, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "silence_s": 120.0}
     try:
         found = pausing.run(d, args.watcher, ledger.beat, lambda text: print("%s  %s" % (time.strftime("%H:%M:%S"), text), flush=True))
     except AssertionError as e:
         found = {"passed": False, "watcher": args.watcher, "device": args.device, "why": str(e)}
     ledger.end()
-    progress.write_json(os.path.join(runs, pausing.OUT % args.watcher), {**found, "inputs": ledger.records()[0]["prov"]["inputs"]})
+    progress.write_json(os.path.join(runs, pausing.OUT % args.watcher), {**found, "minutes": round((time.time() - t0) / 60, 1), "inputs": ledger.records()[0]["prov"]["inputs"]})
     print("the pause, %s watcher: %s" % (args.watcher, found), flush=True)
     return 0 if found["passed"] else settings.MEASURE_EXIT
 
@@ -343,22 +352,39 @@ def refuse(args, exp_dir, runs, harness):
     if dirty:
         raise SystemExit("the training may not begin: there are uncommitted changes: %s" % "; ".join(lines[:5]))
     live = pauses(runs, inputs) if args.device == "cuda" else None
-    found = os.path.join(runs, MEASURED % args.every)
+    found = os.path.join(runs, MEASURED)
     if not os.path.exists(found):
         raise SystemExit("the training may not begin: there is no speed test here (%s)" % found)
     got = progress.read_json(found)
-    why = measured(got, inputs, machine(context_dict(args, "", "full-%d" % args.every, files=got["teachers"]), harness))
+    why = measured(got, inputs, machine(context_dict(args, "", "full", files=got["teachers"]), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)
     if too_slow(got):
         raise SystemExit("the training may not begin: it is under %.0f%% of the stored pair's speed" % (100 * settings.SLOW))
     if os.path.exists(state_of(runs)) and not args.resume:
         raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
-    begun = os.path.join(state_of(runs), "runs")
-    other = sorted(set(os.listdir(begun)) - set(settings.SCALES["full-%d" % args.every].names)) if os.path.isdir(begun) else []
-    if other:
-        raise SystemExit("the runs here (%s) aren't of a decision every %d frames (nothing was changed)" % (", ".join(other), args.every))
     return got["teachers"], live
+
+
+def spent_min(runs, elsewhere):
+    """The minutes on the PC before this start: ``elsewhere``, all the other jobs' of this experiment, earlier attempts in other folders included (`chain/taught_chain.py spent`), and the tries of the buttons in this folder. Never less
+    than this folder's own pause check and speed test took, so that a forgotten number can't be a small one."""
+    own = sum(progress.read_json(p)["minutes"] for p in (os.path.join(runs, "pause-made-up.json"), os.path.join(runs, MEASURED)) if os.path.exists(p))
+    trials = 0.0
+    for folder in glob.glob(os.path.join(runs, "state-buttons-*")):
+        clock, hours = (os.path.join(folder, f) for f in ("clock.json", "hours.json"))
+        trials += (progress.read_json(clock)["worked_s"] / 60 if os.path.exists(clock) else 0.0) + (progress.read_json(hours)["own_min"] if os.path.exists(hours) else 0.0)
+    return max(elsewhere, own) + trials
+
+
+def work_s(runs, state, began, elsewhere):
+    """The seconds that the training may work, from `settings.HOURS` less what came before it. Worked out once, at the training's first start, and kept with it: every start after that has the same limit."""
+    path = os.path.join(state, "hours.json")
+    if not os.path.exists(path):
+        own = (time.time() - began) / 60
+        before = spent_min(runs, elsewhere) + own
+        progress.write_json(path, {"before_min": round(before, 2), "own_min": round(own, 2), "elsewhere_min": elsewhere, "work_s": max(0.0, 3600 * settings.HOURS - 60 * before)})
+    return progress.read_json(path)["work_s"]
 
 
 def state_of(runs):

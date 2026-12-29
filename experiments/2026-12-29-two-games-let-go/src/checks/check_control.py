@@ -1,9 +1,11 @@
 """A run of one game gives in this code what it gives in the code that trained the agents of that game alone (`beside.py`), on the made-up games."""
 
 import json
+import os
+import tempfile
 
 KIND = "reference, planted fault"
-WHAT = "whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; and one network on two games, with teachers of weight 0, against the untaught build, which a weight of 0.001 is told from; and with a pull that falls to a floor of 0 against the stored taught build, which this plan's floor equals up to where the line reaches it, and not after"
+WHAT = "whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; and one network on two games, with teachers of weight 0, against the untaught build, which a weight of 0.001 is told from; and with a pull that falls to a floor of 0 against the stored taught build, which this plan's floor equals up to where the line reaches it, and not after; and with the pull kept, from one and the same saved state, against the code whose stored states this experiment goes on from, which the slow fall equals up to its first iteration, and not after"
 
 
 def run(smoke):
@@ -34,6 +36,20 @@ def run(smoke):
         assert not look.differs(x["rows"][:3], was[arm]["rows"][:3]), "%s: the floor changes something before the line reaches it" % arm
         assert look.differs(x["rows"][3], was[arm]["rows"][3]) and x["weights"] != was[arm]["weights"], "%s: the comparison is blind to the floor" % arm
     said.append("a pull with a floor of 0: %d iterations without a difference from the stored taught build; with a quarter, none before the line reaches it" % sum(len(x["rows"]) for x in was.values()))
+    # From one saved state on, with the pull at its floor: the code that made the stored states and this one; then the same state with the slow fall, which begins after the 6th iteration.
+    with tempfile.TemporaryDirectory() as tmp:
+        spec = {"games": spec["games"], "weights": {look.SRC: 1.0, look.STAYS: 1.0}, "fade": 2 * 64, "floor": teaching.FLOOR, "every": 2}
+        look.beside({**spec, "iterations": 4, "keep": [4, os.path.join(tmp, "%s.pt")]}, "together", src=(look.STAYS,))
+        on = {**spec, "iterations": 4 + n, "load": os.path.join(tmp, "%s.pt")}
+        kept, was = look.beside(on, "together", src=(look.SRC, look.STAYS))
+        found = look.differs(kept, was)
+        assert not found and all([r["iteration"] for r in x["rows"]] == list(range(5, 5 + n)) and {r["each"][0]["pull_weight"] for r in x["rows"]} == {0.25} for x in was.values()), found[:5]
+        goes = look.beside({**on, "ends": [6 * 64, (4 + n) * 64 - 64]}, "together", src=(look.SRC,))[0]
+        for arm, x in goes.items():
+            assert not look.differs(x["rows"][:3], was[arm]["rows"][:3]) and x["rows"][-1]["each"][0]["pull_weight"] == 0, "%s: the slow fall changes something before it begins, or doesn't end" % arm
+            assert look.differs(x["rows"][3], was[arm]["rows"][3]) and x["weights"] != was[arm]["weights"], "%s: the comparison is blind to the slow fall" % arm
+            assert "teacher_distance" in x["rows"][1]["each"][0] and x["rows"][-1]["each"][0]["pull_distance"] is None and x["rows"][-1]["each"][0]["teacher_distance"] > 0, "%s: no distance is logged at weight 0" % arm
+    said.append("on from one saved state with the pull kept: %d iterations without a difference from the code of the stored states; the slow fall, none before it begins" % sum(len(x["rows"]) for x in was.values()))
     # A comparison that can't fail shows nothing.
     wrong = json.loads(json.dumps(ours))
     wrong["two"]["training"]["rows"][2]["v_loss"] += 1e-12

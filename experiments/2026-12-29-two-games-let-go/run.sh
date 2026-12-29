@@ -7,14 +7,14 @@
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
-#   --stage look           (the default) the checks on the real game, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
+#   --stage look           (the default) the checks on the real games, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
 #   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
-#   --stage measure --every 4 --teach-gunbird <state> --teach-gunhed <state> --teach-gunhed-else <state> --stored-speed <measured-4.json>
-#                          the speed test on TheaterPC: about 15 minutes, the pair side by side, taught. It picks the teachers by the plan's rule, which the training then has too, and asks for both checks of the pause.
-#   --stage train --every 4 --exploratory --gates-clear     the training there: one network a run, on Gunbird and Gunhed together, taught to the end. It asks for a speed test of this very code that passed.
-#   --stage games --every <4|2> [--trained <copied state>]    the test games on the Mac, of both games, of every snapshot that is due and not played yet.
-#                          --of untaught plays the untaught pair's at 20M. --without-looking <20M|40M> also plays that mark's snapshots without looking; no mark reads it.
-#   --stage compare        2026-12-27-two-games-taught's marks, kept from its code and not used here: analysis/ reads this plan's.
+#   --stage measure --stored-states <state> --teach-gunbird <state> --teach-gunhed <state> --teach-gunhed-else <state> --stored-speed <measured-4.json>
+#                          the speed test on TheaterPC: at most 15 minutes, the pair that lets go side by side, from the stored states. It asks for both checks of the pause, and refuses other teachers or states than the stored runs'.
+#   --stage train --stored-states <state> --spent-min <minutes> --exploratory --gates-clear     the training there: the pair whose teachers let go, then the pair whose teachers stay. It asks for a speed test of this very code that passed,
+#                          and saves and stops after 6 hours of work, with what came before it in any attempt: --spent-min is what the other jobs took.
+#   --stage games --trained <copied state>    the test games on the Mac, of both games, of the last two networks that both sides have.
+#   --stage read --trained <copied state>     the plan's marks on them: prints the reading and writes runs/<id>/read.json.
 # While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
@@ -27,6 +27,10 @@
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
+
+# When this began: the time limit on TheaterPC counts the set-up too (src/boss/stage.py, work_s).
+RUN_BEGAN="$(date +%s)"
+export RUN_BEGAN
 
 UV_VERSION=0.13.10
 PYTHON_VERSION=3.12

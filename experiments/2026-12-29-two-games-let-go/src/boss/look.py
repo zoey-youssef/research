@@ -4,6 +4,7 @@ emulator core, so every part with one runs in a process of its own."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -22,9 +23,29 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
 COLOR = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-gunhed-color", "src"))
 UNTAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games", "src"))
+STAYS = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-28-two-games-pull-stays", "src"))
 TAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games-taught", "src"))
-"""The code that trained the agents which learned one game alone, Gunbird's and Gunhed's; the untaught pair's; and that of the taught pair, whose pull ended."""
+"""The code that trained the agents which learned one game alone, Gunbird's and Gunhed's; the untaught pair's; and that of the taught pair, whose pull ended. `STAYS`: that of the pair whose pull stayed,
+from whose stored states this experiment goes on."""
 STILL, STEER = "still", "steered"
+OLDER = os.path.join(SRC, "boss", "older_games.json")
+"""Random games as the harness and the code played them that trained the agents this experiment goes on from (analysis/older_games.py): the library has a newer harness since."""
+OLDER_SPEC = {"seeds": 6, "most": 8000}
+
+
+def short(found):
+    """What `beside.py` found of a game, short enough for the repo: per arm and game, a hash of all pictures and pay, one of all that was counted from the memory, how many decisions, and whether it ended."""
+    counted = lambda g: hashlib.sha256(json.dumps(g["counts"], sort_keys=True).encode()).hexdigest()  # noqa: E731
+    return {arm: [{"pictures_and_pay": g["hash"], "counts": counted(g), "decisions": g["decisions"], "over": g["over"]} for g in x["games"]] for arm, x in found.items()}
+
+
+def older(ours):
+    """{"differences", "games", "ended", "harness"}: ``ours``, {game: what `beside.py` found with this code on today's harness}, against `OLDER`."""
+    with open(OLDER, encoding="utf-8") as f:
+        was = json.load(f)
+    assert {k: was[k] for k in OLDER_SPEC} == OLDER_SPEC and set(was["games"]) == set(settings.GAMES), "not the games that were kept"
+    every = [g for x in was["games"].values() for arm in x.values() for g in arm]
+    return {"differences": differs({g: short(x) for g, x in ours.items()}, was["games"]), "games": len(every), "ended": sum(g["over"] for g in every), "harness": was["harness"]}
 
 
 def beside(spec, *what, src=(SRC, HABIT)):
@@ -300,17 +321,21 @@ def together(specs, state):
 def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`)."""
     why, where = [], {"game": gunbird.game, "data_dir": gunbird.data_dir, "rom_dir": gunbird.rom_dir}
-    ours, theirs = beside({**where, "seeds": list(range(games)), "most": 2 * most})
+    ours, theirs = beside({**where, "seeds": list(range(OLDER_SPEC["seeds"])), "most": OLDER_SPEC["most"]})
     control, every = differs(ours, theirs), [g for a in theirs.values() for g in a["games"]]
     log("Gunbird against power-habit's code: %d games, %d decisions, %d differences %s" % (len(every), sum(g["decisions"] for g in every), len(control), control[:3]))
     if control or not sum(g["over"] for g in every) or not any(g["paid"] > 0 for g in every):
         why.append("Gunbird doesn't play and pay as in power-habit: %s" % (control[:3] or "no game ended or paid"))
-    hours, htheirs = beside({**where, "game": gunhed.game, "seeds": list(range(games)), "most": 2 * most}, src=(SRC, COLOR))
+    hours, htheirs = beside({**where, "game": gunhed.game, "seeds": list(range(OLDER_SPEC["seeds"])), "most": OLDER_SPEC["most"]}, src=(SRC, COLOR))
     other, more = differs(hours, htheirs), [g for a in htheirs.values() for g in a["games"]]
     log("Gunhed against gunhed-color's code: %d games, %d decisions, %d differences %s" % (len(more), sum(g["decisions"] for g in more), len(other), other[:3]))
     if other or not sum(g["over"] for g in more) or not any(g["paid"] > 0 for g in more):
         why.append("Gunhed doesn't play and pay as in gunhed-color: %s" % (other[:3] or "no game ended or paid"))
     control, every = control + other, every + more
+    before = older({"gunbird": ours, "gunhed": hours})
+    log("both games against the harness that trained the stored runs (%s): %d games, %d of them to their end, %d differences %s" % (before["harness"][:8], before["games"], before["ended"], len(before["differences"]), before["differences"][:3]))
+    if before["differences"] or not before["ended"]:
+        why.append("the games aren't those that the stored runs trained on: %s" % (before["differences"][:3] or "no game ended"))
     old, theirs = beside({"files": [os.path.abspath(f) for f in stored]}, "stored") if stored else ([], [])
     kept_games = {"credits": len(theirs), "steps": sum(x[0] for x in theirs), "different": sum(a != b for a, b in zip(old, theirs, strict=True)), "paid": round(sum(x[2] for x in theirs), 1)}
     log("stored Gunbird games against power-habit's code: %s" % kept_games)
@@ -323,7 +348,7 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     if apart["differences"] or apart["iterations"] != 2 * n:
         why.append("with teachers of weight 0 the training isn't the untaught build's: %s" % apart)
     found = {}
-    for arm in settings.ARMS:
+    for arm in (a.name for a in settings.RATES):
         found[arm] = {"random": played(gunhed, arm, "random", range(1000, 1000 + 2 * games), 10 * most), STILL: played(gunhed, arm, STILL, range(1000, 1000 + games), 10 * most)}
         found[arm][STEER], rows, took = steered(gunhed, arm, STEER_SEED)
         log("Gunhed, a decision every %d frames: %s" % (settings.ARMS[arm].every, found[arm]))
@@ -346,4 +371,4 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("Gunhed, the same buttons at both frame rates: %s" % alike)
     if alike["differences"] or not alike["ended"]:
         why.append("Gunhed counts differently at the two frame rates: %s" % alike["differences"][:3])
-    return {"passed": not why, "why": why, "untaught": apart, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
+    return {"passed": not why, "why": why, "untaught": apart, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "older_harness": {**before, "differences": len(before["differences"])}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}

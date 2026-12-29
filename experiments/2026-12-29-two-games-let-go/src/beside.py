@@ -57,8 +57,9 @@ def train(spec, arm, iterations, env, settings):
     return {"rows": plain(rows), "weights": model.digest(policy.state_dict())}
 
 
-def together(names, arm, iterations, env, settings, taught, fade, floor):
-    """`train` with one network on two games. ``taught``: None for a build without teachers, or their weight, whose line comes to 0 at ``fade`` frames and stays at ``floor``. The stored taught build, which has no floor, doesn't look at it."""
+def together(names, arm, iterations, env, settings, taught, fade, floor, ends=None, keep=None, load=None, every=None):
+    """`train` with one network on two games. ``taught``: None for a build without teachers, or their weight, whose line comes to 0 at ``fade`` frames and stays at ``floor``. The stored taught build, which has no floor, doesn't look at it.
+    ``ends``: `boss.teaching.weight`'s, for this build only. ``keep``: (an iteration, a file): the whole state is saved there and the training ends. ``load``: a file of that kind: it goes on from there. ``every``: `Scale.norms_every`, when it isn't the smoke's."""
     import torch
     from boss import course, learner, model
 
@@ -68,7 +69,7 @@ def together(names, arm, iterations, env, settings, taught, fade, floor):
     sc, a, rows, specs = settings.SMOKE, settings.ARMS[arm], [], [env.Spec.of(n, settings.TOY_PROTOCOL) for n in names]
     make = lambda: model.make_policy((*specs[0].settings["obs_size"], 3), env.allowed(specs[0]), "+".join(names))  # noqa: E731
     entry.seed_all(2)  # both builds get the same teachers
-    more = {"teach": {"policies": [make(), make()], "weight": taught, "fade": fade, "floor": floor}} if taught is not None else {}
+    more = {"teach": {"policies": [make(), make()], "weight": taught, "fade": fade, "floor": floor, **({"ends": tuple(ends)} if ends else {})}} if taught is not None else {}
     entry.seed_all(1)
     policy = make()
     entry.seed_all(1)
@@ -77,10 +78,14 @@ def together(names, arm, iterations, env, settings, taught, fade, floor):
     envs = env.training_groups(specs, sc, arm)
     try:
         tr = learner.Learner(
-            envs, policy, settings.ppo_config(sc, a), every=a.every, rates=rates, bomb=env.holds(specs[0], settings.BOMB_SLOT), at_once=sc.part, norms_every=sc.norms_every, device=torch.device("cpu"), game_of_env=[0] * sc.num_envs,
+            envs, policy, settings.ppo_config(sc, a), every=a.every, rates=rates, bomb=env.holds(specs[0], settings.BOMB_SLOT), at_once=sc.part, norms_every=sc.norms_every if every is None else every, device=torch.device("cpu"), game_of_env=[0] * sc.num_envs,
             plays=env.plays(2, sc), total_steps=settings.CEILING, seed=1, log=rows.append, conv_tf32=False, encoder_kernels=settings.kernels("cpu"), **more,
         )
-        tr.train(until_step=iterations * sc.batch(a))
+        if load:
+            tr.load(load % arm)
+        tr.train(until_step=(keep[0] if keep else iterations) * sc.batch(a))
+        if keep:
+            tr.save(keep[1] % arm)
     finally:
         envs.close()
     return {"rows": plain(rows), "weights": model.digest(policy.state_dict())}
@@ -118,7 +123,7 @@ def main(src, spec, out, *what):
     if "together" in what:
         weight = d["weights"][src]
         with open(out, "w", encoding="utf-8") as f:
-            json.dump({arm: together(d["games"], arm, d["iterations"], env, settings, weight, d.get("fade", 10**9), d.get("floor", 0.0)) for arm in ("four", "two")}, f)
+            json.dump({arm: together(d["games"], arm, d["iterations"], env, settings, weight, d.get("fade", 10**9), d.get("floor", 0.0), **{k: d[k] for k in ("ends", "keep", "load", "every") if k in d}) for arm in ("four", "two")}, f)
         return
     if "stored" in what:
         from boss import pay, reward

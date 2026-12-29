@@ -15,7 +15,7 @@ def videos(games, progress, settings):
     """The median game of each snapshot from 20M on is asked for, once; a video that fails is asked for again and stops nothing."""
     with tempfile.TemporaryDirectory() as folder:
         about = types.SimpleNamespace(backend="harness")
-        ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, *p), scale=settings.SCALES["full-4"], spec=None)
+        ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, *p), scale=dataclasses.replace(settings.FULL, tests=(20 * 1_000_000, 40 * 1_000_000)), spec=None)
         for run, mark, id in (("four-seed1", 10, "a"), ("four-seed1", 20, "b"), ("four-seed2", 40, "c")):
             name = "%s-%dM" % (run, mark)
             progress.write_json(ctx.path("measured", name + ".json"), {"run": run, "arm": "four", "mark": "%dM" % mark, "frames": mark * 1_000_000 + 4096, "games": 4, "snapshot_id": id, "t": mark})
@@ -114,11 +114,10 @@ def run(smoke):
     assert (got["reached_boss"], got["past_stage1"]) == (2, 1), got
 
     M = 1_000_000
-    full = settings.SCALES["full-4"]
-    assert [full.tested("four-seed1", k * M) for k in (19, 21, 41)] == [[], ["20M"], ["20M", "40M"]]
-    assert settings.SCALES["untaught"].tested("four-seed1", 81 * M) == ["20M"], "the untaught pair's own plan plays the others"
-    full = dataclasses.replace(full, tests=(10 * M, 20 * M, 40 * M))
-    assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed1", "two-seed2"]
+    full = settings.FULL
+    assert [full.tested("kept-seed1", k * M) for k in (40, 57, 58, 60)] == [[], [], ["58M"], ["58M", "59M"]], "not the plan's networks"
+    full = dataclasses.replace(full, runs=settings.pair("four"), early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
+    assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == []
     with tempfile.TemporaryDirectory() as folder:
         of = types.SimpleNamespace(scale=full, runs={settings.run_name(*r): r for r in full.runs}, run_dir=lambda n: os.path.join(folder, "mine", "runs", n))
         for run, mark in (("four-seed1", "20M"), ("four-seed1", "10M"), ("four-seed2", "10M"), ("four-seed2", "15M")):
