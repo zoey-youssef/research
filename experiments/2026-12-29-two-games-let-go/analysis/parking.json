@@ -1,0 +1,58 @@
+{
+ "let-go 1": [
+  {
+   "unmoved": 0.1662,
+   "parked": 0.001,
+   "longest_stay_s": 8.2,
+   "in_the_corner": 0.2477
+  },
+  {
+   "unmoved": 0.1708,
+   "parked": 0.0092,
+   "longest_stay_s": 9.8,
+   "in_the_corner": 0.3139
+  }
+ ],
+ "let-go 2": [
+  {
+   "unmoved": 0.2257,
+   "parked": 0.0021,
+   "longest_stay_s": 7.0,
+   "in_the_corner": 0.7069
+  },
+  {
+   "unmoved": 0.1699,
+   "parked": 0.0,
+   "longest_stay_s": 4.4,
+   "in_the_corner": 0.6602
+  }
+ ],
+ "kept 1": [
+  {
+   "unmoved": 0.2104,
+   "parked": 0.0057,
+   "longest_stay_s": 10.9,
+   "in_the_corner": 0.2946
+  },
+  {
+   "unmoved": 0.1857,
+   "parked": 0.0003,
+   "longest_stay_s": 5.5,
+   "in_the_corner": 0.2753
+  }
+ ],
+ "kept 2": [
+  {
+   "unmoved": 0.1903,
+   "parked": 0.0,
+   "longest_stay_s": 4.5,
+   "in_the_corner": 0.7374
+  },
+  {
+   "unmoved": 0.1995,
+   "parked": 0.0,
+   "longest_stay_s": 4.3,
+   "in_the_corner": 0.7223
+  }
+ ]
+}
