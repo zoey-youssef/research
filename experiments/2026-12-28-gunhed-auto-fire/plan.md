@@ -3,7 +3,7 @@ id: 2026-12-28-gunhed-auto-fire
 title: gunhed-auto-fire - does an agent whose shot is always held play Gunhed better?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 360
 budget_downloads_mb: 0
