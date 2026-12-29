@@ -23,7 +23,7 @@ sys.dont_write_bytecode = True
 from boss import settings, stage
 if __name__ == "__main__":
     watcher = sys.argv[1] + "/watcher.txt"
-    d = {"scale": "smoke-pause", "device": "cpu", "state": sys.argv[1] + "/state", "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
+    d = {"scale": "smoke-drop", "device": "cpu", "state": sys.argv[1] + "/state", "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
     if os.path.exists(watcher):
         d["pc"] = {"path": watcher, "idle_s": 3.0, "every_s": 0.2}
     sys.exit(stage.schedule(d, lambda: None, free_fn=lambda _: 500.0)[2])
@@ -42,6 +42,7 @@ QUICK = """
 import builtins, sys
 sys.path.insert(0, %r)
 import buttons as b
+b.NAMES, b.ARMS, b.FROM = ("four-seed1", "four-seed2"), ("four", "two"), 3  # a second pair waits here too
 b.HOLD_S, b.START_S, b.LEAVE_S, b.READ_S = 3.0, float(sys.argv[2]), 20.0, 2.0
 refuse, real, n = sys.argv[1], builtins.open, [0]
 def opened(path, *a, **k):
@@ -96,6 +97,13 @@ class Used(threading.Thread):
 
 
 def main():
+    sys.path[:0] = [SRC, LIB, os.path.join(HERE, "pc")]
+    sys.dont_write_bytecode = True
+    import buttons
+    from boss import settings
+
+    full = settings.FULL
+    assert list(buttons.NAMES) == full.names[: full.at_once] and set(buttons.ARMS) == {a for a, _ in full.runs} and buttons.FROM == settings.START // settings.PER
     root = tempfile.mkdtemp(prefix="buttons-")
     for name, text in (("train.py", TRAIN), ("stubborn.py", STUBBORN)):
         with open(os.path.join(root, name), "w", encoding="utf-8") as f:
@@ -124,6 +132,8 @@ def main():
             if watcher:
                 watcher.over = True
             assert not left, "%s: left running: %s; %s" % (what, left, p.stdout[-1500:])
+            second = [n for d, _, f in os.walk(runs) for n in f if n == "curve.jsonl" and "two-seed" in d]
+            assert not second, "%s: the second pair began" % what
             aside = [n for n in os.listdir(runs) if n.startswith("state-buttons-tried-")] and os.path.exists(os.path.join(runs, "buttons-tried.json")) and not os.path.exists(os.path.join(runs, "state"))
             assert (p.returncode == 0) == bool(aside) == (want is None) and (want is None or want in p.stdout), (what, p.returncode, p.stdout[-1500:], p.stderr[-1500:])
             if watcher:

@@ -1,4 +1,4 @@
-"""Tries the two pause buttons on the training itself, then puts that start aside (plan.md, "Is it the same run up to there?"): a pause begins new games, so the run that counts mustn't have one.
+"""Tries the two pause buttons on the training itself, then puts that start aside (plan.md, "Method"): a pause begins new games, so the runs that count begin without one.
 
 `buttons.py <the runs' folder> <pause.cmd> <go-on.cmd> <the training's command ...>`; a command as a JSON list stands for a button in the check. It starts the training, waits until both runs train, presses
 pause, sees them off the card and still off after a while, presses go on, sees both load exactly and train, and ends them as the plan's early stop does. Then `state` becomes `state-buttons-tried-<time>`; nothing
@@ -42,6 +42,10 @@ def rows(path):
             time.sleep(0.2)
 
 
+NAMES, ARMS, FROM = ("let-go-seed1", "let-go-seed2"), ("let-go", "kept"), 4883
+"""The runs that train first; the pairs that are told to end; the iteration of the stored states, whose logs lie there before anything has trained (`boss.settings`, compared by check_buttons)."""
+
+
 class Failed(Exception):
     pass
 
@@ -58,7 +62,7 @@ def need(ok, what):
 class Trial:
     def __init__(self, runs, pause, go_on, train):
         self.state, self.pause, self.go_on = os.path.join(runs, "state"), pause, go_on
-        self.names, self.seen, self.known = ("four-seed1", "four-seed2"), {"tries": 0}, {}
+        self.names, self.seen, self.known = NAMES, {"tries": 0}, {}
         need(not os.path.exists(self.state), "there is a training in %s already" % self.state)
         self.token = uuid.uuid4().hex
         self.env = {**os.environ, TOKEN: self.token}
@@ -108,10 +112,11 @@ class Trial:
         try:
             if os.path.isdir(self.state):  # else there is nobody yet who would read it
                 os.makedirs(os.path.join(self.state, "drops"), exist_ok=True)
-                path = os.path.join(self.state, "drops", "four.json")
-                with open(path + ".tmp", "w", encoding="utf-8") as f:
-                    json.dump({"arm": "four", "stop": True, "mark": "the buttons' trial", "why": "the buttons have been tried"}, f)
-                os.replace(path + ".tmp", path)
+                for arm in reversed(ARMS):  # the pair that waits first: else it would get the places of the one that leaves
+                    path = os.path.join(self.state, "drops", arm + ".json")
+                    with open(path + ".tmp", "w", encoding="utf-8") as f:
+                        json.dump({"arm": arm, "stop": True, "mark": "the buttons' trial", "why": "the buttons have been tried"}, f)
+                    os.replace(path + ".tmp", path)
                 code = self.child.wait(LEAVE_S)
         except (OSError, subprocess.TimeoutExpired) as e:
             print("the training doesn't leave by itself (%s)" % e, flush=True)
@@ -139,7 +144,7 @@ class Trial:
         return [rows(os.path.join(self.state, "runs", n, file)) for n in self.names]
 
     def at(self):
-        return [r[-1]["iteration"] if r else 0 for r in self.of("curve.jsonl")]
+        return [max(FROM, r[-1]["iteration"] if r else 0) for r in self.of("curve.jsonl")]
 
     def pauses(self):
         return [(r["what"], r["why"]) for r in rows(os.path.join(self.state, "pauses.jsonl"))]
