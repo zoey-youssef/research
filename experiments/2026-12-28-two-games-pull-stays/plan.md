@@ -3,7 +3,7 @@ id: 2026-12-28-two-games-pull-stays
 title: two-games-pull-stays - does the drop stay away if the teachers' pull doesn't end?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 530
 budget_downloads_mb: 0

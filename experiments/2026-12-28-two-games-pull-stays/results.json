@@ -1,0 +1,584 @@
+{
+  "schema": 1,
+  "experiment": "2026-12-28-two-games-pull-stays",
+  "date": "2026-12-29",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "6108aacd9a9dce4155a794972084677fc06a6d43",
+      "dirty": false
+    },
+    {
+      "repo": "game-transformer-harness",
+      "sha": "993122e25bfa6c8a2817238352a67f538c3afd50",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "src": "f9d8b29c403d111f31043172f632a0fde9abb16f",
+    "run.sh": "61f0794dc20159649c072975d446a135dcf33804",
+    "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+    "lib": {
+      "gthrl": "18035acf5e886ccf599b47db2d89fd2de95eb64f",
+      "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+    }
+  },
+  "exploratory": true,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "ships_per_min[gunhed, agent 1, 10M]": {
+      "value": 1.0343,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 0.9821,
+        "high": 1.0984,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 1, 10M]": {
+      "value": 65.2768,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 59.4416,
+        "high": 70.748,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 1, 10M]": {
+      "value": 38845.5,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 34261.8,
+        "high": 43529.1,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 1, 10M]": {
+      "value": 63,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 1, 10M]": {
+      "value": 2,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunhed, agent 1, 10M]": {
+      "value": 0.2472,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "ships_per_min[gunhed, agent 2, 10M]": {
+      "value": 1.0057,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 0.9696,
+        "high": 1.0467,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 2, 10M]": {
+      "value": 66.7252,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 61.9038,
+        "high": 71.206,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 2, 10M]": {
+      "value": 74193.9,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 65169.4,
+        "high": 83467.5,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 2, 10M]": {
+      "value": 41,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 2, 10M]": {
+      "value": 3,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunhed, agent 2, 10M]": {
+      "value": 0.2576,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "stays_over_stored[gunhed, 10M]": {
+      "value": 0.6025,
+      "unit": "share of the stored pair's ships lost a minute",
+      "n": 4,
+      "ci": {
+        "low": 0.5707,
+        "high": 0.6362,
+        "level": 0.95
+      }
+    },
+    "ships_per_min[gunhed, agent 1, 20M]": {
+      "value": 1.0705,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.0065,
+        "high": 1.1464,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 1, 20M]": {
+      "value": 57.3708,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 51.6832,
+        "high": 63.174,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 1, 20M]": {
+      "value": 33193.1,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 28451.5,
+        "high": 37826.0,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 1, 20M]": {
+      "value": 50,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 1, 20M]": {
+      "value": 5,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunhed, agent 1, 20M]": {
+      "value": 0.2193,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "ships_per_min[gunhed, agent 2, 20M]": {
+      "value": 0.9987,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 0.9655,
+        "high": 1.0356,
+        "level": 0.95
+      }
+    },
+    "return[gunhed, agent 2, 20M]": {
+      "value": 69.0092,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 64.6204,
+        "high": 73.0512,
+        "level": 0.95
+      }
+    },
+    "score[gunhed, agent 2, 20M]": {
+      "value": 75729.6,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 67755.9,
+        "high": 83408.9,
+        "level": 0.95
+      }
+    },
+    "reached_mini_boss[gunhed, agent 2, 20M]": {
+      "value": 41,
+      "unit": "games",
+      "n": 100
+    },
+    "past_mini_boss[gunhed, agent 2, 20M]": {
+      "value": 1,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunhed, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunhed, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunhed, agent 2, 20M]": {
+      "value": 0.2217,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "stays_over_stored[gunhed, 20M]": {
+      "value": 0.739,
+      "unit": "share of the stored pair's ships lost a minute",
+      "n": 4,
+      "ci": {
+        "low": 0.7018,
+        "high": 0.7783,
+        "level": 0.95
+      }
+    },
+    "ships_per_min[gunbird, agent 1, 10M]": {
+      "value": 1.4412,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.3709,
+        "high": 1.5118,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 1, 10M]": {
+      "value": 22.6766,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 21.7884,
+        "high": 23.7666,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 1, 10M]": {
+      "value": 26455.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 25268.0,
+        "high": 27677.0,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 1, 10M]": {
+      "value": 100,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 1, 10M]": {
+      "value": 6,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 1, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunbird, agent 1, 10M]": {
+      "value": 0.251,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "ships_per_min[gunbird, agent 2, 10M]": {
+      "value": 1.6029,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.4929,
+        "high": 1.7207,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 2, 10M]": {
+      "value": 22.816,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 21.8516,
+        "high": 23.9622,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 2, 10M]": {
+      "value": 36431.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 34883.0,
+        "high": 38064.0,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 2, 10M]": {
+      "value": 98,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 2, 10M]": {
+      "value": 8,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 2, 10M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunbird, agent 2, 10M]": {
+      "value": 0.3049,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "stays_over_stored[gunbird, 10M]": {
+      "value": 0.7921,
+      "unit": "share of the stored pair's ships lost a minute",
+      "n": 4,
+      "ci": {
+        "low": 0.7506,
+        "high": 0.8343,
+        "level": 0.95
+      }
+    },
+    "ships_per_min[gunbird, agent 1, 20M]": {
+      "value": 1.2428,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.1668,
+        "high": 1.3232,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 1, 20M]": {
+      "value": 26.007,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 24.2846,
+        "high": 27.933,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 1, 20M]": {
+      "value": 26069.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 25173.0,
+        "high": 27059.0,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 1, 20M]": {
+      "value": 100,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 1, 20M]": {
+      "value": 20,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 1, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunbird, agent 1, 20M]": {
+      "value": 0.2236,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "ships_per_min[gunbird, agent 2, 20M]": {
+      "value": 1.4976,
+      "unit": "lost ships a minute of play",
+      "n": 100,
+      "ci": {
+        "low": 1.3783,
+        "high": 1.6232,
+        "level": 0.95
+      }
+    },
+    "return[gunbird, agent 2, 20M]": {
+      "value": 25.2056,
+      "unit": "reward of a game",
+      "n": 100,
+      "ci": {
+        "low": 23.5062,
+        "high": 27.087,
+        "level": 0.95
+      }
+    },
+    "score[gunbird, agent 2, 20M]": {
+      "value": 37023.0,
+      "unit": "points a game",
+      "n": 100,
+      "ci": {
+        "low": 35407.0,
+        "high": 38728.0,
+        "level": 0.95
+      }
+    },
+    "reached_boss[gunbird, agent 2, 20M]": {
+      "value": 100,
+      "unit": "games",
+      "n": 100
+    },
+    "past_stage_1[gunbird, agent 2, 20M]": {
+      "value": 16,
+      "unit": "games",
+      "n": 100
+    },
+    "cut_off[gunbird, agent 2, 20M]": {
+      "value": 0,
+      "unit": "games",
+      "n": 100
+    },
+    "distance_to_teacher[gunbird, agent 2, 20M]": {
+      "value": 0.2432,
+      "unit": "share of even buttons' distance",
+      "n": 1
+    },
+    "stays_over_stored[gunbird, 20M]": {
+      "value": 0.7899,
+      "unit": "share of the stored pair's ships lost a minute",
+      "n": 4,
+      "ci": {
+        "low": 0.7448,
+        "high": 0.8374,
+        "level": 0.95
+      }
+    },
+    "untaught_differences": {
+      "value": 0.0,
+      "unit": "values",
+      "n": 24
+    },
+    "single_game_differences": {
+      "value": 0.0,
+      "unit": "values",
+      "n": 48
+    },
+    "pay_on_covered_ground": {
+      "value": 0.0,
+      "unit": "steps",
+      "n": 47830
+    },
+    "reward_differences": {
+      "value": 0.0,
+      "unit": "steps",
+      "n": 105528
+    },
+    "entry_differences": {
+      "value": 0.0,
+      "unit": "reads",
+      "n": 104512
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "wall_clock_s": 15954.0,
+  "invocations": [
+    {
+      "start": "2026-12-29T00:24:59Z",
+      "wall_s": 15954.0,
+      "sha": "6108aacd9a9dce4155a794972084677fc06a6d43",
+      "dirty": false
+    }
+  ],
+  "env": {
+    "python": "3.12.16",
+    "os": "macOS 26.6.2 arm64",
+    "packages": [
+      "cloudpickle==3.1.3",
+      "farama-notifications==0.0.6",
+      "filelock==4.3.2",
+      "fsspec==2026.9.0",
+      "gymnasium==1.4.0",
+      "hypothesis==6.170.36",
+      "imageio-ffmpeg==0.6.0",
+      "iniconfig==2.3.1",
+      "jinja2==3.1.6",
+      "markupsafe==3.0.4",
+      "maturin==1.16.0",
+      "mpmath==1.3.0",
+      "networkx==3.7",
+      "numpy==2.4.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "psutil==7.2.2",
+      "pygments==2.21.0",
+      "pytest==9.2.0",
+      "setuptools==84.2.1",
+      "sortedcontainers==2.4.0",
+      "sympy==1.14.0",
+      "torch==2.10.0",
+      "typing-extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of env is the Mac's)",
+    "memory": null
+  },
+  "reading": {
+    "gunhed": {
+      "10M": "held",
+      "20M": "held"
+    },
+    "drop": "stays away",
+    "gunbird": {
+      "10M": "lower",
+      "20M": "lower"
+    },
+    "teachers": {
+      "gunhed": "level",
+      "gunbird": "level"
+    },
+    "distance": {
+      "10M": "close",
+      "20M": "close"
+    },
+    "means": "They are held at the teachers' level. Whether they would keep it alone stays open.",
+    "proposal": "Let go: go on from the stored states with a slow fade to 0, beside the same agents with the pull kept.",
+    "warning": null
+  }
+}
