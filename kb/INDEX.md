@@ -846,3 +846,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-28-retries-copy | done |  |  |
 | 2026-12-28-second-game | done |  |  |
 | 2026-12-28-two-games-pull-stays | done |  |  |
+| 2026-12-29-two-games-let-go | proposed |  |  |
