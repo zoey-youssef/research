@@ -1,0 +1,72 @@
+{
+ "teachers": [
+  {
+   "unmoved": 0.2005,
+   "parked": 0.0002,
+   "longest_stay_s": 5.5,
+   "in_the_corner": 0.7438
+  },
+  {
+   "unmoved": 0.208,
+   "parked": 0.0063,
+   "longest_stay_s": 14.2,
+   "in_the_corner": 0.2716
+  }
+ ],
+ "stays 10M": [
+  {
+   "unmoved": 0.1827,
+   "parked": 0.0005,
+   "longest_stay_s": 5.4,
+   "in_the_corner": 0.2271
+  },
+  {
+   "unmoved": 0.2033,
+   "parked": 0.0,
+   "longest_stay_s": 3.3,
+   "in_the_corner": 0.7275
+  }
+ ],
+ "stays 20M": [
+  {
+   "unmoved": 0.1943,
+   "parked": 0.0019,
+   "longest_stay_s": 5.7,
+   "in_the_corner": 0.2716
+  },
+  {
+   "unmoved": 0.1953,
+   "parked": 0.0,
+   "longest_stay_s": 3.9,
+   "in_the_corner": 0.7488
+  }
+ ],
+ "stored 10M": [
+  {
+   "unmoved": 0.3456,
+   "parked": 0.0093,
+   "longest_stay_s": 8.5,
+   "in_the_corner": 0.3311
+  },
+  {
+   "unmoved": 0.2804,
+   "parked": 0.1027,
+   "longest_stay_s": 13.8,
+   "in_the_corner": 0.6086
+  }
+ ],
+ "stored 20M": [
+  {
+   "unmoved": 0.325,
+   "parked": 0.0849,
+   "longest_stay_s": 26.1,
+   "in_the_corner": 0.6004
+  },
+  {
+   "unmoved": 0.2993,
+   "parked": 0.1299,
+   "longest_stay_s": 49.9,
+   "in_the_corner": 0.7787
+  }
+ ]
+}
