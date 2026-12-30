@@ -21,11 +21,11 @@ NAMES = {"gunbird": "Gunbird", "gunhed": "Gunhed", "batsugunsp": "Batsugun"}
 
 
 class Over(RuntimeError):
-    """The run ends here. ``by_hand``: somebody said so."""
+    """The run ends here. ``by_hand``: somebody said so; ``ended``: the exit code of the step that couldn't be done."""
 
-    def __init__(self, why, by_hand=False):
+    def __init__(self, why, by_hand=False, ended=None):
         super().__init__(why)
-        self.by_hand = by_hand
+        self.by_hand, self.ended = by_hand, ended
 
 
 class Runner:
@@ -128,7 +128,7 @@ class Runner:
                 continue
             tries = 0 if stamp() != before else tries + 1
             if tries >= TRIES:
-                raise Over("%s ended %d times without getting further, the last time with exit code %d" % (name, TRIES, code))
+                raise Over("%s ended %d times without getting further, the last time with exit code %d" % (name, TRIES, code), ended=code)
             self.log("%s ended with exit code %d and is started again" % (name, code))
 
     def prepared(self, **more):
@@ -160,72 +160,80 @@ def grown(peaks, scale):
     return xs[-1][1] + max(0.0, marks.mean(rises)) * (scale.updates - scale.memory)
 
 
-def closed_of(reading, label, game=plan.JUDGE):
-    x = reading["networks"][label]["closed"]
-    return None if x is None else x[game]
-
-
 def three(closed):
     return ", ".join("%s %.3f" % (NAMES[g], closed[g]) for g in plan.GAMES if g in closed)
 
 
-def told_start(k, scale, starts, going):
+WHAT = {plan.T: "three games in one network", plan.T1: "Gunhed alone"}
+
+
+def told_start(k, scale, starts):
     """The news of a start."""
     lines = ["Start %d of %d. Distance to the teacher closed:" % (k, scale.starts)]
-    lines += ["- %s: %s" % (what, three(starts[n][k])) for n, what in ((plan.T, "three games in one network"), (plan.T1, "Gunhed alone"))]
-    return "\n".join([*lines, "%s %s" % (told_gap(marks.gap(starts)), going)])
+    lines += ["- %s at %s: %s" % (WHAT[n], plan.label(r), three(starts[plan.copy(n, r)][k])) for r in (plan.LOW, plan.HIGH) for n in (plan.T, plan.T1)]
+    return "\n".join([*lines, *told_gaps(marks.read(starts)), "It goes on." if k < scale.starts else "That was the last start."])
 
 
-def told_gap(x):
-    """The gap in words."""
-    several = "" if x["low"] is None else ", 95%% range %.3f to %.3f, by start %s" % (x["low"], x["high"], ", ".join("%.3f" % y for y in x["by_start"]))
-    return "In Gunhed the copy of three games is %.3f behind the one of Gunhed alone%s." % (x["behind"], several)
+def told_gaps(read):
+    """The two gaps and their difference in words."""
+    several = lambda x: "" if x["low"] is None else ", 95%% range %.3f to %.3f, by start %s" % (x["low"], x["high"], ", ".join("%.3f" % y for y in x["by_start"]))  # noqa: E731
+    lines = ["At %s three games in one network are %.3f behind Gunhed alone, in Gunhed%s. They leave %.2f times as much undone." % (r, x["mean"], several(x), x["ratio"]) for r, x in read["gaps"].items()]
+    return [*lines, "The gap at 0.0003 minus the gap at 0.001 is %.3f%s: above 0, the higher rate makes it smaller." % (read["shrinks"]["mean"], several(read["shrinks"]))]
 
 
-def whole(scale, do, say, cap_gb, order=None):
-    """The plan from the memory check to its outcome. ``do``: does a `plan.Step`, given the seconds that the later ones should take, and returns its reading; ``say``: gets the news, (name, text); ``order``: the
-    fingerprint that the trial's pictures must have, those of the stored trial. Returns {"trial", "starts", "read", "memory_gb"}."""
-    memory, tried = plan.memory_step(scale), plan.trial_step(scale)
-    left = lambda k: (scale.starts - k) * plan.start_step(scale, 1, plan.NEW_RATE).seconds()  # noqa: E731
+def fits(scale, together, do, say, cap_gb):
+    """Whether a start fits into the memory; (the most it would reach, or None when the guard stopped the check; the check's reading)."""
+    step = plan.memory_step(scale, together)
+    try:
+        reading = do(step, scale.starts * sum(s.seconds() for s in plan.start_steps(scale, 1, together)))
+    except Over as e:
+        if e.ended != child.GUARD:
+            raise
+        say(step.name, "The memory check of %s: the guard stopped it." % ("all four copies" if together else "a pair"))
+        return False, None
+    most, each = grown(reading["peaks"], scale), reading["seconds"] / reading["updates"]
+    say(step.name, "The memory check of %s: a start would reach %.2f GB, of %.1f. %.2f s an update: about %.1f hours for the %d starts." % ("all four copies" if together else "a pair", most, cap_gb, each, each * scale.updates * scale.starts * (1 if together else 2) / 3600, scale.starts))
+    return most <= cap_gb, most
 
-    most = grown(do(memory, tried.seconds() + left(0))["peaks"], scale)
-    say("memory", "The memory check: a start would reach %.2f GB, of %.1f." % (most, cap_gb))
-    if most > cap_gb:
-        raise Over("a start would reach %.2f GB of memory, over %.1f" % (most, cap_gb))
 
-    reading = do(tried, left(0))
-    new = closed_of(reading, plan.label(plan.NEW_RATE))
-    if new is not None and order is not None and reading["order"] != {plan.JUDGE: order}:
-        raise Over("the trial learned from other pictures than the stored one, so the two can't be compared")
-    trial = marks.trial(new)
-    out = {"trial": trial, "starts": {}, "memory_gb": most}
-    say("trial", "The trial, Gunhed alone: %s at %g, against the stored %.3f at %g. Both copies are trained at %g." % ("no finite number" if new is None else "%.3f" % new, plan.NEW_RATE, trial["old"], plan.STORED_TRIAL["rate"], trial["rate"]))
-
-    for k in range(1, scale.starts + 1):
-        add(out, do(plan.start_step(scale, k, trial["rate"]), left(k)))
-        out["stopped"] = marks.stops(out["starts"])
-        say("start-%d" % k, told_start(k, scale, out["starts"], "Two more starts could hardly change the reading: the run stops." if out["stopped"] else "It goes on." if k < scale.starts else "That was the last start."))
-        if out["stopped"]:
-            break
+def whole(scale, do, say, cap_gb, together=None, keep=lambda together: None):
+    """The plan from the memory check to its outcome. ``do``: does a `plan.Step`, given the seconds that the later ones should take, and returns its reading; ``say``: gets the news, (name, text); ``together``: what an
+    earlier run of it found, whether all four copies fit into the memory at once (None: not known); ``keep``: gets that. Returns
+    {"starts", "together", "read", "memory_gb", "order"}."""
+    ok, most = (False, None) if together is False else fits(scale, True, do, say, cap_gb)
+    together = ok
+    keep(together)
+    if not ok:
+        ok, most = fits(scale, False, do, say, cap_gb)
+        if not ok:
+            raise Over("not even a pair of copies fits into %.1f GB of memory" % cap_gb)
+    steps = [s for k in range(1, scale.starts + 1) for s in plan.start_steps(scale, k, together)]
+    out = {"starts": {}, "together": together, "memory_gb": most, "order": {}}
+    for i, s in enumerate(steps):
+        add(out, do(s, sum(x.seconds() for x in steps[i + 1 :])))
+        if i + 1 == len(steps) or steps[i + 1].start != s.start:
+            say("start-%d" % s.start, told_start(s.start, scale, out["starts"]))
     return {**out, "read": marks.read(out["starts"])}
 
 
 def add(out, reading):
-    """Puts a start's reading into ``out``."""
+    """Puts a step's reading into ``out``. All copies of a start must have had the same pictures."""
     k = reading["start"]
     for name, x in reading["networks"].items():
         out["starts"].setdefault(name, {})[k] = x["closed"]
-    out.setdefault("order", {})[str(k)] = reading["order"]
+    if out["order"].setdefault(str(k), reading["order"]) != reading["order"]:
+        raise Over("start %d: its copies learned from other pictures" % k)
 
 
-def told_read(read):
+def told_read(read, starts):
     """The outcome in words."""
-    beside = lambda n: ", ".join("%s %+.3f" % (NAMES[g], v) for g, v in read["beside"][n].items())  # noqa: E731
-    return "\n".join([
-        "The outcome: %s. It leads to: %s." % (read["outcome"], read["leads_to"]),
-        told_gap(read["gap"]),
-        "Beside the stored copies (0.0003, one start): three games in one network %s; Gunhed alone %s." % (beside(plan.T), beside(plan.T1)),
-    ])
+    signed = lambda by: ", ".join("%s %+.3f" % (NAMES[g], v) for g, v in by.items())  # noqa: E731
+    lines = ["The outcome at 0.001: %s. It leads to: %s." % (read["gap_word"], read["leads_to"]), "The learning rate: %s." % read["rate_word"], *told_gaps(read)]
+    if read["gaps"][plan.label(plan.LOW)]["mean"] <= marks.GONE + marks.SLACK:
+        lines.append("The stored gap of 0.092 didn't come back at 0.0003 either, so there was little to shrink.")
+    was = {n: {g: marks.mean(starts[plan.copy(n, plan.LOW)][k][g] for k in starts[plan.copy(n, plan.LOW)]) - v for g, v in by.items()} for n, by in plan.STORED_COPIES.items()}
+    lines.append("At 0.0003 against the stored copies: %s." % "; ".join("%s: %s" % (WHAT[n], signed(by)) for n, by in was.items()))
+    return "\n".join([*lines, "What the higher rate changes: %s." % "; ".join("%s: %s" % (WHAT[n], signed(by)) for n, by in read["gains"].items())])
 
 
 def dumps(out):

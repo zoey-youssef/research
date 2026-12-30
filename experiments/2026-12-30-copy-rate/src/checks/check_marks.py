@@ -1,21 +1,13 @@
-"""plan.md's marks, row by row and on both sides of every limit: the trial's rule, the stop after the first start, the reading, the outcomes."""
+"""plan.md's marks, row by row and on both sides of every limit: the guard on the higher rate, the gap with its ratio, whether the rate shrinks it, the ranges."""
 
 import math
 
 KIND = "hand-worked"
-WHAT = "every row of the marks, the trial's rule, the stop after the first start and the outcomes, at each limit and beside it; Student's t against its integral"
+WHAT = "every row of the marks at each limit and beside it, in their order; the ranges by hand; Student's t against its integral; what is refused"
 
 
 def near(a, b, tol=1e-9):
     assert abs(a - b) <= tol, (a, b)
-
-
-def raises(f, *a):
-    try:
-        f(*a)
-    except ValueError:
-        return
-    raise AssertionError("accepted %s" % (a,))
 
 
 def student(marks):
@@ -28,50 +20,80 @@ def student(marks):
         near(inside, 0.475, 3e-5)
 
 
-def trial(marks, plan):
-    rate = lambda new: marks.trial(new, 0.86)["rate"]  # noqa: E731
-    assert [rate(0.91), rate(0.9099), rate(0.5), rate(None)] == [3e-3, 1e-3, 1e-3, 1e-3]
-    assert abs(plan.STORED_TRIAL["closed"] - 0.864) < 5e-4 and marks.trial(0.9142)["rate"] == 3e-3 and marks.trial(0.914)["rate"] == 1e-3
-    raises(marks.trial, math.nan)
+def starts(high, low=(0.80, 0.89), others=(0.0, 0.0), n=3):
+    """The same numbers in each start. ``high``, ``low``: Gunhed's (T, T1) at the two rates; ``others``: how much better T is in Gunbird and Batsugun at the higher rate."""
+    out = {}
+    for rate, (shared, alone), more in (("0.0003", low, (0.0, 0.0)), ("0.001", high, others)):
+        out["T-" + rate] = {k: {"gunbird": 0.78 + more[0], "gunhed": shared, "batsugunsp": 0.92 + more[1]} for k in range(1, n + 1)}
+        out["T1-" + rate] = {k: {"gunhed": alone} for k in range(1, n + 1)}
+    return out
 
 
-def starts(behind, alone=(0.9, 0.9, 0.9), gunbird=0.79, batsugun=0.93):
-    return {"T": {k + 1: {"gunbird": gunbird, "gunhed": x - y, "batsugunsp": batsugun} for k, (x, y) in enumerate(zip(alone, behind))}, "T1": {k + 1: {"gunhed": x} for k, (x, _) in enumerate(zip(alone, behind))}}
+def gaps(marks):
+    word = lambda *a, **kw: marks.read(starts(*a, **kw))["gap_word"]  # noqa: E731
+    assert [word((0.93 - x, 0.93)) for x in (0.07, 0.0699, 0.0501)] == [marks.REMAINS, marks.OPEN, marks.OPEN]
+    assert word((0.80, 0.85), low=(0.80, 0.85)) == marks.IS_GONE and word((0.90, 0.95)) == marks.SMALL  # 0.05 behind: 1.33 and 2 times as much undone
+    assert [word((1 - 0.1 * r, 0.9)) for r in (1.4, 1.41)] == [marks.IS_GONE, marks.SMALL]
+    assert word((0.95, 0.90)) == marks.IS_GONE  # ahead
+    assert word((0.899, 0.945)) == marks.SMALL  # the stored handicap, 1.83, at a rate that lifts both
+    near(marks.read(starts((0.80, 0.89)))["gaps"]["0.001"]["ratio"], 0.2 / 0.11)
+    assert marks.gap(starts((0.98, 1.0)), 1e-3)["ratio"] == math.inf
 
 
-def readings(marks):
-    word = lambda x: marks.gap(starts([x] * 3))["word"]  # noqa: E731
-    assert [word(0.07), word(0.0699), word(0.0501), word(0.05), word(-0.1)] == [marks.IS_BACK, marks.OPEN, marks.OPEN, marks.IS_GONE, marks.IS_GONE]
-    x = marks.gap(starts([0.05, 0.07, 0.09], alone=[0.88, 0.9, 0.92]))  # Gunhed alone spreads by 0.02, three games not at all: 0.83 each time
-    near(x["behind"], 0.07), near(x["high"] - x["behind"], 2.776 * math.sqrt(0.0008 / 4 * 2 / 3)), near(x["low"] + x["high"], 0.14)
-    assert [round(y, 9) for y in x["by_start"]] == [0.05, 0.07, 0.09]
-    assert marks.gap(starts([0.05]))["low"] is None
-    stop = lambda *x: marks.stops(starts(x))  # noqa: E731
-    assert [stop(0.16), stop(0.1599), stop(-0.0299), stop(-0.03), stop(0.2, 0.2), stop(-0.1, -0.1, -0.1)] == [True, False, False, True, False, False]
-    raises(marks.gap, starts([math.nan] * 3))
-    odd = starts([0.05] * 3)
-    del odd["T1"][3]
-    raises(marks.gap, odd)
+def guard(marks):
+    """A copy that is worse at the higher rate comes before every reading of the gap."""
+    word = lambda *a, **kw: marks.read(starts(*a, **kw))["gap_word"]  # noqa: E731
+    big, none = (0.80, 0.95), (0.93, 0.93)
+    for high, else_ in ((big, marks.REMAINS), (none, marks.IS_GONE)):
+        for k in (0, 1):
+            others = lambda x, k=k: tuple(x if i == k else 0.0 for i in (0, 1))  # noqa: E731
+            assert word(high, others=others(-0.03)) == else_ and word(high, others=others(-0.0301)) == marks.UNSUITED
+    assert word((0.77, 0.89)) == marks.REMAINS and word((0.7699, 0.89)) == marks.UNSUITED  # T in Gunhed
+    assert word((0.86, 0.86)) == marks.IS_GONE and word((0.8599, 0.8599)) == marks.UNSUITED  # Gunhed alone
+    x = marks.read(starts((0.85, 0.93), others=(0.01, -0.02)))["gains"]
+    near(x["T"]["gunbird"], 0.01), near(x["T"]["gunhed"], 0.05), near(x["T"]["batsugunsp"], -0.02), near(x["T1"]["gunhed"], 0.04)
 
 
-def outcomes(marks, plan):
-    says = lambda *a, **kw: marks.read(starts(*a, **kw))["outcome"]  # noqa: E731
-    was, one = plan.STORED_COPIES["T"], [0.0] * 3
-    low = plan.STORED_COPIES["T1"]["gunhed"] - 0.02
-    assert [round(x, 3) for x in (was["gunbird"], was["gunhed"], was["batsugunsp"], low + 0.02)] == [0.782, 0.797, 0.926, 0.889]
-    assert says(one) == marks.IS_GONE and says([0.06] * 3) == marks.OPEN and says([0.08] * 3) == marks.IS_BACK
-    assert says(one, alone=[low] * 3) == marks.IS_GONE and says(one, alone=[low - 1e-4] * 3) == marks.GONE_WORSE
-    assert says(one, gunbird=was["gunbird"] - 0.02) == marks.IS_GONE and says(one, gunbird=was["gunbird"] - 0.0201) == marks.GONE_COSTS and says(one, batsugun=was["batsugunsp"] - 0.0201) == marks.GONE_COSTS
-    assert says(one, alone=[0.5] * 3, gunbird=0.5) == marks.GONE_WORSE and says([0.08] * 3, gunbird=0.5) == marks.IS_BACK  # the first that fits
-    near(marks.read(starts(one))["beside"]["T"]["gunhed"], 0.9 - was["gunhed"])
-    assert set(marks.LEADS_TO) == {marks.IS_BACK, marks.IS_GONE, marks.OPEN, marks.GONE_WORSE, marks.GONE_COSTS}
+def shrinks(marks):
+    word = lambda x: marks.read(starts((0.84 + x, 0.93)))["rate_word"]  # noqa: E731  # 0.09 behind at the lower rate
+    assert [word(x) for x in (0.045, 0.0449, 0.0201, 0.02, -0.05)] == [marks.DOES, marks.UNCLEAR, marks.UNCLEAR, marks.DOESNT, marks.DOESNT]
+
+
+def ranges(marks):
+    s = starts((0.90, 0.95))
+    for k, x in ((1, -0.02), (3, 0.02)):  # one of the four copies spreads: a variance of 0.0004, of the four together 0.0001
+        s["T-0.001"][k]["gunhed"] += x
+    out = marks.read(s)
+    now, then, less = out["gaps"]["0.001"], out["gaps"]["0.0003"], out["shrinks"]
+    near(now["mean"], 0.05), near(now["high"] - now["mean"], 2.306 * math.sqrt(0.0001 * 2 / 3)), near(now["low"] + now["high"], 0.1)
+    near(then["high"] - then["mean"], now["high"] - now["mean"]), near(less["mean"], 0.04), near(less["mean"] - less["low"], 2.306 * math.sqrt(0.0001 * 4 / 3))
+    assert [round(x, 9) for x in now["by_start"]] == [0.07, 0.05, 0.03] and [round(x, 9) for x in less["by_start"]] == [0.02, 0.04, 0.06]
+    one = marks.read(starts((0.90, 0.95), n=1))
+    assert one["shrinks"]["low"] is None and one["gaps"]["0.001"]["high"] is None
+
+
+def refused(marks):
+    def raises(s):
+        try:
+            marks.read(s)
+        except ValueError:
+            return
+        raise AssertionError("accepted %s" % s)
+
+    for spoil in (lambda s: s["T1-0.001"].pop(3), lambda s: s.pop("T-0.0003"), lambda s: s["T-0.001"][2].update(gunbird=math.nan)):
+        s = starts((0.9, 0.95))
+        spoil(s)
+        raises(s)
 
 
 def run(smoke):
-    from copying import marks, plan
+    from copying import marks
 
     student(marks)
-    trial(marks, plan)
-    readings(marks)
-    outcomes(marks, plan)
+    gaps(marks)
+    guard(marks)
+    shrinks(marks)
+    ranges(marks)
+    refused(marks)
+    assert set(marks.LEADS_TO) == {marks.UNSUITED, marks.REMAINS, marks.SMALL, marks.IS_GONE, marks.OPEN}
     return "all rows"

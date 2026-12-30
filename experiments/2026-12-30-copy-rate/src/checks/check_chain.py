@@ -8,46 +8,53 @@ import tempfile
 import time
 
 KIND = "hand-worked, planted fault"
-WHAT = "the order of the steps to every end of the plan, with made-up readings; the memory drawn on; a step that dies goes on while it gets further and ends the run when it doesn't; a trial on other pictures than the stored one; the expected end; the news, an end and a silence reach whoever waits"
+WHAT = "the order of the steps to every end of the plan, with made-up readings; the memory drawn on; a step that dies goes on while it gets further and ends the run when it doesn't; four copies that don't fit into the memory, trained in pairs; copies on different pictures; the expected end; the news, an end and a silence reach whoever waits"
 
 
-def made_up(gap, *, new=0.95, peaks=((10, 3.0), (100, 6.5), (200, 6.51), (300, 6.52), (500, 6.54)), order="stored"):
-    """(the steps done, `do`): Gunhed alone at 0.90, and three games ``gap``(start) behind it. ``new``: the trial's."""
+FITS = ((10, 3.0), (100, 6.5), (200, 6.51), (300, 6.52), (500, 6.54))
+TOO_MUCH = ((100, 6.5), (200, 6.55), (300, 6.6), (400, 6.65), (500, 6.7))
+
+
+def made_up(chain, child, peaks, order=lambda step: "same"):
+    """(the steps done, `do`). Gunhed alone closes 0.89 at 0.0003 and 0.95 at 0.001, three games 0.80 and 0.94. ``peaks``: {a memory step: its memory's course, or None: the guard stops it}."""
     done = []
 
     def do(step, later_s):
-        done.append((step.name, [r for _, _, r in step.learners], later_s))
-        at = 0.9 + 0.01 * (step.start % 2)
-        x = {"T": {"gunbird": 0.8, "gunhed": None if step.trial else at - gap(step.start), "batsugunsp": 0.93}, "T1": {"gunhed": at}, "0.003": None if new is None else {"gunhed": new}}
-        return {"start": step.start, "networks": {label: {"closed": x[label]} for label, _, _ in step.learners}, "order": {g: order for g in step.games}, "peaks": list(peaks)}
+        done.append((step.name, [x[0] for x in step.learners], later_s))
+        if step.anew and peaks.get(step.name, FITS) is None:
+            raise chain.Over("stopped", ended=child.GUARD)
+        alone, shared = {3e-4: 0.89, 1e-3: 0.95}, {3e-4: 0.80, 1e-3: 0.94}
+        closed = {k: {"gunhed": alone[r]} if n == "T1" else {"gunbird": 0.8 + 100 * r, "gunhed": shared[r] + 0.001 * step.start, "batsugunsp": 0.93} for k, n, r in step.learners}
+        return {"start": step.start, "networks": {k: {"closed": x} for k, x in closed.items()}, "order": {g: order(step) for g in step.games}, "peaks": list(peaks.get(step.name, FITS)), "seconds": 860.0, "updates": step.updates}
 
     return done, do
 
 
-def ends(plan, chain, marks):
-    def go(gap, **kw):
-        said = {}
-        done, do = made_up(gap, **kw)
-        return chain.whole(plan.FULL, do, lambda n, t: said.update({n: t}), 7.5, "stored"), said, done
+def ends(plan, chain, child, marks):
+    def go(peaks={}, together=None, **kw):  # noqa: B006
+        said, kept = {}, []
+        done, do = made_up(chain, child, peaks, **kw)
+        return chain.whole(plan.FULL, do, lambda n, t: said.update({n: t}), 7.5, together, kept.append), said, done, kept
 
     names = lambda done: [d[0] for d in done]  # noqa: E731
-    all_of = ["memory", "trial", "start-1", "start-2", "start-3"]
-    for gap, outcome in ((0.092, marks.IS_BACK), (0.06, marks.OPEN), (0.02, marks.IS_GONE)):
-        out, said, done = go(lambda k, gap=gap: gap)
-        assert names(done) == all_of and set(said) == set(all_of) and out["read"]["outcome"] == outcome and not out["stopped"], out
-        assert [d[1] for d in done[1:]] == [[3e-3]] + [[3e-3, 3e-3]] * 3 and done[-1][2] == 0 and all(a[2] > b[2] for a, b in zip(done, done[1:]))
-        assert "%.3f behind" % gap in said["start-3"] and outcome in chain.told_read(out["read"])
-    assert "It goes on" in said["start-1"] and "last start" in said["start-3"] and "by start" in said["start-2"] and "by start" not in said["start-1"]
+    news = ["start-1", "start-2", "start-3"]
+    out, said, done, kept = go()
+    assert names(done) == ["memory", *news] == list(said) and kept == [True] and out["together"]
+    assert all(d[1] == ["T-0.0003", "T1-0.0003", "T-0.001", "T1-0.001"] for d in done) and done[-1][2] == 0 and all(a[2] > b[2] for a, b in zip(done, done[1:]))
+    assert (out["read"]["gap_word"], out["read"]["rate_word"]) == (marks.IS_GONE, marks.DOES)
+    assert "It goes on" in said["start-1"] and "last start" in said["start-3"] and "by start 0.009, 0.008" in said["start-2"] and "by start" not in said["start-1"]
+    assert "1.72 s an update: about 5.7 hours" in said["memory"] and "would reach %.2f GB, of 7.5" % out["memory_gb"] in said["memory"] and 6.54 < out["memory_gb"] < 7.5
+    told = chain.told_read(out["read"], out["starts"])
+    assert marks.IS_GONE in told and marks.DOES in told and "minus the gap at 0.001 is 0.080, 95% range" in told and "At 0.0003 against the stored copies" in told, told
     json.dumps(chain.dumps(out))
-    for new in (0.91, None):  # not better enough, and without finite numbers: the stored rate
-        out, said, done = go(lambda k: 0.0, new=new)
-        assert done[2][1] == [1e-3, 1e-3] and "trained at 0.001" in said["trial"] and out["trial"]["new"] == new
-    for gap, outcome in ((0.17, marks.IS_BACK), (-0.04, marks.IS_GONE)):
-        out, said, done = go(lambda k, gap=gap: gap)
-        assert names(done) == all_of[:3] and out["stopped"] and out["read"]["outcome"] == outcome and "the run stops" in said["start-1"] and out["read"]["gap"]["low"] is None
-        chain.told_read(out["read"])
-    out, _, done = go(lambda k: 0.17 if k > 1 else 0.1)  # only after the first
-    assert names(done) == all_of
+
+    pairs = ["memory-pairs"] + ["start-%d-%s" % (k, r) for k in (1, 2, 3) for r in ("0.0003", "0.001")]
+    for peaks in ({"memory": TOO_MUCH}, {"memory": None}):  # it grows over the limit, or the guard stops it: the same in pairs
+        half, said, done, kept = go(peaks)
+        assert names(done) == ["memory", *pairs] and list(said) == ["memory", "memory-pairs", *news] and kept == [False] and not half["together"]
+        assert half["read"] == out["read"] and half["starts"] == out["starts"] and done[-1][2] == 0
+    assert "the guard stopped it" in said["memory"] and "about 11.5 hours" in said["memory-pairs"]
+    assert names(go(together=False)[2]) == pairs and names(go(together=True)[2])[:2] == ["memory", "start-1"]  # after a restart
 
     def refused(word, f):
         try:
@@ -57,9 +64,14 @@ def ends(plan, chain, marks):
             return
         raise AssertionError("went on, though: %s" % word)
 
-    refused("memory", lambda: go(lambda k: 0.05, peaks=((100, 6.5), (200, 6.55), (300, 6.6), (400, 6.65), (500, 6.7))))
-    refused("other pictures", lambda: go(lambda k: 0.05, order="others"))
-    assert chain.whole(plan.FULL, made_up(lambda k: 0.05, order="others")[1], lambda n, t: None, 7.5)["read"]  # a rehearsal has pictures of its own
+    refused("not even a pair", lambda: go({"memory": None, "memory-pairs": TOO_MUCH}))
+    refused("not even a pair", lambda: go({"memory": TOO_MUCH, "memory-pairs": None}))
+    refused("other pictures", lambda: go({"memory": None}, order=lambda step: step.name))
+
+    def crashes(step, later_s):
+        raise chain.Over("crashed", ended=1)
+
+    refused("crashed", lambda: chain.whole(plan.FULL, crashes, lambda n, t: None, 7.5))  # a crash isn't a lack of memory
 
 
 def memory(plan, chain):
@@ -93,7 +105,7 @@ if what in ("further", "done"):
     with open(os.path.join(os.path.dirname(job["out"]), "state.pt"), "w") as f: f.write("x" * k)
     os.utime(f.name, ns=(k + 1, k + 1))
 if what == "done": json.dump({"binding": job["binding"], "peaks": []}, open(job["out"], "w"))
-sys.exit({"further": 3, "stuck": 1, "done": 0, "nan": 5}[what])
+sys.exit({"further": 3, "full": 3, "stuck": 1, "done": 0, "nan": 5}[what])
 """
 """A step's process that ends as the job says, the k-th time as its k-th word."""
 
@@ -111,7 +123,7 @@ def dies(plan, chain, folder):
             r.do(plan.memory_step(plan.SMOKE))
             how = "done"
         except chain.Over as e:
-            how = str(e)
+            how = "%s (%s)" % (e, e.ended)
         r.lock.close()
         with open(os.path.join(base, "run", "steps", "memory", "n")) as f:
             return how, int(f.read())
@@ -119,6 +131,8 @@ def dies(plan, chain, folder):
     assert go("a", ["further"] * 5 + ["stuck", "stuck", "further", "stuck", "stuck", "done"]) == ("done", 11)
     how, n = go("b", ["further", "stuck"])
     assert "without getting further" in how and n == 4, (how, n)
+    how, n = go("d", ["full"])
+    assert how.endswith("(3)") and n == 3  # what `chain.fits` goes by
     how, n = go("c", ["nan"])
     assert "exit code 5" in how and n == 1
     assert go("a", ["stuck"]) == ("done", 11)  # it isn't done again
@@ -146,13 +160,13 @@ def news(folder):
 def run(smoke):
     from copying import chain, child, marks, plan
 
-    ends(plan, chain, marks)
+    ends(plan, chain, child, marks)
     memory(plan, chain)
-    step = plan.start_step(plan.FULL, 2, ("T", "C"), {"today": 3e-4, "squares": 3e-4})
+    (step,) = plan.start_steps(plan.FULL, 2)
     each = (step.seconds() - 60) / 4000
     assert abs(child.end_of(step, 1000, 2 * each, 5000, 100.0) - (100 + 3000 * 2 * each + 10000)) < 1e-6
     with tempfile.TemporaryDirectory() as folder:
         dies(plan, chain, folder)
         os.makedirs(os.path.join(folder, "news-of"))
         news(os.path.join(folder, "news-of"))
-    return "8 ends, 6 ways to die"
+    return "9 ends, 7 ways to die"

@@ -26,13 +26,13 @@ def splits(plan):
 
 
 def steps(plan):
-    s = plan.start_step(plan.FULL, 1, 3e-3)
-    assert s.learners == (("T", "T", 3e-3), ("T1", "T1", 3e-3)) and s.games == plan.GAMES and s.start == 1 and not s.trial and s.updates == 4000 and plan.FULL.starts == 3
-    t = plan.trial_step(plan.FULL)  # what the stored trial was: its start, its length, its games
-    assert t.games == ("gunhed",) and t.trial and t.learners == (("0.003", "T1", 3e-3),) and (t.start, t.updates, t.look) == (100, 1500, 250)
-    assert all(n != "C" and n != "B" for x in (s, t, plan.memory_step(plan.FULL)) for _, n, _ in x.learners)
+    (s,), pairs = plan.start_steps(plan.FULL, 1), plan.start_steps(plan.FULL, 1, together=False)
+    assert s.learners == (("T-0.0003", "T", 3e-4), ("T1-0.0003", "T1", 3e-4), ("T-0.001", "T", 1e-3), ("T1-0.001", "T1", 1e-3)) and s.games == plan.GAMES and s.start == 1 and not s.trial and s.updates == 4000 and plan.FULL.starts == 3
+    assert pairs[0].learners + pairs[1].learners == s.learners and {(p.start, p.updates, p.look, p.games) for p in pairs} == {(s.start, s.updates, s.look, s.games)} and len({p.name for p in (s, *pairs)}) == 3
+    m, half = plan.memory_step(plan.FULL), plan.memory_step(plan.FULL, together=False)
+    assert m.learners == s.learners and half.learners == pairs[1].learners and m.anew and half.anew and m.name != half.name and m.start == half.start == 101
     assert plan.FULL.updates % plan.FULL.segment == 0 and plan.FULL.slots * 8 // 10 > plan.FULL.batch
-    assert abs(s.seconds() - 60 - 4000 * 1.04 * 1.1) < 1e-6  # the emulators set the pace
+    assert abs(s.seconds() - 60 - 4000 * 1.04 * 1.72) < 1e-6 and abs(pairs[0].seconds() - 60 - 4000 * 1.04 * 1.1) < 1e-6  # for a pair the emulators set the pace
 
 
 def data_of(plan):

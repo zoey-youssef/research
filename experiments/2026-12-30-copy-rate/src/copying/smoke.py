@@ -1,5 +1,4 @@
-"""The whole run on made-up games (`boss.toy`), small and on the CPU, through the same processes as the real one, with ends and faults planted at fixed updates: a kill, a pause, a full memory, a stop by hand,
-a learning rate whose numbers stop being finite. Nothing here waits for a time to pass, so a slow machine only takes longer."""
+"""The whole run on made-up games (`boss.toy`), small and on the CPU, through the same processes as the real one, with ends and faults planted at fixed updates: a kill, a pause, a full memory, a stop by hand. Nothing here waits for a time to pass, so a slow machine only takes longer."""
 
 from __future__ import annotations
 
@@ -15,12 +14,12 @@ from gthrun import memguard
 
 from boss import env, model, progress, settings, teaching
 
-from . import chain, child, marks, plan, prepare, stream, teachers, train
+from . import chain, child, plan, prepare, stream, teachers, train
 
 TOYS = {"gunbird": "toy", "gunhed": "toy-back", "batsugunsp": "toy"}
 SHARP = 1500.0
 """What the made-up teachers' last layer is multiplied by, around its mean: an untrained network's choices are nearly even and hardly depend on the picture."""
-FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 11): "stop", ("trial", 3): "nan"}
+FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 11): "stop"}
 """{(step, updates done): what happens then, once}."""
 
 
@@ -87,7 +86,7 @@ def plant(job):
     """In a step's process: makes its faults happen. Each leaves a mark, and doesn't come again."""
     name, folder = job["step"]["name"], os.path.join(os.path.dirname(job["log"]), "faults")
     os.makedirs(folder, exist_ok=True)
-    draw, learn, now = stream.Pictures.draw, train.Learner.learn, [0]
+    draw, now = stream.Pictures.draw, [0]
 
     def due(what):
         """Whether ``what`` happens at this update, for the first time."""
@@ -108,11 +107,7 @@ def plant(job):
                 progress.write_text(job["halt"], word)
         return draw(self, asked)
 
-    def learned(self, batches, lr):
-        out = learn(self, batches, lr)
-        return out * float("nan") if due("nan") else out
-
-    stream.Pictures.draw, train.Learner.learn = drawn, learned
+    stream.Pictures.draw = drawn
 
 
 def child_main(path):
@@ -144,31 +139,26 @@ def run(work, command, log=print):
     shutil.rmtree(work, ignore_errors=True)
     at, scale = lambda *p: os.path.join(work, *p), plan.SMOKE
     specs, found, folders = games(at)
-    sure, (marks.SURE_BACK, marks.SURE_GONE) = (marks.SURE_BACK, marks.SURE_GONE), (1e9, -1e9)  # what so small a run learns says nothing
+    r = runner(at(), specs, found, folders, command, log)
+    refused(lambda: runner(at(), specs, found, folders, command, log), SystemExit)  # two at once
+    r.prepared()
     try:
-        r = runner(at(), specs, found, folders, command, log)
-        refused(lambda: runner(at(), specs, found, folders, command, log), SystemExit)  # two at once
-        r.prepared()
-        try:
-            chain.whole(scale, r.do, r.say, 1e9)
-            raise AssertionError("the stop by hand went unnoticed")
-        except chain.Over as e:
-            need(e.by_hand, "it ended by itself: %s" % e)
-        need(not os.path.exists(r.halt_file) and not os.path.exists(r.at("steps", "start-2", "reading.json")), "the stop")
-        first = os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns
-        r.lock.close()
-        r = runner(at(), specs, found, folders, command, log)
-        r.prepared()
-        out = chain.whole(scale, r.do, r.say, 1e9)
-        need(os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns == first, "a finished start was done again")
-        r.lock.close()
-    finally:
-        marks.SURE_BACK, marks.SURE_GONE = sure
+        chain.whole(scale, r.do, r.say, 1e9)
+        raise AssertionError("the stop by hand went unnoticed")
+    except chain.Over as e:
+        need(e.by_hand, "it ended by itself: %s" % e)
+    need(not os.path.exists(r.halt_file) and not os.path.exists(r.at("steps", "start-2", "reading.json")), "the stop")
+    first = os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns
+    r.lock.close()
+    r = runner(at(), specs, found, folders, command, log)
+    r.prepared()
+    out = chain.whole(scale, r.do, r.say, 1e9)
+    need(os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns == first, "a finished start was done again")
+    r.lock.close()
     met = set(os.listdir(r.at("faults")))
     need(met == {"%s-%d" % k for k in FAULTS}, "faults that didn't come: %s" % met)
-    need(out["trial"]["new"] is None and out["trial"]["rate"] == plan.STORED_TRIAL["rate"], "the learning rate without finite numbers counted")
-    need(set(out["starts"]) == {plan.T, plan.T1} and all(set(x) == {1, 2} for x in out["starts"].values()), out["starts"])
-    need({"memory.txt", "trial.txt", "start-1.txt", "start-2.txt"} == set(os.listdir(r.at("news"))), "the news")
+    need(out["together"] and set(out["starts"]) == {"T-0.0003", "T1-0.0003", "T-0.001", "T1-0.001"} and all(set(x) == {1, 2} for x in out["starts"].values()), out["starts"])
+    need({"memory.txt", "start-1.txt", "start-2.txt"} == set(os.listdir(r.at("news"))), "the news")
     need(not [f for _, _, fs in os.walk(r.at("steps")) for f in fs if f.startswith("state")], "a saved state stayed")
 
     checked = progress.read_jsonl(r.at("steps", "memory", "curve.jsonl"))
@@ -178,13 +168,16 @@ def run(work, command, log=print):
     torch.set_num_threads(1)
     data = prepare.Data(specs, folders, lambda *p: at("data", *p), scale, torch.device("cpu"))
     guard = types.SimpleNamespace(check=lambda: None, sample=lambda: 0, overall_peak=0)
-    step = plan.start_step(scale, 1, out["trial"]["rate"])
+    step = plan.start_steps(scale, 1)[0]
     yardstick = progress.read_json(at("data", "prepared.json"))["yardstick"]
     plain = train.run(step, data, lambda *p: at("plain", *p), yardstick, {}, log=lambda _: None, guard=guard)
     broken = progress.read_json(r.at("steps", "start-1", "reading.json"))
     need(plain["order"] == broken["order"] and plain["networks"] == broken["networks"] and plain["wrong_token"] == broken["wrong_token"], "a stop changed the start: %s, %s" % (plain["networks"], broken["networks"]))
     curves = [[x["update"] for x in progress.read_jsonl(p)] for p in (at("plain", "curve.jsonl"), r.at("steps", "start-1", "curve.jsonl"))]
     need(curves[0] == curves[1] == list(range(0, scale.updates + 1, scale.look)), curves)
+    for pair in plan.start_steps(scale, 1, together=False):  # what it does when the four don't fit into the memory
+        half = train.run(pair, data, lambda *p, name=pair.name: at(name, *p), yardstick, {}, log=lambda _: None, guard=guard)
+        need(half["order"] == plain["order"] and half["networks"] == {k: plain["networks"][k] for k in half["networks"]} and len(half["networks"]) == 2, "a pair by itself comes out otherwise")
     faults(at, data, found, yardstick, step, guard)
     return out
 
@@ -233,9 +226,6 @@ def faults(at, data, found, yardstick, step, guard):
     try:
         train.Learner.learn = lambda self, *a: learn(self, *a) * float("nan")
         need("isn't finite" in refused(lambda: go("nan"), train.NotFinite), "a number that isn't finite in a start")
-        # The one rate of a trial: it ends without a number, and the run goes on.
-        one = train.run(plan.trial_step(scale), data, lambda *p: at("beyond", *p), yardstick, {}, guard=guard, **quiet)
-        need(one["networks"]["0.003"]["closed"] is None and one["updates"] == 1, "a trial's only rate without finite numbers: %s" % one["networks"])
     finally:
         train.Learner.learn = learn
     # Stopped between its last look and its reading: one line of the curve for each look.
@@ -258,4 +248,4 @@ def faults(at, data, found, yardstick, step, guard):
 
 
 def told(out):
-    return json.dumps({"outcome": out["read"]["outcome"], "Gunhed": {n: {k: round(x[plan.JUDGE], 3) for k, x in v.items()} for n, v in out["starts"].items()}})
+    return json.dumps({"outcome": [out["read"]["gap_word"], out["read"]["rate_word"]], "Gunhed": {n: {k: round(x[plan.JUDGE], 3) for k, x in v.items()} for n, v in out["starts"].items()}})

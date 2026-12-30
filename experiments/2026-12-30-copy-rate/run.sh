@@ -9,12 +9,12 @@
 # Other arguments go to src/main.py. The full run needs, none of it in the repo:
 #   --device mps --teachers GAME=STATE... --data-dir D --rom-dir R     and the teachers' stored games in runs/<id>/games/<game>/ (or --games F).
 #   The same command goes on after a stop, a crash or a restart of the Mac. News: runs/<id>/full/news/; log.txt and status.txt beside it.
-#   --stage speed          60 updates of each kind of step, for the time and the memory.
+#   --stage speed          60 updates of a start, for the time and the memory.
 #   --rehearse             the whole plan on the real games with a few updates, some minutes; results only under runs/<id>/.
 # While it runs, from any terminal:
 #   run.sh --pause         it saves itself and leaves the graphics card and the memory, within seconds; run.sh --go goes on.
 #                          Going on draws the pictures since the last 500 updates again: up to some minutes without a new line.
-#                          What has nothing to save begins again: prepare (a minute) and the memory check (half an hour).
+#                          What has nothing to save begins again: prepare (a minute) and the memory check (a quarter of an hour).
 #   run.sh --stop          it saves itself and ends.
 #   run.sh --status        how far it is.
 # Environment (optional):

@@ -91,21 +91,19 @@ def write(run, out, device, checks, steps):
     """results.json, results.md and curves.csv, from what `chain` found. ``steps``: the folder of its steps."""
     from copying import chain, marks, plan
 
-    metrics = {}
+    metrics, read, name = {}, out["read"], lambda label: label.replace("-0.", "_r")
     for n, starts in out["starts"].items():
         for g in next(iter(starts.values())):
-            metrics["closed_%s_%s" % (n, g)] = RES.metric(marks.mean(x[g] for x in starts.values()), "1", len(starts))
-    read, tried = out["read"], out["trial"]
-    x = read["gap"]
-    metrics["gap_T_T1"] = RES.metric(x["behind"], "1", len(x["by_start"]), None if x["low"] is None else (x["low"], x["high"], 0.95))
-    if tried["new"] is not None:
-        metrics["trial_closed_new_rate"] = RES.metric(tried["new"], "1", 1)
-    seeds = sorted({plan.TRIAL_START, plan.MEMORY_START, *(k for v in out["starts"].values() for k in v)})
-    told = chain.told_read(read)
-    rows = ["| Start | %s |" % " | ".join("%s %s" % (n, chain.NAMES[g]) for n in out["starts"] for g in plan.NETWORKS[n].games)]
-    rows.append("|---" * (rows[0].count("|") - 1) + "|")
-    for k in sorted({k for v in out["starts"].values() for k in v}):
-        rows.append("| %d | %s |" % (k, " | ".join("%.3f" % out["starts"][n][k][g] if k in out["starts"][n] else "" for n in out["starts"] for g in plan.NETWORKS[n].games)))
+            metrics["closed_%s_%s" % (name(n), g)] = RES.metric(marks.mean(x[g] for x in starts.values()), "1", len(starts))
+    ranged = lambda x: RES.metric(x["mean"], "1", len(x["by_start"]), None if x["low"] is None else (x["low"], x["high"], 0.95))  # noqa: E731
+    for r, x in read["gaps"].items():
+        metrics[name("gap-" + r)], metrics[name("left_ratio-" + r)] = ranged(x), RES.metric(x["ratio"], "1", len(x["by_start"]))
+    metrics["gap_shrinks"] = ranged(read["shrinks"])
+    seeds = sorted({plan.MEMORY_START, *(k for v in out["starts"].values() for k in v)})
+    told = chain.told_read(read, out["starts"])
+    games = [(n, g) for n, v in out["starts"].items() for g in next(iter(v.values()))]
+    rows = ["| Start | %s |" % " | ".join("%s, %s" % (n, chain.NAMES[g]) for n, g in games), "|---" * (len(games) + 1) + "|"]
+    rows += ["| %d | %s |" % (k, " | ".join("%.3f" % out["starts"][n][k][g] for n, g in games)) for k in sorted(next(iter(out["starts"].values())))]
     sections = [("Distance closed, by start", rows)] if out["starts"] else []
     took = []
     for name in glob.glob(os.path.join(steps, "*", "reading.json")):
@@ -127,7 +125,7 @@ def write(run, out, device, checks, steps):
 def real(args):
     """The plan, or its speed test, on the real games."""
     from boss import progress
-    from copying import chain, child, marks, plan
+    from copying import chain, child, plan
 
     speed, rehearsal = args.stage == "speed", args.rehearse
     name = "speed" if speed else "rehearsal" if rehearsal else "full"
@@ -150,11 +148,9 @@ def real(args):
     why, code = "done", 0
     try:
         checks = entry.run_checks(argparse.Namespace(src=_SRC, smoke=False)) if not speed else []
-        if rehearsal:  # it goes on whatever so few updates give
-            marks.SURE_BACK, marks.SURE_GONE = float("inf"), float("-inf")
         if speed:
             r.prepared()
-            steps = [plan.start_step(scale, plan.SPEED_START, plan.STORED_TRIAL["rate"], "speed"), plan.trial_step(scale)]
+            steps = plan.start_steps(scale, plan.SPEED_START, prefix="speed")
             for s in steps:
                 out = r.do(s)
                 log("%s: %.1f s for %d updates; peak %.2f GB" % (s.name, out["seconds"], out["updates"], out["memory_gb"]["peak"]))
@@ -171,11 +167,12 @@ def real(args):
 
         r.waited = beat
         r.prepared()
-        out = chain.whole(scale, r.do, r.say, args.ram_cap_gb, None if rehearsal else plan.STORED_TRIAL["order"])
+        fits = r.at("together.json")
+        out = chain.whole(scale, r.do, r.say, args.ram_cap_gb, progress.read_json(fits) if os.path.exists(fits) else None, lambda together: progress.write_json(fits, together))
         progress.write_json(r.at("found.json"), chain.dumps(out))
         write(run, out, args.device, checks, r.at("steps"))
-        why = "the outcome: %s" % out["read"]["outcome"]
-        r.say("outcome", chain.told_read(out["read"]))
+        why = "the outcome: %s; %s" % (out["read"]["gap_word"], out["read"]["rate_word"])
+        r.say("outcome", chain.told_read(out["read"], out["starts"]))
     except chain.Over as e:
         why, code = str(e), 0 if e.by_hand else 1
     except BaseException as e:
@@ -202,8 +199,8 @@ def main():
         from copying import smoke as whole
 
         sys.exit((child.main if sys.argv[1] == "--child" else whole.child_main)(sys.argv[2]))
-    p = entry.parser("Whether Gunhed's gap remains when today's network copies at a better learning rate (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["all", "speed"], default="all", help="all: the plan, from where it stopped; speed: 60 updates of each kind of step")
+    p = entry.parser("Whether a better learning rate shrinks Gunhed's gap (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["all", "speed"], default="all", help="all: the plan, from where it stopped; speed: 60 updates of a start")
     p.add_argument("--rehearse", action="store_true", help="the same with a few updates: every step of the real thing in some minutes, its results only under runs/<id>/")
     p.add_argument("--teachers", nargs="*", metavar="GAME=STATE", help="for each game the state folder of the training that made its teacher")
     p.add_argument("--games", metavar="FOLDER", help="the teachers' stored games, a folder for each game (default: runs/<id>/games)")
