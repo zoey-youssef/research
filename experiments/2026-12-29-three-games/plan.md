@@ -3,13 +3,13 @@ id: 2026-12-29-three-games
 title: three-games - does one network learn Gunbird, Gunhed and Batsugun together, with our single-game agents as teachers?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 1880
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-29
 ---
 
 # three-games - does one network learn Gunbird, Gunhed and Batsugun together, with our single-game agents as teachers?
@@ -24,14 +24,14 @@ approved:
 - **It stops itself half way** if both agents fail in the same game.
 - **Memory is tight,** 8.4 to 8.8 of the card's 9 GB by a sum. A 5-minute test on the PC measures it first.
 
-**For Zoey to decide**
+**Approved by Zoey, 2026-12-29:** steps 1 to 3. The night starts by itself only if the copy test says "room enough" and the code review is clean.
 
 | Step | Cost | What it changes |
 |---|---|---|
-| **1. Train Batsugun's teachers on to 80M first?** I recommend yes | 3.4 h on the PC | If they get no better: nothing, "yes" stays at 47%. 4% better: 60%. 8%: 73%. 15%: 84% |
-| **2. Copy test before the night?** I recommend yes | 2.3 h on the Mac | If a network of today's size can't copy the three teachers together, the night waits |
+| **1. Train Batsugun's teachers on to 80M first** (its own task, tonight) | 3.4 h on the PC | If they get no better: nothing, "yes" stays at 47%. 4% better: 60%. 8%: 73%. 15%: 84% |
+| **2. Copy test before the night,** at the same time, with Batsugun's 40M teacher | 2.3 h on the Mac | Anything but "room enough" stops everything. Then we talk about another architecture, not only a larger network of this kind |
 | **3. The night** | 6.8 h on the PC, 3.4 if it stops itself | The answer |
-| **4. Then let the teachers go?** Only if `two-games-let-go` says that the skill stays, and the night says "yes" or "yes, at a price" | 3.2 h more, 10.0 with the night | Whether the skill is the agents' own |
+| **4. Letting the teachers go: not now** | none | `two-games-let-go` ended with "stays in Gunhed, unclear in Gunbird", so the pull stays at a quarter to the end |
 
 ## Hypothesis
 
@@ -144,21 +144,21 @@ They choose the next test. They are no proof of a cause.
 
 ### What we do next
 
-**The second part comes first,** if `two-games-let-go` says that the skill stays and the answer here is "yes" or "yes, at a price". It works on a copy of the saved state, so every row stays open after it. Then the first row that fits counts. The rows assume that the copy test didn't fail.
+**No second part follows,** since `two-games-let-go` left Gunbird unclear. The first row that fits counts. The rows assume "room enough" in the copy test, as nothing runs without it.
 
 | Reading | I would propose | What stays open |
 |---|---|---|
 | **1. Stopped half way** | Look at that game's distance and videos. No training | Everything but "not by 10M frames" |
 | **2. A game missed "learned" or "held" and is still falling** | On to 40M frames of each game from the saved state, 6.8 hours | Whether it gets there; what slows it |
-| **3. Gunbird and Gunhed held, Batsugun missed "learned"** | If its teachers were the 40M agents: train them to 80M, 3.4 hours, before anything else. If they were the 80M agents: as row 4 | The third game, weak teachers, the way of teaching, the critic and size |
-| **4. Any other "no", "yes, at a price" or "unclear"** | **After "room enough" in the copy test:** first a change that costs no hours more, either values scaled for each game (P13) or a learning rate half as high again, so that each game moves the network as much as with two. **After "between", or if those don't help:** the copy test at three times the size | Share of the step, one critic for three sizes of reward, and size: this run can't tell them apart |
+| **3. Gunbird and Gunhed held, Batsugun missed "learned"** | As row 4, with its teachers' level shown beside it | The third game, weak teachers, the way of teaching, the critic and size |
+| **4. Any other "no", "yes, at a price" or "unclear"** | First a change that costs no hours more: either values scaled for each game (P13), or a learning rate half as high again, so that each game moves the network as much as with two. If those don't help, a talk about the architecture | Share of the step, one critic for three sizes of reward, and size: this run can't tell them apart |
 | **5. Yes, but far from a teacher in some game** | Look at where the choices differ | Whether the agents have found their own way or lag behind |
 | **6. Yes, not far** | See where ships are lost. **If at places that practice rarely reaches, practice from many starting points.** Else longer training | A cost under about 30%; whether the teachers' level is the limit |
 
 - **Row 2 has no "learned" mark at 40M.** No taught pair on two games went that far, and Batsugun alone at 40M is its teachers. It would be read against itself at 20M, and against the marks it missed there: "it gets there, with twice the frames". That is no answer to what the third game costs.
 - **No retest of Batsugun alone with its teachers.** It would take about 2 hours, but one more pair could hardly tell the third game from the teaching. Read directly against this run's pair (0.85 times, both agents apart), a true cost of 20% would show in 47% of cases, and no cost at all would look like one in 9%.
-- **A larger network is proposed only if the copy test at three times the size speaks for it.** It trains single copies at that size too, as a larger network may simply copy one game better. It speaks for size if the gap between the joint copy and the single ones is at least 0.05 smaller than at today's size, in a game where it was at least 0.05. We have never measured how far two copies differ, so that is a hint.
-- **Its price:** 1,720 frames a second in our speed test, so about 19 hours for 20M frames of each game. Papers speak for it (P10) and against counting on it (P12).
+- **A larger network of today's kind isn't proposed here.** Zoey wants to weigh another architecture instead, if size turns out to be the limit.
+- **What size would cost today's kind:** 1,720 frames a second at three times the size in our speed test, so about 19 hours for 20M frames of each game. Papers speak for more size (P10) and against counting on it (P12).
 - **Many starting points aren't sure to help either** (P11): that plan has to say how the starts move.
 
 ### Early stop
@@ -218,7 +218,7 @@ The share is part of the price of a third game. It can't be told apart from the 
 
 - **What it is:** a fresh network learns from stored test games how likely each teacher was to choose each of the 36 actions. No reward, no play. Three copies learn one teacher each; one copy learns all three at once.
 - **Fair:** the recipe of 2026-12-27, 4,000 updates with 256 decisions of each game, 90 games of each teacher, 10 kept aside. So each game gets the same in both.
-- **The teachers** are those of agent 1. Batsugun's is its 80M agent if that is trained first.
+- **The teachers** are those of agent 1: Gunbird's and Gunhed's 80M agents with seed 2, and Batsugun's 40M agent with seed 2. Batsugun's 80M agent isn't ready yet. If Batsugun meets a mark by less than 0.02, or misses one, a repeat with the 80M agent is considered before anything follows from it.
 - **The number:** distance closed on the 10 games kept aside. 0 is an untrained network, 1 the teacher itself.
 - **Where:** the Mac's GPU. **About 1.8 hours** of training (0.27 s an update for 256 decisions, measured then), and half an hour to play the teachers' 300 games again with their probabilities. No PC. Most of the code exists; new are Batsugun and three games in one copy.
 
@@ -230,8 +230,7 @@ The share is part of the price of a third game. It can't be told apart from the 
 
 - **Which version counts:** of the looks every 250 updates, the one with the lowest error on the 10 games kept aside, as before. The learning rate falls from 0.0003 to 5% of that over the 4,000 updates.
 - **"Between" or "not enough":** all four copies, not only the joint one, train 4,000 updates more, 1.8 hours. The rate starts again at half of the first one and falls to the same end. The same marks are then read once more, and that reading counts.
-- **Still "not enough":** **the night waits,** and the same test, single copies included, runs at three times the size: about 1 hour on the PC's card (a sum from our speed test, not in the budget).
-- **Still "between":** the night goes on, and size stays a suspect.
+- **Still "not enough" or "between":** everything stops, and we talk about the architecture. There is no test at a larger size.
 - **I expect "room enough":** our network copied one teacher well (P14), one of about a teacher's size took three Atari games (P4), and with two games ours followed both teachers.
 - **One training of each copy,** so no odds: we have never measured how far two copies differ.
 
@@ -247,14 +246,14 @@ The share is part of the price of a third game. It can't be told apart from the 
 - **They know more than a student would find alone in 20M frames:** 16% fewer ships lost, and the first boss beaten in 20 and 38 of 100 games instead of 8 and 7.
 - **But a pull that stays may hold the student at their level** (P6, P7), and that level is too near the mark: "learned" comes out in about half the cases.
 
-**Zoey's choice: train them on to 80M first?**
+**Zoey chose yes on 2026-12-29.** What spoke for and against:
 
 | | For | Against |
 |---|---|---|
 | **Yes (recommended), 3.4 hours** and two sets of test games | From 40M to 80M Gunbird's agents came to lose 17% fewer ships and Gunhed's 19%. With 4, 8 or 15% here, "yes" goes from 47 to 60, 73 or 84%. All three games then have 80M teachers | Batsugun's were about level in training from 32M on: the last 6M frames brought them from 2.20 to 2.18 and from 2.16 to 2.11. With no gain "yes" stays at 47% and the false "no" at 23%. The 17 and 19% are other games. One more evening |
 | No | The night can come sooner | A false "no" in 23% of cases, and then perhaps 6.8 hours again |
 
-**The rule, if yes:** both 80M agents teach if their mean over 100 test games each is under the 40M pair's 2.11. Else both 40M agents do.
+**The rule:** both 80M agents teach if their mean over 100 test games each is under the 40M pair's 2.11. Else both 40M agents do.
 
 ### Why 20M frames of each game, not 40M
 
@@ -267,10 +266,12 @@ The share is part of the price of a third game. It can't be told apart from the 
 
 **The first part doesn't wait for that result.** It keeps the pull at a quarter to 20M in every case. Another line would leave nothing to compare with.
 
+**It has ended since: "stays in Gunhed, unclear in Gunbird", the second row.** So the pull stays at a quarter to the end, and the second part below isn't run. It stays written down for later.
+
 | `two-games-let-go` says | Used here |
 |---|---|
 | **The skill stays, in both games** | The first part. If it reads "yes" or "yes, at a price", the **second part** goes on from its saved state |
-| **It stays in Gunhed and is unclear in Gunbird** | The first part only: the pull stays at a quarter to the end, and the whole state is kept |
+| **It stays in Gunhed and is unclear in Gunbird (this came out)** | The first part only: the pull stays at a quarter to the end, and the whole state is kept |
 | **The skill goes, in at least one game** | The same. A quarter stays the rule for now |
 | **Unclear** | The same |
 
@@ -310,7 +311,7 @@ Simulated with 4.5% for a saved network's swing and 3.3% for luck in 100 games, 
 | The teachers | Gunbird 1.32 and 1.33, Gunhed 0.93 and 1.01, Batsugun 2.18 and 2.04 at 40M | beside the marks |
 | Ships that don't look, random play | stored | beside the marks |
 
-All are stored. Only Batsugun's teachers would be trained on, if Zoey wants that.
+All are stored. Only Batsugun's teachers are trained on, in a task of their own.
 
 ### Memory first
 
@@ -375,17 +376,15 @@ Each can fail, and each is tried with a planted fault.
 
 ```mermaid
 flowchart LR
-    T[Batsugun's teachers<br/>to 80M, if Zoey wants it] --> K[Copy test on the Mac]
-    K -->|still not enough room| W[The night waits]
-    K -->|else| B[Memory test, build,<br/>code review]
+    T[Batsugun's teachers<br/>to 80M, on the PC] --> B
+    K[Copy test on the Mac] -->|not enough room<br/>or between| W[Stop, talk about<br/>the architecture]
+    K -->|room enough| B[Memory test, build,<br/>code review]
     B --> C[Pause check, smoke,<br/>speed test on the PC]
     C --> D[To 10M frames<br/>of each game]
     D -->|both agents fail in a game| S[Stop]
     D -->|else| E[To 20M]
     E --> F[Test games, marks]
-    F -->|yes or at a price, and<br/>two-games-let-go says stays| G[Second part: let go]
-    F -->|else| H[Zoey decides]
-    G --> H
+    F --> H[Zoey decides]
 ```
 
 ### What can be built before `two-games-let-go` ends
@@ -412,10 +411,10 @@ Nearly all of it, as the first part doesn't depend on that result:
 |---|---|---|
 | Copy test on the Mac | 2.3 h | 4.2 h, with the longer training |
 | Memory test, pause check, smoke and speed test on the PC | 60 min | 75 min |
-| Batsugun's teachers from 40M to 80M, **if Zoey wants it** | 3.4 h | 4.3 h |
+| Batsugun's teachers from 40M to 80M, in a task of their own | 3.4 h | 4.3 h |
 | **First part:** 60M frames for each agent, side by side | **6.8 h** | 8.5 h, at 80% of the speed |
 | ... if it stops half way | 3.4 h | 4.3 h |
-| **Second part,** only if `two-games-let-go` says "stays" | 3.2 h | 4.0 h |
+| Second part, not run now | 3.2 h | 4.0 h |
 | Test games on the Mac: 24 sets, 2 for the teachers, 12 for the second part | 4 to 6.5 h | 7.6 h |
 | Smoke and checks on the Mac | 60 min | 75 min |
 
