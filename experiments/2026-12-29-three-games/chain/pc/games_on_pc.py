@@ -4,7 +4,8 @@
 
 - `play`: the plan's sets, as `run.sh --stage games`: ``trained``'s networks, every finished game kept, so a start goes on where the last one stopped.
 - `set`: the 100 games of one stored network (``one``: {"run", "mark", "of": its state folder, "game"}), for the comparison with the same games from the Mac (compare_games.py).
-- `trial`: `set` with a made-up watcher and the two real buttons in the middle: each must end all that plays, keep what is finished, hold, and let it go on.
+- `trial`: first a short start whose watching process is killed: nothing of it may stay. Then `set` with a made-up watcher and the two real buttons in the middle: each must end all that plays, keep what
+  is finished, hold, and let it go on.
 
 Videos aren't made here: the Mac makes them from the finished games. The games run on the processor, below normal priority. A pause ends the games that are being played; they are played again from their start.
 ``state``: this checkout's folder of the training's name, so its pause.cmd and go-on.cmd are the buttons. ``training``: the state folder of the training on this PC, which must be over."""
@@ -21,13 +22,15 @@ EXP = os.path.dirname(os.path.dirname(HERE))
 for p in (os.path.join(EXP, "src"), os.path.join(os.path.dirname(os.path.dirname(EXP)), "lib")):
     sys.path.insert(0, p)
 import psutil  # noqa: E402
-from boss import control, progress, settings  # noqa: E402
+from boss import alone, control, progress, settings  # noqa: E402
 from gthrun import pcuse  # noqa: E402
 
 WORKERS, MEMORY_GB, HOURS, TRIES = 8, 14.0, 5.0, 3
 """A worker for each core of the PC; the most private memory of all of them; the longest that this may take, pauses left out; how often an end that nobody asked for is tried again."""
 SILENT_S, LEAVE_S, TRIAL_IDLE_S = 900.0, 15.0, 12.0
 """Without a report of the watcher for so long the games leave, as the training does; the longest that ending them may take."""
+WATCHER = "THREE_GAMES_WATCHER"
+"""In the environment of the games' process: the process id and the start time of the one that watches."""
 
 
 def need(ok, what):
@@ -38,19 +41,14 @@ def need(ok, what):
 # The process that plays.
 
 
-def with_parent():
-    """Ends this process and all it started once the one that watches is gone: nobody would pause it then."""
-    me, parent = psutil.Process(), psutil.Process(os.getppid())
-
-    def go():
-        while parent.is_running() and parent.status() != psutil.STATUS_ZOMBIE:
-            time.sleep(1.0)
+def with_watcher():
+    """Ends this process and all it started once the one that watches (`WATCHER`) is gone: nobody would pause it then. Its parent says nothing: on Windows that is the venv's launcher, which lives on."""
+    pid, created = os.environ[WATCHER].split()
+    me = psutil.Process()
 
     def then():
-        try:
-            go()
-        except psutil.Error:
-            pass
+        while alone.alive(int(pid), float(created)):
+            time.sleep(1.0)
         for x in me.children(recursive=True):
             try:
                 x.kill()
@@ -68,7 +66,7 @@ def child(a, out, what):
     from boss import context, games, stage
     from gthrun import results as RES
 
-    with_parent()
+    with_watcher()
 
     if os.name == "nt":
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)  # what it starts inherits it
@@ -98,23 +96,28 @@ def child(a, out, what):
 
 
 def end(p):
-    """Ends the games' process and all it started. A pool's worker may be starting another at this moment: it is looked at until nothing is left."""
-    until = time.time() + LEAVE_S
+    """Ends the games' process and all it started, also what is being started at this moment: it looks again until nothing is left."""
+    until, seen = time.time() + LEAVE_S, []
     try:
-        top = psutil.Process(p.pid)
-        top.suspend()
-        below = top.children(recursive=True)
+        seen.append(psutil.Process(p.pid))
     except psutil.Error:
-        top, below = None, []
-    for x in [*below, *([top] if top else [])]:
-        try:
-            below += [y for y in x.children(recursive=True) if y not in below]
-            x.kill()
-        except psutil.Error:
-            pass
-    p.wait(LEAVE_S)
-    _, left = psutil.wait_procs(below, timeout=max(0.1, until - time.time()))
-    need(not left, "these stayed after the games were ended: %s" % left)
+        pass
+    while True:
+        for x in list(seen):
+            try:
+                seen += [y for y in x.children(recursive=True) if y not in seen]
+            except psutil.Error:
+                pass
+        for x in reversed(seen):
+            try:
+                x.kill()
+            except psutil.Error:
+                pass
+        p.poll()
+        _, left = psutil.wait_procs(seen, timeout=0.3)
+        if not left:
+            return
+        need(time.time() < until, "these stayed after the games were ended: %s" % left)
 
 
 def watch(state, start, *, path, idle_s, log, every_s=2.0, silent_s=SILENT_S, hours=HOURS, look=lambda running: None):
@@ -218,6 +221,43 @@ def trial(state, out, folder, start, buttons, log):
     return seen
 
 
+def orphaned(a, out):
+    """A start of its own whose watching process, and only that, is killed while games are played: how long until nothing of it is left. Its folder and its pause are its own."""
+    args = os.path.join(out, "arguments.json")
+    os.makedirs(out)
+    progress.write_json(args, {**a, "state": os.path.join(out, "state")})
+    p, until, all_ = subprocess.Popen([sys.executable, "-B", "-u", "-X", "utf8", os.path.abspath(__file__), args, out, "set"]), time.time() + 90, []
+
+    def works(x):
+        """Whether it is a worker of the games' pool."""
+        try:
+            return "spawn_main" in " ".join(x.cmdline())
+        except psutil.Error:  # it has just ended
+            return False
+
+    try:
+        while not any(map(works, all_)):
+            need(time.time() < until and p.poll() is None, "no games were played in the start whose watcher is to die")
+            time.sleep(0.5)
+            all_ = psutil.Process(p.pid).children(recursive=True)
+        time.sleep(3)
+        all_ = [psutil.Process(p.pid), *psutil.Process(p.pid).children(recursive=True)]
+        watcher = progress.read_json(os.path.join(out, "watcher.json"))
+        need(alone.alive(watcher["pid"], watcher["created"]) and len(all_) >= 4, "what plays isn't as expected: %s" % all_)
+        t = time.time()
+        psutil.Process(watcher["pid"]).kill()
+        p.wait(LEAVE_S)
+        _, left = psutil.wait_procs(all_, timeout=LEAVE_S)
+        need(not left, "these played on after their watcher's death: %s" % left)
+        return {"processes": len(all_), "gone_after_s": round(time.time() - t, 1)}
+    finally:
+        for x in all_:
+            try:
+                x.kill()
+            except psutil.Error:
+                pass
+
+
 def main(arguments, out, what):
     from boss import context
 
@@ -230,14 +270,18 @@ def main(arguments, out, what):
     stage = progress.read_json(os.path.join(a["training"], "status.json")).get("stage") or "" if a["training"] else "done"
     need(stage.startswith(("done", "stopped")), "the training isn't over (%s)" % stage)
     need(not control.paused(state), "a pause is on")
-    start = lambda: subprocess.Popen([sys.executable, "-B", "-u", "-X", "utf8", os.path.abspath(__file__), arguments, out, "child-" + ("set" if what == "trial" else what)])  # noqa: E731
+    me = {"pid": os.getpid(), "created": psutil.Process().create_time()}
+    progress.write_json(os.path.join(out, "watcher.json"), me)
+    around = {**os.environ, WATCHER: "%d %r" % (me["pid"], me["created"])}
+    start = lambda: subprocess.Popen([sys.executable, "-B", "-u", "-X", "utf8", os.path.abspath(__file__), arguments, out, "child-" + ("set" if what == "trial" else what)], env=around)  # noqa: E731
     if what == "trial":
         folder = os.path.join(out, "games", "%s-%s" % (a["one"]["run"], a["one"]["mark"]))
         need(not os.path.exists(folder), "the trial needs a folder without games")
         buttons = a.get("buttons") or {b: ["cmd.exe", "/d", "/c", os.path.join(HERE, b + ".cmd"), "without-a-key"] for b in ("pause", "go-on")}
-        seen = trial(state, out, folder, start, buttons, log)
+        died = orphaned(a, os.path.join(out, "watcher-dies"))
+        seen = {**trial(state, out, folder, start, buttons, log), "watcher_died": died}
         progress.write_json(os.path.join(out, "trial.json"), {"t": time.time(), **seen})
-        print("both ways to pause work on these games: %s" % json.dumps(seen), flush=True)
+        print("both ways to pause work on these games, and they end when their watcher dies: %s" % json.dumps(seen), flush=True)
         return 0
     need(what in ("play", "set"), "play, set or trial, not %s" % what)
     need(what != "play" or os.path.exists(a["tried"]), "the pause hasn't been tried on these games")
