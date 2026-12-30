@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# three-games' test games on TheaterPC, through the launcher: tp-@SHA@.sh trial | play. @SHA@ has the src/ of the training's commit @TRAINED@, whose networks are only read.
+# trial: the 100 stored games of Batsugun's 80M agent 1, with both ways to pause tried in the middle; the Mac compares them with its own (compare_games.py). play: the plan's 24 sets, only after a trial.
+set -u
+D=/d/research/boss-survival; R=$D/tp-@SHA@; E=2026-12-29-three-games; OLD=$D/tg-@TRAINED@
+if [ ! -e "$R" ]; then
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-three-games "$D/tp-@SHA@.bundle" "$R" || exit 91
+  git -C "$R" config core.autocrlf false
+fi
+cd "$R" || exit 91
+case "$(git rev-parse HEAD)" in @SHA@*) ;; *) exit 92 ;; esac
+[ -z "$(git status --porcelain)" ] || exit 92
+[ "$(git rev-parse "HEAD:experiments/$E/src")" = "$(git -C "$OLD" rev-parse "HEAD:experiments/$E/src")" ] || { echo "not the code that trained"; exit 92; }
+PY0="$(tr -d '\r\n' < /d/research/tools/python312.txt)"
+export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c648ac1/runs/gthrl/.boot/Scripts/uv.exe UV_OFFLINE=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+[ -x "$UV" ] || exit 96
+date -u +"$1 start %FT%TZ"
+RUNS="runs/$E"; mkdir -p "$RUNS"
+[ -e "$RUNS/set-up" ] || { bash experiments/$E/run.sh --device-check cpu && touch "$RUNS/set-up"; } || exit 94
+W="$(cygpath -m "$PWD/$RUNS")"; T="$(cygpath -m "$OLD/$RUNS/state")"
+cat > "$RUNS/games.json" <<J
+{"state": "$W/state", "training": "$T", "trained": "$T", "tried": "$W/games-trial/trial.json", "data_dir": "D:/research/boss-survival/data-9f89893", "rom_dir": "D:/research/roms",
+ "one": {"run": "four-seed1", "mark": "80M", "game": "batsugunsp", "of": "D:/research/boss-survival/bl-e9a78742/runs/2026-12-29-batsugun-longer/state-batsugun"}}
+J
+case "$1" in trial) OUT=games-trial ;; play) OUT=games ;; *) exit 93 ;; esac
+"$RUNS/.venv/Scripts/python.exe" -B -u -X utf8 experiments/$E/chain/pc/games_on_pc.py "$W/games.json" "$W/$OUT" "$1"; S=$?
+echo "RUN_EXIT=$S"; date -u +"$1 end %FT%TZ"
+exit $S
