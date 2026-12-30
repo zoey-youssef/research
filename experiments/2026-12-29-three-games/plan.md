@@ -217,7 +217,7 @@ The share is part of the price of a third game. It can't be told apart from the 
 **Question:** has a network of today's size room for the three teachers together?
 
 - **What it is:** a fresh network learns from stored test games how likely each teacher was to choose each of the 36 actions. No reward, no play. Three copies learn one teacher each; one copy learns all three at once.
-- **Fair:** the recipe of 2026-12-27, 4,000 updates with 256 decisions of each game, 90 games of each teacher, 10 kept aside. So each game gets the same in both.
+- **Fair:** the recipe of 2026-12-27, with smaller stores to stay under 2 GB (1,536 pictures of a game held at once, not 8,192; one playing process a game, not three; one decision in 6 kept, not in 3; 1,024 decisions of the games aside looked at, not 3,072): 4,000 updates with 256 decisions of each game, 90 games of each teacher, 10 kept aside. So each game gets the same in both.
 - **The teachers** are those of agent 1: Gunbird's and Gunhed's 80M agents with seed 2, and Batsugun's 40M agent with seed 2. Batsugun's 80M agent isn't ready yet. If Batsugun meets a mark by less than 0.02, or misses one, a repeat with the 80M agent is considered before anything follows from it.
 - **The number:** distance closed on the 10 games kept aside. 0 is an untrained network, 1 the teacher itself.
 - **Where:** the Mac's GPU. **About 1.8 hours** of training (0.27 s an update for 256 decisions, measured then), and half an hour to play the teachers' 300 games again with their probabilities. No PC. Most of the code exists; new are Batsugun and three games in one copy.

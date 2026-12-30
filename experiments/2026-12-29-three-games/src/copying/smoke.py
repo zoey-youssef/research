@@ -3,6 +3,7 @@ checks, and on the Mac's graphics card with `--stage copy --copy-scale smoke`.""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import multiprocessing
 import os
@@ -71,7 +72,7 @@ def make_teacher(spec, state, seed, device="cpu"):
 
 def dies(specs, found, folders, root, scale, device, at):
     """A whole process that ends at update ``at`` without a word, as when it is killed."""
-    train.run(specs, found, folders, lambda *p: os.path.join(root, *p), scale, torch.device(device), log=lambda _: None, guard=Guard(), die_at=at)
+    train.run(specs, found, folders, lambda *p: os.path.join(root, *p), scale, torch.device(device), log=lambda _: None, guard=Guard(), code="this", die_at=at)
 
 
 def killed(*args):
@@ -122,21 +123,47 @@ def run(work, device, log=print):
             with np.load(os.path.join(other, "%d.npz" % s)) as z:
                 was = dict(z)
             np.savez_compressed(os.path.join(other, "%d.npz" % s), **{**was, **how(was)})
-        return refused(lambda: train.run(specs, found, {**folders, "toy": other}, lambda *p: at("run-" + name, *p), scale, device, log=log, guard=Guard()), train.Refused, stream.Broken)
+        return refused(lambda: train.run(specs, found, {**folders, "toy": other}, lambda *p: at("run-" + name, *p), scale, device, log=log, guard=Guard(), code="this"), train.Refused, stream.Broken)
 
     need("stored odds" in spoilt("late", lambda z: {"odds": np.roll(z["odds"], 1, axis=0)}), "late odds")
     spoilt("pressed", lambda z: {"decisions": z["decisions"] ^ 4})  # left for right: other pictures, or another end
     need("ends at" in spoilt("short", lambda z: {"decisions": z["decisions"][:-3], "odds": z["odds"][:-3]}), "a game that is too short")
 
     # A run that is killed, then stopped by the memory guard, and goes on.
-    go = lambda guard, name="run": train.run(specs, found, folders, lambda *p: at(name, *p), scale, device, log=log, guard=guard)  # noqa: E731
+    go = lambda guard, name="run", code="this", scale=scale: train.run(specs, found, folders, lambda *p: at(name, *p), scale, device, log=log, guard=guard, code=code)  # noqa: E731
     killed(specs, found, folders, at("run"), scale, device.type, 27)
     curve = lambda: [r["update"] for r in progress.read_jsonl(at("run", "curve.jsonl"))]  # noqa: E731
     need(curve() == [0, 20], curve())
     progress.append(at("run", "curve.jsonl"), {"update": 40, "late": True})  # written, and the state after it not
     need("made up" in refused(lambda: go(Guard(25)), MemoryError), "the second stop")
     need(curve() == [0, 20, 40], curve())
-    out = go(Guard())
+    need("['code']" in refused(lambda: go(Guard(), code="other"), train.Refused), "a state of other code")
+    need("['scale']" in refused(lambda: go(Guard(), scale=dataclasses.replace(scale, looked=95)), train.Refused), "a state of another scale")
+    drawn, learned, draw, learn = [], [], stream.Pool.draw, train.Net.learn
+
+    def seen_draw(pool):
+        got = draw(pool)
+        drawn.append({s for s, _ in got[1]})
+        return got
+
+    def seen_learn(net, batches, lr):
+        learned.append((net, [x for b in batches for x in b], lr))
+        return learn(net, batches, lr)
+
+    stream.Pool.draw, train.Net.learn = seen_draw, seen_learn
+    try:
+        out = go(Guard())
+    finally:
+        stream.Pool.draw, train.Net.learn = draw, learn
+    # What the answer rests on: no game that is kept aside is learned from, and the joint copy learns from the very batches of the single ones, at the same rate.
+    seeds = range(teachers.SEED, teachers.SEED + scale.games)
+    apart, rest = plan.split(seeds, scale.aside)
+    need(set().union(*drawn) == set(rest) and not set().union(*drawn) & set(apart), "games kept aside were learned from, or others never")
+    of_one, each = len(GAMES) + 1, len(learned) // (len(GAMES) + 1)
+    need(each > 60 and len(learned) == of_one * each and len(drawn) == len(GAMES) * each, (len(learned), len(drawn)))
+    for k in range(0, len(learned), of_one):
+        *single, joint = learned[k : k + of_one]
+        need([id(x) for _, b, _ in single for x in b] == [id(x) for x in joint[1]] and len({lr for *_, lr in learned[k : k + of_one]}) == 1, "the joint copy got other batches or another rate")
     rounds = len(out["rounds"])
     need(rounds == (1 if out["rounds"][0]["reading"] == plan.ENOUGH else 2) and out["reading"] == out["rounds"][-1]["reading"] and curve() == list(range(0, scale.updates * rounds + 1, scale.look)), (out, curve()))
     rows = progress.read_jsonl(at("run", "curve.jsonl"))

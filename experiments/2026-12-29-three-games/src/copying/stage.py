@@ -57,7 +57,7 @@ def main(args, runs, provenance, logger):
             if other:
                 raise SystemExit("%s: %d of %d games differ from the stored ones" % (s.game, other, len(played)))
             log("%s: all %d games as stored, %d decisions" % (s.game, len(played), sum(x["decisions"] for x in played.values())))
-        out = train.run(specs, found, folders, lambda *p: at(args.copy_scale, *p), scale, torch.device(args.device), log=log, guard=guard, rounds=2 if args.copy_scale == "full" else 1)
+        out = train.run(specs, found, folders, lambda *p: at(args.copy_scale, *p), scale, torch.device(args.device), log=log, guard=guard, code=provenance[2], rounds=2 if args.copy_scale == "full" else 1)
         out = {**out, "commit": provenance[0], "inputs": provenance[2], "teachers": {g: x["sha256"] for g, x in found.items()}, "peak_private_gb": guard.overall_peak / 1e9, "peak_resident_gb": guard.overall_peak_rss / 1e9, "wall_s": time.time() - began}
         if args.device == "mps":
             out["mps_gb_at_end"] = torch.mps.driver_allocated_memory() / 1e9

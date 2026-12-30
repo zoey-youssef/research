@@ -4,6 +4,7 @@ from its last measurement."""
 from __future__ import annotations
 
 import concurrent.futures
+import dataclasses
 import json
 import multiprocessing
 import os
@@ -118,13 +119,13 @@ def memory(device, guard):
     return {"card": round(card / 1e9, 2), "private": round(guard.overall_peak / 1e9, 2)}
 
 
-def state_of(nets, done, best, untrained):
-    return {"nets": {k: {"policy": n.policy.state_dict(), "opt": n.opt.state_dict()} for k, n in nets.items()}, "done": done, "best": best, "untrained": untrained}
+def state_of(nets, done, best, untrained, of):
+    return {"of": of, "nets": {k: {"policy": n.policy.state_dict(), "opt": n.opt.state_dict()} for k, n in nets.items()}, "done": done, "best": best, "untrained": untrained}
 
 
-def run(specs, found, folders, at, scale, device, *, log, guard, rounds=2, die_at=None):
+def run(specs, found, folders, at, scale, device, *, log, guard, code, rounds=2, die_at=None):
     """Trains for ``rounds`` rounds, the second only after another word than "room enough", and returns {"reading", "rounds", ...}. ``specs``: the games' `boss.env.Spec`; ``found``: {game: its teacher's file, as
-    `teachers.find` gives}; ``folders``: {game: its played games}; ``at``: a path in the run's own folder."""
+    `teachers.find` gives}; ``folders``: {game: its played games}; ``at``: a path in the run's own folder. ``code``: the fingerprint of the code; a stored state of other code, teachers or scale is refused."""
     specs = [teachers.spec_of(s) for s in specs]
     env.alike(specs)
     games, mask, name = [s.game for s in specs], env.allowed(specs[0]), "+".join(s.game for s in specs)
@@ -162,8 +163,11 @@ def run(specs, found, folders, at, scale, device, *, log, guard, rounds=2, die_a
         nets[k] = Net(policy, columns, device)
     has = {k: games if k == plan.JOINT else [k] for k in nets}
     done, best, untrained, state = 0, {}, None, at("state.pt")
+    of = {"code": code, "teachers": {g: found[g]["sha256"] for g in games}, "scale": dataclasses.asdict(scale)}
     if os.path.exists(state):
         was = resume.load_ckpt(state)
+        if was.get("of") != of:
+            raise Refused("the stored state is of something else: %s" % sorted(k for k in of if (was.get("of") or {}).get(k) != of[k]))
         for k, n in nets.items():
             n.policy.load_state_dict(was["nets"][k]["policy"])
             n.opt.load_state_dict(was["nets"][k]["opt"])
@@ -190,7 +194,7 @@ def run(specs, found, folders, at, scale, device, *, log, guard, rounds=2, die_a
                 resume.save_ckpt(at("copy-%s.pt" % k), {"policy": model.cpu_state(n.policy), **best[k]})
         closed = {k: {g: plan.closed(x, untrained[g]) for g, x in v.items()} for k, v in kl.items()}
         progress.append(at("curve.jsonl"), {"update": u, "t": time.time(), "distance": kl, "closed": closed, "memory_gb": memory(device, guard), **trained})
-        resume.save_ckpt(state, state_of(nets, u, best, untrained))
+        resume.save_ckpt(state, state_of(nets, u, best, untrained, of))
         log("%5d updates: joint %s; alone %s; %s; %s" % (u, " ".join("%s %.3f" % x for x in closed[plan.JOINT].items()), " ".join("%s %.3f" % (g, closed[g][g]) for g in games), json.dumps(trained.get("seconds", {})), json.dumps(memory(device, guard))))
 
     def word():
