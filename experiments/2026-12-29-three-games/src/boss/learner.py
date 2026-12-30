@@ -53,7 +53,7 @@ class Learner(OverlapTrainer):
         self.every, self.rates, self.at_once, self.norms_every, self.seen, self.now = int(every), rates, int(at_once), int(norms_every), [], 0
         self.bomb = None if bomb is None else torch.as_tensor(bomb, dtype=torch.bool, device=kw["device"])
         super().__init__(*args, teachers=[], **kw)
-        if self.minibatch_size > self.at_once and self.minibatch_size % self.at_once:
+        if self.games == 1 and self.minibatch_size > self.at_once and self.minibatch_size % self.at_once:  # with several, each game's share goes through by itself
             raise ValueError("a minibatch of %d isn't whole parts of %d" % (self.minibatch_size, self.at_once))
         if self.games > 1 and (self.minibatch_size % self.games or self.policy.recurrent or self.minibatch_size // self.games > self.at_once and self.minibatch_size // self.games % self.at_once):
             raise ValueError("a minibatch of %d has no equal parts for %d games" % (self.minibatch_size, self.games))
@@ -170,7 +170,7 @@ class Learner(OverlapTrainer):
             if self.norms_every and self.iteration % self.norms_every == 0:
                 with self.times.gpu("measuring") if self.games > 1 else contextlib.nullcontext():
                     shares = [self._shares(advantages, returns, at) for at in (self.of_game if self.games > 1 else (None,))]
-                    if self.games == 2:
+                    if self.games > 1:
                         seen["angles"] = self._angles(advantages, returns)
                 seen.update({k: sum(x[k] for x in shares) / len(shares) for k in shares[0]})
                 for out, x in zip(each, shares):
@@ -251,9 +251,12 @@ class Learner(OverlapTrainer):
                 self.times.split("game %d" % g)
         finally:
             self.now = 0
-        if self.games == 2:  # the cosine of the angle between the two games' gradients: below 0 they pull against each other
-            dot, (a, c) = torch.stack([(x * y).sum() for x, y in zip(*grads)]).sum(), (torch.stack(torch._foreach_norm(g)).norm() for g in grads)
-            parts["grad_cos"] = dot / (a * c).clamp(min=1e-20)
+        lengths = [torch.stack(torch._foreach_norm(g)).norm() for g in grads]
+        for i, j in pairs(self.games):  # the cosine of the angle between two games' gradients: below 0 they pull against each other
+            dot = torch.stack([(x * y).sum() for x, y in zip(grads[i], grads[j])]).sum()
+            parts["grad_cos" if self.games == 2 else "grad_cos_%d-%d" % (i, j)] = dot / (lengths[i] * lengths[j]).clamp(min=1e-20)
+        if self.games > 2:
+            parts["grad_cos"] = torch.stack([parts["grad_cos_%d-%d" % x] for x in pairs(self.games)]).mean()
         for p, *own in zip(params, *grads):
             p.grad = torch.stack(own).mean(0)
         return parts, torch.stack(norms).mean()
@@ -312,11 +315,11 @@ class Learner(OverlapTrainer):
 
 
     def _angles(self, advantages, returns):
-        """Cosines between gradients, before any cut, as {"<part>/<whose>": cosine}. Whose: "cross" for the two games' (the mean of four pairs), "0" and "1" for two separate pieces of one game's own decisions,
-        from every second of its environments and from the others, since pieces that share an environment would agree more than two games can: the reference, since noisy gradients of so many weights are nearly at right angles whatever the games are. All pieces are of one size, half a game's share of a minibatch or more. Part: "all";
+        """Cosines between gradients, before any cut, as {"<part>/<whose>": cosine}. Whose: "cross" for two games' (the mean of four pairs of pieces, and with more than two games of all pairs of games, which then also stand by themselves as "0-1", "0-2", ...); "0", "1", ... for two separate pieces of one game's own decisions,
+        from every second of its environments and from the others, since pieces that share an environment would agree more than two games can: the reference, since noisy gradients of so many weights are nearly at right angles whatever the games are. All pieces are of one size, a game's share of a minibatch, however many games there are. Part: "all";
         "policy" (with the bonus) and "critic", each with its like; "critic-policy", one piece's critic with the other's policy; and "all" by `layers`. Draws nothing at random, changes no weight."""
         b, cfg, named = self._batch(advantages, returns), self.cfg, [(k, p) for k, p in self.policy.named_parameters() if p.requires_grad]
-        params, n = [p for _, p in named], min(self.minibatch_size // 2, self.at_once, len(self.of_game[0]) // 2)
+        params, n = [p for _, p in named], min(self.minibatch_size // self.games, self.at_once, len(self.of_game[0]) // 2)
         groups = {name: [i for i, (k, _) in enumerate(named) if layer(k) == name] for name in LAYERS}
         pieces = []
         try:
@@ -339,8 +342,10 @@ class Learner(OverlapTrainer):
             dot = lambda u, v: torch.stack([(p * q).sum() for p, q in zip(u, v)]).sum()  # noqa: E731
             return dot(x, y) / (dot(x, x) * dot(y, y)).sqrt().clamp(min=1e-20)
 
-        pairs, out = {"cross": [(0, 2), (0, 3), (1, 2), (1, 3)], "0": [(0, 1)], "1": [(2, 3)]}, {}
-        for whose, of in pairs.items():
+        between = {"%d-%d" % (i, j): [(2 * i + a, 2 * j + b) for a in (0, 1) for b in (0, 1)] for i, j in pairs(self.games)}
+        groups_of = {"cross": [x for of in between.values() for x in of], **{str(g): [(2 * g, 2 * g + 1)] for g in range(self.games)}, **(between if self.games > 2 else {})}
+        out = {}
+        for whose, of in groups_of.items():
             mean = lambda f, of=of: torch.stack([f(pieces[i], pieces[j]) for i, j in of]).mean()  # noqa: E731
             for part in ("all", "policy", "critic"):
                 out["%s/%s" % (part, whose)] = mean(lambda x, y, part=part: cos(x[part], y[part]))
@@ -348,6 +353,11 @@ class Learner(OverlapTrainer):
             for name, only in groups.items():
                 out["%s/%s" % (name, whose)] = mean(lambda x, y, only=only: cos(x["all"], y["all"], only))
         return dict(zip(out, torch.stack(list(out.values())).tolist()))
+
+
+def pairs(games):
+    """[(0, 1), (0, 2), ...]: every two of so many games."""
+    return [(i, j) for i in range(games) for j in range(i + 1, games)]
 
 
 LAYERS = ("pictures", "large", "outputs")

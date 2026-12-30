@@ -64,18 +64,18 @@ FALL = 5
 """Iterations until the learning rate has fallen."""
 
 
-def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games=None, **more):
+def make(device, seed, log, *, arm=settings.TWO, changes=(), kernels=None, games=None, envs=ENVS, **more):
     from gthrl.overlap import EnvGroups
 
     entry.seed_all(seed)
     hw = picture(device)
     policy = model.make_policy((*hw, 3), (True,) * 8, "toy").to(device)
-    per = ENVS * STEPS * arm.every
+    per = envs * STEPS * arm.every
     rates = lambda f: (course.value(f, (settings.RATE, settings.RATE_THEN, FALL * per), changes, "lr"), course.value(f, (settings.ENTROPY, settings.ENTROPY, per), changes, "entropy"))  # noqa: E731
     cfg = dataclasses.replace(settings.ppo_config(settings.FULL, arm), num_steps=STEPS, num_minibatches=2)
     how = {"at_once": PART, "norms_every": 2, "bomb": BOMB, **more}
     return learner.Learner(
-        EnvGroups(games or [_Game(hw, arm), _Game(hw, arm)]), policy, cfg, every=arm.every, rates=rates, device=device, game_of_env=[0] * ENVS, total_steps=settings.CEILING, seed=seed, log=log, conv_tf32=False,
+        EnvGroups(games or [_Game(hw, arm), _Game(hw, arm)]), policy, cfg, every=arm.every, rates=rates, device=device, game_of_env=[0] * envs, total_steps=settings.CEILING, seed=seed, log=log, conv_tf32=False,
         encoder_kernels=kernels or settings.kernels(device.type), **how,
     )
 
@@ -85,7 +85,7 @@ def run(name, quick=False):
     device = devices.resolve(name)
     found = [stored_teacher(device)]  # turns TF32 off by itself
     with devices.conv_tf32(False):  # as `Trainer.train` does for itself: what is worked out here beside it must round alike
-        found += [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), taught(device), taught_goes_on(device), sides(device)]
+        found += [in_parts(device), goes_on(device, quick), watched(device), each_alone(device), shared_goes_on(device), taught(device), taught_goes_on(device), sides(device), three_games(device)]
     if device.type == "cuda":
         with devices.conv_tf32(False):
             found.append(same_kernels(device))
@@ -204,6 +204,61 @@ def each_alone(device):
     against = tr._angles(b_adv, turned)
     assert len(angles) == 3 * 7 and angles["critic/cross"] > 0.5 and against["critic/cross"] < -0.5 and min(against["critic/0"], against["critic/1"]) > 0.5, (angles, against)
     return "two games' step is the mean of each one's own within %.1g of its length (one gradient for both: %.2g)" % (far, pooled)
+
+
+def three_games(device):
+    """Three games, a third of every minibatch each, with parts as in the training: a minibatch isn't whole parts of `at_once`, a game's share is. The step is the mean of the three gradients that each gives alone, with its own teacher's pull; the
+    angles of every pair are those of the gradients worked out here; and a loaded run goes on as the one that stayed."""
+    arm, plays, hw = settings.FOUR, [0, 0, 1, 1, 2, 2], picture(device)
+    teachers = [frozen(device, 101 + k, 1000) for k in range(3)]
+
+    def fresh(seed, log=lambda row: None, **more):
+        games = [_Game(hw, arm), _Loud(hw, arm), _Game(hw, arm)]
+        return make(device, seed, log, arm=arm, games=games, envs=len(plays), plays=plays, at_once=2 * PART, teach={"policies": teachers, "weight": 1.0, "fade": 10**9, "floor": 0.25}, **more)
+
+    tr = fresh(13, measure=False)
+    assert tr.minibatch_size == 3 * PART and tr.minibatch_size % tr.at_once, "not the training's case"
+    b = rollout(tr)
+    adv, ret = (b[k].reshape(STEPS, len(plays)) for k in ("adv", "ret"))
+    game = torch.tensor(plays, device=device).repeat(STEPS)
+    seen = [mb for mb, _ in tr._minibatches()]
+    assert sorted(torch.cat(seen).tolist()) == list(range(tr.batch_size)) and all(game[mb].tolist() == [0] * PART + [1] * PART + [2] * PART for mb in seen), "a minibatch isn't a third of each game"
+    cos = lambda x, y: float(x @ y / x.norm() / y.norm())  # noqa: E731
+    # Without the teachers' part, as the angles are measured.
+    angles, before = tr._angles(adv, ret), whole(tr)
+    n = min(tr.minibatch_size // 3, tr.at_once, STEPS)
+    pieces = [gradient(tr, b, torch.arange(0, STEPS, STEPS // n, device=device) * len(plays) + env)[0] for env in range(len(plays))]
+    want = {"all/%d-%d" % (i, j): sum(cos(pieces[2 * i + k], pieces[2 * j + m]) for k in (0, 1) for m in (0, 1)) / 4 for i, j in learner.pairs(3)}
+    want.update({"all/cross": sum(want.values()) / 3, **{"all/%d" % g: cos(pieces[2 * g], pieces[2 * g + 1]) for g in range(3)}})
+    assert len(angles) == 7 * 7 and all(abs(angles[k] - v) < 1e-3 for k, v in want.items()) and whole(tr) == before, (angles, want)
+    # With it.
+    (tr.tlogits, _), tr.pull = tr._taught(b["obs"]), 1.0
+    for g, policy in enumerate(teachers):
+        off_by = [float((tr.tlogits[game == g] - outputs(p, b["obs"][game == g])).abs().max()) for p in teachers]
+        assert off_by[g] < 1e-3 < 1e-2 < min(off_by[:g] + off_by[g + 1 :]), "game %d didn't get its own teacher: %s" % (g, off_by)
+    b, mb = tr._batch(adv, ret), seen[0]
+    with tr._pulled():
+        thirds = [alone(tr, b, of) for of in mb.chunk(3)]
+    tr.policy.train()
+    with devices.conv_tf32(tr.conv_tf32):
+        parts, _ = tr._each_game(b, mb)
+    got = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+    far, spoilt = off(got, sum(thirds) / 3), off(got, (thirds[0] + thirds[1]) / 2)
+    assert far < 1e-4 < 1e-2 < spoilt, "the step isn't the mean of the three: off by %g (of two of them: %g)" % (far, spoilt)
+    crossed = {"grad_cos_%d-%d" % (i, j): cos(thirds[i], thirds[j]) for i, j in learner.pairs(3)}
+    assert all(abs(float(parts[k]) - v) < 1e-3 for k, v in crossed.items()) and abs(float(parts["grad_cos"]) - sum(crossed.values()) / 3) < 1e-3, (parts, crossed)
+    batch, stays, loaded = tr.batch_size, [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        a, path = fresh(7, stays.append), os.path.join(tmp, "a.pt")
+        a.train(until_step=2 * batch)
+        a.save(path)
+        a.train(until_step=5 * batch)
+        c = fresh(7, loaded.append)
+        c.load(path)
+        c.train(until_step=5 * batch)
+    apart = farthest(a, c)
+    assert apart <= (0 if device.type == "cpu" else 1e-4) and len(stays[1]["each"]) == 3 and set(stays[1]["angles"]) == set(angles), "after a load the weights differ by %g" % apart
+    return "three games' step is the mean of each one's own within %.1g of its length, and a loaded run goes on %s" % (far, "bit for bit" if apart == 0 else "within %.2g" % apart)
 
 
 def shared_goes_on(device):
