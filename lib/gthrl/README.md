@@ -44,6 +44,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `clips` | `write_clip` / `write_game_clip`: a `.gthrec` recording's last seconds as an H.264 MP4 at the core's resolution, cropped and upright; `upright` |
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
 | `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)`; `Staged`: an encoder from a list of stages, IMPALA's and attention blocks ("Stages") |
+| `squares` | `Squares`: a transformer without convolutions over squares of the picture, told its game by a token ("Squares and a game token") |
 | `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask) |
 | `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required; `record=` records each episode), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
 | `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
@@ -52,7 +53,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
 | `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention ("The attention block's kernels"); `nvrtc` compiles them at run time |
-| `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
+| `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `squares.py`: what `Squares` costs beside `impala`; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -252,6 +253,76 @@ encoder = Staged(12, (160, 112), out_dim=256, stages=[
 - **Tested** (`tests/test_staged.py`): each norm, position and activation against the formulas in fp64 and by finite
   differences, on the CPU, MPS and CUDA; the stage orders; and a short PPO training with a mixed encoder.
 
+## Squares and a game token
+
+`squares.Squares` is a transformer without convolutions that is told which game it sees. It is a network for copying
+teachers, to be compared with `impala`; training with reward (`ppo`), acting's recordings and our kernels don't take it
+yet, since they call an encoder with the frames alone.
+
+```python
+from gthrl.squares import Squares
+
+net = Squares(12, (160, 112), square=8, width=128, blocks=4, head_width=16, games=3, own_vectors=True)
+features = net(frames, game)              # uint8 [N, 12, 160, 112] and int64 [N] -> [N, 128] (net.out_dim)
+net(frames, game, scale_game=other)       # the token of one game, the scales and shifts of another
+```
+
+```mermaid
+flowchart LR
+  F["frames [N, C, H, W]"] --> S["squares, each one<br/>linear layer + position"]
+  T["the game's token"] --> B
+  S --> B["blocks"]
+  V["the game's vector,<br/>length 1"] -->|"scales and shifts<br/>both norms"| B
+  B --> R["the token's state,<br/>LayerNorm"] --> O["features [N, width]"]
+```
+
+- **The game enters twice:** as the token, whose final state is all that is read out, and through a second vector of
+  `game_vector` numbers that scales and shifts both normalizations of every block (`ScaledBlock`). `scale_game` hands
+  the second path another game, to see what a wrong one does on each.
+- **`own_vectors=False`** has the same paths and one token and vector for all games, so it isn't told anything: the
+  comparison that shows whether being told helps. A seed gives both kinds the same other weights: the vectors are
+  drawn last, and the shared pair is the first game's.
+- **Squares:** the picture must divide evenly; 160 x 112 gives 20 x 14 = 280 at 8 pixels and 10 x 7 = 70 at 16. Anything
+  else is refused, not padded or cropped, so no bullet at an edge is lost unseen. A square holds all stacked frames
+  and colours (12 x 8 x 8 = 768 numbers).
+- **Size:** 993,632 weights as above, of which a game's own are 160 (128 + 32).
+- **The blocks are `encoders.Block`'s** layers: pre-norm, GELU, and a hidden layer 4 times the width, the ratio of ViT
+  ([[dosovitskiy2021image]], Table 1). Positions are learned, one vector a square, added once: kinds of position barely
+  differed there, and adding them at every layer changed little ([[dosovitskiy2021image#C11]]).
+- **The game's vector has length 1** whatever its weights are, as limiting it helped a network over 80 tasks
+  ([[hansen2024tdmpc2#C6]], where the length is at most 1).
+- **The last normalization** is a plain LayerNorm on the token: in pre-norm blocks the sum of all blocks' outputs is
+  never normalized otherwise, and the heads would see its size grow. No ReLU follows, unlike `impala`'s features.
+- **Initialization:** PyTorch's default for the linear layers, as in "Stages"; the token and the positions are normal
+  draws of 0.02; the scales and shifts start at zero, so every game starts with plain normalization. The vectors
+  behind them therefore get no gradient in the very first update, and do from the second on. No paper in the
+  knowledge base compares these starts: they are a choice, not a finding.
+- **The token starts faint** beside the squares, so another game changes an untrained network's features by only 5 to
+  7%; if telling the game brings no gain, this start is one untested reason why.
+- **The game's vector of 32 numbers hardly turned** in a small trial (120 updates): what a game's scales become is
+  learned in the shared layer behind it, so don't read anything into how alike the games' vectors end up.
+- **Attention on MPS is written out** (two products and a softmax, `squares.written_out`), as it is faster there than
+  PyTorch's `scaled_dot_product_attention`, which runs everywhere else. In our run on MPS (torch 2.10) the two gave the
+  same bits; the test allows features 1e-5 of their size and gradients 1e-4, on the CPU and CUDA too.
+- **Speed and memory** on the development Mac's GPU, 2026-12-30, two runs each with `speed/squares.py`: 8-pixel squares,
+  256 pictures forward and back, with a third of the optimizer's step (an update is 256 of each of 3 games):
+
+  | | 256 pictures | Process at most | Moves for 8 pictures |
+  |---|---|---|---|
+  | `Squares`, written out, parts of 64 | 0.78 and 0.81 s | 2.8 GB | 9.6 and 10.0 ms |
+  | `Squares`, PyTorch's attention, parts of 64 | 0.98 and 0.98 s | 3.0 GB | 13.6 and 13.4 ms |
+  | `impala`, all at once | 0.19 and 0.20 s | 4.0 GB | 2.1 and 2.3 ms |
+
+  Measure again when torch changes: `python -I -B -u -X utf8 lib/gthrl/speed/squares.py --device mps`.
+- **Memory grows with the pictures in one pass,** so learn in parts and add the gradients up: no layer looks across
+  pictures, so the gradient is the same but for rounding.
+- **In a trace** (`torch.profiler`) the parts are `squares/cut`, `squares/block0` and on, and `squares/read`:
+  21 us of the CPU's time a pass (`speed/squares.py` measures it), too little to see in an update.
+- **An empty batch** is refused, since MPS can't do attention over nothing. **A game out of range** raises on the CPU. On a GPU it isn't checked, since that would wait for the device in every pass.
+- **Tested** (`tests/test_squares.py`): the network against its formulas in fp64, both attentions, learning in parts,
+  `own_vectors=False` against equal vectors, a wrong game on each path, a gradient for every weight, how it starts,
+  seeds, the plan's size, what is refused, and the speed script.
+
 ## The encoder's kernels
 
 In the update PyTorch runs each small step of the IMPALA encoder as a kernel of its own over whole feature maps:
@@ -414,6 +485,7 @@ What of a network has a kernel of ours, and what was tried. "Measured" is on an 
 | Attention: scores, softmax, weighted sum | `scaled_dot_product_attention` (memory-efficient kernel for fp32) | `attention.cu` `attend`, `attend_back` | in use for the update; about 3.6 times faster at our sizes ("The attention block's kernels") |
 | A block's linear layers with their norm, activation, bias and skip | cuBLAS product, elementwise kernels, LayerNorm | none: written, the blocks' pass 10 to 20% slower than with cuBLAS, taken out | PyTorch's |
 | LayerNorm or RMS norm alone, a projection (`Norm`, `Project` stages) | LayerNorm, cuBLAS | none | PyTorch's |
+| `Squares`: cutting, linear layers, norms with the game's scales, attention | cuBLAS, elementwise kernels, `scaled_dot_product_attention` (written out on MPS) | none | PyTorch's; not measured on CUDA ("Squares and a game token") |
 | The last linear layer and its ReLUs | cuBLAS, elementwise | none | PyTorch's |
 | LSTM core | `lstm_cell` step by step, recorded as CUDA graphs ("The core's update") | none | PyTorch's, recorded |
 | Acting (forward passes of a rollout) | PyTorch's kernels, recorded as CUDA graphs ("Acting") | none in use; recorded, ours gain nothing at 8 pictures a pass and up to 39% at 48 ("The attention block's kernels"; measured, not wired in) | PyTorch's, recorded |
@@ -1126,7 +1198,7 @@ Each case goes through these phases, every run in the same one at the same time:
 `check.sh` (no flags) builds the venv (gthrun's pins), the harness at `HARNESS_COMMIT` and its
 test core under `runs/gthrl/`, then runs `tests/`: the encoders and the policy (masks, head
 routing, the LSTM's resets), GAE against its definition, the distillation KL, life loss, the
-frame stack, the overlapped rollout (the same buffers as the lockstep one's, with a policy that
+frame stack, the transformer over squares ("Squares and a game token"), the overlapped rollout (the same buffers as the lockstep one's, with a policy that
 draws nothing at random), a teacher's falling weight, the kickstart (what is dropped, the critic's targets, both
 networks learning a made-up set, the carried core state, resuming), and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a
