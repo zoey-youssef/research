@@ -851,3 +851,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-28-two-games-pull-stays | done |  |  |
 | 2026-12-29-batsugun-longer | done |  |  |
 | 2026-12-29-two-games-let-go | done |  |  |
+| 2026-12-30-game-token | approved |  |  |
