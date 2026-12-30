@@ -52,7 +52,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
 | `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention blocks ("The attention block's kernels"); `nvrtc` compiles them at run time |
-| `speed/` | `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
+| `speed/` | `attention.py`: what attention costs in an update, with PyTorch's kernels, ours and recordings; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -303,7 +303,7 @@ the pooling's bytes, so a run also needs less GPU memory.
 ## The attention block's kernels
 
 **Not yet run on a card.** `attention.py` and `attention.cu` are written and checked on the CPU only (below); every
-speed here is still to be measured. Until then use
+speed here is still to be measured, and `speed/attention.py` is the script for that. Until then use
 `encoder_kernels="torch"` for an encoder with attention.
 
 With `encoder_kernels="fused"`, an `encoders.Staged` that starts with three `Conv` stages runs those in fused.cu's
@@ -328,8 +328,8 @@ input, `qkv`, attention's output, the feed-forward part's input and `fc0`'s outp
 - **What PyTorch does there** (PyTorch 2.10's documentation and source, read 2026-12-29):
   `scaled_dot_product_attention` chooses on CUDA between FlashAttention, a memory-efficient kernel and its plain
   implementation (two matrix products and a softmax). FlashAttention takes 16-bit floats only, so our fp32 gets one
-  of the other two; which one runs at our sizes, and what it costs, is the measurement's first question.
-  The linear layers are cuBLAS matrix products, which are
+  of the other two; which one runs at our sizes, and what it costs, is the measurement's first question
+  (`speed/attention.py`'s `torch` against `torch-math`). The linear layers are cuBLAS matrix products, which are
   hard to beat on arithmetic: `dense` can only win by the passes it saves.
 - **Limits.** Channels in fours (the width, the feed-forward width and a head's width). `dense` keeps its weights in
   constant memory, 64 KB a program, so a layer with more than 16,384 weights runs as several launches, each over a
@@ -343,8 +343,8 @@ input, `qkv`, attention's output, the feed-forward part's input and `fc0`'s outp
 - **Recorded as CUDA graphs:** a block's kernels, their weights' copies to constant memory and the sums are all
   work on the stream, with fixed shapes and no wait for the card, so a forward and backward can be recorded
   (`torch.cuda.make_graphed_callables`) and replayed; `tests/test_attention.py` compares the bits. The trainers
-  don't record the update's encoder today: whether that pays, with PyTorch's kernels or ours, is
-  still to be measured.
+  don't record the update's encoder today: whether that pays, with PyTorch's kernels or ours, is what
+  `speed/attention.py` measures (`-recorded` variants).
 - **Checked on the CPU, which is not a test of CUDA code:** the same source compiled by clang and run by a small
   emulator (a fiber a thread, in shuffled order between barriers; shared memory filled with NaN; guard bytes around
   every array; 16-byte alignment checked). There the output and every gradient agree with fp64 to rounding at five
@@ -354,6 +354,23 @@ input, `qkv`, attention's output, the feed-forward part's input and `fc0`'s outp
   threads and memory, CUDA graphs, and any speed.
 - **Tests for the card** (`tests/test_attention.py`, skipped without CUDA): the above, plus the same bits with
   other thread counts, recorded against unrecorded, and a short training with them.
+
+### Measuring it
+
+```sh
+python -I -B -u -X utf8 lib/gthrl/speed/attention.py --out <folder> --scope encoder   # the whole encoder
+python -I -B -u -X utf8 lib/gthrl/speed/attention.py --out <folder> --scope blocks    # the attention blocks alone
+```
+
+Made-up frames of Gunbird's size, a minibatch of 512, IMPALA's three stages, then two blocks of width 64 with 4
+heads over the 20 x 14 grid (all options). Each variant's forward and backward: PyTorch as it comes, PyTorch with
+plain attention, our convolution kernels, each part of ours, all of ours, and each of these recorded as CUDA
+graphs. It reports the time of a pass, which implementation PyTorch's attention chose, the launches a pass, the
+time in which the card ran a kernel or a copy (from a torch.profiler trace) and so the card's idle share of an
+unprofiled pass, the memory at most and kept, and that the gradients agree. TF32 is off throughout. A variant that
+runs out of memory is reported and the rest go on: all chosen variants stay loaded and a recording keeps a pass's
+maps, so with 10 GB the whole encoder at 512 samples takes few variants a run (`--variants`, `--samples`,
+`--card-gb`). A run stops after `--seconds` (240), so it fits a block of five minutes.
 
 ## Our kernels and PyTorch's
 

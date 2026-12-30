@@ -485,3 +485,83 @@ def test_phase_1_is_measured_too(testcore, tmp_path, device):
     if device == "cuda":
         assert cells["lstm-kick"]["phase1_gpu_live_bytes"] == phase1["gpu_live_bytes"] <= cells["lstm-kick"]["gpu_live_bytes"]
     assert cells["stack"]["phase1_gpu_live_bytes"] is None
+
+
+def test_attention_launches_and_idle_share():
+    """speed/attention.py's reading of a trace: two passes of 100 us, three launches (one a graph's) and a copy from
+    the processor, four kernels and a copy on the card, which is busy 85 of the 200 us (two kernels overlap)."""
+    from gthrl.speed import attention as measured
+
+    mark = functools.partial(event, "user_annotation")
+    trace = {"traceEvents": [
+        mark("speed/passes", 100, 200), mark("other", 0, 400),
+        event("cuda_runtime", "cudaLaunchKernel", 101, 2), event("cuda_driver", "cuLaunchKernel", 110, 2), event("cuda_runtime", "cudaGraphLaunch", 200, 2),
+        event("cuda_runtime", "cudaMemcpyAsync", 120, 2), event("cuda_runtime", "cudaStreamSynchronize", 290, 5), event("cuda_runtime", "cudaLaunchKernel", 50, 2),
+        event("kernel", "a", 105, 20, tid=7), event("kernel", "b", 115, 20, tid=7), event("gpu_memcpy", "Memcpy DtoD", 140, 10, tid=7),
+        event("kernel", "c", 210, 30, tid=7), event("kernel", "d", 250, 15, tid=7), event("kernel", "before", 60, 10, tid=7),
+        {"ph": "M", "name": "process_name"},
+    ]}
+    r = measured.launch_report(trace)
+    assert (r["launches"], r["kernels"], r["copies"]) == (4, 4, 1)
+    assert r["busy_s"] == pytest.approx(85e-6) and r["window_s"] == pytest.approx(200e-6) and r["idle_share"] == pytest.approx(0.575)
+    assert measured.launch_report({"traceEvents": [mark("speed/passes", 0, 10)]}) is None
+
+
+def test_attention_command_where_there_is_no_card(tmp_path, capsys):
+    """The whole command on the CPU, small: PyTorch's variants are measured and compared, and ours say why they can't."""
+    from gthrl.speed import attention as measured
+
+    out = str(tmp_path / "out")
+    assert measured.main(["--out", out, "--scope", "encoder", "--device", "cpu", "--samples", "2", "--frames", "4", "36", "28", "--width", "16", "--heads", "2", "--mlp", "24", "--rounds", "2", "--passes", "2"]) == 0
+    with open(os.path.join(out, "attention.json"), encoding="utf-8") as f:
+        got = json.load(f)
+    rows = got["variants"]
+    assert list(rows) == list(measured.VARIANTS) and len(rows["torch"]["wall_ms"]) == 2 and rows["torch"]["off_first"] == 0
+    assert 0 < rows["torch-math"]["off_first"] < 1e-5
+    assert "CUDA" in rows["ours-recorded"]["cant"] and "CUDA" in rows["torch-recorded"]["cant"]
+    assert rows["torch"]["attention"] in ("math", "flash_attention") and rows["torch-math"]["attention"] == "math"  # PyTorch's own choice
+    assert "| torch |" in capsys.readouterr().out
+    assert measured.main(["--out", out, "--scope", "blocks", "--device", "cpu", "--samples", "2", "--frames", "4", "36", "28", "--width", "16", "--heads", "2", "--mlp", "24", "--rounds", "1", "--passes", "1", "--seconds", "0"]) == 0
+    with open(os.path.join(out, "attention.json"), encoding="utf-8") as f:
+        got = json.load(f)
+    assert "cnn" not in got["variants"] and got["stopped_after_rounds"] == 0 and got["variants"]["torch"]["wall_ms"] == []
+
+
+SMALL = ["--scope", "encoder", "--device", "cpu", "--samples", "2", "--frames", "4", "36", "28", "--width", "16", "--heads", "2", "--mlp", "24", "--passes", "2"]
+
+
+def test_attention_passes_all_without_tf32(tmp_path, monkeypatch):
+    """Every pass, the ones before the timed rounds too (a recording keeps the kernels of its recording), runs
+    with TF32 off for convolutions, and the process's switch is put back."""
+    from gthrl.speed import attention as measured
+
+    seen, real = [], measured.gradients
+    monkeypatch.setattr(measured, "gradients", lambda *a: seen.append(torch.backends.cudnn.allow_tf32) or real(*a))
+    monkeypatch.setattr(torch.backends.cudnn, "allow_tf32", True)
+    measured.measure(measured.parse(["--out", str(tmp_path), *SMALL, "--rounds", "1", "--variants", "torch", "torch-math"]), log=lambda line: None)
+    assert seen == [False] * 8 and torch.backends.cudnn.allow_tf32 is True
+
+
+def test_attention_variant_out_of_memory_in_a_round(tmp_path, monkeypatch):
+    """A variant that fails in a timed round is a result ("cant"), the others go on, and the file is there after
+    every round. The table shows an idle share of 0 as 0%."""
+    from gthrl.speed import attention as measured
+
+    real, rounds, path = measured.timed, [], os.path.join(str(tmp_path), "attention.json")
+
+    def timed(run, *a):
+        rounds.append(os.path.exists(path))
+        if isinstance(run, measured.Math) and len(rounds) > 2:
+            raise torch.OutOfMemoryError("out of memory\nthe allocator's table")
+        return real(run, *a)
+
+    monkeypatch.setattr(measured, "timed", timed)
+    out = measured.measure(measured.parse(["--out", str(tmp_path), *SMALL, "--rounds", "3", "--variants", "torch", "torch-math"]), log=lambda line: None)
+    rows = out["variants"]
+    assert rows["torch-math"]["cant"] == "OutOfMemoryError: out of memory" and len(rows["torch-math"]["wall_ms"]) == 1
+    assert len(rows["torch"]["wall_ms"]) == 3 and all(rounds) and len(rounds) == 5
+    with open(path, encoding="utf-8") as f:
+        assert json.load(f)["variants"].keys() == rows.keys()
+    rows["torch"].update(idle_share=0.0, profile={"busy_ms": 1.0, "profiled_idle_share": 0.25, "launches": 3, "kernels": 2})
+    line = next(x for x in measured.table(out).splitlines() if x.startswith("| torch |"))
+    assert "| 0% | 25% | 3 | 2 |" in line and "can't: OutOfMemoryError" in measured.table(out)
