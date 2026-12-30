@@ -6,34 +6,28 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
-#   --stage look           (the default) the checks on the real games, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
-#   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
-#   --stage measure --stored-states <state> --teach-gunbird <state> --teach-gunhed <state> --teach-gunhed-else <state> --stored-speed <measured-4.json>
-#                          the speed test on TheaterPC: at most 15 minutes, the pair that lets go side by side, from the stored states. It asks for both checks of the pause, and refuses other teachers or states than the stored runs'.
-#   --stage train --stored-states <state> --spent-min <minutes> --exploratory --gates-clear     the training there: the pair whose teachers let go, then the pair whose teachers stay. It asks for a speed test of this very code that passed,
-#                          and saves and stops after 6 hours of work, with what came before it in any attempt: --spent-min is what the other jobs took.
-#   --stage copy --device mps --ram-cap-gb 7.5 --copy-teachers GAME=STATE... --copy-stored GAME=FOLDER... --data-dir D --rom-dir R
-#                          the copy test on the Mac (plan.md, "The copy test"): the teachers' games again, then the four copies, about 1.4 hours a round. Started again, it goes on. Writes runs/<id>/copying/full/read.json.
-#                          --copy-scale speed: 60 updates, for time and memory; --copy-scale smoke --device mps: made-up games.
-#   --stage games --trained <copied state>    the test games on the Mac, of both games, of the last two networks that both sides have.
-#   --stage read --trained <copied state>     the plan's marks on them: prints the reading and writes runs/<id>/read.json.
-# While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
+# Other arguments go to src/main.py. The full run needs, none of it in the repo:
+#   --device mps --teachers GAME=STATE... --data-dir D --rom-dir R     and the teachers' stored games in runs/<id>/games/<game>/ (or --games F).
+#   The same command goes on after a stop, a crash or a restart of the Mac. News: runs/<id>/full/news/; log.txt and status.txt beside it.
+#   --stage speed          60 updates of each kind of step, for the time and the memory.
+#   --rehearse             the whole plan on the real games with a few updates, some minutes; results only under runs/<id>/.
+#   --stage more --networks B --starts 1 2 3     further starts after the run's end (plan.md, "Outcomes").
+# While it runs, from any terminal:
+#   run.sh --pause         it saves itself and leaves the graphics card and the memory, within seconds; run.sh --go goes on.
+#                          Going on draws the pictures since the last 500 updates again: up to some minutes without a new line.
+#                          What has nothing to save begins again: prepare (a minute) and the memory check (half an hour).
+#   run.sh --stop          it saves itself and ends.
+#   run.sh --status        how far it is.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
-#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe, for lib/gthrl/check.sh --setup.
 #   GTH_HARNESS_URL  where check.sh fetches the harness from (default: GitHub); a local checkout works.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
-
-# When this began: the time limit on TheaterPC counts the set-up too (src/boss/stage.py, work_s).
-RUN_BEGAN="$(date +%s)"
-export RUN_BEGAN
 
 UV_VERSION=0.13.10
 PYTHON_VERSION=3.12
@@ -42,6 +36,14 @@ EXP_ID="$(basename "$HERE")"
 REPO="$(cd "$HERE/../.." && pwd -P)"
 RUNS="$REPO/runs/$EXP_ID"
 mkdir -p "$RUNS/logs"
+
+# 0. A word to a run that is going (src/copying/chain.py reads the file HALT).
+case "${1:-}" in
+  --pause) echo pause > "$RUNS/HALT"; echo "it will pause after this update"; exit 0 ;;
+  --stop) echo stop > "$RUNS/HALT"; echo "it will stop after this update"; exit 0 ;;
+  --go) rm -f "$RUNS/HALT"; echo "it goes on"; exit 0 ;;
+  --status) cat "$RUNS/full/status.txt"; exit 0 ;;
+esac
 
 native() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 venv_python() { if [ -x "$1/Scripts/python.exe" ]; then echo "$1/Scripts/python.exe"; else echo "$1/bin/python"; fi; }
@@ -100,9 +102,9 @@ PY="$(venv_python "$VENV")"
 # 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
 #     runs/gthrl/, and a .pth puts it on this venv's path.
 SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-rm -f "$SITE/gunhed-color-harness.pth"
+rm -f "$SITE/game-token-harness.pth"
 bash "$REPO/lib/gthrl/check.sh" --setup
-native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/gunhed-color-harness.pth"
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/game-token-harness.pth"
 
 # One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
 # guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).

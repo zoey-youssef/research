@@ -1,28 +1,27 @@
-"""The whole copy test on the two made-up games of `boss.toy`, small: teachers with strong opinions play, a run is broken off and goes on, and faults that are planted must be noticed. On the CPU in the
-checks, and on the Mac's graphics card with `--stage copy --copy-scale smoke`."""
+"""The whole run on made-up games (`boss.toy`), small and on the CPU, through the same processes as the real one, with ends and faults planted at fixed updates: a kill, a pause, a full memory, a stop by hand,
+a learning rate whose numbers stop being finite. Nothing here waits for a time to pass, so a slow machine only takes longer."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
-import multiprocessing
 import os
-import queue
 import shutil
-import sys
-import time
 import types
 
 import numpy as np
-import psutil
 import torch
+from gthrun import memguard
 
 from boss import env, model, progress, settings, teaching
 
-from . import plan, stream, teachers, train
+from . import chain, child, marks, plan, prepare, stream, teachers, train
 
-GAMES = ("toy-back", "toy")
+TOYS = {"gunbird": "toy", "gunhed": "toy-back", "batsugunsp": "toy"}
 SHARP = 1500.0
 """What the made-up teachers' last layer is multiplied by, around its mean: an untrained network's choices are nearly even and hardly depend on the picture."""
+FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 11): "stop", ("trial-squares", 3): "nan"}
+"""{(step, updates done): what happens then, once}."""
 
 
 def need(ok, why):
@@ -38,147 +37,227 @@ def refused(f, *errors):
     raise AssertionError("a planted fault went unnoticed")
 
 
-class Guard:
-    """Stands in for the memory guard; it breaks a run off at its ``at``-th question."""
-
-    def __init__(self, at=None):
-        self.at, self.asked, self.overall_peak = at, 0, 0
-
-    def check(self):
-        self.asked += 1
-        if self.asked == self.at:
-            raise MemoryError("made up")
+def specs_of():
+    return {g: env.Spec.of(toy, settings.TOY_PROTOCOL) for g, toy in TOYS.items()}
 
 
-def make_teacher(spec, state, seed, device="cpu"):
+def make_teacher(spec, state, seed):
+    """An untrained network with strong opinions, stored as the training stores its agents."""
     torch.manual_seed(seed)
     hwc, mask = (*spec.settings["obs_size"], 3), env.allowed(spec)
     os.makedirs(state)
     np.save(os.path.join(state, "probe.npy"), env.random_pictures(spec, mask, 8 + settings.PICTURES - 1, seed))
     ctx = types.SimpleNamespace(path=lambda *p: os.path.join(state, *p), scale=types.SimpleNamespace(probe_n=8), picture_hwc=hwc, mask=mask, names=[spec.game])
     policy = model.make_policy(hwc, mask, spec.game)
-    last = [m for m in policy.modules() if isinstance(m, torch.nn.Linear) and m.out_features == len(mask)]
-    need(len(last) == 1, "the layer that gives the choices")
     batch = model.probe_batch(np.load(os.path.join(state, "probe.npy")), 8)
     with torch.no_grad():
-        last[0].weight.mul_(SHARP)
-        last[0].bias.sub_(model.logits(policy, batch, torch.device("cpu")).mean(0).float())
+        policy.actors[0].weight.mul_(SHARP)
+        policy.actors[0].bias.sub_(model.logits(policy, batch, torch.device("cpu")).mean(0).float())
     folder = os.path.join(state, "runs", "four-seed2", "snapshots")
-    model.save_snapshot(os.path.join(folder, "1.pt"), policy, ctx, snapshot_id=spec.game, arm="four", frames=1, nominal="80M", device=device)
+    model.save_snapshot(os.path.join(folder, "1.pt"), policy, ctx, snapshot_id=spec.game, arm="four", frames=1, nominal="80M", device="cpu")
     progress.write_json(os.path.join(folder, "80M.json"), {"file": "1.pt", "snapshot_id": spec.game, "nominal": "80M", "arm": "four", "seed": 2})
     return teaching.whole(state, "four-seed2", "80M")
 
 
-def dies(specs, found, folders, root, scale, device, at):
-    """A whole process that ends at update ``at`` without a word, as when it is killed."""
-    train.run(specs, found, folders, lambda *p: os.path.join(root, *p), scale, torch.device(device), log=lambda _: None, guard=Guard(), die_at=at)
-
-
-def killed(*args):
-    """Runs `dies` and waits until all that it began is gone too."""
-    p, seen = multiprocessing.get_context("spawn").Process(target=dies, args=args), set()
-    p.start()
-    while p.is_alive():
-        try:
-            seen.update(psutil.Process(p.pid).children(recursive=True))
-        except psutil.Error:
-            pass
-        time.sleep(0.2)
-    need(p.exitcode == 9 and len(seen) >= len(args[0]), "it wasn't killed: %s, %s" % (p.exitcode, seen))
-    _, left = psutil.wait_procs(seen, timeout=15)
-    need(not left, "these stayed after a kill: %s" % left)
-
-
-def run(work, device, log=print):
-    shutil.rmtree(work, ignore_errors=True)
-    at = lambda *p: os.path.join(work, *p)  # noqa: E731
-    scale, device = plan.SCALES["smoke"], torch.device(device)
-    specs = [env.Spec.of(g, settings.TOY_PROTOCOL) for g in GAMES]
-    found = {s.game: make_teacher(s, at("state", s.game), k) for k, s in enumerate(specs)}
-    need(refused(lambda: teachers.find({"toy": at("state", "toy")}, {"toy": ("four-seed2", "80M", "0" * 64)}), SystemExit), "another file")
-    need(teachers.find({"toy": at("state", "toy")}, {"toy": ("four-seed2", "80M", found["toy"]["sha256"])})["toy"] == found["toy"], "the teacher's file")
-
-    # They play, and what is there isn't played again.
-    folders = {g: at("games", g) for g in GAMES}
-    for s in specs:
-        played = teachers.play_all(s, found[s.game], folders[s.game], scale.games, log)
-        need(all(x["decisions"] > 20 for x in played.values()), "short games")
-        stored = at("stored", s.game)
-        shutil.copytree(folders[s.game], stored)
-        need(teachers.differences(played, stored) == 0, "the same games differ")
-        os.remove(os.path.join(folders[s.game], "1001.json"))
-        kept = os.stat(os.path.join(folders[s.game], "1000.npz")).st_mtime_ns
-        need(teachers.differences(teachers.play_all(s, found[s.game], folders[s.game], scale.games, log), stored) == 0 and os.stat(os.path.join(folders[s.game], "1000.npz")).st_mtime_ns == kept, "played again")
-        one = progress.read_json(os.path.join(stored, "1002.json"))
-        progress.write_json(os.path.join(stored, "1002.json"), {**one, "score": one["score"] + 1})
-        os.remove(os.path.join(stored, "1003.json"))
-        need(teachers.differences(played, stored) == 2, "another score and a missing game")
-
-    # Odds that are one decision late, and a button that wasn't pressed.
-    def spoilt(name, how):
-        other = at("spoilt", name)
-        shutil.copytree(folders["toy"], other)
-        for s in range(teachers.SEED, teachers.SEED + scale.games):
-            with np.load(os.path.join(other, "%d.npz" % s)) as z:
-                was = dict(z)
-            np.savez_compressed(os.path.join(other, "%d.npz" % s), **{**was, **how(was)})
-        return refused(lambda: train.run(specs, found, {**folders, "toy": other}, lambda *p: at("run-" + name, *p), scale, device, log=log, guard=Guard()), train.Refused, stream.Broken)
-
-    need("stored odds" in spoilt("late", lambda z: {"odds": np.roll(z["odds"], 1, axis=0)}), "late odds")
-    spoilt("pressed", lambda z: {"decisions": z["decisions"] ^ 4})  # left for right: other pictures, or another end
-    need("ends at" in spoilt("short", lambda z: {"decisions": z["decisions"][:-3], "odds": z["odds"][:-3]}), "a game that is too short")
-
-    # A run that is killed, then stopped by the memory guard, and goes on.
-    go = lambda guard, name="run": train.run(specs, found, folders, lambda *p: at(name, *p), scale, device, log=log, guard=guard)  # noqa: E731
-    killed(specs, found, folders, at("run"), scale, device.type, 27)
-    curve = lambda: [r["update"] for r in progress.read_jsonl(at("run", "curve.jsonl"))]  # noqa: E731
-    need(curve() == [0, 20], curve())
-    progress.append(at("run", "curve.jsonl"), {"update": 40, "late": True})  # written, and the state after it not
-    need("made up" in refused(lambda: go(Guard(25)), MemoryError), "the second stop")
-    need(curve() == [0, 20, 40], curve())
-    out = go(Guard())
-    rounds = len(out["rounds"])
-    need(rounds == (1 if out["rounds"][0]["reading"] == plan.ENOUGH else 2) and out["reading"] == out["rounds"][-1]["reading"] and curve() == list(range(0, scale.updates * rounds + 1, scale.look)), (out, curve()))
-    rows = progress.read_jsonl(at("run", "curve.jsonl"))
-    need(all(abs(x) < 1e-6 for v in rows[0]["closed"].values() for x in v.values()), "an untrained copy has closed something")
-    need(all(out["joint"][g] > 0.1 and out["single"][g] > 0.1 for g in GAMES), "nothing was learned: %s" % out)
-    again = go(Guard())
-    need({k: again[k] for k in ("reading", "joint", "single")} == {k: out[k] for k in ("reading", "joint", "single")} and curve() == [r["update"] for r in rows], "a finished run went on")
-
-    # A playing process that dies, a disk that is full, a number that isn't finite.
-    draw, least, distance = stream.Pool.draw, train.LEAST_GB, train.Net.distance
-
-    def dead(pool):
-        if pool.process.is_alive():
-            pool.process.kill()
-            pool.process.join()
-        pool.have, pool.uses = [], {}
-        while True:
-            try:
-                pool.ready.get(timeout=0.5)
-            except queue.Empty:
-                break
-        return draw(pool)
-
+def games(at, log=lambda _: None):
+    """Made-up teachers and their stored games: (the specs, {game: its teacher}, {game: the folder of its games})."""
+    specs, found, folders = specs_of(), {}, {}
+    was, teachers.WORKERS = teachers.WORKERS, 2
     try:
-        stream.Pool.draw = dead
-        need("has died" in refused(lambda: go(Guard(), "dead"), stream.Broken), "a dead playing process")
-        stream.Pool.draw, train.LEAST_GB = draw, 1e9
-        need("disk" in refused(lambda: go(Guard(), "full"), train.Refused), "a full disk")
-        train.LEAST_GB = least
-        train.Net.distance = lambda net, *a: distance(net, *a) if train.aligned.__code__ is sys._getframe(1).f_code else float("nan")
-        need("alike" in refused(lambda: go(Guard(), "nan"), train.Refused) and not os.path.exists(at("nan", "state.pt")), "a number that isn't finite")
+        for k, (g, s) in enumerate(specs.items()):
+            found[g], folders[g] = make_teacher(s, at("state", g), k), at("games", g)
+            teachers.play_all(s, found[g], folders[g], plan.SMOKE.games, log)
     finally:
-        stream.Pool.draw, train.LEAST_GB, train.Net.distance = draw, least, distance
+        teachers.WORKERS = was
+    return specs, found, folders
 
-    # The kept version is what was measured.
-    ck = torch.load(at("run", "copy-joint.pt"), weights_only=False)
-    hwc, mask = (*specs[0].settings["obs_size"], 3), env.allowed(specs[0])
-    policy = model.make_policy(hwc, mask, "toy")
-    policy.load_state_dict(ck["policy"])
-    odds, columns = teachers.odds(folders["toy"], range(teachers.SEED, teachers.SEED + scale.games))
-    picks = train.picks_of(odds, plan.split(range(teachers.SEED, teachers.SEED + scale.games), scale.aside)[0], scale.looked)
-    p = torch.from_numpy(np.stack([odds[s][k] for s in sorted(picks) for k in picks[s]])).to(device)
-    now = train.Net(policy, columns, device).distance(np.load(at("run", "aside-toy.npy"), mmap_mode="r"), p)
-    need(abs(now - ck["distance"]["toy"]) < 1e-4 and abs(plan.closed(now, out["untrained"]["toy"]) - out["joint"]["toy"]) < 1e-3, (now, ck["distance"], out))
-    return json.dumps({"reading": out["reading"], "joint": {g: round(x, 3) for g, x in out["joint"].items()}, "single": {g: round(x, 3) for g, x in out["single"].items()}, "rounds": rounds})
+
+def spoil(folder, out, how):
+    """A copy of the stored games in ``folder`` that ``how`` has changed."""
+    shutil.copytree(folder, out)
+    for s in prepare.seeds_of(plan.SMOKE):
+        path = os.path.join(out, "%d.npz" % s)
+        with np.load(path) as z:
+            was = dict(z)
+        np.savez_compressed(path, **{**was, **how(was)})
+    return out
+
+
+def plant(job):
+    """In a step's process: makes its faults happen. Each leaves a mark, and doesn't come again."""
+    name, folder = job["step"]["name"], os.path.join(os.path.dirname(job["log"]), "faults")
+    os.makedirs(folder, exist_ok=True)
+    draw, learn, now = stream.Pictures.draw, train.Learner.learn, [0]
+
+    def due(what):
+        """Whether ``what`` happens at this update, for the first time."""
+        mark = os.path.join(folder, "%s-%d" % (name, now[0]))
+        if FAULTS.get((name, now[0])) != what or os.path.exists(mark):
+            return False
+        child.touch(mark)
+        return True
+
+    def drawn(self, asked=lambda: None):
+        now[0] = self.at
+        if due("kill"):
+            os._exit(9)
+        if due("memory"):
+            raise memguard.MemoryCapExceeded("made up")
+        for word in (chain.PAUSE, chain.STOP):
+            if due(word):
+                progress.write_text(job["halt"], word)
+        return draw(self, asked)
+
+    def learned(self, batches, lr):
+        out = learn(self, batches, lr)
+        return out * float("nan") if self.rate == 1e-3 and due("nan") else out
+
+    stream.Pictures.draw, train.Learner.learn = drawn, learned
+
+
+def child_main(path):
+    job = progress.read_json(path)
+    if job["step"]:
+        plant(job)
+    return child.main(path)
+
+
+def runner(base, specs, found, folders, command, log):
+    job = {
+        "scale": "smoke", "device": "cpu", "threads": 1, "ram_cap_gb": 4.0, "specs": {g: {**dataclasses.asdict(s), "protocol": dict(s.protocol)} for g, s in specs.items()}, "folders": folders, "binding": {"inputs": "made up"},
+        "teachers": {g: os.path.dirname(x["probe"]) for g, x in found.items()}, "taught": {g: ("four-seed2", "80M", x["sha256"]) for g, x in found.items()}, "stored": {g: prepare.fingerprint(f, prepare.seeds_of(plan.SMOKE)) for g, f in folders.items()}, "yardstick": None,
+    }
+    r = chain.Runner(base, os.path.join(base, "run"), os.path.join(base, "data"), job, command, log)
+
+    def waited():
+        """Goes on once a pause has begun."""
+        if os.path.exists(r.halt_file) and os.path.exists(r.at("status.txt")) and open(r.at("status.txt")).read() == "paused\n":  # noqa: SIM115
+            need(r.process.poll() is not None, "a pause with a process still there")
+            os.remove(r.halt_file)
+
+    r.waited = waited
+    return r
+
+
+def run(work, command, log=print):
+    """The whole run, stopped by hand once and started again. Returns what `chain.whole` and `chain.further` do."""
+    shutil.rmtree(work, ignore_errors=True)
+    at, scale = lambda *p: os.path.join(work, *p), plan.SMOKE
+    specs, found, folders = games(at)
+    stop_at, marks.STOP_AT = marks.STOP_AT, {}  # what so small a run learns says nothing
+    too_far, marks.TOO_FAR = marks.TOO_FAR, 1e9
+    try:
+        r = runner(at(), specs, found, folders, command, log)
+        refused(lambda: runner(at(), specs, found, folders, command, log), SystemExit)  # two at once
+        r.prepared()
+        try:
+            chain.whole(scale, r.do, r.say, 1e9)
+            raise AssertionError("the stop by hand went unnoticed")
+        except chain.Over as e:
+            need(e.by_hand, "it ended by itself: %s" % e)
+        need(not os.path.exists(r.halt_file) and not os.path.exists(r.at("steps", "start-2", "reading.json")), "the stop")
+        first = os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns
+        r.lock.close()
+        r = runner(at(), specs, found, folders, command, log)
+        r.prepared()
+        out = chain.whole(scale, r.do, r.say, 1e9)
+        need(os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns == first, "a finished start was done again")
+        out = chain.further(scale, out, (plan.B,), [1], r.do, r.say)
+        r.lock.close()
+    finally:
+        marks.STOP_AT, marks.TOO_FAR = stop_at, too_far
+    met = set(os.listdir(r.at("faults")))
+    need(met == {"%s-%d" % k for k in FAULTS}, "faults that didn't come: %s" % met)
+    need(out["trial"]["found"]["squares"]["0.001"] is None, "the learning rate without finite numbers counted")
+    need(set(out["starts"]) == {plan.T, plan.C, plan.T1, plan.B} and set(out["starts"][plan.C]) == {1, 2}, out["starts"])
+    need({"memory.txt", "trial.txt", "start-1.txt", "start-2.txt", "B-1.txt"} == set(os.listdir(r.at("news"))), "the news")
+    need(not [f for _, _, fs in os.walk(r.at("steps")) for f in fs if f.startswith("state")], "a saved state stayed")
+
+    checked = progress.read_jsonl(r.at("steps", "memory", "curve.jsonl"))
+    need([x["update"] for x in checked] == list(range(0, scale.memory + 1, scale.memory_look)), "the memory check didn't begin again after its pause: %s" % checked)
+
+    # The start that was killed and paused is the one that nothing happened to, number by number.
+    torch.set_num_threads(1)
+    data = prepare.Data(specs, folders, lambda *p: at("data", *p), scale, torch.device("cpu"))
+    guard = types.SimpleNamespace(check=lambda: None, sample=lambda: 0, overall_peak=0)
+    step = plan.start_step(scale, 1, (plan.T, plan.C, plan.T1), out["trial"]["rates"])
+    yardstick = progress.read_json(at("data", "prepared.json"))["yardstick"]
+    plain = train.run(step, data, lambda *p: at("plain", *p), yardstick, {}, log=lambda _: None, guard=guard)
+    broken = progress.read_json(r.at("steps", "start-1", "reading.json"))
+    need(plain["order"] == broken["order"] and plain["networks"] == broken["networks"] and plain["wrong_token"] == broken["wrong_token"], "a stop changed the start: %s, %s" % (plain["networks"], broken["networks"]))
+    curves = [[x["update"] for x in progress.read_jsonl(p)] for p in (at("plain", "curve.jsonl"), r.at("steps", "start-1", "curve.jsonl"))]
+    need(curves[0] == curves[1] == list(range(0, scale.updates + 1, scale.look)), curves)
+    faults(at, data, found, yardstick, step, guard)
+    return out
+
+
+def faults(at, data, found, yardstick, step, guard):
+    """What must be refused, without a process for each."""
+    scale, judge = plan.SMOKE, plan.JUDGE
+    folder = data.folders[judge]
+    teacher = prepare.nets.Today(data.hwc, data.mask)
+    teacher.policy.load_state_dict(torch.load(found[judge]["path"], weights_only=False)["policy"])
+    prepare.aligned(teacher, data, prepare.MARKS, judge)
+
+    def with_games(name, how):
+        other = {**data.folders, judge: spoil(folder, at("spoilt", name), how)}
+        d = prepare.Data(data.specs, other, lambda *p: at("spoilt", name + "-run", *p), scale, data.device)
+        os.makedirs(d.at("aside"))
+        stream.aside(d.specs[judge], other[judge], d.picks(prepare.MARKS, judge)[0], d.file(prepare.MARKS, judge))
+        prepare.aligned(teacher, d, prepare.MARKS, judge)
+
+    need("stored odds" in refused(lambda: with_games("late", lambda z: {"odds": np.roll(z["odds"], 1, axis=0)}), prepare.Refused), "late odds")
+    refused(lambda: with_games("pressed", lambda z: {"decisions": z["decisions"] ^ 4}), prepare.Refused, stream.Broken)  # left for right
+    need("ends at" in refused(lambda: with_games("short", lambda z: {"decisions": z["decisions"][:-3], "odds": z["odds"][:-3]}), stream.Broken), "a game that is too short")
+    quiet = dict(log=lambda _: None)
+    need("aren't those" in refused(lambda: prepare.run(data, found, {judge: "0" * 64}, yardstick, **quiet), prepare.Refused), "other stored games")
+    need("another file" in refused(lambda: teachers.find({judge: at("state", judge)}, {judge: ("four-seed2", "80M", "0" * 64)}), SystemExit), "another teacher")
+    go = lambda name, step=step, binding={}, **kw: train.run(step, data, lambda *p: at(name, *p), yardstick, binding, guard=guard, **quiet, **kw)  # noqa: E731, B006
+
+    asked = iter([None] * 6 + ["enough"] * 99)
+    refused(lambda: go("other", halt=lambda: next(asked)), train.Halted)
+    need("other code" in refused(lambda: go("other", binding={"inputs": "changed"}), prepare.Refused), "a state of other code")
+    real = memguard.MemoryGuard(1, lambda _: None).start()  # the guard itself, over its limit from the start
+    try:
+        refused(lambda: train.run(step, data, lambda *p: at("over", *p), yardstick, {}, guard=real, **quiet), memguard.MemoryCapExceeded)
+    finally:
+        real.stop()
+    least = prepare.LEAST_GB
+    try:
+        prepare.LEAST_GB = 1e9
+        need("disk" in refused(lambda: go("full"), prepare.Refused), "a full disk")
+        prepare.LEAST_GB = least
+        need("disk" in refused(lambda: go("filling", tell=lambda done, _: setattr(prepare, "LEAST_GB", 1e9 if done >= 3 else least)), prepare.Refused), "a disk that fills up")
+        need(os.path.exists(at("filling", "state.pt")), "what was done before the disk was full is lost")
+    finally:
+        prepare.LEAST_GB = least
+    learn = train.Learner.learn
+    try:
+        train.Learner.learn = lambda self, *a: learn(self, *a) * float("nan")
+        need("isn't finite" in refused(lambda: go("nan"), train.NotFinite), "a number that isn't finite in a start")
+        # The one rate of a trial: it ends without a number, and the run goes on.
+        one = train.run(plan.trial_step(scale, plan.B1, (3e-3,), "trial-beyond"), data, lambda *p: at("beyond", *p), yardstick, {}, guard=guard, **quiet)
+        need(one["networks"]["0.003"]["closed"] is None and one["updates"] == 1, "a trial's only rate without finite numbers: %s" % one["networks"])
+    finally:
+        train.Learner.learn = learn
+    # Stopped between its last look and its reading: one line of the curve for each look.
+    write = progress.write_json
+    try:
+        progress.write_json = lambda *a: (_ for _ in ()).throw(KeyboardInterrupt())
+        refused(lambda: go("last"), KeyboardInterrupt)
+    finally:
+        progress.write_json = write
+    go("last")
+    need([x["update"] for x in progress.read_jsonl(at("last", "curve.jsonl"))] == list(range(0, scale.updates + 1, scale.look)), "a look counted twice")
+    pictures = stream.Pictures({judge: data.specs[judge]}, data.folders, [teachers.SEED], scale, 1)
+    try:
+        pictures.give_back(pictures.draw())
+        pictures.pools[judge].process.kill()
+        pictures.pools[judge].process.join()
+        need("has died" in refused(lambda: [pictures.give_back(pictures.draw()) for _ in range(99)], stream.Broken), "a dead playing process")
+    finally:
+        pictures.close()
+
+
+def told(out):
+    return json.dumps({"outcome": out["read"]["outcome"], "Gunhed": {n: {k: round(x[plan.JUDGE], 3) for k, x in v.items()} for n, v in out["starts"].items()}})

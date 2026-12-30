@@ -1,20 +1,17 @@
-"""The entry point behind run.sh for the experiment in plan.md: `--stage look` (the checks on the real game, on the Mac: what is reproduced), `measure` (the speed test) and `train` on
-TheaterPC (`boss.stage`). The smoke does the last two on a made-up game. From 2026-12-24-long-run."""
+"""The entry point behind run.sh for the experiment in plan.md: the whole plan in its order (the default), a speed test of it, and more starts after its end. `copying.chain` does the steps."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import argparse
-import json
+import dataclasses
 import os
 import re
 import subprocess
 import sys
-import time
-import types
 
 if not os.environ.get("CUBLAS_WORKSPACE_CONFIG"):  # unset or empty
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # gthrun.resume.CUBLAS_WORKSPACE
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-_SRC = os.path.dirname(os.path.abspath(__file__))
+_SRC = os.path.dirname(os.path.realpath(__file__))
 _LIB = os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))
 sys.path[:0] = [_SRC, _LIB]
 
@@ -22,200 +19,196 @@ from gthrun import entry  # noqa: E402
 from gthrun import results as RES  # noqa: E402
 
 SCAFFOLD = False
-_freeze = RES.pip_freeze
-RES.pip_freeze = lambda python: [no_folder(x) for x in _freeze(python)]
 REPO = os.path.dirname(_LIB)
-RUNS = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
-SEEDS = [0]  # the games' own are in boss.look
-DEVICE = "cpu"
-EXPECTED_WALL_S = 5 * 60  # of `look`, which is what is reproduced
-NO_CHECKS_WHY = "src/checks/ has some"
+EXPECTED_WALL_S = 23.5 * 3600
+RAM_CAP_GB = 7.5
+FOUND = "found.json"
+"""What the run found, in its folder: `--stage more` goes on from it."""
 
-
-def no_folder(line):
-    """A `pip freeze` line without this machine's folders: a package built from a folder keeps the folder's name only."""
-    return re.sub(r"file:\S*?([^/\\\s]+)[/\\]*(?=$|\s)", r"builds/\1", line)
-
-
-def local_paths(folder, names=("results.json", "results.md")):
-    """The places in the results' files that name a folder of this machine, which the repo may not have."""
-    out, here = [], [p for p in (os.path.expanduser("~"), REPO) if len(p) > 3]
-    for name in names:
-        with open(os.path.join(folder, name), encoding="utf-8") as f:
-            text = f.read().replace("\\\\", "/").replace("\\", "/")
-        found = re.findall(r"(?:file:|(?<![\w.])/(?:Users|home|private)/|\b[A-Za-z]:/)[^\s\"')`]*", text) + [p for p in here if p.replace("\\", "/") in text]
-        out += ["%s: %s" % (name, x) for x in found]
-    return out
-
-
-def tell_paths(run, names):
-    """Fails a smoke, and warns after a full run: its numbers are worth more than the line that needs an edit."""
-    found = local_paths(run.out_dir, names)
-    if found and run.smoke:
-        raise AssertionError("the results name this machine's folders: %s" % found[:5])
-    if found:
-        print("WARNING: the results name this machine's folders, which CI refuses: %s" % found[:5], flush=True)
-
-
-def run_checks(run):
-    """The checks, in a process of their own: the training's scheduler stays in this one, without torch."""
-    out = os.path.join(run.work, "checks.json")
-    if os.path.exists(out):
-        os.remove(out)
-    code = subprocess.run([sys.executable, "-I", "-B", "-u", "-X", "utf8", os.path.abspath(__file__), "--checks", out] + (["--smoke"] if run.smoke else [])).returncode
-    if code or not os.path.exists(out):
-        sys.exit("the correctness checks failed (exit code %d)" % code)
-    with open(out, encoding="utf-8") as f:
-        return json.load(f)
-
-
-def put_first(path, paragraphs):
-    """Puts paragraphs under results.md's title."""
-    with open(path, encoding="utf-8") as f:
-        title, rest = f.read().split("\n", 1)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write("%s\n\n%s\n%s" % (title, "\n\n".join("**%s**" % p for p in paragraphs), rest))
-
-
-REPRODUCE = ["Only the checks on the real game are reproduced: `./run.sh --stage look --data-dir <the harness's data folder> --rom-dir <the ROMs>`. On TheaterPC, with the arguments that `src/main.py` lists: `--stage pause`, `--stage measure`, then `--stage train --exploratory --gates-clear`."]
-
-
-def write_look(run, found, checks):
-    """The results of `look`."""
-    control, stored, played = found["control"], found["stored"], [x for arm in found["gunhed"].values() for x in arm.values()]
-    add = lambda k: sum(x[k] for x in played)  # noqa: E731
-    metrics = {
-        "untaught_differences": RES.metric(found["untaught"]["differences"], "values", found["untaught"]["iterations"]), "single_game_differences": RES.metric(control["differences"], "values", control["games"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
-        "reward_differences": RES.metric(add("different") + stored["different"], "steps", add("steps") + stored["credits"]), "entry_differences": RES.metric(add("read_otherwise"), "reads", add("steps")),
-    }
-    res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"look": found}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
-    put_first(os.path.join(run.out_dir, "results.md"), ["The checks on the real game pass, and nothing has trained yet." if found["passed"] else "The checks on the real game don't pass: %s." % "; ".join(found["why"])])
-    tell_paths(run, ("results.json", "results.md"))
-    print("%s: %s; results in %s (%.1f s)" % (run.id, "passed" if found["passed"] else found["why"], run.out_dir, res["wall_clock_s"]))
-
-
-def harness_dir():
-    return os.environ.get("GTHRL_HARNESS_DIR") or os.path.join(REPO, "runs", "gthrl", "harness")
+_freeze = RES.pip_freeze
+RES.pip_freeze = lambda python: [re.sub(r"file:\S*?([^/\\\s]+)[/\\]*(?=$|\s)", r"builds/\1", x) for x in _freeze(python)]  # without this machine's folders
 
 
 def harness_commit():
     """The harness that lib/gthrl/check.sh built."""
-    git = lambda *a: subprocess.run(["git", "-C", harness_dir(), *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+    folder = os.environ.get("GTHRL_HARNESS_DIR") or os.path.join(REPO, "runs", "gthrl", "harness")
+    git = lambda *a: subprocess.run(["git", "-C", folder, *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
     return {"repo": "game-transformer-harness", "sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
 
 
-def training(args, began):
-    """`--stage measure` and `--stage train`, on TheaterPC."""
-    from boss import progress, stage
+def command(what):
+    return [sys.executable, "-I", "-B", "-u", "-X", "utf8", os.path.realpath(__file__), what]
 
-    exp_dir = os.path.dirname(_SRC)
-    os.makedirs(RUNS, exist_ok=True)
-    if args.stage == "pause":
-        sys.exit(stage.pause_check(args, exp_dir, RUNS))
-    if args.stage == "measure":
-        sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
-    files, live = stage.refuse(args, exp_dir, RUNS, harness_commit())
+
+def pairs(items):
+    """{game: folder} of "game=folder" arguments, one for every game of the plan."""
+    from copying import plan
+
+    out = dict(x.split("=", 1) for x in items or [])
+    if set(out) != set(plan.GAMES) or not all(map(os.path.isdir, out.values())):
+        raise SystemExit("--teachers: one game=folder for each of %s, and the folders must be there" % ", ".join(plan.GAMES))
+    return {g: os.path.abspath(p) for g, p in out.items()}
+
+
+def job_of(args, scale, prov, games):
+    """What the steps' processes need (`copying.child`)."""
+    from boss import env, settings
+    from copying import plan
+
+    folders = {g: os.path.join(os.path.abspath(games), g) for g in plan.GAMES}
+    specs = {g: env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in plan.GAMES}
+    return {
+        "scale": scale, "device": args.device, "threads": 0, "ram_cap_gb": args.ram_cap_gb, "specs": {g: {**dataclasses.asdict(s), "protocol": dict(s.protocol)} for g, s in specs.items()}, "folders": folders,
+        "binding": {"inputs": prov[2], "dirty": prov[1], "device": args.device}, "teachers": pairs(args.teachers), "taught": plan.TEACHERS, "stored": plan.STORED, "yardstick": plan.YARDSTICK,
+    }
+
+
+def put_first(path, text):
+    """Puts the outcome under results.md's title."""
+    with open(path, encoding="utf-8") as f:
+        title, rest = f.read().split("\n", 1)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("%s\n\n%s\n%s" % (title, text.replace("\n", "\n\n"), rest))
+
+
+def write(run, out, device, checks):
+    """results.json and results.md, from what `chain` found."""
+    from copying import chain, marks, plan
+
+    metrics = {}
+    for n, starts in out["starts"].items():
+        for g in next(iter(starts.values())):
+            metrics["closed_%s_%s" % (n, g)] = RES.metric(marks.mean(x[g] for x in starts.values()), "1", len(starts))
+    read = out["read"]
+    for name, key in (("lead_C_T", "main"), ("lead_B_T", "B"), ("lead_C_B", "helps")):
+        if key in read:
+            x = read[key]
+            n = sum(len(out["starts"][k]) for k in name.split("_")[1:])
+            metrics[name] = RES.metric(x["lead"], "1", n, None if x["low"] is None else (x["low"], x["high"], 0.95))
+    metrics["trial_behind"] = RES.metric(out["trial"]["behind"], "1", 1)
+    if "gap" in read:
+        metrics["gap_T_T1"] = RES.metric(read["gap"]["behind"], "1", len(out["starts"][plan.T]) + len(out["starts"][plan.T1]))
+    seeds = sorted({plan.TRIAL_START, plan.MEMORY_START, *(k for v in out["starts"].values() for k in v)})
+    told = chain.told_read(read)
+    rows = ["| Start | %s |" % " | ".join("%s %s" % (n, chain.NAMES[g]) for n in out["starts"] for g in plan.NETWORKS[n].games)]
+    rows.append("|---" * (rows[0].count("|") - 1) + "|")
+    for k in sorted({k for v in out["starts"].values() for k in v}):
+        rows.append("| %d | %s |" % (k, " | ".join("%.3f" % out["starts"][n][k][g] if k in out["starts"][n] else "" for n in out["starts"] for g in plan.NETWORKS[n].games)))
+    sections = [("Distance closed, by start", rows)] if out["starts"] else []
+    reproduce = ["With `--device mps --teachers GAME=STATE ... --data-dir <the harness's data folder> --rom-dir <the ROMs>`, and the stored games under `runs/%s/games/`. No second run is planned (plan.md, \"Tolerances\")." % run.id]
+    run.write(verdicts={}, metrics=metrics, seeds=seeds, device=device, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"copying": chain.dumps(out)}, other_commits=[harness_commit()], sections=sections, reproduce_extra=reproduce)
+    put_first(os.path.join(run.out_dir, "results.md"), told)
+    here = [name for name in ("results.json", "results.md") for text in [open(os.path.join(run.out_dir, name), encoding="utf-8").read()] if os.path.expanduser("~") in text or REPO in text]  # noqa: SIM115
+    if here:
+        message = "%s name this machine's folders" % here
+        if run.smoke:
+            raise AssertionError(message)
+        print("WARNING: %s, which CI refuses" % message, flush=True)
+    print(told, flush=True)
+
+
+def real(args):
+    """The plan, its speed test, or more starts, on the real games."""
+    from boss import progress
+    from copying import chain, child, marks, plan
+
+    speed, more, rehearsal = args.stage == "speed", args.stage == "more", args.rehearse
+    name = "speed" if speed else "rehearsal" if rehearsal else "full"
+    prov = RES.provenance(os.path.dirname(_SRC))
+    runs = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
+    root = os.path.join(runs, name)
+    if prov[1] and name == "full":
+        raise SystemExit("the run may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
+    scale = plan.SCALES[name]
+    if more and not os.path.exists(os.path.join(root, FOUND)):
+        raise SystemExit("--stage more goes on from a run that has ended, and there is none")
+    args.smoke = rehearsal  # its results stay with the smoke's
+    ledger = os.path.join(runs, *(["smoke"] if rehearsal else []), "invocations.jsonl")
+    if rehearsal and not os.path.exists(root) and os.path.exists(ledger):
+        os.remove(ledger)  # the smoke's
+    log = child.logger(os.path.join(root, "log.txt"))
+    r = chain.Runner(runs, root, os.path.join(runs, "data"), job_of(args, name, prov, args.games or os.path.join(runs, "games")), command("--child"), log)
+    r.listen()
+    why, code = "done", 0
+    try:
+        checks = entry.run_checks(argparse.Namespace(src=_SRC, smoke=False)) if not speed else []
+        if rehearsal:  # it goes on whatever so few updates give
+            marks.STOP_AT, marks.TOO_FAR = {}, float("inf")
+        if speed:
+            r.prepared()
+            rates = {"today": plan.RATE, "squares": plan.RATE}
+            steps = [plan.start_step(scale, plan.SPEED_START, (plan.T, plan.C, plan.T1), rates, "speed"), plan.trial_step(scale, plan.T1), plan.trial_step(scale, plan.B1)]
+            for s in steps:
+                out = r.do(s)
+                log("%s: %.1f s for %d updates; peak %.2f GB" % (s.name, out["seconds"], out["updates"], out["memory_gb"]["peak"]))
+            return 0
+        args.resume = os.path.exists(ledger)
+        run = entry.Run(__file__, args)
+        last = [0.0]
+
+        def beat():
+            now = os.stat(r.at("beat")).st_mtime if os.path.exists(r.at("beat")) else 0.0
+            if now - last[0] > 300:
+                last[0] = now
+                run.invocations.beat()
+
+        r.waited = beat
+        r.prepared()
+        if more:
+            out = chain.further(scale, chain.loads(progress.read_json(r.at(FOUND))), args.networks, args.starts, r.do, r.say)
+        else:
+            out = chain.whole(scale, r.do, r.say, args.ram_cap_gb)
+            if os.path.exists(r.at(FOUND)):
+                out = chain.with_further(scale, out, progress.read_json(r.at(FOUND)), r.do, r.say)
+        progress.write_json(r.at(FOUND), chain.dumps(out))
+        write(run, out, args.device, checks)
+        why = "the outcome: %s" % out["read"]["outcome"]
+        r.say("outcome", chain.told_read(out["read"]))
+    except chain.Over as e:
+        why, code = str(e), 0 if e.by_hand else 1
+    except BaseException as e:
+        why, code = "%s: %s" % (type(e).__name__, e), 1
+        raise
+    finally:
+        r.over(why, code)
+    return code
+
+
+def smoke(args):
+    from copying import smoke as whole
+
     run = entry.Run(__file__, args)
-    d = stage.context_dict(args, stage.state_of(run.work), "full", files=files)
-    if not os.path.exists(os.path.join(d["state"], "checks.json")):  # once: a restart goes on with the training
-        checks = run_checks(run)
-        os.makedirs(d["state"], exist_ok=True)
-        RES.save_json(os.path.join(d["state"], "checks.json"), checks)
-    d["work_s"] = stage.work_s(run.work, d["state"], began, args.spent_min)
-    progress.append(os.path.join(d["state"], "live-pause-test.jsonl"), {"t": time.time(), "live_pause_test": live})  # at every start
-    code = stage.schedule(d, run.invocations.beat)[2]
-    run.invocations.end()
-    sys.exit(code)
+    checks = entry.run_checks(run)
+    out = whole.run(os.path.join(run.work, "copying"), command("--smoke-child"))
+    write(run, out, "cpu", checks)
+    print("the smoke passed: %s" % whole.told(out), flush=True)
 
 
 def main():
-    began = min(time.time(), float(os.environ.get("RUN_BEGAN") or "inf"))  # run.sh's own start: its set-up counts too
-    p = entry.parser("One network on Gunbird and Gunhed whose teachers let go slowly, beside the same agents whose teachers stay, two agents a side (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "copy", "pause", "measure", "train", "games", "read"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the last two networks in --trained; read: the plan's marks on them (the Mac)")
-    p.add_argument("--copy-teachers", nargs="*", metavar="GAME=STATE", help="for each game the state folder of the training that made its teacher (copy)")
-    p.add_argument("--copy-stored", nargs="*", metavar="GAME=FOLDER", help="for each game the teacher's stored test games, which the new ones must equal (copy)")
-    p.add_argument("--copy-scale", choices=("full", "speed", "smoke"), default="full", help="speed: 60 updates at full size, for the time and the memory; smoke: made-up games, on --device (copy)")
-    p.add_argument("--stored-states", metavar="STATE", help="the state folder of 2026-12-28-two-games-pull-stays, whose agents go on (measure, train)")
-    p.add_argument("--spent-min", type=float, metavar="MINUTES", help="what every other job of this experiment has taken on the PC, all earlier attempts included: chain/pc/submit.sh adds it up (train)")
-    p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
-    p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; 'none' if that training hasn't begun (measure)")
-    p.add_argument("--teach-gunhed-else", metavar="STATE", help="the same for Gunhed's agents of 40M frames, which teach if those aren't both there (measure)")
-    p.add_argument("--stored-speed", metavar="JSON", help="the result of the stored pair's speed test, measured-4.json (measure)")
-    p.add_argument("--trained", help="the copied state folder of the training (games, read)")
-    p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
-    p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
-    p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
+    if len(sys.argv) == 3 and sys.argv[1] in ("--child", "--smoke-child"):
+        from copying import child
+        from copying import smoke as whole
+
+        sys.exit((child.main if sys.argv[1] == "--child" else whole.child_main)(sys.argv[2]))
+    p = entry.parser("Whether a transformer that is told its game copies three teachers better than today's network (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["all", "speed", "more"], default="all", help="all: the plan, from where it stopped; speed: 60 updates of each kind of step; more: further starts of --networks after its end")
+    p.add_argument("--rehearse", action="store_true", help="the same with a few updates: every step of the real thing in some minutes, its results only under runs/<id>/")
+    p.add_argument("--networks", nargs="+", choices=["B", "B1", "T1"], help="which (more)")
+    p.add_argument("--starts", nargs="+", type=int, help="which starts of them (more)")
+    p.add_argument("--teachers", nargs="*", metavar="GAME=STATE", help="for each game the state folder of the training that made its teacher")
+    p.add_argument("--games", metavar="FOLDER", help="the teachers' stored games, a folder for each game (default: runs/<id>/games)")
+    p.add_argument("--device", choices=("cpu", "mps"), help="where it trains")
     p.add_argument("--data-dir", help="the harness's data folder: the cores")
     p.add_argument("--rom-dir", help="the ROMs' folder")
-    p.add_argument("--ram-cap-gb", type=float, help="the most private memory all processes may take (measure, train; 24 on TheaterPC)")
-    p.add_argument("--gates-clear", action="store_true", help="the supervisor has said that every gate before the runs is clear (train)")
-    for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
-        p.add_argument(hidden, help=argparse.SUPPRESS)
+    p.add_argument("--ram-cap-gb", type=float, default=RAM_CAP_GB, help="the most private memory all its processes may take (default: %(default)s)")
     args = p.parse_args()
-    if args.trainer:
-        from boss import trainer
-
-        sys.exit(trainer.main(args.trainer))
-    if args.checks:
-        with open(args.checks + ".part", "w", encoding="utf-8") as f:
-            json.dump(entry.run_checks(types.SimpleNamespace(src=_SRC, smoke=args.smoke)), f)
-        os.replace(args.checks + ".part", args.checks)
-        return
-    if args.device_check:
-        from boss import device
-
-        print("device check: %s" % device.run(args.device_check), flush=True)
-        return
-    if args.scenario:
-        from boss import smoke as boss_smoke
-
-        sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = {"look": ("data_dir", "rom_dir"), "copy": ("device",) if args.copy_scale == "smoke" else ("data_dir", "rom_dir", "device", "ram_cap_gb", "copy_teachers", "copy_stored"), "pause": ("watcher", "device", "ram_cap_gb"), "games": ("data_dir", "rom_dir", "trained"), "read": ("trained",)}.get(args.stage, ("data_dir", "rom_dir", "device", "ram_cap_gb", "stored_states"))
-    needs += ("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "stored_speed") if args.stage == "measure" else ()
-    needs += ("spent_min",) if args.stage == "train" else ()
-    missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
+    if args.smoke:
+        return smoke(args)
+    needs = ("teachers", "device", "data_dir", "rom_dir") + (("networks", "starts") if args.stage == "more" else ())
+    missing = [n for n in needs if not getattr(args, n)]
     if missing:
-        p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
-    if not args.smoke and args.stage == "games":
-        from boss import context, games
-
-        state, prov = os.path.join(RUNS, "games"), RES.provenance(os.path.dirname(_SRC))
-        if prov[1]:
-            sys.exit("the test games may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
-        sys.exit(games.main(args, state, prov[2], context.logger(os.path.join(state, "log.txt"))))
-    if not args.smoke and args.stage == "read":
-        from boss import marks, progress
-
-        found = marks.read_folders(os.path.join(RUNS, "games"), args.trained)
-        progress.write_json(os.path.join(RUNS, "read.json"), {**found, "inputs": RES.provenance(os.path.dirname(_SRC))[2]})
-        print("\n".join(marks.told(found)))
-        return
-    if not args.smoke and args.stage == "copy":
-        from boss import context
-        from copying import stage as copying
-
-        run_checks(types.SimpleNamespace(work=RUNS, smoke=False))
-        sys.exit(copying.main(args, RUNS, RES.provenance(os.path.dirname(_SRC)), context.logger))
-    if not args.smoke and args.stage != "look":
-        if args.stage == "train" and not args.exploratory:
-            p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")
-        training(args, began)
-        return
-    run = entry.Run(__file__, args)
-    checks = run_checks(run)
-    entry.seed_all(SEEDS[0])
-    from boss import env, look, settings
-
-    if run.smoke:
-        from boss import smoke as boss_smoke
-
-        boss_smoke.run(run)
-        found = boss_smoke.LOOKED
-    else:
-        gunhed, gunbird = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in ("gunhed", "gunbird"))
-        found = look.run(gunhed, gunbird, stored=sorted(args.stored))
-    write_look(run, found, checks)
-    sys.exit(0 if found["passed"] else settings.LOOK_EXIT)
+        p.error("it needs %s" % ", ".join("--" + n.replace("_", "-") for n in missing))
+    sys.exit(real(args))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""What the copy test fixes, and its marks (plan.md, "The copy test, before the night"). Standard library only."""
+"""What the experiment fixes (plan.md): the games, the networks, the recipe and its steps. Its marks are in `marks`. Standard library only."""
 
 from __future__ import annotations
 
@@ -7,57 +7,157 @@ import math
 import random
 
 GAMES = ("gunbird", "gunhed", "batsugunsp")
+"""In the order of the numbers that tell a network its game."""
+JUDGE = "gunhed"
+"""The game of the trial, and the one whose mean the marks are about."""
 TEACHERS = {
     "gunbird": ("four-seed2", "80M", "4c02ed137af00cff8f3fa8a105fa58edc26589e0ee2bb6c32412ca6b0da38f18"),
     "gunhed": ("four-seed2", "80M", "db366b2819cf9ceac7c0757643a062e36d35e58ff4e4d2e47cb7b310f3934119"),
     "batsugunsp": ("four-seed2", "40M", "71b13ac06bc93554f25c215c043c2898038b96b941e3aa1956e44b370591441f"),
 }
-"""{game: (the stored run, its mark, the SHA-256 of its file)}: the teachers of agent 1 in the training."""
-JOINT = "joint"
-"""The name of the copy of all the games; a single copy has its game's."""
-RATE, LAST = 3e-4, 0.05
-"""The first learning rate, and the share of it that a cosine comes down to."""
-AGAIN = 0.5
-"""The second round begins at this share of `RATE`, and ends where the first did."""
-ROOM, NEAR, FAR = 0.80, 0.05, 0.10
-"""Room enough: the joint copy closes at least `ROOM` in every game, and at most `NEAR` less than the single one. Not enough: at least `FAR` less in some game."""
-CLOSE = 0.02
-"""A game that meets a mark by less than this is named: for Batsugun a repeat with the 80M teacher is then the supervisor's to decide."""
-ENOUGH, NOT, BETWEEN = "room enough", "not enough", "between"
-SLACK = 1e-9
+"""{game: (the stored run, its mark, the SHA-256 of its file)}."""
+STORED = {
+    "gunbird": "45307bc7ba6390197e757d927b683a78dbd801292657405cb72b430e9f98e715",
+    "gunhed": "8e8c863ece74a4c1d94c87c93f719f27cbbfd2a1670ffd1428dd060e343c9d85",
+    "batsugunsp": "4efb41f3a9d44b67064fbe25f5b1b9703ad2084c6f00ca0c42204d06c254c31f",
+}
+"""{game: `prepare.fingerprint` of its teacher's stored games}."""
+YARDSTICK = {"gunbird": 1.022, "gunhed": 0.505, "batsugunsp": 0.373}
+"""The stored untrained distances: every network's distance is measured against them."""
+NEAR_YARDSTICK = 0.002
+"""An untrained network of today's kind, begun as the stored one was, must stand this near to them on the pictures kept aside."""
+
+
+@dataclasses.dataclass(frozen=True)
+class Network:
+    """``kind``: "today" (convolutions and a last layer) or "squares" (`gthrl.squares.Squares`). ``games``: what it copies. ``own``: whether each game has vectors of its own. ``cost``: seconds for an update on
+    256 pictures on the Mac (plan.md, P12), for the expected end only."""
+
+    kind: str
+    games: tuple
+    own: bool
+    cost: float
+
+
+T, C, B, T1, B1 = "T", "C", "B", "T1", "B1"
+NETWORKS = {
+    T: Network("today", GAMES, False, 0.195),
+    C: Network("squares", GAMES, True, 0.83),
+    B: Network("squares", GAMES, False, 0.83),
+    T1: Network("today", (JUDGE,), False, 0.195),
+    B1: Network("squares", (JUDGE,), False, 0.83),
+}
+SHARED = (T, C, B)
+"""The networks that copy three games: the spread between starts is theirs together."""
+
+RATE, RATES = 3e-4, (1e-4, 3e-4, 1e-3)
+"""The stored copy test's learning rate, and the trial's."""
+BEYOND = {1e-4: 3e-5, 1e-3: 3e-3}
+"""{a rate at the trial's edge: the one more that is tried beyond it}."""
+LAST = 0.05
+"""The share of the learning rate that the cosine comes down to."""
+TRIAL_START, MEMORY_START, SPEED_START = 100, 101, 102
+"""The numbers of the starts that count for nothing else."""
 
 
 @dataclasses.dataclass(frozen=True)
 class Scale:
-    """``games``, ``aside``: played by each teacher, and kept away from the copies. ``updates``: of a round; ``batch``: decisions of each game in one. ``slots``: pictures of each game held at once; each is
-    used ``uses`` times and is one in ``keep`` of the decisions played back. ``look``: updates between two measurements on ``looked`` decisions of each game's games aside."""
+    """``games``, ``aside``: played by each teacher, and kept away from the networks; the trial keeps as many others. ``updates``, ``trial``, ``memory``: how long a start, a part of the trial and the memory
+    check are; ``warm``: over how many the learning rate rises. ``batch``: decisions of each game in an update; ``part``: how many go through a transformer at once. ``slots``: pictures of each game held at once;
+    each is used ``uses`` times and is one in ``keep`` of the decisions played back; after ``segment`` updates all are thrown away, and the next ones depend on the start and the segment only. ``look``: updates
+    between two measurements, on ``looked`` decisions of each game, and ``memory_look`` in the memory check; ``tell``: between two lines in the log. The rest is the transformer's shape."""
 
     games: int = 100
     aside: int = 10
     updates: int = 4000
+    trial: int = 1500
+    memory: int = 500
+    starts: int = 6
+    warm: int = 200
     batch: int = 256
-    slots: int = 1536
+    part: int = 64
+    slots: int = 1024
     uses: int = 3
     keep: int = 6
+    segment: int = 500
     look: int = 250
+    memory_look: int = 50
     looked: int = 1024
+    tell: int = 50
+    square: int = 8
+    width: int = 128
+    blocks: int = 4
+    head_width: int = 16
 
 
-SCALES = {"full": Scale(), "speed": Scale(updates=60, look=30), "smoke": Scale(games=6, aside=2, updates=60, batch=32, slots=128, keep=2, look=20, looked=96)}
+FULL = Scale()
+SMOKE = Scale(games=6, aside=1, updates=16, trial=8, memory=8, starts=2, warm=4, batch=16, part=6, slots=48, keep=2, segment=8, look=4, memory_look=2, looked=24, tell=2, square=12, width=16, blocks=1, head_width=8)
+SCALES = {"full": FULL, "speed": dataclasses.replace(FULL, updates=60, trial=60, look=30, tell=20), "smoke": SMOKE, "rehearsal": dataclasses.replace(FULL, updates=24, trial=12, memory=10, starts=2, warm=4, segment=16, look=8, memory_look=2, tell=4)}
+"""By name. The rehearsal is the whole plan on the real games and the real networks, a few updates long."""
+
+
+@dataclasses.dataclass(frozen=True)
+class Step:
+    """A process's work. ``learners``: ((label, network, first learning rate), ...), trained side by side on the same pictures; ``start``: the number that gives the first weights and the order of the pictures.
+    ``trial``: it learns from fewer games and is judged on the trial's own, and a learner whose numbers stop being finite drops out instead of ending the run.
+    ``anew``: after an interruption it begins again: the memory of two processes says nothing about one."""
+
+    name: str
+    learners: tuple
+    start: int
+    updates: int
+    look: int
+    trial: bool = False
+    anew: bool = False
+
+    @property
+    def games(self):
+        return tuple(g for g in GAMES if any(g in NETWORKS[n].games for _, n, _ in self.learners))
+
+    def seconds(self):
+        """What it should take on the Mac: 4% more for looks and waiting, and a minute for starting."""
+        return self.updates * sum(NETWORKS[n].cost * len(NETWORKS[n].games) for _, n, _ in self.learners) * 1.04 + 60
+
+
+def number(game):
+    """What tells a network its game. Always taken from here, where an unknown game raises: on the Mac's graphics card a wrong number doesn't."""
+    return GAMES.index(game)
+
+
+def label(rate):
+    return "%g" % rate
+
+
+def memory_step(scale):
+    return Step("memory", ((T, T, RATE), (C, C, RATE), (T1, T1, RATE)), MEMORY_START, scale.memory, scale.memory_look, anew=True)
+
+
+def trial_step(scale, network, rates=RATES, name=None):
+    """A part of the trial. ``network``: `T1` or `B1`, each kind on the one game alone."""
+    return Step(name or "trial-%s" % NETWORKS[network].kind, tuple((label(r), network, r) for r in rates), TRIAL_START, scale.trial, scale.look, True)
+
+
+def start_step(scale, k, names, rates, prefix="start"):
+    """Start ``k`` of the networks ``names``. ``rates``: {kind: its learning rate}."""
+    return Step("%s-%d" % (prefix, k), tuple((n, n, rates[NETWORKS[n].kind]) for n in names), k, scale.updates, scale.look)
 
 
 def split(seeds, aside):
-    """(the games kept aside, the others): the same for every teacher, by chance."""
+    """(the games kept aside for the marks, the trial's own, the others): the same for every teacher, by chance. The first are the stored copy test's."""
     order = list(seeds)
     random.Random(0).shuffle(order)
-    return sorted(order[:aside]), sorted(order[aside:])
+    return sorted(order[:aside]), sorted(order[aside : 2 * aside]), sorted(order[2 * aside :])
 
 
-def rate(update, updates):
-    """The learning rate of update ``update``, counted from 0 over all rounds of ``updates`` each."""
-    turn, k = divmod(update, updates)
-    top, end = RATE * (AGAIN if turn else 1), RATE * LAST
-    return end + (top - end) * 0.5 * (1 + math.cos(math.pi * k / updates))
+def learned(seeds, aside, trial):
+    """The games to learn from: all but the marks', and in the trial all but its own too."""
+    marks, own, rest = split(seeds, aside)
+    return rest if trial else sorted(own + rest)
+
+
+def rate(update, updates, top, warm):
+    """The learning rate of update ``update``, counted from 0: a cosine from ``top`` to `LAST` of it, times a line that rises over the first ``warm`` updates."""
+    return min(1.0, (update + 1) / warm) * top * (LAST + (1 - LAST) * 0.5 * (1 + math.cos(math.pi * update / updates)))
 
 
 def closed(distance, untrained):
@@ -65,20 +165,3 @@ def closed(distance, untrained):
     if not untrained > 0:
         raise ValueError("an untrained network at distance %s: nothing to close" % untrained)
     return 1 - distance / untrained
-
-
-def reading(joint, single):
-    """The plan's word for {game: distance closed} of the joint copy and of the single ones."""
-    if set(joint) != set(single) or not joint:
-        raise ValueError("other games in the joint copy than alone: %s, %s" % (sorted(joint), sorted(single)))
-    if not all(math.isfinite(x) for x in (*joint.values(), *single.values())):
-        raise ValueError("a number that isn't finite")
-    if any(single[g] - joint[g] >= FAR - SLACK for g in joint):
-        return NOT
-    return ENOUGH if all(joint[g] >= ROOM - SLACK and single[g] - joint[g] <= NEAR + SLACK for g in joint) else BETWEEN
-
-
-def tight(joint, single):
-    """{game: how far it is inside "room enough", below 0 for a miss}, of the games that miss it or meet it by less than `CLOSE`."""
-    room = {g: min(joint[g] - ROOM, NEAR - (single[g] - joint[g])) for g in joint}
-    return {g: x for g, x in room.items() if x < CLOSE}
