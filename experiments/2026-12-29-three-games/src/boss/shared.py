@@ -50,13 +50,13 @@ def stops(feeds, at, over, games):
 TEACHERS = {
     "four-seed1": {
         "gunbird": ("4c02ed137af00cff8f3fa8a105fa58edc26589e0ee2bb6c32412ca6b0da38f18",), "gunhed": ("db366b2819cf9ceac7c0757643a062e36d35e58ff4e4d2e47cb7b310f3934119",),
-        "batsugunsp": ("71b13ac06bc93554f25c215c043c2898038b96b941e3aa1956e44b370591441f",),
+        "batsugunsp": ("a04816e921918ebbfd400b8f7f0953031189291a5eebae972e0ab9134514e0ba",),
     },
     "four-seed2": {
         "gunbird": ("287034dd4b9be4ba86038beed1e794faa6c3645b11a8be2eface4ccceac3d04c",), "gunhed": ("504cceef1e4112213285fc7634fdde0e73a0d62b43ab520f1b98533794623033",),
-        "batsugunsp": ("e82c2c8007d2094c3d315e4ed88db620ad7f60391f84b9a60afb1181c3c6a37a",),
+        "batsugunsp": ("96e876d589616641d53af6e5e950a31bc19493c119964a0efa51d0036f108d4b",),
     },
 }
-"""{a run: {game: the SHA-256 of its teacher's file, the other seed's agent}}: the two-game run's for Gunbird and Gunhed, and for Batsugun the 40M agents; the 80M pair's is added if the plan's rule picks it."""
+"""{a run: {game: the SHA-256 of its teacher's file, the other seed's agent}}: the two-game run's for Gunbird and Gunhed, and for Batsugun the 80M agents, which the plan's rule picked (1.79 ships a minute, under 2.11)."""
 SAME = "same.json"
 """In a run's folder: whether its network is the other side's, number by number, where the pulls are still equal."""
