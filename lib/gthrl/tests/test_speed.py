@@ -517,7 +517,19 @@ def test_attention_command_where_there_is_no_card(tmp_path, capsys):
         got = json.load(f)
     rows = got["variants"]
     assert list(rows) == list(measured.VARIANTS) and len(rows["torch"]["wall_ms"]) == 2 and rows["torch"]["off_first"] == 0
-    assert 0 < rows["torch-math"]["off_first"] < 1e-5
+    assert 0 < rows["torch-math"]["off_first"] < 1e-5 and isinstance(rows["torch-math"]["off_first_at"], str)
+    assert rows["torch"]["same_bits_twice"] is True and rows["torch"]["off_first_output"] == 0 and rows["torch"]["off_exact"] is None
+    assert measured.main(["--out", out, "--scope", "encoder", "--mode", "act", "--exact", "--device", "cpu", "--samples", "3", "--frames", "4", "36", "28", "--width", "16", "--heads", "2", "--mlp", "24", "--rounds", "1", "--passes", "2", "--variants", "torch", "torch-math"]) == 0
+    with open(os.path.join(out, "attention.json"), encoding="utf-8") as f:
+        act = json.load(f)["variants"]
+    assert 0 < act["torch"]["off_exact"] < 1e-5 and act["torch"]["off_exact_at"] == "output" and len(act["torch-math"]["wall_ms"]) == 1
+    assert measured.main(["--out", out, "--scope", "encoder", "--blocks", "0", "--device", "cpu", "--samples", "2", "--frames", "4", "36", "28", "--rounds", "1", "--passes", "1", "--variants", "torch"]) == 0
+    with open(os.path.join(out, "attention.json"), encoding="utf-8") as f:
+        assert json.load(f)["variants"]["torch"]["attention"] is None  # the convolution stages alone
+    for scope in ("encoder", "blocks"):  # every gradient against fp64's
+        assert measured.main(["--out", out, "--scope", scope, "--exact", "--device", "cpu", "--samples", "2", "--frames", "4", "36", "28", "--width", "16", "--heads", "2", "--mlp", "24", "--rounds", "1", "--passes", "1", "--variants", "torch"]) == 0
+        with open(os.path.join(out, "attention.json"), encoding="utf-8") as f:
+            assert 0 < json.load(f)["variants"]["torch"]["off_exact"] < 1e-4
     assert "CUDA" in rows["ours-recorded"]["cant"] and "CUDA" in rows["torch-recorded"]["cant"]
     assert rows["torch"]["attention"] in ("math", "flash_attention") and rows["torch-math"]["attention"] == "math"  # PyTorch's own choice
     assert "| torch |" in capsys.readouterr().out
@@ -539,7 +551,7 @@ def test_attention_passes_all_without_tf32(tmp_path, monkeypatch):
     monkeypatch.setattr(measured, "gradients", lambda *a: seen.append(torch.backends.cudnn.allow_tf32) or real(*a))
     monkeypatch.setattr(torch.backends.cudnn, "allow_tf32", True)
     measured.measure(measured.parse(["--out", str(tmp_path), *SMALL, "--rounds", "1", "--variants", "torch", "torch-math"]), log=lambda line: None)
-    assert seen == [False] * 8 and torch.backends.cudnn.allow_tf32 is True
+    assert seen == [False] * 10 and torch.backends.cudnn.allow_tf32 is True
 
 
 def test_attention_variant_out_of_memory_in_a_round(tmp_path, monkeypatch):

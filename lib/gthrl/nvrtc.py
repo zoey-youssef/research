@@ -24,15 +24,6 @@ def _check(result):
     _utils._check_cuda(result)
 
 
-class TooManyThreads(RuntimeError):
-    """A kernel was asked for more threads a block than it can have on this card: ``most``. That depends on the
-    registers a thread of it needs, so it is known only once the kernel is compiled."""
-
-    def __init__(self, name, threads, most):
-        super().__init__("%s needs %d threads a block and this card allows it %d" % (name, threads, most))
-        self.most = most
-
-
 def source(file):
     """The text of this library's CUDA source ``file`` (fused.cu, attention.cu)."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), file), encoding="utf-8") as f:
@@ -63,7 +54,7 @@ class Kernel:
         most = ctypes.c_int()
         _check(_driver().cuFuncGetAttribute(ctypes.byref(most), MAX_THREADS, self.kernel.func))
         if threads > most.value:
-            raise TooManyThreads(name, threads, most.value)
+            raise RuntimeError("%s needs %d threads a block and this card allows it %d" % (name, threads, most.value))
         _check(_driver().cuFuncSetAttribute(self.kernel.func, MAX_DYNAMIC_SHARED, shared))
         self.kernel._max_shared_mem_bytes = shared
         self.constants = None

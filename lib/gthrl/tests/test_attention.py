@@ -14,13 +14,12 @@ from gthrl.encoders import Attention, Block, Conv, Norm, Project, Staged
 from gthrl.policy import ActorCritic, Head
 
 needs_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="the kernels are for CUDA")
+# For what a stand-in for `nvrtc` on the CPU (an emulator of the kernels, not in the repo) can't do: CUDA graphs, the card's limits.
 needs_the_card = pytest.mark.skipif(not (torch.cuda.is_available() and torch.cuda.device_count()), reason="needs the card itself")
 SIZES = [(20, 14, 64, 4, 128, 3), (7, 5, 32, 2, 48, 2), (3, 2, 8, 2, 12, 5), (6, 6, 96, 4, 144, 2), (4, 4, 64, 8, 256, 1)]
 """Rows, columns, width, heads, feed-forward width, samples: the size of IMPALA's grid on Gunbird's frames; cells that
-don't fill the dense kernels' blocks; fewer cells than a block; layers whose weights need several launches and a
-separate transposed product; the widest layer that fits one."""
+aren't a multiple of a warp; fewer cells than a warp; wide heads; many narrow heads."""
 KINDS = [("layer", "gelu"), ("rms", "gelu"), ("layer", "relu"), ("rms", "relu")]
-PARTS = [attention.PARTS, ("dense",), ("attend",)]
 
 
 def block(rows, cols, width, heads, mlp, norm, activation, position="learned", seed=0):
@@ -50,17 +49,16 @@ def names(b):
 
 
 @needs_cuda
-@pytest.mark.parametrize("parts", PARTS)
 @pytest.mark.parametrize("norm, activation", KINDS)
 @pytest.mark.parametrize("rows, cols, width, heads, mlp, n", SIZES)
-def test_the_gradient_of_fp64(rows, cols, width, heads, mlp, n, norm, activation, parts):
+def test_the_gradient_of_fp64(rows, cols, width, heads, mlp, n, norm, activation):
     """The output and every gradient are fp64's but for fp32's rounding, as PyTorch's fp32 ones are. A ReLU whose input
     is 0 but for rounding may open otherwise than in fp64 (README.md, "The encoder's kernels", ties): on these
     made-up inputs none is that near."""
     b = block(rows, cols, width, heads, mlp, norm, activation)
     x = cells(n, b)
     weight = torch.randn(x.shape, generator=torch.Generator().manual_seed(2)).cuda()
-    ours = gradients(b, x, weight, attention.Kernels(b, "cuda", parts=parts))
+    ours = gradients(b, x, weight, attention.Kernels(b, "cuda"))
     exact = copy.deepcopy(b).double()
     want = gradients(exact, x.double(), weight.double())
     theirs = gradients(b, x, weight)
@@ -72,15 +70,23 @@ def test_the_gradient_of_fp64(rows, cols, width, heads, mlp, n, norm, activation
 @needs_cuda
 @pytest.mark.parametrize("rows, cols, width, heads, mlp, n", SIZES[1:4])
 def test_the_same_bits_again_and_for_a_sample_alone(rows, cols, width, heads, mlp, n):
-    """Twice the same bits; and a sample's output and input gradient don't depend on what else is in the minibatch."""
+    """Twice the same bits; and attention's output and gradient for a sample don't depend on what else is in the
+    minibatch (the block's linear layers are PyTorch's, which doesn't promise that)."""
     b = block(rows, cols, width, heads, mlp, "layer", "gelu")
     x = cells(n, b)
     weight = torch.randn(x.shape, generator=torch.Generator().manual_seed(2)).cuda()
-    k = attention.Kernels(b, "cuda", parts=attention.PARTS)
+    k = attention.Kernels(b, "cuda")
     want = gradients(b, x, weight, k)
     assert same(gradients(b, x, weight, k), want)
-    alone = gradients(b, x[1:2], weight[1:2], k)
-    assert torch.equal(alone[0], want[0][1:2]) and torch.equal(alone[1], want[1][1:2])
+
+    def attended(qkv, weight):
+        qkv = qkv.clone().requires_grad_()
+        out = attention._Attend.apply(qkv, k.attention)
+        return out.detach(), torch.autograd.grad((out * weight).sum(), qkv)[0]
+
+    qkv = torch.randn(n, b.cells, 3 * width, generator=torch.Generator().manual_seed(4)).cuda()
+    whole, alone = attended(qkv, weight), attended(qkv[1:2], weight[1:2])
+    assert torch.equal(alone[0], whole[0][1:2]) and torch.equal(alone[1], whole[1][1:2])
 
 
 @needs_cuda
@@ -94,7 +100,7 @@ def test_what_isnt_finite_stays_so(norm, activation):
     x = cells(n + 1, b)
     weight = torch.randn(x.shape, generator=torch.Generator().manual_seed(2)).cuda()
     x[1, 3, 5] = float("nan")
-    k = attention.Kernels(b, "cuda", parts=attention.PARTS)
+    k = attention.Kernels(b, "cuda")
     ours, theirs = gradients(b, x, weight, k), gradients(b, x, weight)
     assert not ours[0][1].isfinite().any() and ours[0][0].isfinite().all() and ours[0][2].isfinite().all()
     for name, a, t in zip(names(b), ours, theirs, strict=True):
@@ -113,20 +119,18 @@ def test_a_card_without_the_shared_memory(monkeypatch):
     b = block(20, 14, 64, 4, 128, "layer", "gelu")
     monkeypatch.setattr(attention, "_made", {})
     monkeypatch.setattr(nvrtc, "shared_per_block", lambda: 48 * 1024)  # every CUDA card has this much
-    attention.Kernels(b, "cuda", parts=("dense",))
     with pytest.raises(RuntimeError, match='attend_back.*shared memory.*encoder_kernels="torch"'):
-        attention.Kernels(b, "cuda", parts=attention.PARTS)
-    assert attention.Kernels(block(10, 14, 64, 4, 128, "layer", "gelu"), "cuda", parts=attention.PARTS).attention.back.shared <= 48 * 1024
+        attention.Kernels(b, "cuda")
+    assert attention.Kernels(block(10, 14, 64, 4, 128, "layer", "gelu"), "cuda").attention.back.shared <= 48 * 1024
 
 
 @needs_cuda
-def test_layers_of_one_size_share_their_kernels(monkeypatch):
+def test_blocks_of_one_size_share_their_kernels(monkeypatch):
     monkeypatch.setattr(attention, "_made", {})
-    a = attention.Kernels(block(3, 2, 8, 2, 8, "layer", "gelu"), "cuda", parts=attention.PARTS)
+    a = attention.Kernels(block(3, 2, 8, 2, 8, "layer", "gelu"), "cuda")
     made = dict(attention._made)
-    b = attention.Kernels(block(3, 2, 8, 2, 8, "layer", "gelu", seed=1), "cuda", parts=attention.PARTS)
-    assert attention._made == made and a.qkv.forward.kernel is b.qkv.forward.kernel
-    assert a.fc0.forward.kernel is not a.out.forward.kernel  # the same sizes, another input
+    b = attention.Kernels(block(3, 2, 8, 2, 8, "layer", "gelu", seed=1), "cuda")
+    assert attention._made == made and len(made) == 2 and a.attention.back is b.attention.back
 
 
 def encoder(seed=0):
@@ -143,7 +147,7 @@ def test_an_encoder_of_stages_with_them():
     x = torch.randint(0, 256, (5, 4, 48, 36), dtype=torch.uint8, generator=torch.Generator().manual_seed(1)).cuda()
     weight = torch.randn(5, 64, generator=torch.Generator().manual_seed(2)).cuda()
     f = fused.Fused(e, (4, 48, 36), "cuda")
-    assert sorted(f.blocks) == [5, 6] and all(k.parts == attention.PARTS for k in f.blocks.values())
+    assert sorted(f.blocks) == [5, 6] and fused.Fused(e, (4, 48, 36), "cuda", attend=False).blocks == {}  # attention left to PyTorch
 
     def gradients(how):
         e.zero_grad(set_to_none=True)
@@ -178,16 +182,15 @@ def recorded(k, x):
 
 
 @needs_the_card
-@pytest.mark.parametrize("parts", PARTS)
-def test_recorded_as_a_cuda_graph_the_same_bits(parts):
-    """A block's forward and backward can be recorded as CUDA graphs and replayed (the kernels' launches, the weights'
-    copies to constant memory and the sums of the parts are all on the stream): the same bits as launched one by one,
+def test_recorded_as_a_cuda_graph_the_same_bits():
+    """A block's forward and backward can be recorded as CUDA graphs and replayed (the kernels' launches are all on the
+    stream): the same bits as launched one by one,
     also after the weights change in place."""
     rows, cols, width, heads, mlp, n = SIZES[0]
     b = block(rows, cols, width, heads, mlp, "layer", "gelu")
     for p in b.parameters():  # a recording writes its gradients to the same memory each time: copies (gthrl.unroll)
         p.register_hook(torch.clone)
-    k = attention.Kernels(b, "cuda", parts=parts)
+    k = attention.Kernels(b, "cuda")
     x = cells(n, b)
     replay = recorded(k, x)
     for step in range(3):
@@ -206,32 +209,10 @@ def test_other_tiles_the_same_bits(monkeypatch):
     b = block(rows, cols, width, heads, mlp, "layer", "gelu")
     x = cells(n, b)
     weight = torch.randn(x.shape, generator=torch.Generator().manual_seed(2)).cuda()
-    want = gradients(b, x, weight, attention.Kernels(b, "cuda", parts=attention.PARTS))
+    want = gradients(b, x, weight, attention.Kernels(b, "cuda"))
     monkeypatch.setattr(attention, "_made", {})
     monkeypatch.setattr(attention, "MAX_THREADS", 128)
-    assert same(gradients(b, x, weight, attention.Kernels(b, "cuda", parts=attention.PARTS)), want)
-
-
-@needs_cuda
-def test_a_kernel_that_may_have_fewer_threads_than_the_card(monkeypatch):
-    """A kernel's own thread limit, known once it is compiled, lays it out again: the same bits."""
-    rows, cols, width, heads, mlp, n = SIZES[3]
-    b = block(rows, cols, width, heads, mlp, "layer", "gelu")
-    x = cells(n, b)
-    weight = torch.randn(x.shape, generator=torch.Generator().manual_seed(2)).cuda()
-    want = gradients(b, x, weight, attention.Kernels(b, "cuda", parts=attention.PARTS))
-    real, refused = nvrtc.Kernel, []
-
-    def kernel(source, name, defines, **sizes):
-        if name.startswith(("dense_weights", "dense_")) and not name.startswith("dense_back") and sizes["threads"] > 200:
-            refused.append(name)
-            raise nvrtc.TooManyThreads(name, sizes["threads"], 200)
-        return real(source, name, defines, **sizes)
-
-    monkeypatch.setattr(attention, "_made", {})
-    monkeypatch.setattr(nvrtc, "Kernel", kernel)
-    assert same(gradients(b, x, weight, attention.Kernels(b, "cuda", parts=attention.PARTS)), want)
-    assert any(r.startswith("dense_weights") for r in refused) and any(not r.startswith("dense_weights") for r in refused)
+    assert same(gradients(b, x, weight, attention.Kernels(b, "cuda")), want)
 
 
 def trainer(testcore, device, **kw):
@@ -263,17 +244,11 @@ def test_a_training_with_them(testcore):
 def test_where_they_cant_run():
     b = Block(Attention(8, 2, 12, "gelu", "layer", "none"), 3, 2)
     with pytest.raises(ValueError, match="for CUDA, not cpu"):
-        attention.Kernels(b, "cpu", parts=attention.PARTS)
+        attention.Kernels(b, "cpu")
     with pytest.raises(ValueError, match="an encoders.Block, not Linear"):
-        attention.Kernels(b.qkv, "cuda", parts=attention.PARTS)
-    for parts in ((), ("attend", "norm")):
-        with pytest.raises(ValueError, match="parts must be some of"):
-            attention.Kernels(b, "cuda", parts=parts)
-    with pytest.raises(TypeError):
-        attention.Kernels(b, "cuda")  # which parts is the caller's choice
-    for width, heads, mlp, match in [(6, 1, 12, "channels in fours, not 6 to 18"), (8, 2, 10, "channels in fours, not 8 to 10"), (8, 4, 12, "a head's channels in fours, not 2")]:
-        with pytest.raises(ValueError, match=match):
-            attention.Kernels(Block(Attention(width, heads, mlp, "gelu", "layer", "none"), 3, 2), "cuda", parts=attention.PARTS)
+        attention.Kernels(b.qkv, "cuda")
+    with pytest.raises(ValueError, match="a head's channels in fours, not 2"):
+        attention.Kernels(Block(Attention(8, 4, 12, "gelu", "layer", "none"), 3, 2), "cuda")
     policy = ActorCritic(Staged(4, (48, 36), stages=[Conv(8), Conv(8), Project(8), Attention(8, 2, 8, "gelu", "layer", "none")], out_dim=16), recurrent_hidden=None, heads=[Head.of("x", np.ones(144, bool))])
     with pytest.raises(ValueError, match="three Conv stages first and none later"):
         fused.made("fused", policy, (4, 48, 36), "cuda")

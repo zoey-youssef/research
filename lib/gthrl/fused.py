@@ -206,11 +206,10 @@ class Fused:
     ``encoder`` is an `encoders.Staged` that starts with three `Conv` stages, as ``impala`` is: those run in fused.cu's
     kernels, each `Attention` block after them in attention.cu's, and `Project` and `Norm` stages in PyTorch's."""
 
-    def __init__(self, encoder, obs_chw, device, *, maps="fp32", grad_maps="fp32", blocks=attention.PARTS):
+    def __init__(self, encoder, obs_chw, device, *, maps="fp32", grad_maps="fp32", attend=True):
         """``maps``: how the activations between the kernels, and those kept for the backward, are stored (a key
-        of `FORMATS`); ``grad_maps``: the same for the gradient maps of the backward. ``blocks``: which parts of the
-        attention blocks our kernels compute (some of `attention.PARTS`; none leaves the blocks to PyTorch): for
-        measuring, a trainer's "fused" is all of them."""
+        of `FORMATS`); ``grad_maps``: the same for the gradient maps of the backward. ``attend``: False leaves
+        attention to PyTorch too, for measuring: a trainer's "fused" has ours."""
         if maps not in FORMATS or grad_maps not in FORMATS:
             raise ValueError("maps and grad_maps must be one of %s, not %r and %r" % (tuple(FORMATS), maps, grad_maps))
         self.formats = maps, grad_maps
@@ -229,7 +228,7 @@ class Fused:
             self.stages.append(_Stage(k, s.conv.in_channels, s.conv.out_channels, h, w, FORMATS[maps][0], FORMATS[grad_maps][0]))
             h, w, _ = self.stages[-1].shape
         # The attention blocks after them, by their place in the trunk (attention.py); what else is there stays PyTorch's.
-        self.blocks = {i: attention.Kernels(m, device, parts=blocks) for i, m in enumerate(modules) if isinstance(m, Block) and blocks}
+        self.blocks = {i: attention.Kernels(m, device) for i, m in enumerate(modules) if isinstance(m, Block) and attend}
 
     @contextlib.contextmanager
     def used(self):

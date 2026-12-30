@@ -21,7 +21,14 @@ many launches the processor made, how many kernels and copies ran, and the time 
 the kernels, so this takes the busy time as the same without it. The profiled passes' own idle share is given
 beside it, and is larger. For a recorded variant, compare its kernel count with the unrecorded one's before
 trusting its idle share: a traced graph may not run as an untraced one does. The gradients are compared with the
-first variant's, and a recorded variant's with the same one launched step by step, where they must be the same bits.
+first variant's (the largest relative difference over the output and every gradient, and where it is), each
+variant's with its own of the pass before, and a recorded variant's with the same one launched step by step:
+where a variant gives the same bits twice, its recording must give them too.
+
+``--mode act`` is the pass of acting instead: forward alone, no gradients, each pass waited for before the next
+(the copy of the games' frames to the card is not in it). Our kernels are called there directly, since a trainer's
+acting stays with PyTorch's. ``--exact`` adds every variant's distance from the same
+pass in fp64.
 
 TF32 is off for convolutions throughout, as the trainers have it, recordings included. A variant that can't run
 here, can't be recorded or runs out of memory (``--card-gb``), at any point, is reported with the reason and leaves
@@ -41,6 +48,7 @@ if __name__ == "__main__":
 
 import argparse  # noqa: E402
 import contextlib  # noqa: E402
+import copy  # noqa: E402
 import json  # noqa: E402
 import statistics  # noqa: E402
 import time  # noqa: E402
@@ -50,27 +58,23 @@ from torch import nn  # noqa: E402
 
 from gthrl import attention, fused  # noqa: E402
 from gthrl import device as devices  # noqa: E402
-from gthrl.acting import nothing_freed  # noqa: E402
+from gthrl.acting import nothing_freed, record  # noqa: E402
 from gthrl.encoders import Attention, Conv, Norm, Project, Staged  # noqa: E402
 from gthrl.speed import analysis  # noqa: E402
 
 VARIANTS = {
-    # name: (the convolution stages' kernels, the attention blocks' parts in our kernels, recorded as CUDA graphs)
-    "torch": ("torch", (), False),
-    "torch-math": ("torch", (), False),
-    "torch-recorded": ("torch", (), True),
-    "cnn": ("fused", (), False),
-    "cnn-recorded": ("fused", (), True),
-    "attend": ("fused", ("attend",), False),
-    "attend-recorded": ("fused", ("attend",), True),
-    "dense": ("fused", ("dense",), False),
-    "dense-recorded": ("fused", ("dense",), True),
-    "ours": ("fused", attention.PARTS, False),
-    "ours-recorded": ("fused", attention.PARTS, True),
+    # name: (the convolution stages' kernels, attention in our kernels, recorded as CUDA graphs)
+    "torch": ("torch", False, False),
+    "torch-math": ("torch", False, False),
+    "torch-recorded": ("torch", False, True),
+    "cnn": ("fused", False, False),
+    "cnn-recorded": ("fused", False, True),
+    "ours": ("fused", True, False),
+    "ours-recorded": ("fused", True, True),
 }
 """"torch" is PyTorch as it comes (TF32 off, as the trainers have it), and the yardstick. "cnn" has fused.cu's kernels
-for the convolution stages and PyTorch's for the blocks; "attend" and "dense" add one part of attention.cu, "ours"
-both. "torch-math" is "torch" with scaled_dot_product_attention held to PyTorch's plain implementation (two matrix
+for the convolution stages and PyTorch's for the blocks; "ours" adds attention.cu's for attention.
+"torch-math" is "torch" with scaled_dot_product_attention held to PyTorch's plain implementation (two matrix
 products and a softmax, `torch.nn.attention.sdpa_kernel`), where "torch" lets it choose: on CUDA it also has a
 memory-efficient kernel and FlashAttention, the latter for 16-bit floats only (PyTorch 2.10's documentation). With
 ``--scope blocks`` there are no convolutions, so "cnn" is "torch" there and is left out."""
@@ -80,6 +84,8 @@ LAUNCHES = ("LaunchKernel", "GraphLaunch", "Memcpy", "Memset")
 
 def stages(a):
     blocks = [Attention(a.width, a.heads, a.mlp, a.activation, a.norm, "learned" if i == 0 else "none") for i in range(a.blocks)]
+    if not blocks:  # the convolution stages alone, as "impala" is: what attention is added to
+        return [Conv(c) for c in a.channels]
     return [*(Conv(c) for c in a.channels), Project(a.width), *blocks, Norm(a.norm)]
 
 
@@ -91,6 +97,8 @@ class Encoder(nn.Module):
         self.encoder, self.how = encoder, how
 
     def forward(self, x):
+        if self.how is not None and not torch.is_grad_enabled():
+            return self.how._features(x)  # acting: the trainers leave it to PyTorch's kernels, so this is asked for here
         with fused.used(self.how):
             return self.encoder(x)
 
@@ -110,23 +118,44 @@ class Blocks(nn.Module):
 
 def made(a, name, encoder, device):
     """(the module of variant ``name``, its input, the weights of the made-up loss)."""
-    cnn, parts, _ = VARIANTS[name]
-    g = torch.Generator().manual_seed(1)
+    cnn, attend, _ = VARIANTS[name]
+    g, update = torch.Generator().manual_seed(1), a.mode == "update"
     if a.scope == "encoder":
-        how = fused.Fused(encoder, tuple(a.frames), device, blocks=parts) if cnn == "fused" else None
+        how = fused.Fused(encoder, tuple(a.frames), device, attend=attend) if cnn == "fused" else None
         x = torch.randint(0, 256, (a.samples, *a.frames), dtype=torch.uint8, generator=g).to(device)
-        return Encoder(encoder, how), x, torch.randn(a.samples, encoder.out_dim, generator=g).to(device)
+        return Encoder(encoder, how), x, torch.randn(a.samples, encoder.out_dim, generator=g).to(device) if update else None
     blocks = [m for m in encoder.trunk if isinstance(m, attention.Block)]
-    kernels = [attention.Kernels(b, device, parts=parts) if parts else None for b in blocks]
-    x = torch.randn(a.samples, blocks[0].cells, a.width, generator=g).to(device).requires_grad_()
-    return Blocks(blocks, kernels), x, torch.randn(x.shape, generator=g).to(device)
+    kernels = [attention.Kernels(b, device) if attend else None for b in blocks]
+    x = torch.randn(a.samples, blocks[0].cells, a.width, generator=g).to(device).requires_grad_(update)
+    return Blocks(blocks, kernels), x, torch.randn(x.shape, generator=g).to(device) if update else None
 
 
-def recorded(module, x):
-    """``module``'s forward and backward on inputs like ``x`` as CUDA graphs (`torch.cuda.make_graphed_callables`)."""
+def recorded(module, x, update):
+    """``module`` on inputs like ``x`` as CUDA graphs: its forward and backward (`torch.cuda.make_graphed_callables`),
+    or for acting its forward alone, as `gthrl.acting` records it: the input is copied in and the graph replayed."""
     sample = x.detach().clone().requires_grad_(x.requires_grad)
-    with nothing_freed():
-        return torch.cuda.make_graphed_callables(module, (sample,))
+    if update:
+        with nothing_freed():
+            return torch.cuda.make_graphed_callables(module, (sample,))
+    with torch.no_grad():
+        graph, out = record(lambda: module(sample), lambda: module(sample))
+
+    def run(x):
+        sample.copy_(x)
+        graph.replay()
+        return out
+
+    return run
+
+
+def exact(a, encoder, device):
+    """The pass in fp64 with PyTorch's kernels: what `gradients` gives, for the comparison of every variant."""
+    module, x, weight = made(a, "torch", encoder, device)
+    module = copy.deepcopy(module).double()
+    if a.scope == "encoder":
+        return [g.detach() for g in gradients(lambda x: module.encoder.head(module.encoder.trunk(x.double() / 255.0)), module, x, None if weight is None else weight.double())]
+    x = x.detach().double().requires_grad_(x.requires_grad)
+    return [g.detach() for g in gradients(module, module, x, None if weight is None else weight.double())]
 
 
 class Math(nn.Module):
@@ -143,7 +172,10 @@ class Math(nn.Module):
 
 def gradients(run, module, x, weight):
     """One pass: the output and the gradients of sum(weight * output) for the input (where it has one) and every
-    parameter. Not waited for."""
+    parameter; without ``weight`` (acting) the output alone, with no gradients kept. Not waited for."""
+    if weight is None:
+        with torch.no_grad():
+            return [run(x)]
     y = run(x)
     wanted = [*([x] if x.requires_grad else []), *module.parameters()]
     return [y, *torch.autograd.grad((y * weight).sum(), wanted)]
@@ -189,6 +221,8 @@ def profiled(run, module, x, weight, passes, path):
         with torch.profiler.record_function("speed/passes"):
             for _ in range(passes):
                 gradients(run, module, x, weight)
+                if weight is None:
+                    torch.cuda.synchronize()
             torch.cuda.synchronize()
     trace.export_chrome_trace(path)
     with open(path, encoding="utf-8") as f:
@@ -203,7 +237,7 @@ def profiled(run, module, x, weight, passes, path):
 
 def timed(run, module, x, weight, passes, cuda):
     """(wall ms a pass, the span of a pass on the card in ms or None): ``passes`` passes launched back to back and
-    waited for once. The span is from a pass's first work on the card to its last, the card's waits for the next
+    waited for once (an update), or each waited for (acting, without ``weight``). The span is from a pass's first work on the card to its last, the card's waits for the next
     launch included: it is not the time the card worked."""
     events = [(torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)) for _ in range(passes)] if cuda else []
     start = time.perf_counter()
@@ -213,19 +247,21 @@ def timed(run, module, x, weight, passes, cuda):
         gradients(run, module, x, weight)
         if cuda:
             events[i][1].record()
+            if weight is None:  # acting: the game waits for each pass's result
+                torch.cuda.synchronize()
     if cuda:
         torch.cuda.synchronize()
     wall = 1e3 * (time.perf_counter() - start) / passes
     return wall, statistics.median(a.elapsed_time(b) for a, b in events) if cuda else None
 
 
-def backend(a, cells, device, math):
+def backend(a, cells, device, math):  # noqa: D401
     """Which implementation scaled_dot_product_attention takes for a block's queries, keys and values here, by
     PyTorch's own choice (`torch._fused_sdp_choice`, private): "math", "efficient_attention", "flash_attention", ..."""
     choose, kinds = getattr(torch, "_fused_sdp_choice", None), torch.nn.attention.SDPBackend
     if choose is None:
         return "unknown: this torch has no _fused_sdp_choice"
-    qkv = torch.zeros(a.samples, cells, 3 * a.width, device=device, requires_grad=True)
+    qkv = torch.zeros(a.samples, cells, 3 * a.width, device=device, requires_grad=a.mode == "update")
     q, k, v = qkv.view(a.samples, cells, 3, a.heads, a.width // a.heads).permute(2, 0, 3, 1, 4)  # as encoders.Block has them
     with torch.nn.attention.sdpa_kernel(kinds.MATH) if math else contextlib.nullcontext():  # as the variant runs
         return kinds(choose(q, k, v)).name.lower()
@@ -235,11 +271,11 @@ def failure(e):
     return "%s: %s" % (type(e).__name__, str(e).splitlines()[0] if str(e) else "")
 
 
-def loaded(a, name, encoder, device, runs, first):
+def loaded(a, name, encoder, device, runs, first, truth):
     """Variant ``name`` made, recorded where it is to be, and run twice: (what `timed` takes and its gradients, its
     row of the results)."""
     cuda, row = device.type == "cuda", {}
-    _, parts, record = VARIANTS[name]
+    _, attend, record = VARIANTS[name]
     if VARIANTS[name][0] == "fused" and not cuda:
         raise RuntimeError("our kernels are for CUDA")
     if record and not cuda:
@@ -250,16 +286,20 @@ def loaded(a, name, encoder, device, runs, first):
     module, x, weight = made(a, name, encoder, device)
     if name == "torch-math":
         module = Math(module)
-    run = recorded(module, x) if record else module
-    for _ in range(2):  # warm, and the first pass's gradients for the comparisons
-        grads = [g.detach().clone() for g in gradients(run, module, x, weight)]
+    run = recorded(module, x, a.mode == "update") if record else module
+    passes = [[g.detach().clone() for g in gradients(run, module, x, weight)] for _ in range(3)]  # warm, too
+    grads = passes[-1]
+    row["same_bits_twice"] = all(torch.equal(g, p) for g, p in zip(grads, passes[-2], strict=True))  # the variant against itself
     if cuda:
         torch.cuda.synchronize()
         row["peak_gb"], row["held_gb"] = (torch.cuda.max_memory_allocated() - before) / 1e9, (torch.cuda.memory_allocated() - before) / 1e9
-    cells = next(m.cells for m in encoder.trunk if isinstance(m, attention.Block))
-    row["attention"] = "ours (attend)" if "attend" in parts else backend(a, cells, device, name == "torch-math")
+    cells = next((m.cells for m in encoder.trunk if isinstance(m, attention.Block)), None)
+    row["attention"] = None if cells is None else "ours" if attend else backend(a, cells, device, name == "torch-math")
     base = grads if name == first else runs[first][4] if first in runs else None
-    row["off_first"] = None if base is None else max(off(g, f) for g, f in zip(grads, base, strict=True))
+    names = ["output", *(["input"] if x.requires_grad else []), *(k for k, _ in module.named_parameters())][: len(grads)]  # acting: the output alone
+    row["off_first"], row["off_first_at"] = (None, None) if base is None else max((off(g, f), k) for g, f, k in zip(grads, base, names, strict=True))
+    row["off_first_output"] = None if base is None else off(grads[0], base[0])
+    row["off_exact"], row["off_exact_at"] = (None, None) if truth is None else max((off(g, f), k) for g, f, k in zip(grads, truth, names, strict=True))
     plain = runs.get(name.removesuffix("-recorded")) if record else None
     row["same_bits_as_unrecorded"] = all(torch.equal(g, p) for g, p in zip(grads, plain[4], strict=True)) if plain else None
     return (run, module, x, weight, grads), row
@@ -278,6 +318,7 @@ def _measure(a, log):
     torch.manual_seed(0)
     encoder = Staged(a.frames[0], tuple(a.frames[1:]), stages=stages(a), out_dim=a.out_dim).to(device)
     names = [n for n in (a.variants or VARIANTS) if not (a.scope == "blocks" and VARIANTS[n][0] == "fused" and not VARIANTS[n][1])]
+    truth = exact(a, encoder, device) if a.exact else None
     began, runs, out = time.perf_counter(), {}, {"settings": {**vars(a), "device": devices.describe(device)}, "variants": {}}
     os.makedirs(a.out, exist_ok=True)
 
@@ -299,7 +340,7 @@ def _measure(a, log):
     for name in names:
         out["variants"][name] = {"wall_ms": [], "span_ms": []}
         try:
-            runs[name], row = loaded(a, name, encoder, device, runs, names[0])
+            runs[name], row = loaded(a, name, encoder, device, runs, names[0], truth)
             out["variants"][name].update(row)
         except Exception as e:
             dropped(name, e)
@@ -339,7 +380,7 @@ def _measure(a, log):
 def table(out):
     """The results as a Markdown table, a row a variant; times are medians over the rounds. "Card busy" is the time
     in which a kernel or copy ran, from the profiled passes; "Card idle" is the rest of the unprofiled pass."""
-    heads = ("Variant", "Attention by", "ms a pass", "Span on the card", "Card busy ms", "Card idle", "Idle, profiled", "Launches a pass", "Kernels run", "Peak GB", "Held GB", "Against the first", "Same bits as unrecorded")
+    heads = ("Variant", "Attention by", "ms a pass", "Span on the card", "Card busy ms", "Card idle", "Idle, profiled", "Launches a pass", "Kernels run", "Peak GB", "Held GB", "Against fp64", "Largest at", "Against the first", "Largest at", "Output against the first", "Same bits twice", "Same bits as unrecorded")
     lines = ["| %s |" % " | ".join(heads), "|" + "---|" * len(heads)]
 
     def cell(v, form="%s"):
@@ -358,7 +399,8 @@ def table(out):
         lines.append("| %s |" % " | ".join((
             name, cell(row.get("attention")), cell(wall, "%.2f"), cell(span, "%.2f"), cell(p.get("busy_ms"), "%.2f"), cell(share(row.get("idle_share")), "%.0f%%"),
             cell(share(p.get("profiled_idle_share")), "%.0f%%"), cell(p.get("launches"), "%.0f"), cell(p.get("kernels"), "%.0f"),
-            cell(row.get("peak_gb"), "%.2f"), cell(row.get("held_gb"), "%.2f"), cell(row.get("off_first"), "%.1e"), cell(row.get("same_bits_as_unrecorded")),
+            cell(row.get("peak_gb"), "%.2f"), cell(row.get("held_gb"), "%.2f"), cell(row.get("off_exact"), "%.1e"), cell(row.get("off_exact_at")), cell(row.get("off_first"), "%.1e"), cell(row.get("off_first_at")), cell(row.get("off_first_output"), "%.1e"),
+            cell(row.get("same_bits_twice")), cell(row.get("same_bits_as_unrecorded")),
         )))
     return "\n".join(lines)
 
@@ -367,15 +409,17 @@ def parse(argv):
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--out", required=True, help="a folder for attention.json and the traces")
     p.add_argument("--scope", required=True, choices=("encoder", "blocks"))
+    p.add_argument("--mode", default="update", choices=("update", "act"), help="update: forward and backward, passes back to back. act: forward alone without gradients, each pass waited for, as when the agents play (--samples is then the pictures of one pass: a group of games)")
+    p.add_argument("--exact", action="store_true", help="also compare every variant with the same pass in fp64 (PyTorch's kernels; twice the memory, once)")
     p.add_argument("--device", default="cuda", choices=devices.DEVICES)
     p.add_argument("--variants", nargs="+", choices=tuple(VARIANTS), help="default: all, the first is the yardstick")
-    p.add_argument("--samples", type=int, default=512, help="a minibatch (the Gunbird runs': 512)")
+    p.add_argument("--samples", type=int, default=512, help="pictures a pass: a minibatch (the Gunbird runs': 512), or with --mode act one group of games (the Gunbird runs': 8, half of 16 games)")
     p.add_argument("--frames", type=int, nargs=3, default=(12, 160, 112), metavar=("C", "H", "W"), help="the Gunbird runs' frames")
     p.add_argument("--channels", type=int, nargs="+", default=(16, 32, 32), help="the convolution stages' (IMPALA's)")
     p.add_argument("--width", type=int, default=64)
     p.add_argument("--heads", type=int, default=4)
     p.add_argument("--mlp", type=int, default=128)
-    p.add_argument("--blocks", type=int, default=2)
+    p.add_argument("--blocks", type=int, default=2, help="attention blocks; 0: the convolution stages alone (--scope encoder)")
     p.add_argument("--activation", default="gelu")
     p.add_argument("--norm", default="layer")
     p.add_argument("--out-dim", type=int, default=256)

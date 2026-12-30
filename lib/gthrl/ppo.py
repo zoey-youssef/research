@@ -231,8 +231,8 @@ class Trainer:
             ``turn_wait_s``.
         conv_tf32: whether convolutions may use TF32 on CUDA (README.md, "TF32"). The checkpoint and
             each iteration's log keep it, and `load` goes on with the checkpoint's.
-        encoder_kernels: what computes the impala encoder in the update, "torch" or "fused" (README.md,
-            "The encoder's kernels"); kept as ``conv_tf32`` is.
+        encoder_kernels: what computes the encoder in the update, "torch" or "fused" (README.md,
+            "The encoder's kernels", "The attention block's kernels"); kept as ``conv_tf32`` is.
         about: what the run is (its id, experiment, arm, core build, ...), a dict for the header of ``times.jsonl``
             and ``details.jsonl``, or None.
         measure: whether to measure where the time goes and what the update did (README.md, "Where the time

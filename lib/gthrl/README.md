@@ -51,8 +51,8 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `evaluate` | `evaluate` (a checkpoint plays one game per seed on the CPU, optionally recorded), `play_game`, `summarize` (per-run rates and means), `EvalProcess` (a spawned CPU process that runs evaluations beside training) |
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
-| `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention blocks ("The attention block's kernels"); `nvrtc` compiles them at run time |
-| `speed/` | `attention.py`: what attention costs in an update, with PyTorch's kernels, ours and recordings; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
+| `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention ("The attention block's kernels"); `nvrtc` compiles them at run time |
+| `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -302,92 +302,122 @@ the pooling's bytes, so a run also needs less GPU memory.
 
 ## The attention block's kernels
 
-**Not yet run on a card.** `attention.py` and `attention.cu` are written and checked on the CPU only (below); every
-speed here is still to be measured, and `speed/attention.py` is the script for that. Until then use
-`encoder_kernels="torch"` for an encoder with attention.
-
 With `encoder_kernels="fused"`, an `encoders.Staged` that starts with three `Conv` stages runs those in fused.cu's
-kernels, as `impala` does, and each `Attention` block after them in these. `Project` and `Norm` stages, the
-positions' sum and the ending stay PyTorch's; `Conv` stages anywhere else raise. Same rules as above: PyTorch is
-the default, the setting is recorded, fp32 throughout, compiled at run time, and where they can't run they raise.
+kernels, as `impala` does, and attention itself, in each `Attention` block after them, in `attention.cu`'s. The
+block's norms, linear layers and activation, `Project` and `Norm` stages, the positions' sum and the ending stay
+PyTorch's; `Conv` stages anywhere else raise. Same rules as above: PyTorch is the default, the setting is recorded,
+fp32 throughout, compiled at run time, and where they can't run they raise. As with the convolution kernels, a
+trainer uses them in the update only: acting stays with PyTorch's kernels, recorded.
 
-| Kernel | One pass does | Launches a block |
+| Kernel | One launch does |
+|---|---|
+| `attend` | for one head of one sample in a block of threads: the scores, their softmax and the weighted sum of the values, with the head's keys and values in shared memory. The cells x cells weights are never written to the card's memory |
+| `attend_back` | the gradients of the queries, keys and values. The weights are computed again, from each row's largest score and sum |
+
+**Measured (an RTX 3080, 2026-12-30; made-up frames of Gunbird's size, IMPALA's three stages, then two blocks of
+width 64 with 4 heads over the 20 x 14 grid; TF32 off).** A forward and backward pass of the encoder:
+
+| The encoder's pass, 512 samples | ms | Card memory at most |
 |---|---|---|
-| `dense` | what a layer does to its input (a norm, GELU or ReLU, or nothing), the product with its weights, the bias, and the sum with a skip | 4 forward: norm + `qkv`; `out` + the block's input; norm + `fc0`; activation + `fc1` + skip |
-| `attend` | for one head of one sample: the scores, their softmax and the weighted sum of the values, with the keys and values in shared memory. The cells x cells weights are never written to the card's memory | 1 forward |
-| `attend_back` | the gradients of the queries, keys and values. The weights are computed again, from each row's largest score and sum | 1 backward |
-| `dense_back` | the transposed product, then back through the activation or the norm; for a norm also the gain's and the shift's gradients, in parts | 4 backward |
-| `dense_weights` | a layer's weight and bias gradients, a part a sample, added up over its cells in their order | 4 backward |
+| IMPALA's stages alone, PyTorch | 91.2 | 3.4 GB |
+| IMPALA's stages alone, fused.cu | 46.8 | 1.8 GB |
+| with two attention blocks, PyTorch | 153.1 | 4.3 GB |
+| with two attention blocks, fused.cu and PyTorch's attention | 106.9 | 2.5 GB |
+| with two attention blocks, fused.cu and attention.cu | 76.4 | 2.5 GB |
 
-So a block is 5 launches forward and 9 backward, plus the sums of the parts and two sums that autograd makes where
-a block's input is used twice (not yet fused). Each piece is its own autograd function (`_Linear`, `_Attend`), so
-`attention.Kernels(block, device, parts=...)` can leave either part to PyTorch (`attention.PARTS`: `"dense"`,
-`"attend"`), which is how the two are measured against PyTorch's. Five maps are kept for the backward: the block's
-input, `qkv`, attention's output, the feed-forward part's input and `fc0`'s output.
+- **Attention itself is about 3.6 times faster than PyTorch's**, for fp32, 280 cells, 4 heads of 16 channels and
+  512 samples on an RTX 3080. For fp32 PyTorch chose its memory-efficient kernel (`torch._fused_sdp_choice`, and
+  the trace names `PyTorchMemEffAttention`'s fp32 kernels). On the same inputs, for both blocks, the card worked
+  38.6 ms a pass in it and 10.8 ms in `attend` and `attend_back` (2.7 forward, 8.1 backward), in traces whose
+  busy time fits in their pass. The two blocks alone take 58.1 ms with PyTorch and 28.1 ms with ours; PyTorch's
+  plain attention (two matrix products and a softmax) takes 69.4 ms and 4.1 GB against 1.3 GB.
+- **What that is worth for the encoder:** 1.4 times against today's kernels (106.9 to 76.4 ms), 2.0 times against
+  PyTorch for everything (153.1 to 76.4 ms), of which fused.cu's convolution kernels are the larger part.
+- **Just as exact.** Against the same pass in fp64 (64 samples), the largest relative error of the output and of
+  any gradient is 6.8e-7 with ours and 6.7e-7 with PyTorch's for the blocks alone. For the whole encoder it is
+  3.6e-4 with our kernels and 6.3e-4 with PyTorch's, in both at a convolution's weights, where ReLUs and max-pools
+  decide; the encoder's output when acting (16 pictures) is 4.4e-7 to 4.6e-7 from fp64's with each of the three.
+  `tests/test_attention.py` holds every gradient to
+  fp64 at five sizes on the card.
+- **The same bits twice.** Our kernels give the same bits from one pass to the next, also replayed from a CUDA graph;
+  PyTorch's memory-efficient attention and cuDNN's gradients don't (their plain attention does).
+- **Recording the update's encoder as CUDA graphs gains nothing**, with any kernels: at these sizes the card works
+  98 to 99% of a pass already. At 256 samples PyTorch takes 76.5 ms in 325 launches and 76.2 ms in 8 when recorded;
+  ours 39.4 and 39.2. So the trainers don't record it.
+- **Acting is where the card waits, and there recording is what helps.** The encoder's forward pass alone, each
+  waited for, as when the agents play. A pass takes one group's pictures: 8 for a run of 16 games in 2 groups (the
+  Gunbird runs), 24 for 48 games.
 
-- **What PyTorch does there** (PyTorch 2.10's documentation and source, read 2026-12-29):
-  `scaled_dot_product_attention` chooses on CUDA between FlashAttention, a memory-efficient kernel and its plain
-  implementation (two matrix products and a softmax). FlashAttention takes 16-bit floats only, so our fp32 gets one
-  of the other two; which one runs at our sizes, and what it costs, is the measurement's first question
-  (`speed/attention.py`'s `torch` against `torch-math`). The linear layers are cuBLAS matrix products, which are
-  hard to beat on arithmetic: `dense` can only win by the passes it saves.
-- **Limits.** Channels in fours (the width, the feed-forward width and a head's width). `dense` keeps its weights in
-  constant memory, 64 KB a program, so a layer with more than 16,384 weights runs as several launches, each over a
-  range of its outputs. `attend_back` needs four times cells x head width floats of shared memory, 72 KB for 280
-  cells and 16 channels a head: more than 48 KB needs a card that allows it (an RTX 3080: 99 KB), else it raises.
-  A kernel whose threads need many registers may have fewer than 1,024 a block (`dense_weights` on an RTX 3080: 384
-  to 768); it is then laid out again over more launches, which changes no sum's order.
-- **Sums.** Every sum is in an order that doesn't depend on threads or blocks, but for the norms' gain and shift
-  gradients, which are summed in blocks of 32 cells (`attention.TILE`, fixed for every card) and then by PyTorch.
+  | The encoder's pass when acting, ms, by pictures a pass | 8 | 16 | 24 | 48 |
+  |---|---|---|---|---|
+  | PyTorch (94 to 103 launches) | 3.59 | 3.49 | 3.44 | 5.39 |
+  | PyTorch, recorded (2 launches): what the trainers do | 1.05 | 1.79 | 2.63 | 5.21 |
+  | fused.cu and attention.cu (60 launches) | 5.45 | 5.36 | 5.42 | 5.29 |
+  | fused.cu and attention.cu, recorded | 1.06 | 1.36 | 1.85 | 3.17 |
+
+  With 8 pictures PyTorch's kernels work 1.1 ms of the 3.6: recording removes the wait. Recorded, our kernels gain
+  nothing at 8 pictures and 24%, 30% and 39% at 16, 24 and 48; launched one by one they are slower than PyTorch's,
+  since each launch of ours goes through Python. They are not used for acting today; that would be a change to
+  `acting`, and at the Gunbird runs' 8 pictures it would gain nothing. IMPALA's stages alone, PyTorch recorded
+  against fused.cu recorded: 0.63 and 0.76 ms at 8 pictures (ours slower), 1.07 and 0.87 at 16, 1.59 and 1.14 at
+  24, 3.27 and 1.88 at 48.
+- **Kernels for the linear layers were written, measured and taken out.** A kernel that did a layer's norm or
+  activation, its product, bias and skip in one pass, with two more for its gradients, lost to cuBLAS: the two
+  blocks' pass took 64.3 ms with them against 58.3 with PyTorch's layers, and 33.7 against 28.1 beside `attend`
+  (all of a block but attention: 22.8 ms against 16.6). They are
+  in this repository's history (the commit that took `dense` out of `attention.cu`).
+- **Limits.** A head's width in fours. `attend_back` needs four times cells x head width floats of shared memory,
+  72 KB for 280 cells and 16 channels a head: more than 48 KB needs a card that allows it (an RTX 3080: 99 KB),
+  else it raises. A block of threads takes a whole head of a sample, so the cells' number is bounded by that memory.
 - **Non-finite values** go where they go in PyTorch: a NaN in a sample makes that sample's output NaN and no other's.
-- **Recorded as CUDA graphs:** a block's kernels, their weights' copies to constant memory and the sums are all
-  work on the stream, with fixed shapes and no wait for the card, so a forward and backward can be recorded
-  (`torch.cuda.make_graphed_callables`) and replayed; `tests/test_attention.py` compares the bits. The trainers
-  don't record the update's encoder today: whether that pays, with PyTorch's kernels or ours, is what
-  `speed/attention.py` measures (`-recorded` variants).
-- **Checked on the CPU, which is not a test of CUDA code:** the same source compiled by clang and run by a small
-  emulator (a fiber a thread, in shuffled order between barriers; shared memory filled with NaN; guard bytes around
-  every array; 16-byte alignment checked). There the output and every gradient agree with fp64 to rounding at five
-  sizes, both norms and activations and each mix of parts; twice the same bits; a sample alone the same bits as in a
-  minibatch; and 13 of 13 deliberate mistakes in `attention.cu` were caught. The emulator is not in the repo.
-  What it can't show: that NVRTC compiles it, PTX's rounding (NVRTC fuses multiply-adds by default), limits of
-  threads and memory, CUDA graphs, and any speed.
-- **Tests for the card** (`tests/test_attention.py`, skipped without CUDA): the above, plus the same bits with
-  other thread counts, recorded against unrecorded, and a short training with them.
+- **Tests** (`tests/test_attention.py`, on the card): every gradient against fp64; twice the same bits, and a
+  sample alone the same bits as in a minibatch; NaN and overflow; a card without the shared memory; other thread
+  counts, the same bits; recorded as CUDA graphs against launched one by one; a short training against PyTorch's.
+  NVRTC fuses multiply-adds by default, which is within the tests' bounds.
+- **What PyTorch has there** (PyTorch 2.10's documentation and source, read 2026-12-29):
+  `scaled_dot_product_attention` chooses on CUDA between FlashAttention, a memory-efficient kernel and its plain
+  implementation. FlashAttention takes 16-bit floats only. That was not tried: "Precision" ruled 16-bit maps out
+  for IMPALA's stages, and says nothing about bf16 attention inside an fp32 block.
 
 ### Measuring it
 
 ```sh
 python -I -B -u -X utf8 lib/gthrl/speed/attention.py --out <folder> --scope encoder   # the whole encoder
 python -I -B -u -X utf8 lib/gthrl/speed/attention.py --out <folder> --scope blocks    # the attention blocks alone
+python ... attention.py --out <folder> --scope encoder --mode act --samples 8         # acting: forward alone
+python ... attention.py --out <folder> --scope encoder --blocks 0                     # IMPALA's stages alone
 ```
 
-Made-up frames of Gunbird's size, a minibatch of 512, IMPALA's three stages, then two blocks of width 64 with 4
-heads over the 20 x 14 grid (all options). Each variant's forward and backward: PyTorch as it comes, PyTorch with
-plain attention, our convolution kernels, each part of ours, all of ours, and each of these recorded as CUDA
-graphs. It reports the time of a pass, which implementation PyTorch's attention chose, the launches a pass, the
-time in which the card ran a kernel or a copy (from a torch.profiler trace) and so the card's idle share of an
-unprofiled pass, the memory at most and kept, and that the gradients agree. TF32 is off throughout. A variant that
-runs out of memory is reported and the rest go on: all chosen variants stay loaded and a recording keeps a pass's
-maps, so with 10 GB the whole encoder at 512 samples takes few variants a run (`--variants`, `--samples`,
-`--card-gb`). A run stops after `--seconds` (240), so it fits a block of five minutes.
+The numbers above are this script's. Each variant's pass: PyTorch as it comes (`torch`), PyTorch with plain
+attention (`torch-math`), fused.cu with PyTorch's attention (`cnn`), with attention.cu too (`ours`), and these
+recorded as CUDA graphs (`-recorded`). It reports the time of a pass, which implementation PyTorch's attention
+chose, the launches a pass, the time in which the card ran a kernel or a copy (from a torch.profiler trace) and so
+the card's idle share of an unprofiled pass, the memory at most and kept, each variant's distance from the first
+and with `--exact` from fp64, and whether it gives the same bits twice. TF32 is off throughout.
+
+- The idle share is good to a few points: the busy time is read under the profiler, and came out up to 17%
+  above the unprofiled pass's time. The profiled passes' own idle share is far too large for small batches.
+- A variant that runs out of memory is reported and the rest go on: all chosen variants stay loaded and a
+  recording keeps a pass's maps, so on 10 GB the whole encoder at 512 samples takes few variants a run
+  (`--variants`, `--samples`, `--card-gb`). The recorded update variants above were measured at 256 samples.
+- A run stops after `--seconds` (240), so it fits a block of five minutes on a shared PC.
 
 ## Our kernels and PyTorch's
 
-What of a network's update has a kernel of ours, kept from the start so the two can be compared side by side at
-the end. "Measured" is on an RTX 3080.
+What of a network has a kernel of ours, and what was tried. "Measured" is on an RTX 3080.
 
 | Part of the network | PyTorch's | Ours | State |
 |---|---|---|---|
-| IMPALA stage: convolution, bias, max-pool | cuDNN convolution, pooling | `fused.cu` `entry`, `entry_weights`, `entry_input` | measured, tested on the card ("The encoder's kernels") |
-| Residual block: ReLU, convolution, bias, sum | cuDNN convolution, elementwise kernels | `fused.cu` `conv`, `conv_weights` | measured, tested on the card |
+| IMPALA stage: convolution, bias, max-pool | cuDNN convolution, pooling | `fused.cu` `entry`, `entry_weights`, `entry_input` | in use for the update; about 2 times faster ("The encoder's kernels") |
+| Residual block: ReLU, convolution, bias, sum | cuDNN convolution, elementwise kernels | `fused.cu` `conv`, `conv_weights` | in use for the update |
 | Feature maps in 16 bits | autocast | `fused.cu`'s `Map` | measured, ruled out ("Precision") |
-| Attention: scores, softmax, weighted sum | `scaled_dot_product_attention` | `attention.cu` `attend`, `attend_back` | written, checked on the CPU only |
-| Linear layer with its norm, activation, bias and skip | cuBLAS product, elementwise kernels, LayerNorm | `attention.cu` `dense`, `dense_weights`, `dense_back` | written, checked on the CPU only |
+| Attention: scores, softmax, weighted sum | `scaled_dot_product_attention` (memory-efficient kernel for fp32) | `attention.cu` `attend`, `attend_back` | in use for the update; about 3.6 times faster at our sizes ("The attention block's kernels") |
+| A block's linear layers with their norm, activation, bias and skip | cuBLAS product, elementwise kernels, LayerNorm | none: written, the blocks' pass 10 to 20% slower than with cuBLAS, taken out | PyTorch's |
 | LayerNorm or RMS norm alone, a projection (`Norm`, `Project` stages) | LayerNorm, cuBLAS | none | PyTorch's |
 | The last linear layer and its ReLUs | cuBLAS, elementwise | none | PyTorch's |
 | LSTM core | `lstm_cell` step by step, recorded as CUDA graphs ("The core's update") | none | PyTorch's, recorded |
-| Acting (forward passes of a rollout) | PyTorch's kernels, recorded as CUDA graphs ("Acting") | none | PyTorch's, recorded |
+| Acting (forward passes of a rollout) | PyTorch's kernels, recorded as CUDA graphs ("Acting") | none in use; recorded, ours gain nothing at 8 pictures a pass and up to 39% at 48 ("The attention block's kernels"; measured, not wired in) | PyTorch's, recorded |
+| The update's encoder as CUDA graphs | `make_graphed_callables` | works with our kernels (same bits) | measured: no gain, not used |
 | Heads, losses, optimizer | PyTorch's | none | PyTorch's |
 
 ## Precision

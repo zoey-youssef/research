@@ -123,12 +123,12 @@ ACTIVATIONS = ("gelu", "relu")
 NORMS = ("layer", "rms")
 POSITIONS = ("learned", "sine", "none")
 NORM_EPS = 1e-5
-"""Added to the variance (layer) or to the mean square (rms) before the root; `gthrl.attention`'s kernels use it too."""
+"""Added to the variance (layer) or to the mean square (rms) before the root."""
 
 
 class Rms(nn.Module):
     """x / sqrt(mean(x^2) + NORM_EPS) times a learned gain per channel, over the last dimension. Written out, so it
-    is the same on every device and in the kernels."""
+    is the same on every device."""
 
     def __init__(self, width):
         super().__init__()
@@ -191,7 +191,7 @@ class Block(nn.Module):
         return F.gelu(x) if self.spec.activation == "gelu" else torch.relu(x)
 
     def attended(self, x):
-        """The block after `placed`: what `gthrl.attention`'s kernels compute."""
+        """The block after `placed`: `gthrl.attention.Kernels` does the same with attention in our kernels."""
         b, n, w = x.shape
         heads = self.spec.heads
         q, k, v = self.qkv(self.n0(x)).view(b, n, 3, heads, w // heads).permute(2, 0, 3, 1, 4)
