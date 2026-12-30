@@ -54,6 +54,8 @@ STORED_COPIES = {"T": {"gunbird": 0.7821065381593615, "gunhed": 0.79742924912419
 """What the stored copies closed after 4,000 updates at 0.0003, one start (2026-12-29-three-games)."""
 EMULATORS_S = 1.1
 """The least that an update can take on the Mac: it uses up about 512 decisions of each game, and an emulator plays 470 to 740 a second."""
+LIMIT_H = 9.0
+"""The run ends itself after so many hours in which a step was running: plan.md's budget."""
 LAST = 0.05
 """The share of the learning rate that the cosine comes down to."""
 TRIAL_START, MEMORY_START, SPEED_START = 100, 101, 102

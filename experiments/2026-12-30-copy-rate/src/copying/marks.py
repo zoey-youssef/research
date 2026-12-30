@@ -17,6 +17,8 @@ RATIO = 1.4
 """Gone needs this too: the copy of three games leaves at most so many times as much undone in Gunhed. The stored copies: 1.83."""
 SHRINKS, STAYS = 0.045, 0.02
 """How much smaller the gap is at the better rate: from the first on it shrinks, up to the second there is no sign of it."""
+FALLS = 0.2
+"""And how much the ratio must fall for that: a gap also shrinks when both copies are lifted alike."""
 WORSE = 0.03
 """A copy that is more than this worse at the better rate, in any of its games, hasn't learned properly at it."""
 
@@ -29,6 +31,9 @@ LEADS_TO = {
     OPEN: "Zoey's decision: more starts, which need a small change of the code, or leave it",
 }
 DOES, DOESNT, UNCLEAR = "the better rate shrinks the gap", "no sign that the rate shrinks the gap", "open whether the rate shrinks the gap"
+LIFTED = "the gap is smaller, but three games still leave about as many times more undone: the rate lifted both copies"
+FELL = "the gap is smaller, but Gunhed alone got worse at the higher rate"
+UNREAD = "whether the rate shrinks the gap can't be read: a copy came out worse at the higher one"
 
 T975 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228)
 """Student's t at 97.5%, for 1 to 10 degrees of freedom."""
@@ -90,5 +95,12 @@ def read(starts):
     else:
         word = IS_GONE if now["ratio"] <= RATIO + SLACK else SMALL
     x = shrinks["mean"]
-    rate_word = DOES if x >= SHRINKS - SLACK else DOESNT if x <= STAYS + SLACK else UNCLEAR
+    if word == UNSUITED:
+        rate_word = UNREAD
+    elif x < SHRINKS - SLACK:
+        rate_word = DOESNT if x <= STAYS + SLACK else UNCLEAR
+    elif better[T1][plan.JUDGE] < -SLACK:
+        rate_word = FELL
+    else:
+        rate_word = DOES if gaps[LOW]["ratio"] - now["ratio"] >= FALLS - SLACK else LIFTED
     return {"gaps": {plan.label(r): v for r, v in gaps.items()}, "shrinks": shrinks, "gains": better, "gap_word": word, "rate_word": rate_word, "leads_to": LEADS_TO[word]}

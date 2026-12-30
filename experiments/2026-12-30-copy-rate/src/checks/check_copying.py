@@ -1,5 +1,6 @@
 """The recipe: the learning rate, the split of the games, the step in parts and on several games, the order of the pictures, what tells a network its game."""
 
+import os
 import math
 
 KIND = "hand-worked, comparison"
@@ -28,6 +29,8 @@ def splits(plan):
 def steps(plan):
     (s,), pairs = plan.start_steps(plan.FULL, 1), plan.start_steps(plan.FULL, 1, together=False)
     assert s.learners == (("T-0.0003", "T", 3e-4), ("T1-0.0003", "T1", 3e-4), ("T-0.001", "T", 1e-3), ("T1-0.001", "T1", 1e-3)) and s.games == plan.GAMES and s.start == 1 and not s.trial and s.updates == 4000 and plan.FULL.starts == 3
+    with open(os.path.join(os.path.dirname(__file__), "..", "..", "plan.md"), encoding="utf-8") as f:
+        assert "\nbudget_wall_min: %d\n" % (plan.LIMIT_H * 60) in f.read()  # the limit is the plan's
     assert pairs[0].learners + pairs[1].learners == s.learners and {(p.start, p.updates, p.look, p.games) for p in pairs} == {(s.start, s.updates, s.look, s.games)} and len({p.name for p in (s, *pairs)}) == 3
     m, half = plan.memory_step(plan.FULL), plan.memory_step(plan.FULL, together=False)
     assert m.learners == s.learners and half.learners == pairs[1].learners and m.anew and half.anew and m.name != half.name and m.start == half.start == 101

@@ -16,6 +16,8 @@ from . import child, marks, plan
 
 TRIES = 3
 """So many ends in a row of a step that got no further, and the run stops."""
+KEEP_S, GRACE_S = 10.0, 120.0
+"""How often the time spent is written down, and how long a step has to save itself once the time is over."""
 PAUSE, STOP = "pause", "stop"
 NAMES = {"gunbird": "Gunbird", "gunhed": "Gunhed", "batsugunsp": "Batsugun"}
 
@@ -28,15 +30,20 @@ class Over(RuntimeError):
         self.by_hand, self.ended = by_hand, ended
 
 
+class Late(Over):
+    """The time that the run may take is over."""
+
+
 class Runner:
     """Does steps. ``root``: the run's folder; ``data``: the folder of the pictures aside, which runs of the same code share; ``job``: what every step's process needs (`child.work`); ``command``: how one is started,
-    with the job's file after it."""
+    with the job's file after it; ``limit_s``: how long steps may run in all, over every start of the run (None: no limit). A pause doesn't count."""
 
-    def __init__(self, base, root, data, job, command, log):
+    def __init__(self, base, root, data, job, command, log, limit_s=None):
         self.base, self.root, self.data, self.log, self.command = base, root, data, log, command
         self.job = {**job, "data": data, "log": self.at("log.txt"), "halt": self.halt_file, "beat": self.at("beat"), "status": self.at("status.txt")}
-        self.told, self.process, self.waited = False, None, lambda: None
+        self.told, self.process, self.waited, self.limit_s = False, None, lambda: None, limit_s
         os.makedirs(root, exist_ok=True)
+        self.spent = progress.read_json(self.at("spent.json")) if os.path.exists(self.at("spent.json")) else 0.0
         self.lock = open(os.path.join(base, "lock"), "w")  # noqa: SIM115: held until this process and its step's are gone
         try:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -96,11 +103,31 @@ class Runner:
             subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(self.process.pid)], stdin=subprocess.DEVNULL)
         if self.told:  # it came while the process was being made
             self.process.terminate()
-        while True:
-            try:
-                return self.process.wait(1.0)
-            except subprocess.TimeoutExpired:
-                self.waited()
+        last = kept = time.monotonic()
+        late = None
+        try:
+            while True:
+                try:
+                    return self.process.wait(1.0)
+                except subprocess.TimeoutExpired:
+                    self.waited()
+                finally:
+                    now = time.monotonic()
+                    self.spent, last = self.spent + now - last, now
+                if now - kept > KEEP_S:
+                    progress.write_json(self.at("spent.json"), self.spent)
+                    kept = now
+                if self.late() and late is None:
+                    self.log("the time limit is reached: the step is told to save itself and leave")
+                    self.process.terminate()
+                    late = now
+                elif late is not None and now - late > GRACE_S:
+                    self.process.kill()
+        finally:
+            progress.write_json(self.at("spent.json"), self.spent)
+
+    def late(self):
+        return self.limit_s is not None and self.spent >= self.limit_s
 
     def result(self, name, out, step, later_s, **more):
         """What the step ``name`` left in the file ``out``, after doing it if it isn't done."""
@@ -115,6 +142,8 @@ class Runner:
         stamp = lambda: os.stat(saved).st_mtime_ns if step is not None and os.path.exists(saved) else None  # noqa: E731
         while True:
             self.let()
+            if self.late():
+                raise Late("the time limit of %.3g hours of running was reached before %s was done" % (self.limit_s / 3600, name))
             before = stamp()
             child.touch(self.at("beat"))
             self.log("%s begins" % name)
@@ -123,9 +152,10 @@ class Runner:
                 return progress.read_json(out)
             if code in (child.NOT_FINITE, child.REFUSED):
                 raise Over("%s ended with exit code %d; its reason is in %s" % (name, code, self.at("log.txt")))
-            if code == child.HALTED:
-                self.let()
+            if code == child.HALTED or self.late():
                 continue
+            if code == child.GUARD and step is not None and step.anew:  # it would only begin again, and need as much
+                raise Over("%s needs more memory than it may take" % name, ended=code)
             tries = 0 if stamp() != before else tries + 1
             if tries >= TRIES:
                 raise Over("%s ended %d times without getting further, the last time with exit code %d" % (name, TRIES, code), ended=code)
@@ -178,7 +208,7 @@ def told_gaps(read):
     """The two gaps and their difference in words."""
     several = lambda x: "" if x["low"] is None else ", 95%% range %.3f to %.3f, by start %s" % (x["low"], x["high"], ", ".join("%.3f" % y for y in x["by_start"]))  # noqa: E731
     lines = ["At %s three games in one network are %.3f behind Gunhed alone, in Gunhed%s. They leave %.2f times as much undone." % (r, x["mean"], several(x), x["ratio"]) for r, x in read["gaps"].items()]
-    return [*lines, "The gap at 0.0003 minus the gap at 0.001 is %.3f%s: above 0, the higher rate makes it smaller." % (read["shrinks"]["mean"], several(read["shrinks"]))]
+    return [*lines, "The gap at 0.0003 minus the gap at 0.001 is %.3f%s: above 0, it is smaller at 0.001." % (read["shrinks"]["mean"], several(read["shrinks"]))]
 
 
 def fits(scale, together, do, say, cap_gb):
@@ -199,7 +229,7 @@ def fits(scale, together, do, say, cap_gb):
 def whole(scale, do, say, cap_gb, together=None, keep=lambda together: None):
     """The plan from the memory check to its outcome. ``do``: does a `plan.Step`, given the seconds that the later ones should take, and returns its reading; ``say``: gets the news, (name, text); ``together``: what an
     earlier run of it found, whether all four copies fit into the memory at once (None: not known); ``keep``: gets that. Returns
-    {"starts", "together", "read", "memory_gb", "order"}."""
+    {"starts", "together", "read", "memory_gb", "order", "late"}. When the time runs out, "late" says so, and the rest is about the starts that are finished; with none, `Late` goes on."""
     ok, most = (False, None) if together is False else fits(scale, True, do, say, cap_gb)
     together = ok
     keep(together)
@@ -208,9 +238,18 @@ def whole(scale, do, say, cap_gb, together=None, keep=lambda together: None):
         if not ok:
             raise Over("not even a pair of copies fits into %.1f GB of memory" % cap_gb)
     steps = [s for k in range(1, scale.starts + 1) for s in plan.start_steps(scale, k, together)]
-    out = {"starts": {}, "together": together, "memory_gb": most, "order": {}}
+    out = {"starts": {}, "together": together, "memory_gb": most, "order": {}, "late": None}
     for i, s in enumerate(steps):
-        add(out, do(s, sum(x.seconds() for x in steps[i + 1 :])))
+        try:
+            reading = do(s, sum(x.seconds() for x in steps[i + 1 :]))
+        except Late as e:
+            done = list(range(1, s.start))
+            if not done:
+                raise
+            out["starts"] = {n: {k: x[k] for k in done} for n, x in out["starts"].items()}  # without half a start, of a pair alone
+            out["late"] = "%s. Only %d of %d starts are finished, and the reading is of those alone: a hint, since the marks are for %d." % (str(e).capitalize(), len(done), scale.starts, scale.starts)
+            break
+        add(out, reading)
         if i + 1 == len(steps) or steps[i + 1].start != s.start:
             say("start-%d" % s.start, told_start(s.start, scale, out["starts"]))
     return {**out, "read": marks.read(out["starts"])}
@@ -225,8 +264,12 @@ def add(out, reading):
         raise Over("start %d: its copies learned from other pictures" % k)
 
 
+def told_out(out):
+    """The outcome in words, and first of all whether the time ran out."""
+    return (out["late"] + "\n" if out["late"] else "") + told_read(out["read"], out["starts"])
+
+
 def told_read(read, starts):
-    """The outcome in words."""
     signed = lambda by: ", ".join("%s %+.3f" % (NAMES[g], v) for g, v in by.items())  # noqa: E731
     lines = ["The outcome at 0.001: %s. It leads to: %s." % (read["gap_word"], read["leads_to"]), "The learning rate: %s." % read["rate_word"], *told_gaps(read)]
     if read["gaps"][plan.label(plan.LOW)]["mean"] <= marks.GONE + marks.SLACK:

@@ -1,4 +1,4 @@
-"""For whoever waits for a run: `python3 news.py <the run's folder> <name>` ends with 0 and prints it as soon as there is something to say: the news ``name`` ("memory", "trial", "start-1", ...); for the name "end", that the run
+"""For whoever waits for a run: `python3 news.py <the run's folder> <name>` ends with 0 and prints it as soon as there is something to say: the news ``name`` ("memory", "start-1", "outcome", ...); for the name "end", that the run
 is over, or that nothing has moved for `SILENT_MIN` minutes. Otherwise it ends with 1. It works with the system's Python 3.9."""
 
 import json

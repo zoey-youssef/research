@@ -1,4 +1,4 @@
-"""The whole run on made-up games (`boss.toy`), small and on the CPU, through the same processes as the real one, with ends and faults planted at fixed updates: a kill, a pause, a full memory, a stop by hand. Nothing here waits for a time to pass, so a slow machine only takes longer."""
+"""The whole run on made-up games (`boss.toy`), small and on the CPU, through the same processes as the real one, with ends and faults planted at fixed updates: a kill, a pause, a full memory, the time limit, a stop by hand. Nothing here waits for a time to pass, so a slow machine only takes longer."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import dataclasses
 import json
 import os
 import shutil
+import time
 import types
 
 import numpy as np
@@ -19,8 +20,9 @@ from . import chain, child, plan, prepare, stream, teachers, train
 TOYS = {"gunbird": "toy", "gunhed": "toy-back", "batsugunsp": "toy"}
 SHARP = 1500.0
 """What the made-up teachers' last layer is multiplied by, around its mean: an untrained network's choices are nearly even and hardly depend on the picture."""
-FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 11): "stop"}
+FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 9): "late", ("start-2", 11): "stop"}
 """{(step, updates done): what happens then, once}."""
+LATE = "the-time-is-over"
 
 
 def need(ok, why):
@@ -102,6 +104,11 @@ def plant(job):
             os._exit(9)
         if due("memory"):
             raise memguard.MemoryCapExceeded("made up")
+        if due("late"):  # it says that the time is over, and waits for a picture until it is told to leave
+            child.touch(os.path.join(folder, LATE))
+            while True:
+                asked()
+                time.sleep(0.05)
         for word in (chain.PAUSE, chain.STOP):
             if due(word):
                 progress.write_text(job["halt"], word)
@@ -129,6 +136,9 @@ def runner(base, specs, found, folders, command, log):
         if os.path.exists(r.halt_file) and os.path.exists(r.at("status.txt")) and open(r.at("status.txt")).read() == "paused\n":  # noqa: SIM115
             need(r.process.poll() is not None, "a pause with a process still there")
             os.remove(r.halt_file)
+        if os.path.exists(r.at("faults", LATE)):
+            os.remove(r.at("faults", LATE))
+            r.limit_s = 0.001
 
     r.waited = waited
     return r
@@ -142,6 +152,17 @@ def run(work, command, log=print):
     r = runner(at(), specs, found, folders, command, log)
     refused(lambda: runner(at(), specs, found, folders, command, log), SystemExit)  # two at once
     r.prepared()
+    out = chain.whole(scale, r.do, r.say, 1e9)
+    need(out["late"] and all(set(x) == {1} for x in out["starts"].values()) and "Only 1 of 2 starts" in chain.told_out(out), "the time limit: %s" % out["late"])
+    need(os.path.exists(r.at("steps", "start-2", "state.pt")) and not os.path.exists(r.at("steps", "start-2", "reading.json")), "the time limit: the start wasn't saved")
+    with open(r.at("log.txt"), encoding="utf-8") as f:
+        said = f.read()
+    need("start-2 leaves, saved: signal 15" in said and "crashed" not in said, "the time limit: the start didn't save itself when it was told to leave")
+    spent = r.spent
+    r.lock.close()
+    r = runner(at(), specs, found, folders, command, log)
+    need(r.spent == spent > 1, "the time spent was forgotten: %s, %s" % (r.spent, spent))
+    r.prepared()
     try:
         chain.whole(scale, r.do, r.say, 1e9)
         raise AssertionError("the stop by hand went unnoticed")
@@ -154,10 +175,12 @@ def run(work, command, log=print):
     r.prepared()
     out = chain.whole(scale, r.do, r.say, 1e9)
     need(os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns == first, "a finished start was done again")
+    with open(r.at("log.txt"), encoding="utf-8") as f:
+        need("start-2 goes on after 9 of 16 updates" in f.read(), "after the time limit the start didn't go on from where it was")
     r.lock.close()
     met = set(os.listdir(r.at("faults")))
     need(met == {"%s-%d" % k for k in FAULTS}, "faults that didn't come: %s" % met)
-    need(out["together"] and set(out["starts"]) == {"T-0.0003", "T1-0.0003", "T-0.001", "T1-0.001"} and all(set(x) == {1, 2} for x in out["starts"].values()), out["starts"])
+    need(out["late"] is None and out["together"] and set(out["starts"]) == {"T-0.0003", "T1-0.0003", "T-0.001", "T1-0.001"} and all(set(x) == {1, 2} for x in out["starts"].values()), out["starts"])
     need({"memory.txt", "start-1.txt", "start-2.txt"} == set(os.listdir(r.at("news"))), "the news")
     need(not [f for _, _, fs in os.walk(r.at("steps")) for f in fs if f.startswith("state")], "a saved state stayed")
 

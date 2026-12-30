@@ -100,7 +100,7 @@ def write(run, out, device, checks, steps):
         metrics[name("gap-" + r)], metrics[name("left_ratio-" + r)] = ranged(x), RES.metric(x["ratio"], "1", len(x["by_start"]))
     metrics["gap_shrinks"] = ranged(read["shrinks"])
     seeds = sorted({plan.MEMORY_START, *(k for v in out["starts"].values() for k in v)})
-    told = chain.told_read(read, out["starts"])
+    told = chain.told_out(out)
     games = [(n, g) for n, v in out["starts"].items() for g in next(iter(v.values()))]
     rows = ["| Start | %s |" % " | ".join("%s, %s" % (n, chain.NAMES[g]) for n, g in games), "|---" * (len(games) + 1) + "|"]
     rows += ["| %d | %s |" % (k, " | ".join("%.3f" % out["starts"][n][k][g] for n, g in games)) for k in sorted(next(iter(out["starts"].values())))]
@@ -111,7 +111,7 @@ def write(run, out, device, checks, steps):
             took.append(json.load(f)["seconds"])
     sections.append(("Curves", ["Every look of every step is in curves.csv: %d rows." % curves(steps, os.path.join(run.out_dir, "curves.csv"))]))
     reproduce = ["With `--device mps --teachers GAME=STATE ... --data-dir <the harness's data folder> --rom-dir <the ROMs>`, and the stored games under `runs/%s/games/`. No second run is planned (plan.md, \"Tolerances\")." % run.id]
-    run.write(verdicts={}, metrics=metrics, seeds=seeds, device=device, checks=checks, expected_wall_s=round(sum(took)), extra={"copying": chain.dumps(out)}, other_commits=[harness_commit()], sections=sections, reproduce_extra=reproduce)
+    run.write(verdicts={}, metrics=metrics, seeds=seeds, device=device, checks=checks, deviations=[out["late"]] if out["late"] else [], expected_wall_s=round(sum(took)), extra={"copying": chain.dumps(out)}, other_commits=[harness_commit()], sections=sections, reproduce_extra=reproduce)
     put_first(os.path.join(run.out_dir, "results.md"), told)
     here = [name for name in ("results.json", "results.md") for text in [open(os.path.join(run.out_dir, name), encoding="utf-8").read()] if os.path.expanduser("~") in text or REPO in text]  # noqa: SIM115
     if here:
@@ -143,7 +143,7 @@ def real(args):
     if rehearsal and not os.path.exists(root) and os.path.exists(ledger):
         os.remove(ledger)  # the smoke's
     log = child.logger(os.path.join(root, "log.txt"))
-    r = chain.Runner(runs, root, os.path.join(runs, "data"), job_of(args, name, prov, args.games or os.path.join(runs, "games")), command("--child"), log)
+    r = chain.Runner(runs, root, os.path.join(runs, "data"), job_of(args, name, prov, args.games or os.path.join(runs, "games")), command("--child"), log, None if speed or rehearsal else plan.LIMIT_H * 3600)
     r.listen()
     why, code = "done", 0
     try:
@@ -171,8 +171,8 @@ def real(args):
         out = chain.whole(scale, r.do, r.say, args.ram_cap_gb, progress.read_json(fits) if os.path.exists(fits) else None, lambda together: progress.write_json(fits, together))
         progress.write_json(r.at("found.json"), chain.dumps(out))
         write(run, out, args.device, checks, r.at("steps"))
-        why = "the outcome: %s; %s" % (out["read"]["gap_word"], out["read"]["rate_word"])
-        r.say("outcome", chain.told_read(out["read"], out["starts"]))
+        why, code = "%sthe outcome: %s; %s" % (out["late"] + " " if out["late"] else "", out["read"]["gap_word"], out["read"]["rate_word"]), 1 if out["late"] else 0
+        r.say("outcome", chain.told_out(out))
     except chain.Over as e:
         why, code = str(e), 0 if e.by_hand else 1
     except BaseException as e:

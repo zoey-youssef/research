@@ -8,7 +8,7 @@ import tempfile
 import time
 
 KIND = "hand-worked, planted fault"
-WHAT = "the order of the steps to every end of the plan, with made-up readings; the memory drawn on; a step that dies goes on while it gets further and ends the run when it doesn't; four copies that don't fit into the memory, trained in pairs; copies on different pictures; the expected end; the news, an end and a silence reach whoever waits"
+WHAT = "the order of the steps to every end of the plan, with made-up readings; the memory drawn on; a step that dies goes on while it gets further and ends the run when it doesn't; four copies that don't fit into the memory, trained in pairs; copies on different pictures; the time limit, which fires, holds over a restart and doesn't count a pause; the expected end; the news, an end and a silence reach whoever waits"
 
 
 FITS = ((10, 3.0), (100, 6.5), (200, 6.51), (300, 6.52), (500, 6.54))
@@ -56,6 +56,22 @@ def ends(plan, chain, child, marks):
     assert "the guard stopped it" in said["memory"] and "about 11.5 hours" in said["memory-pairs"]
     assert names(go(together=False)[2]) == pairs and names(go(together=True)[2])[:2] == ["memory", "start-1"]  # after a restart
 
+    def late(at, peaks={}):  # noqa: B006
+        done, do = made_up(chain, child, peaks)
+
+        def until(step, later_s):
+            if step.name == at:
+                raise chain.Late("the time is over")
+            return do(step, later_s)
+
+        return chain.whole(plan.FULL, until, lambda n, t: None, 7.5)
+
+    for at, peaks, n in (("start-3", {}, 2), ("start-2", {}, 1), ("start-3-0.001", {"memory": None}, 2)):  # the last: half a start doesn't count
+        cut = late(at, peaks)
+        assert all(sorted(x) == list(range(1, n + 1)) for x in cut["starts"].values()) and len(cut["starts"]) == 4
+        assert "The time is over. Only %d of 3 starts are finished" % n in chain.told_out(cut) and cut["read"]["gap_word"] == marks.IS_GONE
+    assert out["late"] is None and "Only" not in chain.told_out(out)
+
     def refused(word, f):
         try:
             f()
@@ -71,6 +87,9 @@ def ends(plan, chain, child, marks):
     def crashes(step, later_s):
         raise chain.Over("crashed", ended=1)
 
+    refused("time is over", lambda: late("start-1"))
+    refused("time is over", lambda: late("start-1-0.001", {"memory": None}))
+    refused("time is over", lambda: late("memory"))
     refused("crashed", lambda: chain.whole(plan.FULL, crashes, lambda n, t: None, 7.5))  # a crash isn't a lack of memory
 
 
@@ -96,7 +115,7 @@ def memory(plan, chain):
 
 
 STEP = """
-import json, os, sys
+import json, os, signal, sys, time
 job = json.load(open(sys.argv[1])); n = os.path.join(os.path.dirname(job["out"]), "n"); os.makedirs(os.path.dirname(n), exist_ok=True)
 k = int(open(n).read()) if os.path.exists(n) else 0; open(n, "w").write(str(k + 1))
 plan = job["plan"]
@@ -105,6 +124,10 @@ if what in ("further", "done"):
     with open(os.path.join(os.path.dirname(job["out"]), "state.pt"), "w") as f: f.write("x" * k)
     os.utime(f.name, ns=(k + 1, k + 1))
 if what == "done": json.dump({"binding": job["binding"], "peaks": []}, open(job["out"], "w"))
+if what in ("late", "deaf"):  # it runs until it is told to leave; the deaf one doesn't hear it
+    signal.signal(signal.SIGTERM, (lambda *a: sys.exit(10)) if what == "late" else signal.SIG_IGN)
+    open(os.path.join(os.path.dirname(n), "ready"), "w").close()
+    while True: time.sleep(0.05)
 sys.exit({"further": 3, "full": 3, "stuck": 1, "done": 0, "nan": 5}[what])
 """
 """A step's process that ends as the job says, the k-th time as its k-th word."""
@@ -115,29 +138,63 @@ def dies(plan, chain, folder):
     with open(script, "w", encoding="utf-8") as f:
         f.write(STEP)
 
-    def go(name, words, binding=1):
+    (start, *_), check = plan.start_steps(plan.SMOKE, 1), plan.memory_step(plan.SMOKE)
+
+    def runner(name, words, binding=1, **kw):
         base = os.path.join(folder, name)
         os.makedirs(base, exist_ok=True)
-        r = chain.Runner(base, os.path.join(base, "run"), os.path.join(base, "data"), {"binding": {"inputs": binding}, "plan": words}, [sys.executable, "-I", script], lambda m: None)
+        return chain.Runner(base, os.path.join(base, "run"), os.path.join(base, "data"), {"binding": {"inputs": binding}, "plan": words}, [sys.executable, "-I", script], lambda m: None, **kw)
+
+    def go(name, words, binding=1, step=start, r=None):
+        r = r or runner(name, words, binding)
         try:
-            r.do(plan.memory_step(plan.SMOKE))
+            r.do(step)
             how = "done"
         except chain.Over as e:
-            how = "%s (%s)" % (e, e.ended)
+            how = "%s (%s)" % (e, type(e).__name__ if e.ended is None else e.ended)
         r.lock.close()
-        with open(os.path.join(base, "run", "steps", "memory", "n")) as f:
-            return how, int(f.read())
+        try:
+            with open(r.at("steps", step.name, "n")) as f:
+                return how, int(f.read())
+        except FileNotFoundError:
+            return how, 0
 
     assert go("a", ["further"] * 5 + ["stuck", "stuck", "further", "stuck", "stuck", "done"]) == ("done", 11)
     how, n = go("b", ["further", "stuck"])
     assert "without getting further" in how and n == 4, (how, n)
     how, n = go("d", ["full"])
-    assert how.endswith("(3)") and n == 3  # what `chain.fits` goes by
+    assert how.endswith("(3)") and n == 3
+    how, n = go("e", ["full"], step=check)
+    assert how.endswith("(3)") and n == 1  # the memory check isn't tried again: `chain.fits` goes over to pairs
     how, n = go("c", ["nan"])
     assert "exit code 5" in how and n == 1
     assert go("a", ["stuck"]) == ("done", 11)  # it isn't done again
     how, n = go("a", ["stuck"], binding=2)
     assert "other code" in how and n == 11
+    limits(chain, runner, go, start)
+
+
+def limits(chain, runner, go, start):
+    """The time limit, with real processes: it fires, also on one that doesn't hear; it holds over a restart; a pause doesn't count."""
+    r = runner("late", ["late"], limit_s=1.5)
+    how, n = go("late", None, r=r)
+    assert "time limit" in how and how.endswith("(Late)") and n == 1 and 1.5 <= r.spent < 20, (how, n, r.spent)
+    r = runner("late", ["done"], limit_s=1.5)  # the same command again
+    assert r.spent >= 1.5 and "time limit" in go("late", None, r=r)[0]
+    assert go("late", None, r=runner("late", ["done", "done"], limit_s=60.0)) == ("done", 2)
+    assert go("late", None, r=runner("late", ["done"], limit_s=0.001)) == ("done", 2)  # what is finished counts, whatever the time
+    was, chain.GRACE_S = chain.GRACE_S, 1.0
+    try:
+        how, n = go("deaf", None, r=runner("deaf", ["deaf"], limit_s=1.5))
+    finally:
+        chain.GRACE_S = was
+    assert "time limit" in how and n == 1, (how, n)
+
+    r, began = runner("paused", ["done"], limit_s=1.5), time.monotonic()
+    with open(r.halt_file, "w") as f:
+        f.write(chain.PAUSE)
+    r.waited = lambda: os.path.exists(r.halt_file) and time.monotonic() - began > 2.5 and os.remove(r.halt_file)
+    assert go("paused", None, r=r) == ("done", 1) and time.monotonic() - began > 2.5 and r.spent < 1.5, r.spent
 
 
 def news(folder):
@@ -169,4 +226,4 @@ def run(smoke):
         dies(plan, chain, folder)
         os.makedirs(os.path.join(folder, "news-of"))
         news(os.path.join(folder, "news-of"))
-    return "9 ends, 7 ways to die"
+    return "15 ends, 8 ways to die, the time limit"

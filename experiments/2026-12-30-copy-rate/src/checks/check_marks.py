@@ -55,8 +55,14 @@ def guard(marks):
 
 
 def shrinks(marks):
-    word = lambda x: marks.read(starts((0.84 + x, 0.93)))["rate_word"]  # noqa: E731  # 0.09 behind at the lower rate
-    assert [word(x) for x in (0.045, 0.0449, 0.0201, 0.02, -0.05)] == [marks.DOES, marks.UNCLEAR, marks.UNCLEAR, marks.DOESNT, marks.DOESNT]
+    word = lambda high, **kw: marks.read(starts(high, **kw))["rate_word"]  # noqa: E731
+    # 0.09 behind at the lower rate, and 0.2 / 0.11 = 1.818 times as much undone
+    assert [word((0.80 + x, 0.89)) for x in (0.045, 0.0449, 0.0201, 0.02, -0.03)] == [marks.DOES, marks.UNCLEAR, marks.UNCLEAR, marks.DOESNT, marks.DOESNT]
+    for less, says in ((0.2, marks.DOES), (0.199, marks.LIFTED), (0.0, marks.LIFTED), (-0.05, marks.LIFTED)):
+        assert word((1 - 0.05 * (0.2 / 0.11 - less), 0.95)) == says, less
+    assert word((0.90, 0.946), low=(0.797, 0.889)) == marks.LIFTED  # from the stored numbers: 1.83 times, then 1.85
+    assert word((0.85, 0.8899)) == marks.FELL and word((0.85, 0.89)) == marks.DOES
+    assert word((0.80, 0.84)) == marks.UNREAD and word((0.93, 0.93), others=(-0.04, 0.0)) == marks.UNREAD  # and the other: a copy got worse
 
 
 def ranges(marks):
