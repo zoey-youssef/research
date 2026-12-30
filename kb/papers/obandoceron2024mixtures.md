@@ -156,7 +156,9 @@ networks use more parameters (Sec. 1, p. 2).
 - Open question: does the gain come from the experts or from not flattening the encoder output?
   Sec. 7 says likely both sparsity and the modules, and a single expert already helps Rainbow but
   not DQN (C16); Trumpp et al. 2025 cite a later paper that attributes it to tokenization.
-- Open question: nothing here routes by task or game, and PPO on image games is not tested.
+- Open question: nothing here routes by task or game. PPO on image games is not tested in this
+  paper; [[trumpp2025impoola#C7]] reports Soft MoE (10 experts) improving PPO with Impala on
+  Procgen, one network per game.
 
 ## Related
 

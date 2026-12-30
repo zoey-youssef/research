@@ -451,7 +451,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 66 (0 skimmed, 66 read, 0 verified)
+Notes: 67 (0 skimmed, 67 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -517,6 +517,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - sokar2023dormant (2023): The Dormant Neuron Phenomenon in Deep Reinforcement Learning
 - tao2024reverse (2024): Reverse Forward Curriculum Learning for Extreme Sample and Demo Efficiency
 - teh2017distral (2017): Distral: Robust Multitask Reinforcement Learning
+- trumpp2025impoola (2025): Impoola: The Power of Average Pooling for Image-Based Deep Reinforcement Learning
 - vanhasselt2016double (2016): Deep Reinforcement Learning with Double Q-learning
 - vanhasselt2016magnitude (2016): Learning values across many orders of magnitude
 - vanseijen2017hybrid (2017): Hybrid Reward Architecture for Reinforcement Learning
