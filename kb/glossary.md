@@ -634,6 +634,8 @@ first, then terms of art.
 - NPU: Neural Processing Unit: a chip, often in a phone, built to run neural networks
 - NT-Xent: Normalised Temperature-scaled cross-entropy: the contrastive loss over cosine
   similarities divided by a temperature, used by SimCLR
+- NTK: Neural Tangent Kernel: the matrix of dot products between the network's gradients on different
+  samples; its rank is used as a sign of how independently the network can fit them
 - NTM: Neural Turing Machine: a network with an explicit external memory that is hard to train
 - NVIDIA: A graphics-chip company, maker of the GPUs used for training
 - NWM: Navigation World Models: a vision-only navigation world model that this paper extends with

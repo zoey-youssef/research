@@ -451,7 +451,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 64 (0 skimmed, 64 read, 0 verified)
+Notes: 65 (0 skimmed, 65 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -500,6 +500,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - nair2015massively (2015): Massively Parallel Methods for Deep Reinforcement Learning
 - ng1999policy (1999): Policy invariance under reward transformations: Theory and application to reward shaping
 - ni2022recurrent (2022): Recurrent Model-Free RL Can Be a Strong Baseline for Many POMDPs
+- obandoceron2024mixtures (2024): Mixtures of Experts Unlock Parameter Scaling for Deep RL
 - pan2022effects (2022): The Effects of Reward Misspecification: Mapping and Mitigating Misaligned Models
 - pinto2018asymmetric (2018): Asymmetric Actor Critic for Image-Based Robot Learning
 - rafailov2023direct (2023): Direct Preference Optimization: Your Language Model is Secretly a Reward Model
