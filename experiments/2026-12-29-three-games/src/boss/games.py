@@ -307,7 +307,7 @@ def main(args, state, inputs, log):
     from . import context, marks, stage
 
     of = context.Context(stage.context_dict(args, os.path.abspath(args.trained), "full"))
-    of.scale = dataclasses.replace(of.scale, tests=marks.last_two(of))
+    of.scale = dataclasses.replace(of.scale, tests=marks.due(of))
     for game in of.names:  # a folder of its own for each: games, summaries, readings
         ctx = context.Context(one_game(stage.context_dict(args, os.path.join(state, game), "full"), game))
         ctx.scale = of.scale

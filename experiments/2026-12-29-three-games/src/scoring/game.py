@@ -388,4 +388,7 @@ TOY_BACK = dataclasses.replace(
 )
 """The made-up game with what Gunhed does (`boss.toy`): a mini-boss half-way, and a lost ship that goes back to the stage's start."""
 
-GAMES = {g.name: g for g in (GUNBIRD, GUNHED, BATSUGUN, TOY, TOY_BACK)}
+TOY_THIRD = dataclasses.replace(TOY_BACK, name="toy-third")
+"""The same under another name, for a run of three games."""
+
+GAMES = {g.name: g for g in (GUNBIRD, GUNHED, BATSUGUN, TOY, TOY_BACK, TOY_THIRD)}

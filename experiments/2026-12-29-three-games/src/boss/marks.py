@@ -1,5 +1,5 @@
-"""This plan's marks (plan.md, "Success criteria"), as fixed there and written before anything trained: whether the skill stays once the teachers are gone, whether letting go is better, and whether the restart itself changed anything. `--stage read`
-writes them. They advise; Zoey decides. Standard library only."""
+"""This plan's marks (plan.md, "Success criteria"), as fixed there and written before anything trained: each game against the two-game pair and against the agents that learned it alone, the whole answer, the distance to
+the teachers and the slope beside it, and the row of "What we do next" that fits. `--stage read` writes them. They advise; Zoey decides. Standard library only."""
 
 from __future__ import annotations
 
@@ -8,77 +8,107 @@ import os
 from . import progress, settings, shared
 
 M = 1_000_000
-LET_GO, KEPT = "let-go", "kept"
-STAYS, GOES, UNCLEAR, HALF = "stays", "goes", "unclear", "stays in Gunhed, unclear in Gunbird"
-LESS, BETTER, SLACK = 1.20, 0.85, 1e-9
-"""The skill stays in a game under so many times the kept pair's ships; letting go is better at so many times or less."""
-FAR = {"gunhed": ("reached_mini", 30), "gunbird": ("past_stage1", 8)}
-"""{game: what each agent that was let go must do in so many of 100 test games}."""
+OLD, NEW = ("gunbird", "gunhed"), "batsugunsp"
+SLACK = 1e-9
+HELD = {"gunbird": 1.58, "gunhed": 1.19}
+"""Mark 1: the pair's mean at most, and "learned" too."""
+COSTS = {"gunbird": (1.61, 1.50), "gunhed": (1.22, 1.07)}
+"""The third game costs this one something: the pair's mean at least the first, and both agents over the second."""
+LEARNED = {"gunbird": (1.66, 1.90, None), "gunhed": (1.23, 1.43, ("reached_mini", 25)), "batsugunsp": (2.30, 2.48, ("past_stage1", 14))}
+"""Mark 2: the pair's mean at most the first, both agents under the second, and what they must reach in so many of 100 games, a mean of both."""
+NOT_LEARNED = {"gunbird": 1.86, "gunhed": 1.38, "batsugunsp": 2.38}
+"""The pair's mean at least."""
+NO, PRICE, YES, UNCLEAR = "no", "yes, at a price", "yes", "unclear"
+FAR = {"gunbird": (0.30, 0.32), "gunhed": (0.30, 0.30), "batsugunsp": (0.40, 0.40)}
+"""The distance to the teacher as a share of what even buttons would have, for each agent: far if both have at least so much."""
+LAST = M
+"""Over the last so many frames of each game."""
+FALLING, BEFORE, AFTER = 0.05, (12 * M, 16 * M), (16 * M, 20 * M)
+"""Still falling: both agents lose at least so much less in training over the second stretch of a game than over the first."""
 GAMES = 100
-WITHIN, AROUND = {"gunhed": 0.10, "gunbird": 0.15}, 2 * M
-"""The restart changed nothing if the kept agents' own training loses ships as before, within these, over so many frames of the game on each side of it."""
-NEXT = {
-    STAYS: "The three-game run lets go too: the pull held at a quarter for 14M frames of each game, then the slow fall to 0, and at least 4M frames of each game alone. The loss is under 20%, and a small one could be missed.",
-    HALF: "The three-game run keeps the pull at a quarter to the end. Letting go can be tried from its stored end.",
-    GOES: "The three-game run keeps the pull at a quarter to the end. No slower fall for now: first, from the stored logs, what the agents' own reward pays them for as the skill goes.",
-    UNCLEAR: "The three-game run keeps the pull at a quarter to the end. Letting go can be tried from its stored end. No more seeds for this question alone.",
-}
 OVER = ("done", "stopped (hours)")
 """What the scheduler's status says once a training is over: at its end or by the plan's early stop, or by the time limit."""
+ROWS = {
+    1: "Look at that game's distance and videos. No training.",
+    2: "On to 40M frames of each game from the saved state, 6.8 hours.",
+    3: "As row 4, with its teachers' level shown beside it.",
+    4: "First a change that costs no hours more: values scaled for each game, or a learning rate half as high again. If those don't help, a talk about the architecture.",
+    5: "Look at where the choices differ.",
+    6: "See where ships are lost. If at places that practice rarely reaches, practice from many starting points. Else longer training.",
+}
+NAMES = {"gunbird": "Gunbird", "gunhed": "Gunhed", "batsugunsp": "Batsugun"}
 
 
 def mean(xs):
     return sum(xs) / len(xs)
 
 
-def of_game(game, let, kept):
-    """One game's reading. ``let``, ``kept``: for each agent of the side (its ships lost a minute, how many of 100 games get far enough), each the mean of its networks."""
-    if len(let) != 2 or len(kept) != 2:
-        raise ValueError("two agents a side are needed")
-    ratio = mean([s for s, _ in let]) / mean([s for s, _ in kept])
-    less, far = ratio < LESS - SLACK, [n >= FAR[game][1] for _, n in let]
-    return {
-        "ratio": ratio, "far": far, "reading": STAYS if less and all(far) else GOES if not less and not any(far) else UNCLEAR,
-        "better": ratio <= BETTER + SLACK and max(s for s, _ in let) < min(s for s, _ in kept),
-    }
-
-
-def whole(readings, full):
-    """The plan's whole reading. ``readings``: {game: `of_game`'s "reading"}; ``full``: whether they are of the plan's own two marks. After any earlier end nothing "stays"."""
-    if GOES in readings.values():
-        return GOES
-    if not full or readings["gunhed"] != STAYS:
-        return UNCLEAR
-    return STAYS if readings["gunbird"] == STAYS else HALF
-
-
-def lost(feed, game, after, to):
-    """Ships lost a minute in the training's own games of ``game`` (in stage 1 for Gunbird, as in its test games), over the whole lines of a feed that lie between two of the game's own frames; None unless they reach over nine tenths of it."""
-    rows = progress.of_game(feed, game)
-    line = rows[1]["frames"] - rows[0]["frames"] if len(rows) > 1 else 0
-    mine = [r for r in rows if after <= r["frames"] - line and r["frames"] <= to]
-    parts = ("stage1",) if game == "gunbird" else shared.PARTS
-    add = lambda what: sum(r["counted"].get(what + p, 0) for r in mine for p in parts)  # noqa: E731
-    return add("ships_") / (add("frames_") / shared.FPS[game] / 60) if len(mine) * line >= 0.9 * (to - after) and add("frames_") else None
-
-
-def restart(feeds, at):
-    """{game: {"before", "after": of each kept agent, "as_before"}}: None where a log doesn't come so far. ``at``: the stored state's frames of each game."""
-    out = {}
-    for game, most in WITHIN.items():
-        before, after = ([lost(f, game, a, b) for f in feeds] for a, b in ((at - AROUND, at), (at, at + AROUND)))
-        out[game] = {"before": before, "after": after, "as_before": None if None in before + after else all(abs(b / a - 1) <= most + SLACK for a, b in zip(before, after))}
+def of_game(game, ships, reached):
+    """One game's marks. ``ships``: each agent's ships lost a minute; ``reached``: in how many of 100 games it gets as far as `LEARNED` asks (None where it asks nothing)."""
+    if len(ships) != 2 or None in ships:
+        raise ValueError("two agents are needed")
+    most, each, far = LEARNED[game]
+    lost = mean(ships)
+    learned = lost <= most + SLACK and max(ships) < each - SLACK and (far is None or mean(reached) >= far[1] - SLACK)
+    out = {"mean": lost, "learned": learned, "not_learned": lost >= NOT_LEARNED[game] - SLACK}
+    if game in OLD:
+        level, over = COSTS[game]
+        out.update(held=learned and lost <= HELD[game] + SLACK, costs=lost >= level - SLACK and min(ships) > over + SLACK)
     return out
 
 
+def whole(games):
+    """The whole answer; the first line that fits counts. ``games``: {game: `of_game`'s} of all three."""
+    if any(x["not_learned"] for x in games.values()):
+        return NO
+    if all(x["learned"] for x in games.values()) and any(games[g]["costs"] for g in OLD):
+        return PRICE
+    return YES if all(games[g]["held"] for g in OLD) and games[NEW]["learned"] else UNCLEAR
+
+
+def row(answer, games, falling, far, stopped=False):
+    """The number of the plan's row that fits, the first one. ``falling``, ``far``: {game: bool}."""
+    if stopped:
+        return 1
+    missed = [g for g, x in games.items() if not x["learned"] or g in OLD and not x["held"]]
+    if any(falling[g] for g in missed):
+        return 2
+    if answer != YES:
+        return 3 if all(games[g]["held"] for g in OLD) and not games[NEW]["learned"] else 4
+    return 5 if any(far.values()) else 6
+
+
+def lost(feed, game, after, to):
+    """Ships lost a minute in the training's own games of ``game``, over the whole lines of a feed that lie between two of the game's own frames; None unless they reach over nine tenths of it."""
+    rows = progress.of_game(feed, game)
+    line = rows[1]["frames"] - rows[0]["frames"] if len(rows) > 1 else 0
+    mine = [r for r in rows if after <= r["frames"] - line and r["frames"] <= to]
+    add = lambda what: sum(r["counted"].get(what + p, 0) for r in mine for p in shared.PARTS)  # noqa: E731
+    return add("ships_") / (add("frames_") / shared.FPS[game] / 60) if len(mine) * line >= 0.9 * (to - after) and add("frames_") else None
+
+
+def slope(feeds, game):
+    """{"before", "after": each agent's ships lost a minute in training over the two stretches, "falling"}: None where a log is too short."""
+    before, after = ([lost(f, game, *span) for f in feeds] for span in (BEFORE, AFTER))
+    return {"before": before, "after": after, "falling": None if None in before + after else all(b <= (1 - FALLING) * a + SLACK for a, b in zip(before, after))}
+
+
+def share(feed, game, to):
+    """The distance to the teacher over the last `LAST` frames of ``game`` up to ``to``, as a share of what even buttons would have there; None unless the log reaches over nine tenths of them."""
+    rows = progress.of_game(feed, game)
+    line = rows[1]["frames"] - rows[0]["frames"] if len(rows) > 1 else 0
+    mine = [r for r in rows if to - LAST <= r["frames"] - line and r["frames"] <= to and r.get("pull_even")]
+    return mean([r["pull_distance"] for r in mine]) / mean([r["pull_even"] for r in mine]) if mine and len(mine) * line >= 0.7 * LAST else None
+
+
 def last_marks(status, scale):
-    """The last two marks, in frames, that all four runs have passed, by the frames in the training's own status: never by which files have come. None while the training isn't over, or while the status contradicts itself."""
+    """The marks, in frames, of the networks that count and that both runs have passed, by the frames in the training's own status: never by which files have come. None while the training isn't over, or while the status contradicts itself."""
     rows = {r["run"]: r for r in status.get("runs") or []}
     if status.get("stage") not in OVER or set(rows) != set(scale.names):
         return None
     if status["stage"] == OVER[0] and not all(r["done"] or r["halted"] for r in rows.values()):
         return None
-    return tuple([m for m in scale.early if all(m <= (r["frames"] or 0) for r in rows.values())][-2:])
+    return tuple(m for m in scale.tests if all(m <= (r["frames"] or 0) for r in rows.values()))
 
 
 def whole_file(rd, mark):
@@ -90,40 +120,18 @@ def whole_file(rd, mark):
     return bool(side and os.path.exists(path) and progress.sha256(path) == side.get("sha256"))
 
 
-def last_two(of):
-    """`last_marks` of the copied state folder, once their networks are there, whole, of all four runs. ``of``: its context. A network that hasn't come is no early end: this stops with its name instead."""
+def due(of):
+    """`last_marks` of the copied state folder, once their networks are there, whole, of both runs. ``of``: its context. A network that hasn't come is no early end: this stops with its name instead."""
     status = progress.read_json(of.path("status.json"))
     marks = last_marks(status, of.scale)
     if marks is None:
         raise SystemExit("the training isn't over (%s): which networks are the last isn't known yet" % status.get("stage"))
-    if len(marks) < 2:
-        raise SystemExit("the two sides didn't pass two networks at the same frames: %s" % (marks,))
+    if not marks:
+        raise SystemExit("the training ended before its first test games were due")
     lack = ["%s-%s" % (n, settings.mark_name(m)) for m in marks for n in of.runs if not whole_file(of.run_dir(n), settings.mark_name(m))]
     if lack:
         raise SystemExit("WAITING, nothing is played or read: the training passed these networks, and they aren't here or aren't whole: %s. Copy again, then start this again" % ", ".join(lack))
     return marks
-
-
-def looks(of, frames):
-    """([what each early look found], [the marks of those that were due and aren't here]). ``frames``: {run: its frames}."""
-    found, lack = [], []
-    for m in of.scale.stops:
-        path = of.path("stop", "%s-%s.json" % (LET_GO, settings.mark_name(m)))
-        if os.path.exists(path):
-            found.append(progress.read_json(path))
-            if found[-1]["stop"]:
-                break
-        elif all(f >= m for n, f in frames.items() if of.runs[n][0] == LET_GO):
-            lack.append(settings.mark_name(m))
-    return found, lack
-
-
-def not_compared(name, rows, mark):
-    """Why nothing says whether the kept run ``name`` is equal to the other side at ``mark``, the last one where the pulls are equal."""
-    for n in (settings.run_name(LET_GO, int(name.rsplit("seed", 1)[1])), name):
-        if (rows[n]["frames"] or 0) < mark:
-            return "%s ended before that, at %.2fM frames in all%s" % (n, (rows[n]["frames"] or 0) / 1e6, ": %s" % rows[n]["halted"]["text"] if rows[n].get("halted") else "")
-    return "both came that far, but the file that says it isn't here"
 
 
 def read_folders(games, trained):
@@ -131,49 +139,62 @@ def read_folders(games, trained):
     from . import context
 
     of = context.Context({"scale": "full", "state": trained, "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL), "games": list(settings.GAMES)})
-    marks, out = last_two(of), {}
-    sides = {side: [settings.run_name(a, s) for a, s in of.scale.runs if a == side] for side in (LET_GO, KEPT)}
-    for game, (far, _) in FAR.items():
-        def agent(run, game=game, far=far):
+    marks, last = due(of), of.scale.tests[1:]
+    path = of.path("stop", "%s-%s.json" % (settings.FOUR.name, settings.mark_name(of.scale.stops[0])))
+    looked = progress.read_json(path) if os.path.exists(path) else None
+    if looked is None and of.scale.stops[0] in marks:
+        raise SystemExit("WAITING: the early look was due, and its file isn't here: copy the folder \"stop\" from the PC")
+    feeds = [progress.read_jsonl(os.path.join(of.run_dir(n), "feed.jsonl")) for n in of.runs]
+    stopped, ended = bool(looked and looked["stop"]), set(last) <= set(marks)
+    count = last if ended else marks[-1:]
+    out = {}
+    for game in of.names:
+        def agent(run, game=game):
             sets = []
-            for m in map(settings.mark_name, marks):
+            for m in map(settings.mark_name, count):
                 s, note = progress.read_json(os.path.join(games, game, "measured", "%s-%s.json" % (run, m))), context.sidecar(of.run_dir(run), m)
                 if (s["games"], s["game"], s["run"], s["snapshot_id"]) != (GAMES, game, run, note["snapshot_id"]):
                     raise ValueError("not %d games of %s of this network: %s at %s" % (GAMES, game, run, m))
-                sets.append((s[shared.OF[game]], s[far]))
-            return tuple(map(mean, zip(*sets)))
-        ships = {side: [agent(r) for r in runs] for side, runs in sides.items()}
-        out[game] = {"agents": ships, **of_game(game, ships[LET_GO], ships[KEPT])}
-    full = marks == of.scale.tests
-    said = whole({g: x["reading"] for g, x in out.items()}, full)
-    feeds = {n: progress.read_jsonl(os.path.join(of.run_dir(n), "feed.jsonl")) for n in of.runs}
-    listed = lambda p: progress.read_json(p) if os.path.exists(p) else None  # noqa: E731
-    rows = {r["run"]: r for r in progress.read_json(of.path("status.json"))["runs"]}
-    seen, unseen = looks(of, {n: r["frames"] or 0 for n, r in rows.items()})
-    sides_of = {n: listed(os.path.join(of.run_dir(n), shared.SAME)) for n in sides[KEPT]}
-    return {
-        "marks": [m // len(of.names) for m in marks], "full": full, "alone": max(0, marks[-1] - of.scale.ends[1]) // len(of.names), "games": out, "reading": said, "next": NEXT[said], "restart": restart([feeds[n] for n in sides[KEPT]], of.scale.start // len(of.names)),
-        "stops": seen, "stops_missing": unseen, "sides": sides_of, "not_compared": {n: not_compared(n, rows, of.scale.ends[0]) for n, x in sides_of.items() if x is None},
-        "paused": {n: [r["iteration"] * settings.PER // len(of.names) for r in progress.read_jsonl(os.path.join(of.run_dir(n), "resumes.jsonl"))[1:]] for n in of.runs},
-    }
+                sets.append(s)
+            return sets
+
+        sets, far = [agent(r) for r in of.runs], LEARNED[game][2]
+        ships = [mean([s[shared.OF[game]] for s in x]) for x in sets]
+        shares = [share(f, game, count[-1] // len(of.names)) for f in feeds]
+        out[game] = {
+            "ships": ships, "reached": far and [mean([s[far[0]] for s in x]) for x in sets], "share": shares, "slope": slope(feeds, game),
+            "far": None if None in shares else all(x >= most - SLACK for x, most in zip(shares, FAR[game])),
+        }
+        if ended:
+            out[game].update(of_game(game, ships, out[game]["reached"]))
+    found = {"marks": [m / len(of.names) for m in count], "ended": ended, "stopped": stopped, "look": looked, "games": out, "answer": whole(out) if ended else None, "row": None}
+    unknown = [g for g, x in out.items() if x["far"] is None or x["slope"]["falling"] is None]
+    if stopped or ended and not unknown:
+        found["row"] = row(found["answer"], out, {g: x["slope"]["falling"] for g, x in out.items()}, {g: x["far"] for g, x in out.items()}, stopped)
+    found["paused"] = {n: [r["iteration"] * settings.GAME for r in progress.read_jsonl(os.path.join(of.run_dir(n), "resumes.jsonl"))] if os.path.exists(os.path.join(of.run_dir(n), "resumes.jsonl")) else [] for n in of.runs}
+    return found
 
 
 def told(found):
     """[a line] of what `read_folders` found."""
-    m, two = lambda f: "%gM" % round(f / M, 2), lambda xs: " and ".join("%.2f" % x for x in xs)  # noqa: E731
-    out = ["At %s frames of each game, after %s alone: %s. %s" % (" and ".join(map(m, found["marks"])), m(found["alone"]), found["reading"].upper(), found["next"])]
-    if not found["full"]:
-        out.append("The training ended early, so \"stays\" can't be read, whatever the games say.")
+    m, two = lambda f: "%gM" % round(f / M, 2), lambda xs: " and ".join("?" if x is None else "%.2f" % x for x in xs)  # noqa: E731
+    at = "at %s frames of each game" % ", ".join(map(m, found["marks"]))
+    if found["stopped"]:
+        head = "NO, NOT BY 10M FRAMES: both runs were stopped for %s." % " and ".join(NAMES[g] for g in found["look"]["bad"])
+    elif not found["ended"]:
+        head = "NO ANSWER: the training ended early, so the plan's marks can't be read; the numbers are those %s." % at
+    else:
+        head = "%s, %s." % (found["answer"].upper(), at)
+        cost = [NAMES[g] for g in OLD if found["games"][g]["costs"]]
+        head += " The third game costs %s something." % " and ".join(cost) if cost else ""
+        head += " Not learned: %s." % " and ".join(NAMES[g] for g, x in found["games"].items() if x["not_learned"]) if found["answer"] == NO else ""
+    out = [head + (" Row %d: %s" % (found["row"], ROWS[found["row"]]) if found["row"] else " No row: a log is too short for the slope or the distance.")]
     for g, x in found["games"].items():
-        a = x["agents"]
-        out.append("%s: %s. Ships lost a minute %s let go, %s kept: %.2f times. %s in %s of 100 games let go, %s kept.%s" % (
-            g.capitalize(), x["reading"], two([s for s, _ in a[LET_GO]]), two([s for s, _ in a[KEPT]]), x["ratio"], "At the first mini-boss" if g == "gunhed" else "Past stage 1", *(" and ".join("%g" % n for _, n in a[side]) for side in (LET_GO, KEPT)), " Letting go is better, a hint at most." if x["better"] else ""))
-    for g, x in found["restart"].items():
-        out.append("The restart, %s: %s." % (g.capitalize(), "a log is too short to say" if x["as_before"] is None else "%s ships a minute before, %s after: %s" % (two(x["before"]), two(x["after"]), "it goes on as before" if x["as_before"] else "IT DOESN'T GO ON AS BEFORE, so \"stays\" would mean as good as agents that a restart has changed")))
-    for n, x in found["sides"].items():
-        out.append("%s and the side that was let go, where the pulls are equal: %s." % (n, "not compared, as " + found["not_compared"][n] if x is None else "every number is the same" if x["same"] else "NOT the same"))
-    for x in found["stops"]:
-        out.append("The early look at %s frames of both games: %s: %s." % (x["mark"], "both stopped" if x["stop"] else "they went on", x["why"]))
-    if found["stops_missing"]:
-        out.append("THE EARLY LOOKS AT %s WERE DUE, AND THEIR FILES AREN'T HERE: copy the folder \"stop\" from the PC." % " AND ".join(found["stops_missing"]))
+        words = [w for k, w in (("held", "held"), ("costs", "it costs"), ("learned", "learned"), ("not_learned", "not learned")) if x.get(k)] or (["between the marks"] if found["ended"] else ["no mark"])
+        far = LEARNED[g][2]
+        out.append("%s: %s. Ships lost a minute %s%s. Distance to the teacher %s of even buttons'%s. In training %s ships a minute from 12M to 16M, %s from 16M to 20M%s." % (
+            NAMES[g], ", ".join(words), two(x["ships"]), "; %s in %s of 100 games" % ({"reached_mini": "at the first mini-boss", "past_stage1": "past stage 1"}[far[0]], " and ".join("%g" % round(n, 1) for n in x["reached"])) if far else "",
+            two(x["share"]), ", far" if x["far"] else "", two(x["slope"]["before"]), two(x["slope"]["after"]), ": still falling" if x["slope"]["falling"] else ""))
+    if found["look"]:
+        out.append("The early look: %s: %s." % ("both stopped" if found["stopped"] else "they went on", found["look"]["why"]))
     return out + ["%s was paused or cut off at %s frames of each game." % (n, ", ".join(map(m, at))) for n, at in found["paused"].items() if at]

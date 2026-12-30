@@ -213,31 +213,23 @@ def verdict(sched, outcome, why, dies=None):
 def context_dict(args, state, scale, deadline=None, files=None):
     """`context.Context`'s dict. ``files``: `teaching.choose`'s."""
     full = lambda p: p and os.path.abspath(p)  # noqa: E731
-    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "floor": teaching.FLOOR, "under": teaching.UNDER}, "stops": shared.STOPS, "began": args.stored_states and {"state": full(args.stored_states), "mark": begin.MARK, "states": begin.STATES}, "hooks": {}}
+    return {"scale": scale, "device": args.device, "state": state, "games": list(settings.GAMES), "spec": dict(game=settings.GAMES[0], protocol=settings.PROTOCOL, data_dir=full(args.data_dir), rom_dir=full(args.rom_dir)), "ram_cap_gb": args.ram_cap_gb, "silence_s": settings.SILENCE_S, "deadline": deadline, "pc": {"path": pcuse.STATUS} if args.device == "cuda" else None, "teach": files and {"files": files, "weight": teaching.WEIGHT, "floor": teaching.FLOOR, "under": teaching.UNDER}, "stops": shared.STOPS, "hooks": {}}
 
 
 def teachers(args, runs):
     """The plan's rule on the folders given: `teaching.choose`'s. A folder that isn't there is refused, as a misspelt one would quietly mean the other mark: "none" says that there is none."""
-    for folder in (args.teach_gunbird, args.teach_gunhed, args.teach_gunhed_else):
+    for folder in (args.teach_gunbird, args.teach_gunhed, args.teach_batsugun, args.teach_batsugun_else):
         if folder != "none" and not os.path.isdir(folder):
             raise SystemExit("no folder %s: pass \"none\" if there are no such agents" % folder)
     of = lambda folder: None if folder == "none" else folder  # noqa: E731
-    return teaching.choose({"gunbird": {"80M": of(args.teach_gunbird)}, "gunhed": {"80M": of(args.teach_gunhed), "40M": of(args.teach_gunhed_else)}}, runs)
+    return teaching.choose({"gunbird": {"80M": of(args.teach_gunbird)}, "gunhed": {"80M": of(args.teach_gunhed)}, "batsugunsp": {"80M": of(args.teach_batsugun), "40M": of(args.teach_batsugun_else)}}, runs)
 
 
 def same_teachers(files):
-    """Raises SystemExit unless the teachers are the stored run's, file for file: then the two trainings are alike until the pull's floor."""
+    """Raises SystemExit unless the teachers are the plan's, file for file (`shared.TEACHERS`)."""
     got = {run: {game: x["sha256"] for game, x in games.items()} for run, games in files.items()}
-    if got != shared.TEACHERS:
-        raise SystemExit("these aren't the stored run's teachers: %s, not %s" % (got, shared.TEACHERS))
-
-
-def stored_speed(path):
-    """Decisions a second of the stored pair, from its own speed test's result (`MEASURED`), which must have passed."""
-    found = progress.read_json(path)
-    if not found["passed"]:
-        raise SystemExit("the stored pair's speed test didn't pass: %s" % path)
-    return found["arms"]["four"]["decisions_per_s"]
+    if {r: set(g) for r, g in got.items()} != {r: set(g) for r, g in shared.TEACHERS.items()} or any(sha not in shared.TEACHERS[r][g] for r, games in got.items() for g, sha in games.items()):
+        raise SystemExit("these aren't the plan's teachers: %s, not %s" % (got, shared.TEACHERS))
 
 
 def clean(exp_dir):
@@ -247,7 +239,7 @@ def clean(exp_dir):
         raise SystemExit("this may not begin: there are uncommitted changes (nothing was made): %s" % "; ".join(lines[:5]))
 
 
-DIES = settings.START // settings.PER // 10 * 10 + 12
+DIES = 12
 """In the speed test the first run's trainer is killed at this iteration, two past its first checkpoint: it must go on from there on the card. Early: the other run goes on meanwhile, and enough must be left of
 it to train side by side."""
 
@@ -262,13 +254,9 @@ def measure(args, exp_dir, runs, harness, began):
     if args.device == "cuda" and state == pcuse.BUSY:
         raise SystemExit("the speed test may not begin: the PC is in use (%s)" % why)
     dies = settings.MEASURE.names[0]
-    before, files = stored_speed(args.stored_speed), teachers(args, begin.stored(settings.MEASURE))
+    files = teachers(args, settings.MEASURE.names)
     print("teachers: %s" % ", ".join("%s %s at %s" % (run, game, x["mark"]) for run, games in files.items() for game, x in games.items()), flush=True)
     same_teachers(files)
-    try:
-        begin.look(args.stored_states, settings.MEASURE)
-    except begin.Refused as e:
-        raise SystemExit("the speed test may not begin: %s" % e)
     os.makedirs(work)
     ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
     code = run_main("--device-check", args.device, timeout=settings.DEVICE_CHECK_S)
@@ -281,21 +269,70 @@ def measure(args, exp_dir, runs, harness, began):
     ledger.end()
     found = verdict(s, outcome, why, dies)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
-    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "teachers": files, "stored_decisions_per_s": before, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
+    found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "teachers": files, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, MEASURED), found)
     print("speed test: %s" % ("passed" if found["passed"] else "FAILED: %s" % "; ".join(found["why"])))
     for arm, x in found["arms"].items():
-        print("  that is %.0f%% of the stored pair's speed: %s" % (100 * x["decisions_per_s"] / before, "too slow: the training doesn't start" if too_slow(found) else "fast enough"))
-        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h for the four runs; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
+        print("  that is %.0f%% of the speed that the plan expects: %s" % (100 * x["decisions_per_s"] / settings.EXPECTED, "too slow: the training doesn't start" if too_slow(found) else "fast enough"))
+        print("  %s, two runs together: %.0f decisions/s, %.0f frames/s, %.1f h for the training; card %s GB, RAM %s GB" % (arm, x["decisions_per_s"], x["frames_per_s"], x["hours"], x["gpu_gb"], x["ram_gb"]))
         if x["update_ms"]:
             print("  an iteration of one run, ms: %s" % ", ".join("%s %.1f" % kv for kv in x["update_ms"].items()))
     print("  it took %.1f min; peaks: card %s GB, RAM %.1f GB" % (found["minutes"], found["gpu_peak_gb"], found["peak_private_gb"]))
     return code or (0 if found["passed"] and not too_slow(found) else settings.MEASURE_EXIT)
 
 
+MEMORY = "memory.json"
+
+
+def fits(found):
+    """Why a part of the memory test says that the training doesn't fit, []: it does. ``found``: {"outcome", "why", "gpu_peak_gb", "private_peak_gb", "arms"}."""
+    bad = [] if found["outcome"] == scheduler.DONE else ["it ended %s: %s" % (found["outcome"], found["why"])]
+    if found["gpu_peak_gb"] is None or found["gpu_peak_gb"] > settings.GPU_STOP_GB:
+        bad.append("the card: %s GB, the limit is %g" % (found["gpu_peak_gb"], settings.GPU_STOP_GB))
+    if found["private_peak_gb"] > found["ram_cap_gb"]:
+        bad.append("RAM: %.1f GB, the limit is %g" % (found["private_peak_gb"], found["ram_cap_gb"]))
+    if not found["arms"]:
+        bad.append("the runs didn't train side by side")
+    return bad
+
+
+def side_by_sides(dicts, beat_fn, **how):
+    """The memory test's parts, {scale: `fits`'s argument, with its answer}, of ``dicts``, [`context_dict`'s]. It ends when somebody comes to the PC."""
+    parts = {}
+    for d in dicts:
+        began = time.time()
+        s, outcome, _, why, peaks = schedule(d, beat_fn, **how)
+        found, scale = verdict(s, outcome, why), s.ctx.scale
+        x = {"outcome": outcome, "why": why, "gpu_peak_gb": found["gpu_peak_gb"], "private_peak_gb": peaks["peak_private_bytes"] / 1e9, "ram_cap_gb": d["ram_cap_gb"], "arms": found["arms"], "seen": found["why"], "minutes": round((time.time() - began) / 60, 1)}
+        parts[d["scale"]] = {**x, "fits": fits(x)}
+        print("%s, %d pictures at once: %s; card %s GB, RAM %.1f GB, %s decisions/s, %.1f min" % (d["scale"], min(scale.part, scale.batch(settings.FOUR) // len(d["games"])), "; ".join(fits(x)) or "fits", x["gpu_peak_gb"], x["private_peak_gb"], [a["decisions_per_s"] for a in x["arms"].values()], x["minutes"]), flush=True)
+        if outcome == pcuse.REASON:
+            break
+    return parts
+
+
+def memory(args, exp_dir, runs):
+    """`--stage memory`: the card, the RAM and the speed of the pair with all emulators on the real games, for `settings.MEMORY`'s iterations, as the training does it and with 128 pictures at once.
+    It says what fits, and its result opens nothing: `--stage train` asks for the speed test's. Returns the exit code."""
+    work = os.path.join(runs, "memory-%s" % time.strftime("%Y%m%dT%H%M%S"))
+    clean(exp_dir)
+    state, why = heard(args.device)
+    if args.device == "cuda" and state != pcuse.IDLE:
+        raise SystemExit("the memory test may not begin: the PC is in use (%s)" % why)
+    files = teachers(args, settings.MEMORY.names)
+    same_teachers(files)
+    os.makedirs(work)
+    ledger = RES.Invocations(os.path.join(work, "invocations.jsonl"), exp_dir, fresh=True, exploratory=False).start()
+    dicts = (context_dict(args, os.path.join(work, scale), scale, time.time() + 60 * settings.MEMORY_MIN, files) for scale in ("memory", "memory-128"))  # made when its turn comes: the deadline is its own
+    parts = side_by_sides(dicts, ledger.beat)
+    ledger.end()
+    progress.write_json(os.path.join(runs, MEMORY), {"parts": parts, "inputs": ledger.records()[0]["prov"]["inputs"]})
+    return 0 if any(not x["fits"] for x in parts.values()) else settings.MEASURE_EXIT
+
+
 def too_slow(found):
-    """Whether the speed test's result ``found`` is under the plan's share of the stored pair's speed."""
-    return any(x["decisions_per_s"] < settings.SLOW * found["stored_decisions_per_s"] for x in found["arms"].values())
+    """Whether the speed test's result ``found`` is under the plan's share of the speed it expects."""
+    return any(x["decisions_per_s"] < settings.SLOW * settings.EXPECTED for x in found["arms"].values())
 
 
 def pause_check(args, exp_dir, runs):
@@ -360,7 +397,7 @@ def refuse(args, exp_dir, runs, harness):
     if why:
         raise SystemExit("the training may not begin: %s" % why)
     if too_slow(got):
-        raise SystemExit("the training may not begin: it is under %.0f%% of the stored pair's speed" % (100 * settings.SLOW))
+        raise SystemExit("the training may not begin: it is under %.0f%% of the speed that the plan expects" % (100 * settings.SLOW))
     if os.path.exists(state_of(runs)) and not args.resume:
         raise SystemExit("%s already has a run: pass --resume (nothing was changed)" % runs)
     return got["teachers"], live

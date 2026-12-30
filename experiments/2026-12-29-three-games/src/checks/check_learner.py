@@ -10,7 +10,7 @@ def run(smoke):
 
     four, two, full = settings.FOUR, settings.TWO, settings.FULL
     a, b = (settings.ppo_config(full, arm) for arm in (four, two))
-    assert full.frames(four) == full.frames(two) == 8192 and (a.num_minibatches, b.num_minibatches) == (4, 4) and a.update_epochs == b.update_epochs == 4
+    assert full.frames(four) == full.frames(two) == 12_288 and (a.num_minibatches, b.num_minibatches) == (4, 4) and a.update_epochs == b.update_epochs == 4
     assert abs(b.gamma**2 - a.gamma) < 1e-12 and abs((b.gamma * b.gae_lambda) ** 2 - a.gamma * a.gae_lambda) < 1e-3
     differ = {k for k in vars(a) if getattr(a, k) != getattr(b, k)}
     assert differ == {"num_steps", "gamma", "gae_lambda", "frame_stack"}, differ

@@ -22,14 +22,15 @@ from . import context, env, ground, pay, progress, reward, same, scheduler, sett
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HABIT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-power-habit", "src"))
 COLOR = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-26-gunhed-color", "src"))
+BATSUGUN = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-28-batsugun-alone", "src"))
 UNTAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games", "src"))
 STAYS = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-28-two-games-pull-stays", "src"))
 TAUGHT = os.path.normpath(os.path.join(SRC, "..", "..", "2026-12-27-two-games-taught", "src"))
-"""The code that trained the agents which learned one game alone, Gunbird's and Gunhed's; the untaught pair's; and that of the taught pair, whose pull ended. `STAYS`: that of the pair whose pull stayed,
-from whose stored states this experiment goes on."""
+"""The code that trained the agents which learned one game alone, Gunbird's, Gunhed's and Batsugun's; the untaught pair's; and that of the taught pair, whose pull ended. `STAYS`: that of the pair whose pull stayed,
+which this run is measured against."""
 STILL, STEER = "still", "steered"
 OLDER = os.path.join(SRC, "boss", "older_games.json")
-"""Random games as the harness and the code played them that trained the agents this experiment goes on from (analysis/older_games.py): the library has a newer harness since."""
+"""Random games as the harness and the code played them that trained the pair whose pull stayed (that experiment's analysis/older_games.py): the library has a newer harness since."""
 OLDER_SPEC = {"seeds": 6, "most": 8000}
 
 
@@ -43,7 +44,7 @@ def older(ours):
     """{"differences", "games", "ended", "harness"}: ``ours``, {game: what `beside.py` found with this code on today's harness}, against `OLDER`."""
     with open(OLDER, encoding="utf-8") as f:
         was = json.load(f)
-    assert {k: was[k] for k in OLDER_SPEC} == OLDER_SPEC and set(was["games"]) == set(settings.GAMES), "not the games that were kept"
+    assert {k: was[k] for k in OLDER_SPEC} == OLDER_SPEC and set(was["games"]) < set(settings.GAMES), "not the games that were kept"
     every = [g for x in was["games"].values() for arm in x.values() for g in arm]
     return {"differences": differs({g: short(x) for g, x in ours.items()}, was["games"]), "games": len(every), "ended": sum(g["over"] for g in every), "harness": was["harness"]}
 
@@ -318,8 +319,8 @@ def together(specs, state):
     return {"why": bad, "iterations": len(rows), "picture": list(pictures.shape[1:]), "counted": seen, "actions": sum(s.ctx.mask)}
 
 
-def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
-    """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`)."""
+def run(gunhed, gunbird, batsugun, *, stored=(), games=6, most=4000, log=print):
+    """{"passed", "why", the numbers}. ``gunhed``, ``gunbird``, ``batsugun``: their `env.Spec`; ``stored``: files of stored Gunbird games (`scoring.steps.Table`)."""
     why, where = [], {"game": gunbird.game, "data_dir": gunbird.data_dir, "rom_dir": gunbird.rom_dir}
     ours, theirs = beside({**where, "seeds": list(range(OLDER_SPEC["seeds"])), "most": OLDER_SPEC["most"]})
     control, every = differs(ours, theirs), [g for a in theirs.values() for g in a["games"]]
@@ -331,7 +332,15 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("Gunhed against gunhed-color's code: %d games, %d decisions, %d differences %s" % (len(more), sum(g["decisions"] for g in more), len(other), other[:3]))
     if other or not sum(g["over"] for g in more) or not any(g["paid"] > 0 for g in more):
         why.append("Gunhed doesn't play and pay as in gunhed-color: %s" % (other[:3] or "no game ended or paid"))
-    control, every = control + other, every + more
+    bours, btheirs = beside({**where, "game": batsugun.game, "seeds": list(range(OLDER_SPEC["seeds"])), "most": OLDER_SPEC["most"]}, src=(SRC, BATSUGUN))
+    third, most_of = differs(bours, btheirs), [g for a in btheirs.values() for g in a["games"]]
+    log("Batsugun against batsugun-alone's code: %d games, %d decisions, %d differences %s" % (len(most_of), sum(g["decisions"] for g in most_of), len(third), third[:3]))
+    if third or not sum(g["over"] for g in most_of) or not any(g["paid"] > 0 for g in most_of):
+        why.append("Batsugun doesn't play and pay as in batsugun-alone: %s" % (third[:3] or "no game ended or paid"))
+    btheirs["four"]["games"][0]["paid"] += 0.01
+    if len(differs(bours, btheirs)) != len(third) + 1:
+        why.append("another pay, planted, isn't noticed")
+    control, every = control + other + third, every + more + most_of
     before = older({"gunbird": ours, "gunhed": hours})
     log("both games against the harness that trained the stored runs (%s): %d games, %d of them to their end, %d differences %s" % (before["harness"][:8], before["games"], before["ended"], len(before["differences"]), before["differences"][:3]))
     if before["differences"] or not before["ended"]:
@@ -347,6 +356,13 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
     log("teachers of weight 0 against the untaught build: %s" % apart)
     if apart["differences"] or apart["iterations"] != 2 * n:
         why.append("with teachers of weight 0 the training isn't the untaught build's: %s" % apart)
+    # The pair that this run is measured against: teachers whose pull falls to a quarter and stays.
+    pull = {"games": names, "iterations": n, "weights": {SRC: 1.0, STAYS: 1.0}, "fade": 8 * 64, "floor": 0.25}
+    mine, pair = beside(pull, "together", src=(SRC, STAYS))
+    two = {"differences": len(differs(mine, pair)), "iterations": sum(len(x["rows"]) for x in pair.values())}
+    log("two games with teachers against the code of the pair whose pull stayed: %s" % two)
+    if two["differences"] or two["iterations"] != 2 * n or {x["rows"][-1]["each"][0]["pull_weight"] for x in pair.values()} != {0.25}:
+        why.append("with two games and teachers the training isn't the stored pair's: %s" % two)
     found = {}
     for arm in (a.name for a in settings.RATES):
         found[arm] = {"random": played(gunhed, arm, "random", range(1000, 1000 + 2 * games), 10 * most), STILL: played(gunhed, arm, STILL, range(1000, 1000 + games), 10 * most)}
@@ -365,10 +381,10 @@ def run(gunhed, gunbird, *, stored=(), games=6, most=4000, log=print):
         why.append("the video of a test game: %s" % video)
     with tempfile.TemporaryDirectory() as tmp:
         joint = together([env.Spec.of(g, settings.PROTOCOL, gunhed.data_dir, gunhed.rom_dir) for g in settings.GAMES], os.path.join(tmp, "state"))
-    log("one network on both games: %s" % joint)
-    why += ["one network on both games: %s" % w for w in joint["why"]]
+    log("one network on all three games: %s" % joint)
+    why += ["one network on all three games: %s" % w for w in joint["why"]]
     alike = same.play(gunhed, range(2), most)
     log("Gunhed, the same buttons at both frame rates: %s" % alike)
     if alike["differences"] or not alike["ended"]:
         why.append("Gunhed counts differently at the two frame rates: %s" % alike["differences"][:3])
-    return {"passed": not why, "why": why, "untaught": apart, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "older_harness": {**before, "differences": len(before["differences"])}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}
+    return {"passed": not why, "why": why, "untaught": apart, "two_games": two, "control": {"differences": len(control), "games": len(every), "decisions": sum(g["decisions"] for g in every)}, "older_harness": {**before, "differences": len(before["differences"])}, "stored": kept_games, "gunhed": found, "together": joint, "video": video, "alike": {k: v if k != "differences" else len(v) for k, v in alike.items()}}

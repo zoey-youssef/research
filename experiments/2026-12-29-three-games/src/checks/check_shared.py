@@ -99,7 +99,7 @@ def run(smoke):
     from boss import shared as s
     from scoring import game as G
 
-    assert s.OF == {"gunbird": "stage1_ships_per_min", "gunhed": "ships_per_min"}, "not the plan's"
+    assert s.OF == {"gunbird": "stage1_ships_per_min", "gunhed": "ships_per_min", "batsugunsp": "ships_per_min"}, "not the plan's"
     assert s.FPS == {g: G.GAMES[g].fps for g in s.OF}
     timed()
     measured()
@@ -119,7 +119,7 @@ def run(smoke):
     finally:
         env.allowed = was
     assert refused(lambda: env.alike([toys[0], env.Spec.of("toy-back", {**settings.TOY_PROTOCOL, "obs_size": (40, 36)})])), "pictures of two shapes"
-    assert env.plays(2, settings.FULL) == [0] * 8 + [1] * 8 and env.plays(1, settings.FULL) == [0] * 16
+    assert env.plays(3, settings.FULL) == [0] * 8 + [1] * 8 + [2] * 8 and env.plays(1, settings.FULL) == [0] * 24
     policy = model.make_policy((48, 36, 3), (True,) * 8, "toy+toy-back")
     assert len(policy.actors) == len(policy.critics) == 1 and next(policy.parameters()).shape[1] == 3 * settings.PICTURES, "the network has more than pictures, or a head per game"
     return "the time of each game's gradient, the places measured, and each game's stretches"

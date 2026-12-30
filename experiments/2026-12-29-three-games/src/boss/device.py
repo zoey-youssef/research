@@ -245,6 +245,15 @@ def three_games(device):
     got = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
     far, spoilt = off(got, sum(thirds) / 3), off(got, (thirds[0] + thirds[1]) / 2)
     assert far < 1e-4 < 1e-2 < spoilt, "the step isn't the mean of the three: off by %g (of two of them: %g)" % (far, spoilt)
+    # Half as many pictures at once, the way out if the card is too small: the same step, in twice as many pieces.
+    tr.at_once, calls, loss = PART // 2, [], tr._loss
+    tr._loss = lambda b, at, w: calls.append(len(at)) or loss(b, at, w)
+    with devices.conv_tf32(tr.conv_tf32):
+        tr._each_game(b, mb)
+    halves = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+    del tr._loss
+    tr.at_once = 2 * PART
+    assert calls == [PART // 2] * 6 and off(halves, got) < 1e-4, "half as many pictures at once: %s, off by %g" % (calls, off(halves, got))
     crossed = {"grad_cos_%d-%d" % (i, j): cos(thirds[i], thirds[j]) for i, j in learner.pairs(3)}
     assert all(abs(float(parts[k]) - v) < 1e-3 for k, v in crossed.items()) and abs(float(parts["grad_cos"]) - sum(crossed.values()) / 3) < 1e-3, (parts, crossed)
     batch, stays, loaded = tr.batch_size, [], []

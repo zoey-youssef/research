@@ -115,7 +115,7 @@ def run(smoke):
 
     M = 1_000_000
     full = settings.FULL
-    assert [full.tested("kept-seed1", k * M) for k in (40, 57, 58, 60)] == [[], [], ["58M"], ["58M", "59M"]], "not the plan's networks"
+    assert [full.tested("four-seed1", k * M) for k in (29, 30, 57, 59, 60)] == [[], ["30M"], ["30M", "57M"], ["30M", "57M", "58500000"], ["30M", "57M", "58500000", "60M"]], "not the plan's networks"
     full = dataclasses.replace(full, runs=settings.pair("four"), early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
     assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == []
     with tempfile.TemporaryDirectory() as folder:

@@ -62,7 +62,7 @@ def run(smoke):
         os.remove(os.path.join(state, "runs", "two-seed2", "halted.json"))
         os.remove(os.path.join(state, course.FILE))
 
-        # Whose turn it is: one arm's pair after the other, each to 40M frames, half way down the line of the learning rate.
+        # Whose turn it is: one arm's pair after the other, each to 40M frames.
         scale = dataclasses.replace(settings.FULL, runs=tuple((x, k) for x in ("one", "two", "three") for k in (1, 2)), ends_at=40 * M)
         names = scale.names
         a, b, c, d, e, f = names
@@ -86,8 +86,8 @@ def run(smoke):
         assert turns() == [(a, 80), (b, 80)], turns()
         at.update({a: 80 * M + 5})
         write()
-        assert turns() == [(b, 80)] and command("go", a).returncode == 0 and turns() == [(b, 80), (a, 160)], turns()
+        assert turns() == [(b, 80)] and command("go", a).returncode == 0 and turns() == [(a, 120), (b, 80)], turns()
         with open(os.path.join(state, "runs", b, "halted.json"), "w", encoding="utf-8") as g:
             json.dump({"why": "a fault"}, g)
-        assert turns() == [(a, 160)] and abs(course.value(40 * M, line, [], "lr") - 1.75e-4) < 1e-15
+        assert turns() == [(a, 120)] and abs(course.value(40 * M, line, [], "lr") - 1.75e-4) < 1e-15
     return "15 values, 10 refusals and 6 line-ups"

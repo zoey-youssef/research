@@ -82,7 +82,7 @@ class Run:
             tr = self.tr = learner.Learner(
                 envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays, teach=teach,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-29-two-games-let-go", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-29-three-games", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -255,7 +255,7 @@ def summed(rows, episodes, names=()):
     it) and of the games that ended in them. Of a run of several games, ``names``, also "grad_cos", "angles" (`learner.Learner._angles`, the means of the iterations that have them) and "by_game": the same line of each (`progress.of_game` reads it)."""
     if len(names) > 1:
         each = {n: summed([{**{k: r[k] for k in SHARED}, **r["by_game"][n]} for r in rows], [e for e in episodes if e["game_name"] == n]) for n in names}
-        return {**summed(rows, episodes), "grad_cos": sum(r["grad_cos"] for r in rows) / len(rows), "angles": mean_of([r["angles"] for r in rows if "angles" in r]), "by_game": each}
+        return {**summed(rows, episodes), **{k: sum(r[k] for r in rows) / len(rows) for k in rows[0] if k.startswith("grad_cos")}, "angles": mean_of([r["angles"] for r in rows if "angles" in r]), "by_game": each}
     last, out, counted, terms = rows[-1], {}, {}, {}
     for k in MEANS:
         xs = [x[k] for x in rows if x.get(k) is not None]

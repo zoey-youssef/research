@@ -1,4 +1,4 @@
-"""Nothing that shapes the training differs from the single-game agents that this run is measured against, but the two games; and the pause for the PC's use when a game fills the card first."""
+"""Nothing that shapes the training differs from the agents that this run is measured against, but the number of games; and the pause for the PC's use when a game fills the card first."""
 
 import dataclasses
 import os
@@ -7,19 +7,19 @@ import time
 import types
 
 KIND = "reference, planted fault"
-WHAT = "every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
+WHAT = "every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, for each game the two-game run's, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
 MAY = {
-    "runs": (("let-go", 1), ("let-go", 2), ("kept", 1), ("kept", 2)), "early": tuple(k * M for k in range(41, 60)), "ends_at": 59 * M, "tests": (58 * M, 59 * M), "keep": (41 * M, 51 * M, 59 * M), "fade": 16 * M, "judged": 4 * M,
-    "stops": (53 * M, 55 * M, 57 * M), "start": 40_001_536, "ends": (41 * M, 51 * M),
+    "early": tuple(int(k * 3 * M) for k in (5, 10, 15, 19, 19.5, 20)), "ends_at": 60 * M, "tests": (30 * M, 57 * M, 58_500_000, 60 * M), "keep": (15 * M, 30 * M, 60 * M), "stops": (30 * M,),
+    "num_envs": 24, "env_groups": 3, "check": 120 * M, "fade": 24 * M, "judged": 6 * M,
 }
-"""{a field of `Scale`: this experiment's}: the only ones that differ, in frames of both games."""
-SIDES = {"let-go": {"began": "four", "lets_go": True, "like": None}, "kept": {"began": "four", "lets_go": False, "like": "let-go"}}
-"""What the two sides are beside the stored runs' arm: the pull is all that differs."""
+"""{a field of `Scale`: this experiment's}, in frames of all three games: the only ones that differ from the two-game run's (`TWO`)."""
+TWO = {"num_envs": 16, "env_groups": 2, "check": 80 * M, "fade": 16 * M, "judged": 4 * M}
+"""2026-12-28-two-games-pull-stays', in frames of both games: for each game these and `MAY`'s are the same."""
 WAS = {
-    "scale": dict(at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0),
-    "arm": dict(name="four", every=4, gamma=0.999, lam=0.95, steps=128, minibatches=4),
+    "scale": dict(runs=(("four", 1), ("four", 2)), at_once=2, steps_over=1, minibatches_over=1, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0, start=0, ends=None),
+    "arm": dict(name="four", every=4, gamma=0.999, lam=0.95, steps=128, minibatches=4, began=None, lets_go=False, like=None),
     "protocol": dict(frameskip=2, maxpool=False, sticky_prob=0.25, noop_max=30, obs_size=(160, 112), grayscale=False, interpolation="area", max_episode_frames=288_000, later_episodes="reload", credits=1),
     "rest": dict(PIECE=2, PICTURES=4, UNIT=4, REWARD="out+scored", RULES="BEFORE", REWARD_SCALE=10.0, RATE=2.5e-4, RATE_THEN=1e-4, ENTROPY=0.01),
 }
@@ -35,15 +35,15 @@ def changed(now):
 def settings_now():
     from boss import settings
 
-    scale, arms = dataclasses.asdict(settings.FULL), []
-    for name, own in SIDES.items():
-        a = dataclasses.asdict(settings.ARMS[name])
-        assert a.pop("name") == name and {k: a.pop(k) for k in own} == own, "the side %s isn't the plan's" % name
-        arms.append({"name": "four", **a})
-    assert arms[0] == arms[1], "the sides differ in more than the pull: %s" % arms
+    scale = dataclasses.asdict(settings.FULL)
     moved = {k: scale.pop(k) for k in MAY}
-    assert moved == MAY and settings.GAMES == ("gunbird", "gunhed"), moved
-    return {"scale": scale, "arm": arms[0], "protocol": dict(settings.PROTOCOL), "rest": {k: getattr(settings, k) for k in WAS["rest"]}}
+    assert moved == MAY and settings.GAMES == ("gunbird", "gunhed", "batsugunsp"), moved
+    assert all(MAY[k] / 3 == v / 2 for k, v in TWO.items()), "a game has other terms than with two"
+    # What the training makes of them: a game's decisions in a step, its environments, and the learning rate and the pull by its own frames.
+    cfg = settings.ppo_config(settings.FULL, settings.FOUR)
+    assert settings.FULL.batch(settings.FOUR) // cfg.num_minibatches == 3 * 256 and settings.PER == settings.FULL.frames(settings.FOUR) == 3 * settings.GAME == 12_288
+    assert settings.MEASURE.ends_at == 30 * settings.PER
+    return {"scale": scale, "arm": dataclasses.asdict(settings.FOUR), "protocol": dict(settings.PROTOCOL), "rest": {k: getattr(settings, k) for k in WAS["rest"]}}
 
 
 def full_card():
@@ -96,17 +96,17 @@ def full_card():
 
 
 def speed():
-    """The plan's limit: 80% of the stored pair's speed, on both sides."""
+    """The plan's limit: 80% of the speed it expects, an iteration in 5.0 s, on both sides."""
     from boss import stage
 
-    slow = lambda now: stage.too_slow({"stored_decisions_per_s": 1277.4, "arms": {"let-go": {"decisions_per_s": now}}})  # noqa: E731
-    assert slow(1021.8) and not slow(1022.0), "the speed limit isn't the plan's"
+    slow = lambda now: stage.too_slow({"arms": {"four": {"decisions_per_s": now}}})  # noqa: E731
+    assert slow(983.0) and not slow(983.1), "the speed limit isn't the plan's"
 
 
 def run(smoke):
     now = settings_now()
     assert changed(now) == [], "these settings aren't 2026-12-26-gunhed-color's: %s" % changed(now)
-    for group, key in (("rest", "RATE"), ("scale", "check"), ("protocol", "sticky_prob"), ("arm", "gamma")):
+    for group, key in (("rest", "RATE"), ("scale", "part"), ("protocol", "sticky_prob"), ("arm", "gamma")):
         assert changed({**now, group: {**now[group], key: 0.5}}) == ["%s.%s" % (group, key)], "a changed %s isn't noticed" % key
     full_card()
     speed()

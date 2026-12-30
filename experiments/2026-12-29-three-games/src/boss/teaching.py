@@ -11,11 +11,11 @@ M = 1_000_000
 WEIGHT = 1.0
 """The pull's weight at the start. It falls on a straight line that would reach 0 at `Scale.fade` frames, but never below `FLOOR`."""
 FLOOR = 0.25
-"""Where the line stays, from 12M frames in all on. An arm that lets go falls from it to 0 later, over `Scale.ends`."""
+"""Where the line stays, from three quarters of `Scale.fade` on: 6M frames of each game. An arm that lets go falls from it to 0 later, over `Scale.ends`."""
 LAST, UNDER = 50, 0.75
 """The early look, at `Scale.judged` frames: over the last `LAST` iterations a game's mean distance to its teacher must be under `UNDER` of what even button probabilities would have on the same pictures. Not of the
 distance at the start: that one changes with the pictures, by half within a few iterations."""
-MARKS = {"gunbird": ("80M",), "gunhed": ("80M", "40M")}
+MARKS = {"gunbird": ("80M",), "gunhed": ("80M",), "batsugunsp": ("80M", "40M")}
 """{game: its teachers' marks, the preferred ones first}: both runs' agents are of one mark."""
 DEVICE_TOL = 1e-3
 WHY = "teaching"

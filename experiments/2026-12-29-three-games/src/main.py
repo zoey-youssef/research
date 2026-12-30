@@ -1,5 +1,5 @@
-"""The entry point behind run.sh for the experiment in plan.md: `--stage look` (the checks on the real game, on the Mac: what is reproduced), `measure` (the speed test) and `train` on
-TheaterPC (`boss.stage`). The smoke does the last two on a made-up game. From 2026-12-24-long-run."""
+"""The entry point behind run.sh for the experiment in plan.md: `--stage look` (the checks on the three real games, on the Mac: what is reproduced), `copy` (the copy test on the Mac, `copying`),
+`pause`, `measure` (the speed test) and `train` on TheaterPC (`boss.stage`), `games` and `read` afterwards. The smoke does them on made-up games. From 2026-12-29-two-games-let-go."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import argparse
@@ -85,7 +85,7 @@ def write_look(run, found, checks):
     control, stored, played = found["control"], found["stored"], [x for arm in found["gunhed"].values() for x in arm.values()]
     add = lambda k: sum(x[k] for x in played)  # noqa: E731
     metrics = {
-        "untaught_differences": RES.metric(found["untaught"]["differences"], "values", found["untaught"]["iterations"]), "single_game_differences": RES.metric(control["differences"], "values", control["games"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
+        "two_game_differences": RES.metric(found["two_games"]["differences"], "values", found["two_games"]["iterations"]), "untaught_differences": RES.metric(found["untaught"]["differences"], "values", found["untaught"]["iterations"]), "single_game_differences": RES.metric(control["differences"], "values", control["games"]), "pay_on_covered_ground": RES.metric(add("paid_there") + add("over"), "steps", add("covered")),
         "reward_differences": RES.metric(add("different") + stored["different"], "steps", add("steps") + stored["credits"]), "entry_differences": RES.metric(add("read_otherwise"), "reads", add("steps")),
     }
     res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"look": found}, other_commits=[harness_commit()], reproduce_extra=REPRODUCE)
@@ -112,6 +112,8 @@ def training(args, began):
     os.makedirs(RUNS, exist_ok=True)
     if args.stage == "pause":
         sys.exit(stage.pause_check(args, exp_dir, RUNS))
+    if args.stage == "memory":
+        sys.exit(stage.memory(args, exp_dir, RUNS))
     if args.stage == "measure":
         sys.exit(stage.measure(args, exp_dir, RUNS, harness_commit(), began))
     files, live = stage.refuse(args, exp_dir, RUNS, harness_commit())
@@ -130,17 +132,16 @@ def training(args, began):
 
 def main():
     began = min(time.time(), float(os.environ.get("RUN_BEGAN") or "inf"))  # run.sh's own start: its set-up counts too
-    p = entry.parser("One network on Gunbird and Gunhed whose teachers let go slowly, beside the same agents whose teachers stay, two agents a side (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "copy", "pause", "measure", "train", "games", "read"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the last two networks in --trained; read: the plan's marks on them (the Mac)")
+    p = entry.parser("One network on Gunbird, Gunhed and Batsugun, taught by an agent of each game, two agents (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["look", "copy", "pause", "memory", "measure", "train", "games", "read"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the last two networks in --trained; read: the plan's marks on them (the Mac)")
     p.add_argument("--copy-teachers", nargs="*", metavar="GAME=STATE", help="for each game the state folder of the training that made its teacher (copy)")
     p.add_argument("--copy-stored", nargs="*", metavar="GAME=FOLDER", help="for each game the teacher's stored test games, which the new ones must equal (copy)")
     p.add_argument("--copy-scale", choices=("full", "speed", "smoke"), default="full", help="speed: 60 updates at full size, for the time and the memory; smoke: made-up games, on --device (copy)")
-    p.add_argument("--stored-states", metavar="STATE", help="the state folder of 2026-12-28-two-games-pull-stays, whose agents go on (measure, train)")
     p.add_argument("--spent-min", type=float, metavar="MINUTES", help="what every other job of this experiment has taken on the PC, all earlier attempts included: chain/pc/submit.sh adds it up (train)")
     p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
-    p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's agents of 80M frames; 'none' if that training hasn't begun (measure)")
-    p.add_argument("--teach-gunhed-else", metavar="STATE", help="the same for Gunhed's agents of 40M frames, which teach if those aren't both there (measure)")
-    p.add_argument("--stored-speed", metavar="JSON", help="the result of the stored pair's speed test, measured-4.json (measure)")
+    p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's (measure)")
+    p.add_argument("--teach-batsugun", metavar="STATE", help="the same for Batsugun's agents of 80M frames; 'none' if they don't teach by the plan's rule (measure)")
+    p.add_argument("--teach-batsugun-else", metavar="STATE", help="the same for Batsugun's agents of 40M frames, which teach if those aren't given (measure)")
     p.add_argument("--trained", help="the copied state folder of the training (games, read)")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
     p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
@@ -170,8 +171,8 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = {"look": ("data_dir", "rom_dir"), "copy": ("device",) if args.copy_scale == "smoke" else ("data_dir", "rom_dir", "device", "ram_cap_gb", "copy_teachers", "copy_stored"), "pause": ("watcher", "device", "ram_cap_gb"), "games": ("data_dir", "rom_dir", "trained"), "read": ("trained",)}.get(args.stage, ("data_dir", "rom_dir", "device", "ram_cap_gb", "stored_states"))
-    needs += ("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "stored_speed") if args.stage == "measure" else ()
+    needs = {"look": ("data_dir", "rom_dir"), "copy": ("device",) if args.copy_scale == "smoke" else ("data_dir", "rom_dir", "device", "ram_cap_gb", "copy_teachers", "copy_stored"), "pause": ("watcher", "device", "ram_cap_gb"), "games": ("data_dir", "rom_dir", "trained"), "read": ("trained",)}.get(args.stage, ("data_dir", "rom_dir", "device", "ram_cap_gb"))
+    needs += ("teach_gunbird", "teach_gunhed", "teach_batsugun", "teach_batsugun_else") if args.stage in ("memory", "measure") else ()
     needs += ("spent_min",) if args.stage == "train" else ()
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
@@ -212,8 +213,8 @@ def main():
         boss_smoke.run(run)
         found = boss_smoke.LOOKED
     else:
-        gunhed, gunbird = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in ("gunhed", "gunbird"))
-        found = look.run(gunhed, gunbird, stored=sorted(args.stored))
+        gunhed, gunbird, batsugun = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in ("gunhed", "gunbird", "batsugunsp"))
+        found = look.run(gunhed, gunbird, batsugun, stored=sorted(args.stored))
     write_look(run, found, checks)
     sys.exit(0 if found["passed"] else settings.LOOK_EXIT)
 

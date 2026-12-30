@@ -36,7 +36,7 @@ def files():
     from boss import model, settings, stage, teaching
     from gthrun import entry
 
-    runs = ["four-seed1", "four-seed2"]
+    runs, names = ["four-seed1", "four-seed2"], ["gunbird", "gunhed", "batsugunsp"]
     with tempfile.TemporaryDirectory() as folder:
         at = lambda *p: os.path.join(folder, *p)  # noqa: E731
         for k, state in enumerate(("bird", "long", "short")):
@@ -46,40 +46,40 @@ def files():
         for state, mark in (("bird", "80M"), ("long", "80M"), ("short", "40M")):
             for run in runs:
                 made[state, run] = stored(at(state), run, mark, teaching, settings, entry, model, len(made))
-        states = {"gunbird": {"80M": at("bird")}, "gunhed": {"80M": at("long"), "40M": at("short")}}
+        states = {"gunbird": {"80M": at("bird")}, "gunhed": {"80M": at("bird")}, "batsugunsp": {"80M": at("long"), "40M": at("short")}}
         marks = lambda: {run: {g: x["mark"] for g, x in got.items()} for run, got in teaching.choose(states, runs).items()}  # noqa: E731
-        late, early = {"gunbird": "80M", "gunhed": "80M"}, {"gunbird": "80M", "gunhed": "40M"}
+        late, early = {"gunbird": "80M", "gunhed": "80M", "batsugunsp": "80M"}, {"gunbird": "80M", "gunhed": "80M", "batsugunsp": "40M"}
         assert marks() == dict.fromkeys(runs, late), marks()
         chosen = teaching.choose(states, runs)
-        assert len(set(teaching.hashes(chosen).values())) == 4 + 2 and len(teaching.hashes(chosen)) == 8  # four agents, two sets of pictures
+        assert len(set(teaching.hashes(chosen).values())) == 4 + 2 and len(teaching.hashes(chosen)) == 12  # four agents, two sets of pictures
         # Each run has the agents of the other seed, and they load as what was saved.
         crossed = dict(zip(runs, reversed(runs)))
         for run in runs:
-            got = teaching.load(chosen[run], ["gunbird", "gunhed"], (48, 36, 3), (True,) * 8, torch.device("cpu"))
-            for policy, state, game in zip(got, ("bird", "long"), ("gunbird", "gunhed")):
+            got = teaching.load(chosen[run], names, (48, 36, 3), (True,) * 8, torch.device("cpu"))
+            for policy, state, game in zip(got, ("bird", "bird", "long"), names):
                 assert chosen[run][game]["of"] == crossed[run]
                 assert model.digest(policy.state_dict()) == model.digest(made[state, crossed[run]].state_dict()) != model.digest(made[state, run].state_dict()) and not any(p.requires_grad for p in policy.parameters()), (run, state)
         # Its comparison on the training's device is made without TF32, which torch allows by default.
         allowed, real = [], model.logits
         model.logits = lambda *a: allowed.append(torch.backends.cudnn.allow_tf32) or real(*a)
         try:
-            teaching.load(chosen[runs[0]], ["gunbird", "gunhed"], (48, 36, 3), (True,) * 8, torch.device("cpu"))
+            teaching.load(chosen[runs[0]], names, (48, 36, 3), (True,) * 8, torch.device("cpu"))
         finally:
             model.logits = real
-        assert allowed == [True, False] * 2 and torch.backends.cudnn.allow_tf32, allowed
+        assert allowed == [True, False] * 3 and torch.backends.cudnn.allow_tf32, allowed
         # The command's folders: "none" is one that has no agents yet, and any other must be there.
-        args = types.SimpleNamespace(teach_gunbird=at("bird"), teach_gunhed="none", teach_gunhed_else=at("short"))
-        assert {x["gunhed"]["mark"] for x in stage.teachers(args, runs).values()} == {"40M"}
-        args.teach_gunhed = at("lnog")
+        args = types.SimpleNamespace(teach_gunbird=at("bird"), teach_gunhed=at("bird"), teach_batsugun="none", teach_batsugun_else=at("short"))
+        assert {x["batsugunsp"]["mark"] for x in stage.teachers(args, runs).values()} == {"40M"}
+        args.teach_batsugun = at("lnog")
         assert refused(lambda: stage.teachers(args, runs), SystemExit), "a misspelt folder quietly means the other mark"
-        args.teach_gunhed = at("long")
-        assert {x["gunhed"]["mark"] for x in stage.teachers(args, runs).values()} == {"80M"}
-        load = lambda x, names=("gunbird", "gunhed"): teaching.load(x, list(names), (48, 36, 3), (True,) * 8, torch.device("cpu"))  # noqa: E731
+        args.teach_batsugun = at("long")
+        assert {x["batsugunsp"]["mark"] for x in stage.teachers(args, runs).values()} == {"80M"}
+        load = lambda x, names=tuple(names): teaching.load(x, list(names), (48, 36, 3), (True,) * 8, torch.device("cpu"))  # noqa: E731
         one = chosen[runs[0]]
-        assert refused(lambda: load(one, ("gunbird",)), ValueError) and refused(lambda: load({**one, "gunhed": {**one["gunhed"], "snapshot_id": "?"}}), model.LoadCheckFailed)
-        assert refused(lambda: load({**one, "gunhed": {**one["gunhed"], "probe": one["gunbird"]["probe"]}}), model.LoadCheckFailed), "a teacher with other outputs than its stored ones was taken"
+        assert refused(lambda: load(one, ("gunbird",)), ValueError) and refused(lambda: load({**one, "batsugunsp": {**one["batsugunsp"], "snapshot_id": "?"}}), model.LoadCheckFailed)
+        assert refused(lambda: load({**one, "batsugunsp": {**one["batsugunsp"], "probe": one["gunbird"]["probe"]}}), model.LoadCheckFailed), "a teacher with other outputs than its stored ones was taken"
         # One of the late agents is cut off, then missing: both early ones teach.
-        path = chosen[runs[1]]["gunhed"]["path"]
+        path = chosen[runs[1]]["batsugunsp"]["path"]
         with open(path, "rb") as f:
             whole = f.read()
         with open(path, "wb") as f:
@@ -92,7 +92,7 @@ def files():
         assert marks() == dict.fromkeys(runs, early), "a file with a wrong byte teaches"
         os.remove(path)
         assert marks() == dict.fromkeys(runs, early)
-        states["gunhed"]["40M"] = None
+        states["batsugunsp"]["40M"] = None
         assert refused(marks, SystemExit), "a game without a whole pair"
         note = at("bird", "runs", runs[0], "snapshots", "80M.json")
         with open(note, encoding="utf-8") as f:
@@ -153,16 +153,16 @@ def run(smoke):
     from boss import settings, stage, teaching
 
     M, full = 1_000_000, settings.FULL
-    assert (teaching.WEIGHT, full.fade, full.judged, teaching.LAST, teaching.UNDER) == (1.0, 16 * M, 4 * M, 50, 0.75), "not the plan's"
-    line = lambda floor, *at: [teaching.weight(1.0, full.fade, floor, f * M) for f in at]  # noqa: E731
+    assert (teaching.WEIGHT, full.fade, full.judged, teaching.LAST, teaching.UNDER) == (1.0, 3 * 8 * M, 3 * 2 * M, 50, 0.75), "not the plan's"
+    line = lambda floor, *at: [teaching.weight(1.0, full.fade, floor, 3 * f * M / 2) for f in at]  # noqa: E731
     assert teaching.FLOOR == 0.25 and line(teaching.FLOOR, 0, 4, 8, 11, 12, 13, 16, 40, 80) == [1, 0.75, 0.5, 0.3125, 0.25, 0.25, 0.25, 0.25, 0.25] and line(0.0, 0, 4, 8, 13, 16, 17, 80) == [1, 0.75, 0.5, 0.1875, 0, 0, 0], "not the plan's line"
-    assert teaching.MARKS == {"gunbird": ("80M",), "gunhed": ("80M", "40M")} and settings.MEASURE.fade == full.fade
+    assert teaching.MARKS == {"gunbird": ("80M",), "gunhed": ("80M",), "batsugunsp": ("80M", "40M")} and settings.MEASURE.fade == full.fade
     files()
     look()
     pause()
-    given = stage.context_dict(types.SimpleNamespace(device="cpu", data_dir=None, rom_dir=None, ram_cap_gb=1, stored_states=None), "", "full", files={"one": {}})["teach"]
+    given = stage.context_dict(types.SimpleNamespace(device="cpu", data_dir=None, rom_dir=None, ram_cap_gb=1), "", "full", files={"one": {}})["teach"]
     assert (given["weight"], given["floor"]) == (1.0, 0.25), "the training isn't given the plan's pull"
-    ends = 12 * M // settings.FOUR.every
+    ends = 18 * M // settings.FOUR.every
     pull = lambda decisions: teaching.weight(1.0, full.fade, teaching.FLOOR, decisions * settings.FOUR.every)  # noqa: E731
-    assert pull(ends - 2048) > 0.25 == pull(ends) and pull(ends // 4) == 0.8125, "the line must come to the floor at 3M decisions; read in decisions it would at 12M"
+    assert pull(ends - 3072) > 0.25 == pull(ends) and pull(ends // 4) == 0.8125, "the line must come to the floor at 4.5M decisions; read in decisions it would at 18M"
     return "the rule with whole, cut off, spoilt and missing files; the early look on both sides; an alarm for one run, a pause when a game fails in both"

@@ -56,7 +56,7 @@ FOUR = Arm("four", 4, 0.999, 0.95, 128, 4)
 TWO = Arm("two", 2, 0.999**0.5, 0.975, 256, 4)
 """The color runs' two arms, unchanged."""
 LET_GO, KEPT = dataclasses.replace(FOUR, name="let-go", began="four", lets_go=True), dataclasses.replace(FOUR, name="kept", began="four", like="let-go")
-"""This experiment's two sides (plan.md, "Method"): the pull is all that differs."""
+"""The two sides of 2026-12-29-two-games-let-go, which this run doesn't have; its second part would let go as they did, so the code and its smoke stay."""
 RATES = (FOUR, TWO)
 """What the checks of the two frame rates go over."""
 ARMS = {a.name: a for a in (*RATES, LET_GO, KEPT)}
@@ -75,7 +75,7 @@ PROTOCOL = dict(
 """One and the same in both arms; `Arm.every` says over how many pieces a button is held."""
 TEST_FRAMES = 36_000
 """A test game ends after so many frames, 10 minutes: a ship that hides at a mini-boss could otherwise play for 80."""
-GAMES = ("gunbird", "gunhed")
+GAMES = ("gunbird", "gunhed", "batsugunsp")
 """The games of a run, each in as many of its environments, in the order of their numbers in the log. The network isn't told them."""
 TOY_PROTOCOL = dict(PROTOCOL, obs_size=(48, 36), max_episode_frames=2400)
 SHOT_SLOT, BOMB_SLOT = "shot", "bomb"
@@ -188,32 +188,44 @@ def stored_name(name):
     return run_name(ARMS[arm].began or arm, int(seed))
 
 
-PER = 8192
+GAME = 8 * 128 * 4
+"""Frames of one game in an iteration: 8 environments, 128 decisions of 4 frames, as in the two-game run."""
+PER = len(GAMES) * GAME
 """Frames of an iteration."""
-START = 4883 * PER
-"""Where the stored runs ended, 40M frames in all: 20M of each game."""
+
+
+def frames_of_all(frames):
+    """So many frames of each game, in frames of all of them, in which `Scale` counts."""
+    return len(GAMES) * frames
+
+
+_ALL = frames_of_all(M)
 FULL = Scale(
-    runs=pair("let-go") + pair("kept"), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, early=tuple(k * M for k in range(41, 60)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
-    trainer_threads=0, status_every_s=60.0, ends_at=59 * M, tests=(58 * M, 59 * M), keep=(41 * M, 51 * M, 59 * M), fade=16 * M, judged=4 * M, stops=(53 * M, 55 * M, 57 * M), start=START, ends=(41 * M, 51 * M),
+    runs=pair("four"), at_once=2, num_envs=8 * len(GAMES), env_groups=len(GAMES), steps_over=1, minibatches_over=1, check=40 * _ALL, early=tuple(int(k * _ALL) for k in (5, 10, 15, 19, 19.5, 20)), probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512,
+    trainer_threads=0, status_every_s=60.0, ends_at=20 * _ALL, tests=tuple(int(k * _ALL) for k in (10, 19, 19.5, 20)), keep=(5 * _ALL, 10 * _ALL, 20 * _ALL), fade=8 * _ALL, judged=2 * _ALL, stops=(10 * _ALL,),
 )
-"""``check`` is the stored runs' own: the learning rate goes on along its old line, which ends there. In frames of both games, as everything here: half of each number is frames of one."""
-HOURS = 6.0
-"""The most that everything on TheaterPC may take, pauses not counted: then the runs save and stop (`scheduler.TIME_UP`)."""
-SLOW = 0.8
-"""The share of the stored pair's speed, by its own speed test on TheaterPC, under which the training doesn't start."""
-MEASURED = START + 30 * PER
-MEASURE = dataclasses.replace(FULL, runs=pair("let-go"), ends_at=MEASURED, early=(MEASURED,), tests=(), keep=(MEASURED,), stops=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
-"""The speed test: 30 iterations of the first pair, from the stored states on."""
+"""In frames of all three games together, as everything here: a third of each number is frames of one, and by that each number is the two-game run's. ``check``: where the learning rate has fallen, 40M frames of each game."""
+HOURS = 9.75
+"""The most that everything on TheaterPC may take, pauses not counted (plan.md, "Budget"): then the runs save and stop (`scheduler.TIME_UP`)."""
+EXPECTED, SLOW = 2 * PER / 4 / 5.0, 0.8
+"""Decisions a second of the pair as the plan expects them, an iteration of each agent in 5.0 s; and the share of it under which the training doesn't start."""
+MEASURED = 30 * PER
+MEASURE = dataclasses.replace(FULL, ends_at=MEASURED, early=(MEASURED,), tests=(), keep=(MEASURED,), stops=(), checkpoint_every=10, feed_every=10, status_every_s=5.0)
+"""The speed test: 30 iterations of the pair."""
+MEMORY = dataclasses.replace(MEASURE, ends_at=12 * PER, early=(12 * PER,), keep=(12 * PER,), checkpoint_every=6, status_every_s=1.0)
+MEMORY_MIN = 3.0
+"""The memory test (plan.md, "Memory"), before the speed test: 12 iterations of the pair, once as the training does them and once with 128 pictures at once; and the minutes that each may take."""
 SMOKE = Scale(
     runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(128, 192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,
     trainer_threads=1, status_every_s=0.5, ends_at=640, tests=(128, 192, 320), keep=(), fade=512, judged=448, stops=(192,),
 )
 _GAMES = dataclasses.replace(SMOKE, runs=pair("four"), keep=(128, 320))
-_SIDES = dataclasses.replace(FULL, runs=pair("let-go") + pair("kept"), **{k: getattr(SMOKE, k) for k in ("num_envs", "steps_over", "minibatches_over", "probe_n", "checkpoint_every", "feed_every", "norms_every", "part", "trainer_threads", "status_every_s", "judged")}, check=1280, fade=512, start=640, ends=(768, 1024), early=tuple(range(704, 1217, 64)), ends_at=1216, tests=(1152, 1216), keep=(768, 1024, 1216), stops=(1088, 1152))
+_SIDES = dataclasses.replace(FULL, env_groups=2, runs=pair("let-go") + pair("kept"), **{k: getattr(SMOKE, k) for k in ("num_envs", "steps_over", "minibatches_over", "probe_n", "checkpoint_every", "feed_every", "norms_every", "part", "trainer_threads", "status_every_s", "judged")}, check=1280, fade=512, start=640, ends=(768, 1024), early=tuple(range(704, 1217, 64)), ends_at=1216, tests=(1152, 1216), keep=(768, 1024, 1216), stops=(1088, 1152))
 SCALES = {
-    "full": FULL, "measure": MEASURE, "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, check=64 * 100, early=(), tests=(), ends_at=64 * 100), "smoke-games": _GAMES,
+    "full": FULL, "measure": MEASURE, "memory": MEMORY, "memory-128": dataclasses.replace(MEMORY, part=128), "smoke": SMOKE, "look-games": dataclasses.replace(SMOKE, runs=(("four", 1),), at_once=1, num_envs=3, env_groups=3, check=96 * 100, early=(), tests=(), ends_at=96 * 100), "smoke-games": _GAMES,
     "smoke-stored": dataclasses.replace(_GAMES, check=1280, early=(128, 320, 640), keep=(128, 320, 640), tests=()), "smoke-sides": _SIDES,
     "smoke-speed": dataclasses.replace(_SIDES, runs=pair("let-go"), ends_at=1024, early=(1024,), tests=(), keep=(1024,), stops=(), checkpoint_every=4, feed_every=3),
+    "smoke-three": dataclasses.replace(SMOKE, runs=pair("four"), num_envs=3, env_groups=3, check=960, early=(192, 288, 480), tests=(480, 960), keep=(192, 480), fade=768, judged=672, stops=(288,), ends_at=960),
     "smoke-pause": dataclasses.replace(SMOKE, runs=pair("four"), check=64 * 10**7, ends_at=64 * 10**7), "smoke-drop": dataclasses.replace(SMOKE, check=64 * 5000, ends_at=64 * 5000),
 }
 """By name: the training, its speed test, and the smoke's; "smoke-stored" makes the states that "smoke-sides" goes on from, as the stored runs did for "full"."""
