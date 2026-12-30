@@ -1,0 +1,382 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-29-batsugun-longer",
+ "date": "2026-12-30",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "e9a7874286f9dfe556b9ead4576c38cbbf732c51",
+   "dirty": false
+  },
+  {
+   "dirty": false,
+   "repo": "game-transformer-harness",
+   "sha": "664eaab20fede5c8d99cef400a34e89711f29ba7"
+  }
+ ],
+ "inputs": {
+  "lib": {
+   "gthrl": "32dece8c6da8af95bb7cf255b82c82e2494799a8",
+   "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+  },
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "run.sh": "34425622155ecc27a64a4647d272b01303a8ef58",
+  "src": "1927a848ebabea545842548da755be139998de12"
+ },
+ "exploratory": true,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "ships_per_min[agent 1, 79.5M]": {
+   "value": 1.7047317128953154,
+   "unit": "lost ships a minute of play",
+   "n": 100,
+   "ci": {
+    "low": 1.6282661197344628,
+    "high": 1.785899688523281,
+    "level": 0.95
+   }
+  },
+  "return[agent 1, 79.5M]": {
+   "value": 92.93379999999999,
+   "unit": "reward of a game",
+   "n": 100,
+   "ci": {
+    "low": 88.1586,
+    "high": 97.633,
+    "level": 0.95
+   }
+  },
+  "score[agent 1, 79.5M]": {
+   "value": 84715.0,
+   "unit": "points a game",
+   "n": 100,
+   "ci": {
+    "low": 78797.1,
+    "high": 90291.4,
+    "level": 0.95
+   }
+  },
+  "bombs[agent 1, 79.5M]": {
+   "value": 8.62,
+   "unit": "a game",
+   "n": 100,
+   "ci": {
+    "low": 8.48,
+    "high": 8.74,
+    "level": 0.95
+   }
+  },
+  "reached_boss[agent 1, 79.5M]": {
+   "value": 94,
+   "unit": "games",
+   "n": 100
+  },
+  "past_stage_1[agent 1, 79.5M]": {
+   "value": 61,
+   "unit": "games",
+   "n": 100
+  },
+  "boss_beaten[agent 1, 79.5M]": {
+   "value": 61,
+   "unit": "games",
+   "n": 100
+  },
+  "cut_off[agent 1, 79.5M]": {
+   "value": 0,
+   "unit": "games",
+   "n": 100
+  },
+  "ships_per_min[agent 2, 79.5M]": {
+   "value": 1.8046849779403855,
+   "unit": "lost ships a minute of play",
+   "n": 100,
+   "ci": {
+    "low": 1.7037034685494061,
+    "high": 1.9159532462710547,
+    "level": 0.95
+   }
+  },
+  "return[agent 2, 79.5M]": {
+   "value": 87.0058,
+   "unit": "reward of a game",
+   "n": 100,
+   "ci": {
+    "low": 81.8602,
+    "high": 92.4284,
+    "level": 0.95
+   }
+  },
+  "score[agent 2, 79.5M]": {
+   "value": 81086.7,
+   "unit": "points a game",
+   "n": 100,
+   "ci": {
+    "low": 74328.0,
+    "high": 88039.2,
+    "level": 0.95
+   }
+  },
+  "bombs[agent 2, 79.5M]": {
+   "value": 8.65,
+   "unit": "a game",
+   "n": 100,
+   "ci": {
+    "low": 8.52,
+    "high": 8.76,
+    "level": 0.95
+   }
+  },
+  "reached_boss[agent 2, 79.5M]": {
+   "value": 86,
+   "unit": "games",
+   "n": 100
+  },
+  "past_stage_1[agent 2, 79.5M]": {
+   "value": 50,
+   "unit": "games",
+   "n": 100
+  },
+  "boss_beaten[agent 2, 79.5M]": {
+   "value": 50,
+   "unit": "games",
+   "n": 100
+  },
+  "cut_off[agent 2, 79.5M]": {
+   "value": 0,
+   "unit": "games",
+   "n": 100
+  },
+  "ships_per_min_mean[79.5M]": {
+   "value": 1.7547083454178505,
+   "unit": "lost ships a minute, mean of both agents",
+   "n": 200,
+   "ci": {
+    "low": 1.6923042177218544,
+    "high": 1.8220381522338047,
+    "level": 0.95
+   }
+  },
+  "ships_per_min[agent 1, 80M]": {
+   "value": 1.6842518202360028,
+   "unit": "lost ships a minute of play",
+   "n": 100,
+   "ci": {
+    "low": 1.6027080620692127,
+    "high": 1.7703234063889586,
+    "level": 0.95
+   }
+  },
+  "return[agent 1, 80M]": {
+   "value": 93.15440000000001,
+   "unit": "reward of a game",
+   "n": 100,
+   "ci": {
+    "low": 87.915,
+    "high": 98.73459999999999,
+    "level": 0.95
+   }
+  },
+  "score[agent 1, 80M]": {
+   "value": 86116.7,
+   "unit": "points a game",
+   "n": 100,
+   "ci": {
+    "low": 79934.9,
+    "high": 92449.4,
+    "level": 0.95
+   }
+  },
+  "bombs[agent 1, 80M]": {
+   "value": 8.55,
+   "unit": "a game",
+   "n": 100,
+   "ci": {
+    "low": 8.41,
+    "high": 8.68,
+    "level": 0.95
+   }
+  },
+  "reached_boss[agent 1, 80M]": {
+   "value": 93,
+   "unit": "games",
+   "n": 100
+  },
+  "past_stage_1[agent 1, 80M]": {
+   "value": 58,
+   "unit": "games",
+   "n": 100
+  },
+  "boss_beaten[agent 1, 80M]": {
+   "value": 58,
+   "unit": "games",
+   "n": 100
+  },
+  "cut_off[agent 1, 80M]": {
+   "value": 0,
+   "unit": "games",
+   "n": 100
+  },
+  "ships_per_min[agent 2, 80M]": {
+   "value": 1.9019115864679244,
+   "unit": "lost ships a minute of play",
+   "n": 100,
+   "ci": {
+    "low": 1.8035690280951744,
+    "high": 2.0072935368043088,
+    "level": 0.95
+   }
+  },
+  "return[agent 2, 80M]": {
+   "value": 79.791,
+   "unit": "reward of a game",
+   "n": 100,
+   "ci": {
+    "low": 75.3642,
+    "high": 84.4956,
+    "level": 0.95
+   }
+  },
+  "score[agent 2, 80M]": {
+   "value": 74768.9,
+   "unit": "points a game",
+   "n": 100,
+   "ci": {
+    "low": 67373.9,
+    "high": 82626.3,
+    "level": 0.95
+   }
+  },
+  "bombs[agent 2, 80M]": {
+   "value": 8.65,
+   "unit": "a game",
+   "n": 100,
+   "ci": {
+    "low": 8.54,
+    "high": 8.76,
+    "level": 0.95
+   }
+  },
+  "reached_boss[agent 2, 80M]": {
+   "value": 83,
+   "unit": "games",
+   "n": 100
+  },
+  "past_stage_1[agent 2, 80M]": {
+   "value": 44,
+   "unit": "games",
+   "n": 100
+  },
+  "boss_beaten[agent 2, 80M]": {
+   "value": 44,
+   "unit": "games",
+   "n": 100
+  },
+  "cut_off[agent 2, 80M]": {
+   "value": 0,
+   "unit": "games",
+   "n": 100
+  },
+  "ships_per_min_mean[80M]": {
+   "value": 1.7930817033519637,
+   "unit": "lost ships a minute, mean of both agents",
+   "n": 200,
+   "ci": {
+    "low": 1.727134210365707,
+    "high": 1.8627144356284986,
+    "level": 0.95
+   }
+  },
+  "fewer_ships_lost[80M against 40M]": {
+   "value": 0.15052878409462966,
+   "unit": "share, mean of both agents",
+   "n": 400,
+   "ci": {
+    "low": 0.10843856962994769,
+    "high": 0.1911474438691404,
+    "level": 0.95
+   }
+  },
+  "fewer_ships_lost[agent 1, 80M against 40M]": {
+   "value": 0.22813833793622906,
+   "unit": "share",
+   "n": 200,
+   "ci": {
+    "low": 0.17527721052732026,
+    "high": 0.2771221495070869,
+    "level": 0.95
+   }
+  },
+  "fewer_ships_lost[agent 2, 80M against 40M]": {
+   "value": 0.06749735978509697,
+   "unit": "share",
+   "n": 200,
+   "ci": {
+    "low": -0.0009321663991004314,
+    "high": 0.13163988201891008,
+    "level": 0.95
+   }
+  },
+  "changed_settings": {
+   "value": 0,
+   "unit": "settings that shape the training and differ from batsugun-alone's",
+   "n": 1
+  }
+ },
+ "seeds": [
+  1,
+  2
+ ],
+ "wall_clock_s": 11682.0,
+ "invocations": [
+  {
+   "start": "2026-12-30T02:44:02Z",
+   "wall_s": 11682.0,
+   "sha": "e9a7874286f9dfe556b9ead4576c38cbbf732c51",
+   "dirty": false
+  }
+ ],
+ "env": {
+  "gpu": "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of env is the Mac's)",
+  "memory": null,
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "python": "3.12.16"
+ },
+ "reading": {
+  "at": "80M frames",
+  "ships_per_min": [
+   1.6842518202360028,
+   1.9019115864679244
+  ],
+  "mean": 1.7930817033519637,
+  "mark": 2.11,
+  "reading": "the 80M agents teach"
+ }
+}

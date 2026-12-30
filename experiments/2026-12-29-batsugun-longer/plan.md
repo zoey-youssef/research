@@ -3,7 +3,7 @@ id: 2026-12-29-batsugun-longer
 title: batsugun-longer - do 40M more frames make Batsugun's two agents better?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 420
 budget_downloads_mb: 0
