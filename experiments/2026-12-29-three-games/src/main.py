@@ -131,7 +131,10 @@ def training(args, began):
 def main():
     began = min(time.time(), float(os.environ.get("RUN_BEGAN") or "inf"))  # run.sh's own start: its set-up counts too
     p = entry.parser("One network on Gunbird and Gunhed whose teachers let go slowly, beside the same agents whose teachers stay, two agents a side (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games", "read"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the last two networks in --trained; read: the plan's marks on them (the Mac)")
+    p.add_argument("--stage", choices=["look", "copy", "pause", "measure", "train", "games", "read"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the last two networks in --trained; read: the plan's marks on them (the Mac)")
+    p.add_argument("--copy-teachers", nargs="*", metavar="GAME=STATE", help="for each game the state folder of the training that made its teacher (copy)")
+    p.add_argument("--copy-stored", nargs="*", metavar="GAME=FOLDER", help="for each game the teacher's stored test games, which the new ones must equal (copy)")
+    p.add_argument("--copy-scale", choices=("full", "speed", "smoke"), default="full", help="speed: 60 updates at full size, for the time and the memory; smoke: made-up games, on --device (copy)")
     p.add_argument("--stored-states", metavar="STATE", help="the state folder of 2026-12-28-two-games-pull-stays, whose agents go on (measure, train)")
     p.add_argument("--spent-min", type=float, metavar="MINUTES", help="what every other job of this experiment has taken on the PC, all earlier attempts included: chain/pc/submit.sh adds it up (train)")
     p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
@@ -167,7 +170,7 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = {"look": ("data_dir", "rom_dir"), "pause": ("watcher", "device", "ram_cap_gb"), "games": ("data_dir", "rom_dir", "trained"), "read": ("trained",)}.get(args.stage, ("data_dir", "rom_dir", "device", "ram_cap_gb", "stored_states"))
+    needs = {"look": ("data_dir", "rom_dir"), "copy": ("device",) if args.copy_scale == "smoke" else ("data_dir", "rom_dir", "device", "ram_cap_gb", "copy_teachers", "copy_stored"), "pause": ("watcher", "device", "ram_cap_gb"), "games": ("data_dir", "rom_dir", "trained"), "read": ("trained",)}.get(args.stage, ("data_dir", "rom_dir", "device", "ram_cap_gb", "stored_states"))
     needs += ("teach_gunbird", "teach_gunhed", "teach_gunhed_else", "stored_speed") if args.stage == "measure" else ()
     needs += ("spent_min",) if args.stage == "train" else ()
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
@@ -187,6 +190,12 @@ def main():
         progress.write_json(os.path.join(RUNS, "read.json"), {**found, "inputs": RES.provenance(os.path.dirname(_SRC))[2]})
         print("\n".join(marks.told(found)))
         return
+    if not args.smoke and args.stage == "copy":
+        from boss import context
+        from copying import stage as copying
+
+        run_checks(types.SimpleNamespace(work=RUNS, smoke=False))
+        sys.exit(copying.main(args, RUNS, RES.provenance(os.path.dirname(_SRC)), context.logger))
     if not args.smoke and args.stage != "look":
         if args.stage == "train" and not args.exploratory:
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")

@@ -62,10 +62,19 @@ def rows_of(state, name, file="curve.jsonl"):
     return progress.read_jsonl(path) if os.path.exists(path) else []
 
 
+FOLDERS = ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "taught", "taught-not", "branch", "branch-spoilt", "stored", "sides", "sides-speed", "sides-stop", "sides-spoilt", "sides-hours", "stops", "pausing", "pausing-live", "pausing-measure")
+"""What the smoke makes in its folder, 0.8 GB in all."""
+
+
+def clear(work):
+    """Takes them away: before a smoke, and after one that passed. One that failed leaves them, to be looked at."""
+    for sub in FOLDERS:
+        shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
+
+
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "taught", "taught-not", "branch", "branch-spoilt", "stored", "sides", "sides-speed", "sides-stop", "sides-spoilt", "sides-hours", "stops", "pausing", "pausing-live", "pausing-measure"):
-        shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
+    clear(work)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
     print("smoke: the PC in use: %s" % pausing.run({**d, "state": os.path.join(work, "pausing")}, "made-up", run.invocations.beat), flush=True)
@@ -149,6 +158,9 @@ def run(run):
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
+    clear(work)
+    left = sorted(x for x in os.listdir(work) if os.path.isdir(os.path.join(work, x)))
+    need(not left, "the smoke leaves folders behind: %s" % left)
     print("smoke: what it stands in for\n" + "\n".join("  - " + x for x in STUBS), flush=True)
 
 
