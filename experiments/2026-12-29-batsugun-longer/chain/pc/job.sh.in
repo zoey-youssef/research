@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# batsugun-longer at @SHA@ on TheaterPC, through the launcher: bl-@SHA@.sh made-up | measure | train <minutes> [--resume]. The minutes: what the experiment's other jobs have taken on this PC (submit.sh adds them up). made-up comes first: it makes the checkout.
+set -u
+D=/d/research/boss-survival; R=$D/bl-@SHA@; E=2026-12-29-batsugun-longer; MODE=$1; shift
+LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which was put off and hasn't passed; only read, as the next one
+OLD='D:\research\boss-survival\ba-4ff3f8f6\runs\2026-12-28-batsugun-alone\state-batsugun'      # the two agents that go on
+if [ "$MODE" = made-up ] && [ ! -e "$R" ]; then
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-batsugun-longer "$D/bl-@SHA@.bundle" "$R" || exit 91
+  git -C "$R" config core.autocrlf false
+fi
+cd "$R" || exit 91
+case "$(git rev-parse HEAD)" in @SHA@*) ;; *) exit 92 ;; esac
+[ -z "$(git status --porcelain)" ] || exit 92
+PY0="$(tr -d '\r\n' < /d/research/tools/python312.txt)"
+export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c648ac1/runs/gthrl/.boot/Scripts/uv.exe UV_OFFLINE=1
+[ -x "$UV" ] || exit 96
+if [ "$MODE" = measure ] && [ ! -e "runs/$E/pause-live.json" ]; then
+  [ -e "$LIVE" ] || { echo "gunhed-longer has no pause-live.json"; exit 97; }
+  cp "$LIVE" "runs/$E/pause-live.json" || exit 97
+fi
+date -u +"$MODE start %FT%TZ $*"
+ARGS=(--device cuda --data-dir 'D:\research\boss-survival\data-9f89893' --rom-dir 'D:\research\roms' --ram-cap-gb 24 --stored-states "$OLD")
+case "$MODE" in
+  made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24; S=$? ;;
+  measure) bash experiments/$E/run.sh --stage measure "${ARGS[@]}"; S=$? ;;
+  train)
+    SPENT=${1:-}; [[ "$SPENT" =~ ^[0-9]+$ ]] || { echo "train needs the minutes already spent"; exit 93; }; shift
+    MORE=("$@"); [ -e "runs/$E/state-batsugun" ] || MORE=()  # nothing to resume yet
+    bash experiments/$E/run.sh --stage train --exploratory --gates-clear --spent-min "$SPENT" "${ARGS[@]}" ${MORE[@]+"${MORE[@]}"}; S=$? ;;
+  *) exit 93 ;;
+esac
+echo "RUN_EXIT=$S"; date -u +"$MODE end %FT%TZ"
+exit $S
