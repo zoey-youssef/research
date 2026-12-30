@@ -64,7 +64,7 @@ def rows_of(state, name, file="curve.jsonl"):
 
 def run(run):
     work, sc = run.work, settings.SMOKE
-    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "whole", "whole-plain", "whole-before", "judged", "pausing", "pausing-live", "pausing-measure"):
+    for sub in ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "whole", "whole-plain", "whole-before", "judged", "pausing", "pausing-live", "pausing-measure", "longer"):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     state = os.path.join(work, "state")
     d = {"scale": "smoke", "device": "cpu", "state": state, "spec": dict(game="toy-back", protocol=settings.TOY_PROTOCOL), "ram_cap_gb": 8.0, "silence_s": 120.0, "deadline": None, "hooks": {}}
@@ -143,6 +143,7 @@ def run(run):
     tested(d, state, os.path.join(work, "games"))
     whole(scenario, d, os.path.join(work, "whole"))
     judged(d, os.path.join(work, "judged"), run.invocations.beat)
+    longer(scenario, d, os.path.join(work, "longer"))
     two(d, os.path.join(work, "two"), run.invocations.beat)
     starved(scenario, d, os.path.join(work, "starved"))
     measured(scenario, d, os.path.join(work, "measure"))
@@ -450,6 +451,63 @@ def tested(d, trained, state):
 ORPHAN = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)"
 
 
+def longer(scenario, d, work):
+    """This experiment, small: two runs are stored; each goes on from its state, is killed or paused, and all is exact, with logs that go on; the speed test from the same states; a damaged state is refused; the time limit saves
+    the runs and ends every later start. Nothing is written into the stored folder."""
+    at, sc = lambda *p: os.path.join(work, *p), settings.SCALES["smoke-longer"]  # noqa: E731
+    one, other = sc.names
+    scenario("the runs whose states are stored", scheduler.DONE, d={**d, "scale": "smoke-stored", "state": at("stored")})
+    states = {n: {"sha256": progress.sha256(at("stored", "runs", n, "checkpoint.pt")), "state": progress.read_json(at("stored", "runs", n, "checkpoint.json"))["state"]} for n in sc.names}
+    everything = lambda: {p: progress.sha256(p) for p in (os.path.join(f, x) for f, _, xs in os.walk(at("stored")) for x in xs)}  # noqa: E731
+    before, base = everything(), {**d, "scale": "smoke-longer", "began": {"state": at("stored"), "states": states}}
+    line = lambda k: settings.RATE + (settings.RATE_THEN - settings.RATE) * k / 10  # noqa: E731
+
+    state = at("on")
+    s = scenario("on from the stored states", scheduler.DONE, d={**base, "state": state}, hooks=(one + "-die-7",))
+    for name, after in ((one, ["kill"]), (other, [])):
+        rows, was, resumes = rows_of(state, name), rows_of(at("stored"), name), rows_of(state, name, "resumes.jsonl")
+        need([r["iteration"] for r in rows] == list(range(1, 11)) and rows[:5] == was and len(was) == 5, "%s: its log doesn't go on from the stored one" % name)
+        need(resumes[0]["iteration"] == 5 and [r["cause"] for r in resumes] == ["stored", *after] and all(r["exact"] is True for r in resumes), "%s: its starts: %s" % (name, resumes))
+        need(all(abs(r["lr"] - line(k)) < 1e-12 for k, r in enumerate(rows)), "%s: the learning rate left its old line: %s" % (name, [r["lr"] for r in rows]))
+        need([r["iteration"] for r in rows_of(state, name, "feed.jsonl")] == [2, 4, 6, 8, 10], "%s: its feed" % name)
+        steps = [r["global_step"] for r in rows_of(state, name, "episodes.jsonl")]
+        need(steps == sorted(steps), "%s: its games aren't in order" % name)
+        need(sorted(os.listdir(os.path.join(state, "runs", name, "kept"))) == ["384.pt", "640.pt"], "%s: its whole states" % name)
+        need(sorted(f for f in os.listdir(os.path.join(state, "runs", name, "snapshots")) if f.endswith(".json")) == ["384.json", "576.json", "640.json"], "%s: its networks" % name)
+        need(s.finished(name) and not s.halted(name), "%s isn't done" % name)
+
+    state = at("speed")
+    s = scenario("the speed test from the stored states", scheduler.DONE, d={**base, "scale": "smoke-speed", "state": state}, hooks=(one + "-die-8",))
+    why = lambda dies=one: [w for w in stage.verdict(s, scheduler.DONE, "", dies)["why"] if "never counted" not in w and "side by side" not in w]  # noqa: E731
+    need(not why() and [r["iteration"] for r in rows_of(state, other, "feed.jsonl")] == [2, 4, 6, 9], "the speed test: %s; %s" % (why(), rows_of(state, one, "resumes.jsonl")))
+    need(any("was killed" in w for w in why(other)), "a run that wasn't killed passed for one")
+    path = s.file(other, "resumes.jsonl")
+    with open(path, encoding="utf-8") as f:
+        good = f.read()
+    progress.write_text(path, good.replace('"stored"', '"kill"'))
+    need(any("didn't begin with the stored state" in w for w in why()), "a start from elsewhere passed")
+    progress.write_text(path, good)
+
+    # One wrong byte: nothing begins. And a whole file whose content isn't what was saved with it: the trainer refuses it.
+    bad = {**states, other: {**states[other], "sha256": "0" * 64}}
+    s = scenario("a damaged stored state", "stored state", d={**base, "state": at("spoilt"), "began": {"state": at("stored"), "states": bad}})
+    need(not os.path.exists(at("spoilt", "runs")) or not os.listdir(at("spoilt", "runs")), "a run began from a damaged state")
+
+    state = at("hours")
+    late = {**base, "scale": "smoke-hours", "state": state, "work_s": 12.0}
+    first = scenario("a pause, and then the time is up", scheduler.TIME_UP, d=late, hooks=(other + "-pause-8",), paused=(control.USER,))
+    need(all([r["cause"] for r in rows_of(state, n, "resumes.jsonl")] == ["stored", "pause"] for n in sc.names), "the starts before the time limit")
+    was = {n: first.reached(n) for n in sc.names}
+    again = scenario("a start after it", scheduler.TIME_UP, d=late)
+    need(was == {n: again.reached(n) for n in sc.names} and 320 < min(was.values()) and max(was.values()) < 64 * 5000, "the time limit: %s" % was)
+    for n in sc.names:
+        need(not os.path.exists(first.file(n, "deaths.jsonl")) and rows_of(state, n)[-1]["iteration"] * 64 == was[n] and all(r["exact"] is True for r in rows_of(state, n, "resumes.jsonl")), "%s didn't save at the time limit" % n)
+    on = scenario("with more time", scheduler.TIME_UP, d={**late, "work_s": 20.0})
+    need(all(on.reached(n) > was[n] for n in sc.names) and all(r["exact"] is True and r["lost"] == 0 for n in sc.names for r in rows_of(state, n, "resumes.jsonl")), "it doesn't go on from what the limit saved")
+    need(everything() == before, "the stored folder was written to")
+    print("smoke: both runs go on from the stored states, through a kill, to the end; after a pause the time limit saved them at %s frames" % sorted(was.values()), flush=True)
+
+
 def two(d, state, beat):
     """A scheduler whose parent is gone still trains when another is started over the same state folder: the new one ends it, and the runs go on as one."""
     d, path = {**d, "state": state}, state + ".json"
@@ -534,7 +592,7 @@ def measured(scenario, d, state):
     need(good["passed"] and set(good["arms"]) == {"four", "two"}, good)
     for arm, decisions, gpu in (("four", 32, 3.0), ("two", 64, 4.0)):
         x = good["arms"][arm]
-        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(2 * settings.FULL.ends_at / 128 / 3600, 2)), (arm, x))
+        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(2 * (settings.FULL.ends_at - settings.FULL.start) / 128 / 3600, 2)), (arm, x))
     need("killed" in " ".join(stage.verdict(s, scheduler.DONE, "", settings.SMOKE.names[1])["why"]), "a run that wasn't killed passed for one")
     rd = s.ctx.run_dir(dies)
     for name, word in (("times.jsonl", "time log"), (os.path.join("snapshots", "640.json"), "snapshot"), (os.path.join("kept", "640.pt"), "kept"), ("curve.jsonl", "gap")):

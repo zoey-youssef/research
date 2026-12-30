@@ -20,7 +20,7 @@ from gthrl import device as devices
 from gthrl.turns import Turns, gpu_path
 from gthrun import entry, memguard, resume
 
-from . import context, control, course, env, learner, model, progress, settings, tail
+from . import begin, context, control, course, env, learner, model, progress, settings, tail
 from .alone import alive
 from .tail import cut
 
@@ -83,7 +83,7 @@ class Run:
             tr = self.tr = learner.Learner(
                 envs, policy, settings.ppo_config(sc, arm), every=arm.every, rates=rates, bomb=ctx.bomb, at_once=sc.part, norms_every=sc.norms_every, device=self.device, game_of_env=[0] * sc.num_envs, plays=self.plays,
                 total_steps=settings.CEILING, seed=self.seed, log=self.on_iteration, turns=turns, conv_tf32=False, encoder_kernels=settings.kernels(self.device.type),
-                about={"experiment": "2026-12-28-batsugun-alone", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
+                about={"experiment": "2026-12-29-batsugun-longer", "games": ctx.names, "run": self.name, "arm": arm.name, "every": arm.every, "reward": settings.REWARD, "rules": settings.RULES},
             )
             tr.save = self.noting(tr.save)
             cause = self.ended_by(at["iteration"], reached)
@@ -200,11 +200,13 @@ class Run:
 
     def ended_by(self, saved, reached):
         """What ended the start before this one, as `resumes.jsonl` has it: "pause" when it was asked to leave, whether or not it managed to save; "left" when it saved and left by itself, as when
-        its scheduler was gone; "kill" for every other end. The note of a clean leave is taken away here, so it never speaks for a later start."""
+        its scheduler was gone; "stored" for the first start from a stored state; "kill" for every other end. The note of a clean leave is taken away here, so it never speaks for a later start."""
         path, left = self.file(LEFT), None
         if os.path.exists(path):
             left = progress.read_json(path)["iteration"]
             os.remove(path)
+        if os.path.exists(self.file(begin.NOTE)) and not os.path.exists(self.file("resumes.jsonl")):
+            return "stored"
         return "pause" if self.job["asked"] else "left" if left == saved == reached else "kill"
 
     def hooks(self, at):

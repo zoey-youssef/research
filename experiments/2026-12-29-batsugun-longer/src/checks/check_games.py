@@ -12,11 +12,11 @@ WHAT = "ships lost a minute from games of different lengths, by part and stage; 
 
 
 def videos(games, progress, settings):
-    """The median game of each snapshot from 10M on is asked for, once; a video that fails is asked for again and stops nothing."""
+    """The median game of each snapshot from `Scale.stop` on is asked for, once; a video that fails is asked for again and stops nothing."""
     with tempfile.TemporaryDirectory() as folder:
         about = types.SimpleNamespace(backend="harness")
         ctx = types.SimpleNamespace(path=lambda *p: os.path.join(folder, *p), scale=settings.SCALES["full-4"], spec=None)
-        for run, mark, id in (("four-seed1", 5, "a"), ("four-seed1", 20, "b"), ("four-seed2", 40, "c")):
+        for run, mark, id in (("four-seed1", 75, "a"), ("four-seed1", 80, "b"), ("four-seed2", 85, "c")):
             name = "%s-%dM" % (run, mark)
             progress.write_json(ctx.path("measured", name + ".json"), {"run": run, "arm": "four", "mark": "%dM" % mark, "frames": mark * 1_000_000 + 4096, "games": 4, "snapshot_id": id, "t": mark})
             for k, far in enumerate((900, 100, 300, 300)):  # the middle: 300, of the lower seed
@@ -36,15 +36,15 @@ def videos(games, progress, settings):
                 games.film_all(ctx, log=said.append, how=how)
         finally:
             games.test_spec = was
-        one, two = ("four-seed1-20M.mp4", 1002, 300), ("four-seed2-40M.mp4", 1002, 300)
+        one, two = ("four-seed1-80M.mp4", 1002, 300), ("four-seed2-85M.mp4", 1002, 300)
         assert asked == [one, two, one] and "no video: RuntimeError: broken" in said[0], (asked, said)
-        progress.write_json(ctx.path("measured", "four-seed2-20M.json"), {"run": "four-seed2", "arm": "four", "mark": "20M", "frames": 20_000_000, "games": 4, "snapshot_id": "e", "t": 2})  # its games are missing
+        progress.write_json(ctx.path("measured", "four-seed2-80M.json"), {"run": "four-seed2", "arm": "four", "mark": "80M", "frames": 80_000_000, "games": 4, "snapshot_id": "e", "t": 2})  # its games are missing
         games.test_spec = lambda ctx: about
         try:
             games.film_all(ctx, log=said.append, how=how)
         finally:
             games.test_spec = was
-        assert len(asked) == 3 and "four-seed2-20M: no video: FileNotFoundError" in said[-1], said
+        assert len(asked) == 3 and "four-seed2-80M: no video: FileNotFoundError" in said[-1], said
     return 2
 
 
@@ -115,7 +115,7 @@ def run(smoke):
 
     M = 1_000_000
     full = settings.SCALES["full-4"]
-    assert [full.tested("four-seed1", k * M) for k in (9, 11, 21, 41)] == [[], ["10M"], ["10M", "20M"], ["10M", "20M", "30M", "40M"]] and settings.mark_name(full.stop) == "20M"
+    assert [full.tested("four-seed1", k * M) for k in (41, 79, 80, 81)] == [[], [], ["79500000", "80M"], ["79500000", "80M"]] and settings.mark_name(full.stop) == "80M"
     full = dataclasses.replace(full, early=tuple(k * 10 * M for k in range(1, 8)), tests=(10 * M, 20 * M, 40 * M))
     assert full.tested("four-seed1", 41 * M) == ["10M", "20M", "40M"] and full.tested("four-seed2", 19 * M) == ["10M"] and full.tested("four-seed2", None) == [] and settings.SCALES["full-2"].names == ["two-seed1", "two-seed2"]
     with tempfile.TemporaryDirectory() as folder:

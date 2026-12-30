@@ -10,8 +10,8 @@ KIND = "reference, planted fault"
 WHAT = "every setting equals 2026-12-26-gunhed-color's (and power-habit's) but the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit"
 
 M = 1_000_000
-EACH = (10 * M, 20 * M, 30 * M, 40 * M)
-MAY = {"early": EACH, "ends_at": 40 * M, "tests": EACH, "keep": EACH, "stop": 20 * M}
+LAST = (79_500_000, 80 * M)
+MAY = {"early": (45 * M, 50 * M, 55 * M, 60 * M, 65 * M, 70 * M, 75 * M, LAST[0]), "ends_at": 80 * M, "tests": LAST, "keep": (50 * M, 60 * M, 70 * M), "stop": 80 * M, "start": 4883 * 8192}
 """{a field of `Scale`: this experiment's}: the only ones that differ."""
 WAS = {
     "scale": dict(runs=(("four", 1), ("four", 2)), at_once=2, num_envs=16, env_groups=2, steps_over=1, minibatches_over=1, check=80 * M, probe_n=32, checkpoint_every=100, feed_every=50, norms_every=16, part=512, trainer_threads=0, status_every_s=60.0),

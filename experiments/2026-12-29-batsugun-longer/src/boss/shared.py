@@ -1,5 +1,5 @@
-"""This experiment's readings (plan.md, "Success criteria"): the ships that both agents lose a minute in their test games against the best player that never looks, and the early stop, which the training logs
-decide. Standard library only."""
+"""This experiment's reading (plan.md, "Success criteria"): whether the agents at 80M frames teach Batsugun in the three-game run, by the ships that they lose a minute in their test games. The early stop is
+2026-12-28-batsugun-alone's; nothing in this training asks for it. Standard library only."""
 
 from __future__ import annotations
 
@@ -12,17 +12,17 @@ STEP = 2 * M
 FPS = {"batsugunsp": 59.63}
 """Pictures a second, as `scoring.game` has them."""
 PARTS = ("before", "at", "after")
-AT, END = 20 * M, 40 * M
+AT, END = 20 * M, 80 * M
 """The end of the stretch of the training logs that the early stop reads, and the frames at which the reading is made."""
 BASE = {"batsugunsp": 2.75}
 """{game: the ships lost a minute by the best blind ship or random play, whichever is lower}, over the test games' starts."""
-MARKS = {"batsugunsp": (1.92, 2.48)}
-"""{game: (it learns when both agents lose at most so many ships a minute, it doesn't when both lose more than so many)}: 0.7 and 0.9 times `BASE`."""
+MARK = {"batsugunsp": 2.11}
+"""{game: the mean of both agents' ships lost a minute in their test games at 40M frames}: under it, unrounded, the agents at `END` teach. From the plan of 2026-12-29-three-games."""
+WAS = {"batsugunsp": (2.18, 2.04)}
+"""{game: each agent's at 40M frames}, for the words."""
 STOP = {"batsugunsp": 2.80}
 """{game: the pair stops at `AT` when both agents still lose more ships a minute than so many in training}. Higher than the marks, as agents go on improving after `AT` (plan.md, "Early stop")."""
-REACHED = 50
-"""It learns only when each agent also gets to the first boss in so many of its 100 test games. The best blind ship does in 32 of them."""
-LEARNS, DOESNT, UNCLEAR = "it learns", "it doesn't learn", "unclear"
+LATER, EARLIER = "the 80M agents teach", "the 40M agents teach"
 REFS = {"batsugunsp": {
     "random": {"ships": 3.65, "return": 36.3, "score": 25_303, "distance": 2931},
     "blind": {"ships": 2.75, "return": 43.1, "score": 30_058, "distance": 3658},
@@ -42,11 +42,9 @@ def over(mark, ships):
     return all(s > mark + SLACK for s in both(ships))
 
 
-def reading(game, ships, reached):
-    """The plan's reading of the test games at `END`. ``ships``: both agents' ships lost a minute; ``reached``: in how many of 100 games each got to the first boss."""
-    if over(MARKS[game][1], ships):
-        return DOESNT
-    return LEARNS if all(s <= MARKS[game][0] + SLACK for s in ships) and all(r >= REACHED for r in both(reached)) else UNCLEAR
+def reading(game, ships):
+    """The plan's reading of the test games at `END`. ``ships``: both agents' ships lost a minute."""
+    return LATER if sum(both(ships)) / 2 < MARK[game] else EARLIER
 
 
 def stretches(feed, fps, step=STEP):
@@ -108,13 +106,13 @@ def settle(ctx, of, found, fresh):
             of_what = [s["snapshot_id"] for s in pair]
             if not fresh(path, of_what):
                 continue
-            training = levels(game, [progress.read_jsonl(os.path.join(of.run_dir(r), "feed.jsonl")) for r in runs], at)
+            training = levels(game, [progress.read_jsonl(os.path.join(of.run_dir(r), "feed.jsonl")) for r in runs], at // STEP * STEP)  # the last whole stretch up to the mark
             if None in training:
                 late[name] = "a training log isn't whole up to there"
                 continue
             ships = [s["ships_per_min"] for s in pair]
             progress.write_json(path, {
-                "arm": arm, "mark": name, "game": game, "own_frames": at, "of": of_what, "ships": ships, "training": training, "reading": reading(game, ships, [100 * s["reached_boss"] / s["games"] for s in pair]) if at == END else None,
+                "arm": arm, "mark": name, "game": game, "own_frames": at, "of": of_what, "ships": ships, "training": training, "reading": reading(game, ships) if at == END else None,
                 **{k: [s[k] for s in pair] for k in ("games", "stage1_ships_per_min", "reached_boss", "past_stage1", "score", "truncated")},
             })
     return late
@@ -122,8 +120,7 @@ def settle(ctx, of, found, fresh):
 
 def told(r):
     """A reading in words."""
-    learns, doesnt = MARKS[r["game"]]
-    says = r["reading"] or ("%.2f and %.2f times the best blind ship; the reading comes at %s" % (*(s / BASE[r["game"]] for s in r["ships"]), settings.mark_name(END)))
-    one = lambda x: "none" if x is None else "%.2f" % x  # noqa: E731
-    return "Batsugun after %s frames: %s. Ships lost a minute in the test games %.2f and %.2f (marks: both at most %.2f, with the first boss reached in %d of 100 games of each; both over %.2f; the best blind ship %.2f, random play %.2f), in the first stage alone %s and %s, in training %.2f and %.2f. Of %d games, %d and %d reached the first boss and %d and %d passed the stage. Two agents give a lead, not a finding." % (
-        r["mark"], says, *r["ships"], learns, REACHED, doesnt, BASE[r["game"]], REFS[r["game"]]["random"]["ships"], *map(one, r["stage1_ships_per_min"]), *r["training"], r["games"][0], *r["reached_boss"], *r["past_stage1"])
+    g, one = r["game"], lambda x: "none" if x is None else "%.2f" % x
+    says = "by the plan's mark %s" % r["reading"] if r["reading"] else "no mark reads these; the reading comes at %s" % settings.mark_name(END)
+    return "Batsugun after %.1fM frames: %s. Ships lost a minute in the test games %.2f and %.2f, a mean of %.3f (mark: under %.2f; at 40M frames %.2f and %.2f; the best blind ship %.2f), in the first stage alone %s and %s, in training %.2f and %.2f. Of %d games, %d and %d reached the first boss and %d and %d passed the stage. Two agents give a lead, not a finding." % (
+        r["own_frames"] / M, says, *r["ships"], sum(r["ships"]) / 2, MARK[g], *WAS[g], BASE[g], *map(one, r["stage1_ships_per_min"]), *r["training"], r["games"][0], *r["reached_boss"], *r["past_stage1"])

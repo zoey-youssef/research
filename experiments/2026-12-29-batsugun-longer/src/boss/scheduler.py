@@ -13,12 +13,14 @@ from gthrun import memguard, pcuse
 
 from scoring import stages
 
-from . import context, control, course, progress, settings, shared, tail, unheard
+from . import begin, context, control, course, progress, settings, shared, tail, unheard
 from .trainers import Trainers, record_death
 
 GB = 1e9
 POLL_S = 0.25
 DONE = "done"
+TIME_UP = "hours"
+"""The outcome when the work has taken the context's "work_s" seconds, pauses not counted: the runs save, and a start after it ends at once."""
 LEAVE_S = settings.GUARD_GRACE_S - 20
 
 
@@ -74,6 +76,7 @@ class Scheduler:
         """(outcome, exit code, why)."""
         try:
             self.ctx.make_probe()
+            begin.begin(self.ctx)
             self.stage = "training"
             self.train()
             self.stage = DONE
@@ -81,6 +84,8 @@ class Scheduler:
             return DONE, 0, ""
         except Stop as e:
             outcome, code, why = e.outcome, e.code, str(e)
+        except begin.Refused as e:
+            outcome, code, why = "stored state", settings.BEGIN_EXIT, str(e)
         except memguard.MemoryCapExceeded as e:  # still too much with the runs gone
             outcome, code, why = "guard", memguard.GUARD_EXIT, str(e)
         finally:
@@ -109,6 +114,8 @@ class Scheduler:
             self.fault("memory", self.guard.tripped)
             self.leave_card()
             self.guard.recover("the runs")
+        if self.ctx.d.get("work_s") is not None and self.clock.worked >= self.ctx.d["work_s"]:
+            raise Stop(TIME_UP, settings.TIME_EXIT, "%.1f hours of work are over, with what came before the training: the runs save and stop where they are" % settings.HOURS)
         if self.ctx.d["deadline"] and time.time() > self.ctx.d["deadline"]:
             raise Stop("time", settings.MEASURE_EXIT, "the time for this is up")
         if self.ctx.d["device"] == "cuda" and time.time() - self.last_gpu >= 5.0:

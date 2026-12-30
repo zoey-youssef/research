@@ -108,30 +108,23 @@ def readings():
     """Every row of the plan's table, on both sides of its marks and for either agent."""
     from boss import shared as s
 
-    g = "batsugunsp"
-    learns, doesnt = s.MARKS[g]
-    up, enough, n = 0.01, (s.REACHED, 100), 0
-    for ships, reached, want in (
-        ((learns, learns), enough, s.LEARNS), ((0.0, learns), enough, s.LEARNS), ((learns + up, learns), enough, s.UNCLEAR), ((learns, 9.0), enough, s.UNCLEAR), ((learns, learns), (s.REACHED - 1, 100), s.UNCLEAR), ((0.1, 0.1), (0, 0), s.UNCLEAR),
-        ((doesnt, doesnt), enough, s.UNCLEAR), ((doesnt + up, doesnt), enough, s.UNCLEAR), ((doesnt + up, doesnt + up), enough, s.DOESNT), ((doesnt + up, 9.0), (0, 0), s.DOESNT),
-    ):
+    g, n = "batsugunsp", 0
+    for ships, want in (((2.10, 2.10), s.LATER), ((2.11, 2.11), s.EARLIER), ((2.12, 2.12), s.EARLIER), ((1.0, 3.21), s.LATER), ((1.0, 3.23), s.EARLIER), ((2.1099, 2.1099), s.LATER), ((0.0, 0.0), s.LATER)):
         for turn in (1, -1):
-            assert s.reading(g, ships[::turn], reached) == s.reading(g, ships, reached[::turn]) == want, (ships, reached, want)
+            assert s.reading(g, ships[::turn]) == want, (ships, want)
             n += 1
-    assert all(refused(lambda x=x: s.reading(g, x, enough)) for x in ((1.0,), (1.0, None), (1.0, 1.0, 1.0))) and refused(lambda: s.reading(g, (0.1, 0.1), (50,)))
-    base = s.BASE[g]
-    assert s.MARKS[g] == (round(0.7 * base, 2), round(0.9 * base, 2)) and base == min(x["ships"] for x in s.REFS[g].values())
-    assert s.STOP[g] > doesnt, "agents improve after the stop's stretch"
+    assert all(refused(lambda x=x: s.reading(g, x)) for x in ((1.0,), (1.0, None), (1.0, 1.0, 1.0)))
+    assert s.MARK[g] == round(sum(s.WAS[g]) / 2, 2) and s.BASE[g] == min(x["ships"] for x in s.REFS[g].values())
     return n
 
 
 def stops():
-    """The early stop: no word before both logs are whole, then on both sides of the mark; it takes the rows of the 2M frames before 20M and no others."""
+    """The early stop: no word before both logs are whole, then on both sides of the mark; it takes the rows of the 2M frames before 20M and no others. This training doesn't ask for it."""
     from boss import settings
     from boss import shared as s
 
     g, line, mark = "batsugunsp", 409_600, s.STOP["batsugunsp"]
-    assert (s.AT, s.END, s.STEP) == (settings.FULL.stop, settings.FULL.ends_at, 2 * M) == (20 * M, 40 * M, 2 * M) and settings.FULL.tests[-1] == s.END
+    assert (s.AT, s.END, s.STEP) == (20 * M, settings.FULL.ends_at, 2 * M) == (20 * M, 80 * M, 2 * M) and settings.FULL.tests[-1] == s.END
     at = lambda x, else_=50: feed_of(lambda f: x if 18 * M < f <= 20 * M else else_, 20_480_000)(g)  # noqa: E731
     assert s.stops(g, [at(mark + 0.01), at(9)])["stop"] and not s.stops(g, [at(mark - 0.01), at(9)])["stop"] and not s.stops(g, [at(9), at(mark - 0.01)])["stop"]
     assert s.stops(g, [at(9, 0.1)] * 2)["stop"] and not s.stops(g, [at(0.1)] * 2)["stop"], "it reads other frames than the plan's"
@@ -172,23 +165,23 @@ def waits():
 
     with tempfile.TemporaryDirectory() as folder:
         at = lambda *p: os.path.join(folder, *p)  # noqa: E731
-        g, marks = "batsugunsp", ("10M", "20M", "30M", "40M")
+        g, marks = "batsugunsp", ("79500000", "80M")
         ctx = types.SimpleNamespace(path=at, state=folder, scale=settings.SCALES["full-4"], runs=dict.fromkeys(("four-seed1", "four-seed2")), spec=types.SimpleNamespace(game=g))
         of, runs = types.SimpleNamespace(run_dir=lambda n: at("trained", n), path=lambda *p: at("trained", *p)), list(ctx.runs)
         progress.write_json(at("trained", "status.json"), {"pair": "batsugun", "games": [g]})
         found = {(r, m): {"run": r, "game": g, "snapshot_id": r + m, "ships_per_min": 1.0 + 2 * k, "games": 100, "stage1_ships_per_min": None if k else 1.9, "past_stage1": 40 + k, "reached_boss": 50 + k, "score": 1.0, "truncated": 0} for k, r in enumerate(runs) for m in marks}
-        whole = feed_of(lambda f: 2.5, 41 * M)(g)
+        whole = feed_of(lambda f: 2.5, 81 * M)(g)
         for r in runs:
             os.makedirs(at("trained", r))
-            progress.append(at("trained", r, "feed.jsonl"), *whole[: 60 if r == runs[1] else 200])
+            progress.append(at("trained", r, "feed.jsonl"), *whole[: 192 if r == runs[1] else 198])
         settle = lambda: s.settle(ctx, of, found, games.fresh)  # noqa: E731
         read = lambda m: progress.read_json(at("read", "four-%s.json" % m))  # noqa: E731
-        assert list(settle()) == ["30M", "40M"] and sorted(os.listdir(at("read"))) == ["four-10M.json", "four-20M.json"], "a reading from a log that isn't whole"
-        progress.append(at("trained", runs[1], "feed.jsonl"), *whole[60:])
-        assert settle() == {} and [read(m)["reading"] for m in marks] == [None, None, None, s.UNCLEAR] and read("40M")["ships"] == [1.0, 3.0] and all(abs(x - 2.5) < 1e-9 for x in read("40M")["training"]), read("40M")
-        assert all(w in s.told(read("40M")) for w in ("after 40M frames: unclear", "1.00 and 3.00", "at most %.2f," % s.MARKS[g][0], "both over %.2f;" % s.MARKS[g][1], "1.90 and none", "Of 100 games, 50 and 51 reached the first boss and 40 and 41 passed")) and "the reading comes at 40M" in s.told(read("20M")), s.told(read("40M"))
-        found[(runs[1], "40M")].update(ships_per_min=1.1, snapshot_id="another")
-        assert settle() == {} and read("40M")["reading"] == s.LEARNS, "other snapshots' reading stays"
+        assert list(settle()) == ["80M"] and os.listdir(at("read")) == ["four-79500000.json"], "a reading from a log that isn't whole"
+        progress.append(at("trained", runs[1], "feed.jsonl"), *whole[192:])
+        assert settle() == {} and [read(m)["reading"] for m in marks] == [None, s.LATER] and read("80M")["ships"] == [1.0, 3.0] and all(abs(x - 2.5) < 1e-9 for m in marks for x in read(m)["training"]), read("80M")
+        assert all(w in s.told(read("80M")) for w in ("after 80.0M frames: by the plan's mark the 80M agents teach", "1.00 and 3.00", "a mean of 2.000 (mark: under 2.11;", "1.90 and none", "Of 100 games, 50 and 51 reached the first boss and 40 and 41 passed")) and "the reading comes at 80M" in s.told(read("79500000")), s.told(read("80M"))
+        found[(runs[1], "80M")].update(ships_per_min=3.3, snapshot_id="another")
+        assert settle() == {} and read("80M")["reading"] == s.EARLIER, "other snapshots' reading stays"
 
         own = at("trained", "status.json")
         for was in ({}, {"pair": "b", "games": [g]}, {"pair": "batsugun", "games": ["gunhed"]}, {"pair": None, "games": [g]}):
@@ -197,12 +190,12 @@ def waits():
         # `--stage games` itself, before a game is played.
         said = []
         os.makedirs(at("out"))
-        args = types.SimpleNamespace(trained=at("trained"), every=4, device=None, data_dir=None, rom_dir=None, ram_cap_gb=None, without_looking=None)
+        args = types.SimpleNamespace(trained=at("trained"), every=4, device=None, data_dir=None, rom_dir=None, ram_cap_gb=None, without_looking=None, stored_states=None)
         assert games.main(args, at("out", "games-batsugun"), {}, said.append) == settings.GAMES_EXIT and "no test games" in said[-1] and os.listdir(at("out")) == [], said
         progress.write_json(own, {"pair": "batsugun", "games": [g]})
         for (r, _), x in found.items():
             x["snapshot_id"] += "+"
-        found[(runs[0], "10M")]["game"] = "gunbird"
+        found[(runs[0], "80M")]["game"] = "gunbird"
         assert refused(settle), "test games of another game are read"
 
         # One turn for the test games.
@@ -325,7 +318,7 @@ def run(smoke):
     waits()
     timed()
     measured()
-    assert s.FPS == {g: G.GAMES[g].fps for g in s.MARKS} and list(s.MARKS) == list(s.STOP) == list(s.BASE) == list(s.REFS) == [settings.GAME]
+    assert s.FPS == {g: G.GAMES[g].fps for g in s.MARK} and list(s.MARK) == list(s.STOP) == list(s.BASE) == list(s.REFS) == [settings.GAME]
     toys = [env.Spec.of(g, settings.TOY_PROTOCOL) for g in ("toy", "toy-back")]
     env.alike(toys)
     was = env.allowed

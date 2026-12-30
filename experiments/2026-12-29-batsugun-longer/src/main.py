@@ -110,7 +110,7 @@ def harness_commit():
     return {"repo": "game-transformer-harness", "sha": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
 
 
-def training(args):
+def training(args, began):
     """`--stage measure` and `--stage train`, on TheaterPC."""
     from boss import control, progress, settings, stage
 
@@ -130,6 +130,7 @@ def training(args):
         checks = run_checks(types.SimpleNamespace(work=RUNS, smoke=False))
         os.makedirs(d["state"], exist_ok=True)
         RES.save_json(os.path.join(d["state"], "checks.json"), checks)
+    d["work_s"] = stage.work_s(RUNS, d["state"], began, args.spent_min)
     progress.append(os.path.join(d["state"], "live-pause-test.jsonl"), {"t": time.time(), "live_pause_test": live})  # at every start
     code = stage.schedule(d, ledger.beat)[2]
     ledger.end()
@@ -137,12 +138,15 @@ def training(args):
 
 
 def main():
-    p = entry.parser("Two agents learn Batsugun Special Version from nothing (run.sh's header lists the modes).")
+    began = time.time()
+    p = entry.parser("Two agents that learned Batsugun Special Version from nothing train on from 40M to 80M frames (run.sh's header lists the modes).")
     p.add_argument("--stage", choices=["look", "pause", "measure", "train", "games"], default="look", help="look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); measure: the speed test, and train: the runs (TheaterPC); games: the test games of the snapshots in --trained (the Mac)")
     p.add_argument("--every", type=int, choices=(4,), default=4, help="frames per decision")
-    p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 70%% of today's speed (train)")
+    p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 80%% of its speed up to 40M frames (train)")
+    p.add_argument("--stored-states", metavar="STATE", help="the state folder of 2026-12-28-batsugun-alone, whose agents go on; it is only read (measure, train)")
+    p.add_argument("--spent-min", type=float, help="the minutes on the PC that this experiment's other jobs took: they count in the time limit (train)")
     p.add_argument("--trained", help="the copied state folder of the training (games)")
-    p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 20M, without looking (games; plan.md, \"Kept as a tool\")")
+    p.add_argument("--without-looking", metavar="MARK", help="also play the snapshots of this mark, such as 80M, without looking (games; plan.md, \"Kept as a tool\")")
     p.add_argument("--old-harness", help="a built checkout of the harness that Gunbird's and Gunhed's agents were trained on, 993122e2 (look)")
     p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
     p.add_argument("--device", choices=("cpu", "cuda", "mps"), help="where it trains (measure, train)")
@@ -153,8 +157,8 @@ def main():
     for hidden in ("--trainer", "--checks", "--device-check", "--scenario"):
         p.add_argument(hidden, help=argparse.SUPPRESS)
     args = p.parse_args()
-    if args.without_looking and (args.stage != "games" or args.without_looking not in ("10M", "20M", "30M", "40M")):
-        p.error("--without-looking is for --stage games, with 10M, 20M, 30M or 40M")
+    if args.without_looking and (args.stage != "games" or args.without_looking not in ("79500000", "80M")):
+        p.error("--without-looking is for --stage games, with 79500000 or 80M")
     if args.trainer:
         from boss import trainer
 
@@ -173,7 +177,7 @@ def main():
         from boss import smoke as boss_smoke
 
         sys.exit(boss_smoke.scenario_process(args.scenario))
-    needs = ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + ({"look": ("old_harness",), "games": ("trained",)}.get(args.stage, ("device", "ram_cap_gb")))
+    needs = ("watcher", "device", "ram_cap_gb") if args.stage == "pause" else ("data_dir", "rom_dir") + ({"look": ("old_harness",), "games": ("trained",)}.get(args.stage, ("device", "ram_cap_gb", "stored_states", *(("spent_min",) if args.stage == "train" else ()))))
     missing = [n for n in needs if not args.smoke and getattr(args, n) is None]
     if missing:
         p.error("--stage %s needs %s" % (args.stage, ", ".join("--" + n.replace("_", "-") for n in missing)))
@@ -187,7 +191,7 @@ def main():
     if not args.smoke and args.stage != "look":
         if args.stage == "train" and not args.exploratory:
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")
-        training(args)
+        training(args, began)
         return
     run = entry.Run(__file__, args)
     checks = run_checks(run)
