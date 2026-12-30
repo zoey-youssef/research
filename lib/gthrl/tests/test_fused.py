@@ -402,6 +402,6 @@ def test_where_they_cant_run():
     with pytest.raises(ValueError, match="for CUDA, not cpu"):
         fused.made("fused", policy, (4, 48, 36), "cpu")
     policy.encoder = make_encoder("nature", in_channels=4, obs_hw=(48, 36))
-    with pytest.raises(ValueError, match="impala encoder, not NatureCNN"):
+    with pytest.raises(ValueError, match="not NatureCNN"):
         fused.made("fused", policy, (4, 48, 36), "cuda")
     assert fused.made("torch", policy, (4, 48, 36), "cpu") is None

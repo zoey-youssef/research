@@ -7,6 +7,7 @@ torch may need changes here; tests/test_fused.py shows it."""
 from __future__ import annotations
 
 import ctypes
+import os
 
 import torch
 from torch.cuda import _utils
@@ -23,6 +24,26 @@ def _check(result):
     _utils._check_cuda(result)
 
 
+class TooManyThreads(RuntimeError):
+    """A kernel was asked for more threads a block than it can have on this card: ``most``. That depends on the
+    registers a thread of it needs, so it is known only once the kernel is compiled."""
+
+    def __init__(self, name, threads, most):
+        super().__init__("%s needs %d threads a block and this card allows it %d" % (name, threads, most))
+        self.most = most
+
+
+def source(file):
+    """The text of this library's CUDA source ``file`` (fused.cu, attention.cu)."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), file), encoding="utf-8") as f:
+        return f.read()
+
+
+def up(a, b):
+    """``a`` / ``b``, rounded up."""
+    return -(-a // b)
+
+
 def shared_per_block():
     """Bytes of shared memory a block may have on the current card."""
     device, out = ctypes.c_int(), ctypes.c_int()
@@ -32,16 +53,17 @@ def shared_per_block():
 
 
 class Kernel:
-    """The function ``name`` of ``source``, compiled with ``defines``. ``blocks``: how many per image; ``threads``
-    per block; ``shared``: bytes of dynamic shared memory per block."""
+    """The function ``name`` of ``source``, compiled with ``defines``. ``file``: what the compiler's messages call
+    the source. ``blocks``: how many per image; ``threads`` per block; ``shared``: bytes of dynamic shared memory
+    per block."""
 
-    def __init__(self, source, name, defines, *, blocks, threads, shared):
+    def __init__(self, source, name, defines, *, file, blocks, threads, shared):
         self.blocks, self.threads, self.shared, self.name = blocks, threads, shared, name
-        self.kernel = _utils._cuda_load_module(_ptx(source, name, defines), [name])[name]
+        self.kernel = _utils._cuda_load_module(_ptx(source, name, defines, file), [name])[name]
         most = ctypes.c_int()
         _check(_driver().cuFuncGetAttribute(ctypes.byref(most), MAX_THREADS, self.kernel.func))
         if threads > most.value:
-            raise RuntimeError("%s needs %d threads a block and this card allows it %d" % (name, threads, most.value))
+            raise TooManyThreads(name, threads, most.value)
         _check(_driver().cuFuncSetAttribute(self.kernel.func, MAX_DYNAMIC_SHARED, shared))
         self.kernel._max_shared_mem_bytes = shared
         self.constants = None
@@ -61,7 +83,7 @@ class Kernel:
         self.kernel(grid=(self.blocks, images, 1), block=(self.threads, 1, 1), args=list(args), shared_mem=self.shared)
 
 
-def _ptx(source, name, defines):
+def _ptx(source, name, defines, file):
     rtc = _utils._get_gpu_rtc_library()
     card = torch.cuda.get_device_properties(torch.cuda.current_device())
     options = ["--gpu-architecture=compute_%d%d" % (card.major, card.minor), "--std=c++17", *("-D%s=%s" % kv for kv in defines.items())]
@@ -69,15 +91,15 @@ def _ptx(source, name, defines):
 
     def ok(result):
         if result:
-            raise RuntimeError("NVRTC error %d on %s" % (result, name))
+            raise RuntimeError("NVRTC error %d on %s of %s" % (result, name, file))
 
-    ok(rtc.nvrtcCreateProgram(ctypes.byref(program), source.encode(), b"fused.cu", 0, None, None))
+    ok(rtc.nvrtcCreateProgram(ctypes.byref(program), source.encode(), file.encode(), 0, None, None))
     try:
         if rtc.nvrtcCompileProgram(program, len(options), (ctypes.c_char_p * len(options))(*(o.encode() for o in options))):
             rtc.nvrtcGetProgramLogSize(program, ctypes.byref(size))
             log = ctypes.create_string_buffer(size.value + 1)
             rtc.nvrtcGetProgramLog(program, log)
-            raise RuntimeError("%s doesn't compile for %s:\n%s" % (name, card.name, log.value.decode(errors="replace")))
+            raise RuntimeError("%s of %s doesn't compile for %s:\n%s" % (name, file, card.name, log.value.decode(errors="replace")))
         ok(rtc.nvrtcGetPTXSize(program, ctypes.byref(size)))
         ptx = ctypes.create_string_buffer(size.value)
         ok(rtc.nvrtcGetPTX(program, ptx))

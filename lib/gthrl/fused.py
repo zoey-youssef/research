@@ -1,5 +1,5 @@
 """The IMPALA encoder's forward and backward in the update with kernels of our own (README.md, "The encoder's
-kernels"; fused.cu). PyTorch runs each small step over whole feature maps as its own kernel: convolution, bias,
+kernels"; fused.cu), and with them the attention blocks of an encoder of stages (attention.py). PyTorch runs each small step over whole feature maps as its own kernel: convolution, bias,
 ReLU, pooling, residual sum, and the same again backward. Here one kernel does a layer's steps together, and the
 backward of the pooling's convolution visits only the pixels the pooling chose.
 
@@ -10,13 +10,12 @@ two passes over the same data give the same bits. The feature maps between the k
 from __future__ import annotations
 
 import contextlib
-import os
 
 import torch
 from torch.autograd.function import once_differentiable
 
-from . import nvrtc
-from .encoders import ImpalaCNN
+from . import attention, encoders, nvrtc
+from .encoders import Block, Staged
 
 KERNELS = ("torch", "fused")
 """What a trainer's ``encoder_kernels`` may be."""
@@ -50,15 +49,6 @@ ENTRY_SUMS = {1: (4, 28, 8, 1), 2: (8, 7, 2, 2), 3: (5, 7, 1, 1)}
 CONV_SUMS = {1: (10, 14, 2, None), 2: (10, 7, 1, None), 3: (10, 7, 1, None)}
 
 
-def _source():
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fused.cu"), encoding="utf-8") as f:
-        return f.read()
-
-
-def _up(a, b):
-    return -(-a // b)
-
-
 class _Layer:
     """One kernel of fused.cu for ``ci`` channels in and ``co`` out at a convolution over ``h`` x ``w``."""
 
@@ -73,13 +63,13 @@ class _Layer:
         shared_limit, why = nvrtc.shared_per_block(), None
         for th, tw, s, gt in [sums[stage]] if sums else [(*t, None, None) for t in TILES[kind, stage]]:
             rows, cols = (2 * th + 1, 2 * tw + 1) if kind in ("entry", "entry_weights") else (th, tw)
-            first = _up((rows + 2) * (cols + 2) * ci, 4)
+            first = nvrtc.up((rows + 2) * (cols + 2) * ci, 4)
             second = {"entry": rows * cols * co // 4, "conv_weights": th * tw * co // 4}.get(kind, 0)
-            over = (_up(h, 2), _up(w, 2)) if kind == "entry" else (h, w)
+            over = (nvrtc.up(h, 2), nvrtc.up(w, 2)) if kind == "entry" else (h, w)
             if sums:
                 blocks, threads = 1, co * s * (ci // v // gt) if kind == "entry_weights" else (ci // 4) * (co // 4) * 3 * s
             else:
-                blocks, threads = _up(over[0], th) * _up(over[1], tw), rows * cols
+                blocks, threads = nvrtc.up(over[0], th) * nvrtc.up(over[1], tw), rows * cols
             self.shares = s
             shared = 16 * (first + second)
             if shared > shared_limit:
@@ -90,7 +80,7 @@ class _Layer:
                 name += "_" + "".join(str(stored[k]) for k in ("XS", "MS", "KS", "OS", "GS"))
             defines = {**stored, "KERNEL_" + kind.upper(): 1, "NAME": name, "CI": ci, "CO": co, "H": h, "W": w, "TH": th, "TW": tw, "SAT": first, "FRAMES": int(frames), "RELU": int(relu), "CONVOLVES": int(self.convolves)}
             defines.update({k: n for k, n in (("S", s), ("GT", gt)) if n is not None})
-            self.kernel = nvrtc.Kernel(_source(), name, defines, blocks=blocks, threads=threads, shared=shared)
+            self.kernel = nvrtc.Kernel(nvrtc.source("fused.cu"), name, defines, file="fused.cu", blocks=blocks, threads=threads, shared=shared)
             return
         raise RuntimeError("the fused kernels can't run here: stage %d's %s %s. encoder_kernels=\"torch\" can" % (stage, kind, why))
 
@@ -122,7 +112,7 @@ class _Stage:
         self.entry = _Layer("entry", k, ci, co, h, w, frames=self.first, stored=stored(x=a, o=a))
         self.entry_weights = _Layer("entry_weights", k, ci, co, h, w, frames=self.first, stored=stored(x=a, d=g))
         self.entry_input = None if self.first else _Layer("entry_input", k, co, ci, h, w, stored=stored(o=g, d=g))
-        self.shape = h, w, _ = _up(h, 2), _up(w, 2), co
+        self.shape = h, w, _ = nvrtc.up(h, 2), nvrtc.up(w, 2), co
         self.conv = _Layer("conv", k, co, co, h, w, relu=True, stored=stored(x=a, s=a, o=a))
         self.conv_back = _Layer("conv", k, co, co, h, w, back=True, stored=stored(x=g, m=a, s=g, o=g))
         self.conv_weights = _Layer("conv_weights", k, co, co, h, w, relu=True, stored=stored(x=a, d=g))
@@ -211,27 +201,35 @@ def _parameters(stages):
 class Fused:
     """The kernels for ``encoder`` on frames of ``obs_chw``, compiled here (seconds). `used` puts them in its
     place for passes with gradients. Raises where they can't run, so a run that asks for them never goes on
-    with others."""
+    with others.
 
-    def __init__(self, encoder, obs_chw, device, *, maps="fp32", grad_maps="fp32"):
+    ``encoder`` is an `encoders.Staged` that starts with three `Conv` stages, as ``impala`` is: those run in fused.cu's
+    kernels, each `Attention` block after them in attention.cu's, and `Project` and `Norm` stages in PyTorch's."""
+
+    def __init__(self, encoder, obs_chw, device, *, maps="fp32", grad_maps="fp32", blocks=attention.PARTS):
         """``maps``: how the activations between the kernels, and those kept for the backward, are stored (a key
-        of `FORMATS`); ``grad_maps``: the same for the gradient maps of the backward."""
+        of `FORMATS`); ``grad_maps``: the same for the gradient maps of the backward. ``blocks``: which parts of the
+        attention blocks our kernels compute (some of `attention.PARTS`; none leaves the blocks to PyTorch): for
+        measuring, a trainer's "fused" is all of them."""
         if maps not in FORMATS or grad_maps not in FORMATS:
             raise ValueError("maps and grad_maps must be one of %s, not %r and %r" % (tuple(FORMATS), maps, grad_maps))
         self.formats = maps, grad_maps
         if torch.device(device).type != "cuda":
             raise ValueError("the fused kernels are for CUDA, not %s" % device)
-        if not isinstance(encoder, ImpalaCNN):
-            raise ValueError("the fused kernels are for the impala encoder, not %s" % type(encoder).__name__)
+        if not isinstance(encoder, Staged):
+            raise ValueError("the fused kernels are for the impala encoder and others of stages (encoders.Staged), not %s" % type(encoder).__name__)
         self.encoder, self.obs_chw = encoder, tuple(obs_chw)
         _, h, w = self.obs_chw
-        stages = list(encoder.trunk)[:-2]
-        if len(stages) != 3:
-            raise ValueError("the fused kernels are for three stages, not %d" % len(stages))
+        modules = list(encoder.trunk)[:-2]
+        stages = [m for m in modules if isinstance(m, encoders._Stage)]
+        if len(stages) != 3 or modules[:3] != stages:
+            raise ValueError("the fused kernels are for three Conv stages first and none later, not %s" % (encoder.stages,))
         self.stages = []
         for k, s in enumerate(stages, 1):
             self.stages.append(_Stage(k, s.conv.in_channels, s.conv.out_channels, h, w, FORMATS[maps][0], FORMATS[grad_maps][0]))
             h, w, _ = self.stages[-1].shape
+        # The attention blocks after them, by their place in the trunk (attention.py); what else is there stays PyTorch's.
+        self.blocks = {i: attention.Kernels(m, device, parts=blocks) for i, m in enumerate(modules) if isinstance(m, Block) and blocks}
 
     @contextlib.contextmanager
     def used(self):
@@ -245,7 +243,10 @@ class Fused:
         if x.dtype != torch.uint8 or tuple(x.shape[1:]) != self.obs_chw:
             raise ValueError("the fused kernels were made for uint8 %s frames, not %s %s" % (self.obs_chw, x.dtype, tuple(x.shape[1:])))
         t = self.encoder.trunk
-        return self.encoder.head(t[4](t[3](_Trunk.apply(x.contiguous(), self.stages, self.formats, *_parameters(t[:3])))))
+        x = _Trunk.apply(x.contiguous(), self.stages, self.formats, *_parameters(t[:3]))
+        for i in range(3, len(t)):
+            x = self.blocks[i](x) if i in self.blocks else t[i](x)
+        return self.encoder.head(x)
 
 
 def made(kernels, policy, obs_chw, device):
