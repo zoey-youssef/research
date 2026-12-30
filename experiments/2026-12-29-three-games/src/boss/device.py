@@ -117,7 +117,7 @@ def gradient(tr, b, mb):
     tr.optimizer.zero_grad()
     with devices.conv_tf32(tr.conv_tf32):
         parts = tr._gradient(b, mb)
-    return torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()]), {k: float(v) for k, v in parts.items()}
+    return torch.cat([p.grad.reshape(-1).cpu().double() for p in tr.policy.parameters()]), {k: float(v) for k, v in parts.items()}
 
 
 def off(a, b):
@@ -176,7 +176,7 @@ def each_alone(device):
     tr.policy.train()
     with devices.conv_tf32(tr.conv_tf32):
         parts, _ = tr._each_game(b, mb)
-    got = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+    got = torch.cat([p.grad.reshape(-1).cpu().double() for p in tr.policy.parameters()])
     far = off(got, sum(halves) / 2)
     angle = float(halves[0] @ halves[1] / halves[0].norm() / halves[1].norm())
     assert far < 1e-4 and abs(float(parts["grad_cos"]) - angle) < 1e-3, "the step isn't the mean of the games' own: off by %g; the angle %g, not %g" % (far, float(parts["grad_cos"]), angle)
@@ -242,7 +242,7 @@ def three_games(device):
     tr.policy.train()
     with devices.conv_tf32(tr.conv_tf32):
         parts, _ = tr._each_game(b, mb)
-    got = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+    got = torch.cat([p.grad.reshape(-1).cpu().double() for p in tr.policy.parameters()])
     far, spoilt = off(got, sum(thirds) / 3), off(got, (thirds[0] + thirds[1]) / 2)
     assert far < 1e-4 < 1e-2 < spoilt, "the step isn't the mean of the three: off by %g (of two of them: %g)" % (far, spoilt)
     # Half as many pictures at once, the way out if the card is too small: the same step, in twice as many pieces.
@@ -250,7 +250,7 @@ def three_games(device):
     tr._loss = lambda b, at, w: calls.append(len(at)) or loss(b, at, w)
     with devices.conv_tf32(tr.conv_tf32):
         tr._each_game(b, mb)
-    halves = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+    halves = torch.cat([p.grad.reshape(-1).cpu().double() for p in tr.policy.parameters()])
     del tr._loss
     tr.at_once = 2 * PART
     assert calls == [PART // 2] * 6 and off(halves, got) < 1e-4, "half as many pictures at once: %s, off by %g" % (calls, off(halves, got))
@@ -330,7 +330,7 @@ def stored_teacher(device, hw=None):
 
 def distance(teacher, student):
     """KL(teacher || student) of outputs, a mean, worked out here in float64."""
-    t, s = (torch.log_softmax(x.double(), -1) for x in (teacher, student))
+    t, s = (torch.log_softmax(x.cpu().double(), -1) for x in (teacher, student))
     return float((t.exp() * (t - s)).sum(-1).mean())
 
 
@@ -360,7 +360,7 @@ def taught(device):
     tr.policy.train()
     with devices.conv_tf32(tr.conv_tf32):
         parts, _ = tr._each_game(b, mb)
-        got = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+        got = torch.cat([p.grad.reshape(-1).cpu().double() for p in tr.policy.parameters()])
         want = []
         for g, of in enumerate(mb.chunk(2)):  # by hand: the reward's loss, and the distance to this game's own teacher
             far = distance(outputs(pair[g], b["obs"][of]), outputs(tr.policy, b["obs"][of]))
@@ -373,7 +373,7 @@ def taught(device):
             zeros = torch.zeros(len(of), device=device)
             student, teacher = torch.log_softmax(tr.policy(b["obs"][of], None, zeros, zeros.long())[0], -1), torch.log_softmax(outputs(pair[g], b["obs"][of]), -1)
             (teacher.exp() * (teacher - student)).sum(-1).mean().backward()
-            grad = torch.cat([p.grad.reshape(-1).double() for p in tr.policy.parameters()])
+            grad = torch.cat([p.grad.reshape(-1).cpu().double() for p in tr.policy.parameters()])
             want.append(grad * min(1.0, tr.cfg.max_grad_norm / (float(grad.norm()) + 1e-6)))
     far = off(got, sum(want) / 2)
     assert far < 1e-3, "the taught step isn't the mean of the games' own: off by %g" % far

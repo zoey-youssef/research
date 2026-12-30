@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import os
 from multiprocessing import shared_memory
 from queue import Empty
@@ -78,8 +79,8 @@ def aside(spec, folder, picks, out):
 
 def worker(spec, folder, seeds, slots, name, free, ready, stop, seed, keep):
     """Plays the games of ``seeds`` back again and again, in random order, and puts the pictures of one in ``keep`` of the decisions into places from ``free``. It leaves when it is told to, and when the process that began it is gone, however that one ended."""
-    parent = os.getppid()
-    over = lambda: stop.is_set() or os.getppid() != parent  # noqa: E731
+    parent = multiprocessing.parent_process()  # not os.getppid(): on Windows that stays the same after the parent's death
+    over = lambda: stop.is_set() or not parent.is_alive()  # noqa: E731
     memory = shared_memory.SharedMemory(name=name)
     pictures = np.ndarray((slots, *shape(spec)), np.uint8, memory.buf)
     e, rng = make(spec), np.random.default_rng(seed)

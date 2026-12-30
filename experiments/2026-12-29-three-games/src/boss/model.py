@@ -54,7 +54,7 @@ def logits(policy, batch, device):
     done = torch.zeros(n, device=device)
     game = torch.zeros(n, dtype=torch.long, device=device)
     out, _, _ = policy(x, state, done, game)
-    return out.detach().to("cpu", torch.float64)
+    return out.detach().cpu().double()  # in this order: MPS has no float64
 
 
 def cpu_state(policy):
