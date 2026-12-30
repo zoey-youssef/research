@@ -111,3 +111,28 @@ def rewarded_env(core_path, *, max_episode_frames, obs_size=(24, 32), frameskip=
         record=record,
         game_id="gthrl-test",
     )
+
+
+def off(a, b):
+    """How far tensor ``a`` is from ``b``, against ``b``'s size."""
+    return float((a.double() - b.double()).norm() / b.double().norm().clamp(min=1e-30))
+
+
+def same(a, b):
+    """Whether two lists of tensors hold the same bits."""
+    import torch
+
+    return all(torch.equal(x, y) for x, y in zip(a, b, strict=True))
+
+
+def small_trainer(core_path, device, policy, *, hw, log, **kw):
+    """A short PPO training of ``policy`` on the test core's frames of size ``hw``: 4 environments in 2 groups,
+    3 updates of 64 steps."""
+    import functools
+
+    from gthrl import overlap
+    from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig
+
+    envs = overlap.make_groups(functools.partial(testcore_env, core_path, max_episode_frames=23, obs_size=hw), 4, 2, 0.0)
+    cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": 16, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 4})
+    return overlap.OverlapTrainer(envs, policy.to(device), cfg, device=device, game_of_env=[0] * 4, teachers=[], total_steps=3 * 64, seed=3, log=log, **kw)

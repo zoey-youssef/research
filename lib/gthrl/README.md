@@ -43,7 +43,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 |---|---|
 | `clips` | `write_clip` / `write_game_clip`: a `.gthrec` recording's last seconds as an H.264 MP4 at the core's resolution, cropped and upright; `upright` |
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
-| `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)` |
+| `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)`; `Staged`: an encoder from a list of stages, IMPALA's and attention blocks ("Stages") |
 | `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask) |
 | `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required; `record=` records each episode), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
 | `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
@@ -206,6 +206,50 @@ for a gradient that differs by 0.009%.
 - **A new seed for a finished experiment:** one whose runs began before the setting existed trained with TF32 on, but its
   code doesn't name it, so a new run of it now gets it off. To match its older seeds, pass `conv_tf32=True` to both trainers.
 - `profile_run.py --conv-tf32 on` measures PPO with it, from any checkpoint, and with `--demos` phase 1 too.
+
+## Stages
+
+`encoders.Staged(in_channels, obs_hw, stages=[...], out_dim=...)` builds an encoder from a list of stages, so that
+attention can be tried at any depth of the convolutions. No architecture is chosen here: the list is the experiment's.
+
+```python
+from gthrl.encoders import Attention, Conv, Norm, Project, Staged
+
+encoder = Staged(12, (160, 112), out_dim=256, stages=[
+    Conv(16), Conv(32), Conv(32),          # IMPALA's three stages: a 20 x 14 grid of 32 channels
+    Project(64),                           # a linear layer on each cell
+    Attention(width=64, heads=4, mlp=128, activation="gelu", norm="layer", position="learned"),
+    Attention(width=64, heads=4, mlp=128, activation="gelu", norm="layer", position="none"),
+    Norm("layer"),
+])
+```
+
+| Stage | What it is | Works on |
+|---|---|---|
+| `Conv(channels)` | IMPALA's stage: a 3x3 convolution, a 3x3 max-pool with stride 2, two residual blocks | the grid [B, C, H, W], which it halves (rounding up) |
+| `Project(width)` | a linear layer on each cell | the cells [B, H * W, C] |
+| `Attention(width, heads, mlp, activation, norm, position)` | a pre-norm block (`encoders.Block`): `x += position`, `x += out(attention(qkv(norm(x))))`, `x += fc1(activation(fc0(norm(x))))` | the cells |
+| `Norm(kind)` | each cell's channels normalized | the cells |
+
+- **Every field is required.** `activation`: `"gelu"` or `"relu"`. `norm`: `"layer"` (PyTorch's LayerNorm) or `"rms"`
+  (`x / sqrt(mean(x^2) + eps)` times a learned gain, written out in `encoders.Rms`); both with `eps` 1e-5. `position`,
+  what a block adds to its input: `"learned"` (a vector per cell, drawn at 0.02), `"sine"` (fixed sines and cosines of
+  the cell's row in the first half of the channels and of its column in the second) or `"none"`. Attention alone
+  can't tell cells apart by place, so the first block of a run of them wants a position and the others usually
+  `"none"`. A block needs its `width` from the stage before; where it differs, `Staged` raises and names `Project`.
+- **Any order.** Where a `Conv` follows cells, or cells follow a grid, `trunk` gets an adapter without parameters
+  (`_Cells`, `_Grid`), so a convolution stage can also come after attention.
+- **The ending is IMPALA's:** everything flattened, a ReLU, a linear layer to `out_dim`, a ReLU. Attention's output
+  goes through that ReLU as a `Conv` stage's does.
+- **`impala` is unchanged.** `ImpalaCNN` is `Staged` with three `Conv` stages: the same modules under the same
+  names, made in the same order, so a seed gives the same weights, an old checkpoint loads, and features and
+  gradients are the same bits (`tests/test_staged.py`, against a copy of the class as it was).
+- **Initialization** of the new layers is PyTorch's default. Nothing starts as the identity: an experiment that
+  wants a block to start as "no change" zeroes `out` and `fc1` itself.
+- **Not here:** positions relative to something in the picture (the ship), which need a second input, and a learned
+  bias on the attention scores by the cells' offset.
+- **Tested** (`tests/test_staged.py`): each norm, position and activation against the formulas in fp64 and by finite
+  differences, on the CPU, MPS and CUDA; the stage orders; and a short PPO training with a mixed encoder.
 
 ## The encoder's kernels
 

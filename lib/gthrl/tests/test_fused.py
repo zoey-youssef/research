@@ -2,18 +2,17 @@
 The kernels are CUDA's, so without a card only the setting is tested."""
 
 import contextlib
-import functools
 
 import numpy as np
 import pytest
 import rl_support
+from rl_support import off, same
 import torch
 import torch.nn.functional as F
 
-from gthrl import fused, nvrtc, overlap
+from gthrl import fused, nvrtc
 from gthrl.encoders import make_encoder
 from gthrl.policy import ActorCritic, Head
-from gthrl.ppo import CLEANRL_ATARI_PPO, PPOConfig
 
 needs_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="the kernels are for CUDA")
 SIZES = [(4, (160, 112), 64), (1, (160, 112), 64), (3, (45, 38), 5), (8, (36, 52), 1), (12, (160, 112), 64)]
@@ -42,14 +41,6 @@ def gradients(e, x, weight, how=None):
         y = e(x)
     (y * weight).sum().backward()
     return [y.detach(), *(p.grad.detach().clone() for p in e.parameters())]
-
-
-def off(a, b):
-    return float((a.double() - b.double()).norm() / b.double().norm().clamp(min=1e-30))
-
-
-def same(a, b):
-    return all(torch.equal(x, y) for x, y in zip(a, b, strict=True))
 
 
 def decisions(f, x):
@@ -339,11 +330,8 @@ def test_only_the_update_uses_them_and_nothing_is_kept():
 
 
 def trainer(testcore, device, hw, **kw):
-    policy = trainer_policy(hw).to(device)
-    envs = overlap.make_groups(functools.partial(rl_support.testcore_env, testcore, max_episode_frames=23, obs_size=hw), 4, 2, 0.0)
-    cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": 16, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 4})
     rows = []
-    return overlap.OverlapTrainer(envs, policy, cfg, device=device, game_of_env=[0] * 4, teachers=[], total_steps=3 * 64, seed=3, log=rows.append, **kw), rows
+    return rl_support.small_trainer(testcore, device, trainer_policy(hw), hw=hw, log=rows.append, **kw), rows
 
 
 @needs_cuda
