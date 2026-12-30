@@ -9,7 +9,7 @@
 # Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
 #   --stage look           (the default) the checks on the real games, on the Mac: this is what is reproduced. --stored <files> adds Gunbird's stored games.
 #   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
-#   --stage memory         with measure's arguments: card, RAM and speed of both runs with all 48 emulators, on TheaterPC, at most 6 minutes. It opens nothing.
+#   --stage memory         with measure's arguments: card, RAM and speed of both runs with all 48 emulators, on TheaterPC, at most 6 minutes. The training asks for it, and for passed-smoke.json and passed-look.json of this code.
 #   --stage measure --teach-gunbird <state> --teach-gunhed <state> --teach-batsugun <state|none> --teach-batsugun-else <state>
 #                          the speed test on TheaterPC: at most 15 minutes, both runs side by side. It asks for both checks of the pause, and refuses other teachers than the plan's.
 #   --stage train --spent-min <minutes> --exploratory --gates-clear     the training there. It asks for a speed test of this very code that passed, and saves and stops after 9.75 hours of work,

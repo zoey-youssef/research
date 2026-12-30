@@ -101,6 +101,7 @@ def through_the_watch_job(new):
         for _ in range(3):
             turn()
         said = open(messages).read()
+        assert "three-game training" in said and "two-game training" not in said, said
         assert said.count("The early look has stopped both runs") == 1 and "research-exp-three-games-alarm-" in said, said
         assert not os.path.exists(a.c.at("page")) and a.c.job("along") is None and a.c.job("publish") is None
         listed = subprocess.run([*a.c.watcher(), "list"], capture_output=True, text=True).stdout
@@ -108,7 +109,7 @@ def through_the_watch_job(new):
         C.write(a.c.at("tick.json"), {"t": time.time() - 21 * MIN})
         C.write(a.c.at("started.json"), {"t": time.time() - 21 * MIN})
         p = subprocess.run([*me, "stale"], capture_output=True, text=True)
-        assert p.returncode == 0 and "hasn't come to its end for 21 min" in p.stdout, p
+        assert p.returncode == 0 and "hasn't come to its end for 21 min" in p.stdout and "three-game training (research-exp-three-games)" in p.stdout and "two-game" not in p.stdout, p
     finally:
         subprocess.run([*me, "stop"], check=True, capture_output=True)
     assert a.c.keeper() is None
@@ -199,6 +200,23 @@ def this_plan(new):
     assert "hours" not in broken and "Start it again with --resume" in broken["job"], broken
 
 
+def rule():
+    """Batsugun's teachers by the plan's rule, on both sides of its mark, and what isn't the 80M pair's test games."""
+    import batsugun_teachers as B
+
+    def of(*ships, **other):
+        sets = {r: {"run": r, "game": "batsugunsp", "mark": "80M", "games": 100, "kind": "measured", "snapshot_id": r, "ships_per_min": x, **other} for r, x in zip(B.RUNS, ships)}
+        return B.choose(sets, {r: {"snapshot_id": r, "sha256": "0"} for r in B.RUNS})
+
+    assert of(2.2, 2.0)["teachers"] == 80 and of(2.3, 2.1)["teachers"] == 40 and of(2.11, 2.11)["teachers"] == 40
+    for wrong in ({"mark": "40M"}, {"games": 99}, {"game": "gunbird"}, {"snapshot_id": "?"}, {"kind": "blind"}):
+        try:
+            of(2.0, 2.0, **wrong)
+        except ValueError:
+            continue
+        raise AssertionError(wrong)
+
+
 def main(watch):
     ours, theirs = C.TRAINS, "20261227T010000Z-two-games-train-1ca2665f"
     assert ours.match("20261227T010000Z-three-games-train-b7fe6353") and not ours.match(theirs) and not ours.match("20261227T010000Z-three-games-measure-b7fe6353")
@@ -222,6 +240,8 @@ def main(watch):
         this_plan(new)
         last_networks(new)
         minutes()
+        rule()
+        print("Batsugun's 80M agents teach only under 2.11 ships a minute in the mean")
         print("a last network that hasn't come whole is one alarm with its name, and no early end; the minutes of every earlier job")
         print("only the networks of the test games come; the end by the time limit is one message, and no call to start it again")
         print("the early look's stop: said at once and every half hour, not for one run's failure or another pause")

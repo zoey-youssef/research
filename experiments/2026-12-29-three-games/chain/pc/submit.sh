@@ -2,7 +2,7 @@
 # On the Mac: submit.sh prepare | made-up | memory <80|40> | measure <80|40> | trial <the speed test's folder, measure-...> | train | resume   [dry, as the last word: prints what would go to the PC]
 # prepare: the job's script, the bundle, a checkout for the chain and its config, for this branch's head. Nothing goes to the PC.
 # The others queue one job of three-games on TheaterPC, only when the Supervisor says so; made-up and memory copy the branch there first.
-# 80 or 40: which of Batsugun's agents teach, by the plan's rule.
+# 80 or 40: which of Batsugun's agents teach. measure takes only what chain/batsugun_teachers.py chose, in pc/teachers.json, and brings the notes that the smoke and the checks on the real games passed here.
 # train: one job, which first tries the two pause buttons in a start that is set aside (runs/<id>/state-buttons-tried-<time>). Start the chain only after that, when runs/<id>/buttons-tried.json is there.
 # train and resume ask the launcher (not when dry) for the minutes that every earlier job of this experiment took, in any folder.
 # trial: copies the speed test's logs from the PC and sends the alarm in them; `train` needs one of the last 12 hours, and puts its job into the chain's config.
@@ -33,6 +33,13 @@ case "$M" in
   made-up) run scp -q "$O/$F" "$O/tg-$S.bundle" theaterpc:D:/research/boss-survival/; queue made-up -- "$B" "$F" made-up ;;
   memory|measure)
     case "${2:-}" in 80|40) ;; *) echo "$M needs Batsugun's teachers: 80 or 40"; exit 1 ;; esac
+    if [ "$M" = measure ]; then  # the memory test may come before the rule's answer
+      "$PY" -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["teachers"] != int(sys.argv[2]))' "$O/teachers.json" "$2" 2>/dev/null || { echo "chain/batsugun_teachers.py hasn't chosen the $2M pair ($O/teachers.json)"; exit 1; }
+      for f in smoke look; do
+        [ -e "$W/runs/$ID/passed-$f.json" ] || { echo "$f hasn't passed here"; exit 1; }
+        run scp -q "$W/runs/$ID/passed-$f.json" "theaterpc:D:/research/boss-survival/tg-$S-passed-$f.json"
+      done
+    fi
     [ "$M" = measure ] || run scp -q "$O/$F" "$O/tg-$S.bundle" theaterpc:D:/research/boss-survival/
     queue "$M" -- "$B" "$F" "$M" "$2" ;;
   trial) case "${2:-}" in measure-*) ;; *) echo "trial needs the speed test's folder"; exit 1 ;; esac; run "$PY" "$CHAIN" "$CONF" trial "D:/research/boss-survival/tg-$S/runs/$ID/$2/state" ;;

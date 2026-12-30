@@ -22,7 +22,7 @@ WORKERS, TRIES, TIMEOUT_S, POLL_S = 2, 3, 3600.0, 1.0
 LOCK, TOLD, MEASURED = "working.json", "told.jsonl", "measured"
 KINDS = {MEASURED: None, blind.SHUFFLED: blind.SHUFFLED, blind.DISPLACED: blind.DISPLACED}
 """{the kind of games: how they are played without looking}."""
-MEMORY_GB, LEAST_GB = 4.0, 4.0
+MEMORY_GB, LEAST_GB = 4.0, 5.5
 """The most private memory that this and its workers may take, and the least free disk: people use this machine."""
 
 

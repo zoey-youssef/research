@@ -221,6 +221,8 @@ def teachers(args, runs):
     for folder in (args.teach_gunbird, args.teach_gunhed, args.teach_batsugun, args.teach_batsugun_else):
         if folder != "none" and not os.path.isdir(folder):
             raise SystemExit("no folder %s: pass \"none\" if there are no such agents" % folder)
+    if (args.teach_batsugun == "none") == (args.teach_batsugun_else == "none"):  # with both, one bad file of the pair that was asked for would quietly bring the other pair
+        raise SystemExit("Batsugun's teachers are either its 80M or its 40M agents: name one folder, and \"none\" for the other")
     of = lambda folder: None if folder == "none" else folder  # noqa: E731
     return teaching.choose({"gunbird": {"80M": of(args.teach_gunbird)}, "gunhed": {"80M": of(args.teach_gunhed)}, "batsugunsp": {"80M": of(args.teach_batsugun), "40M": of(args.teach_batsugun_else)}}, runs)
 
@@ -268,6 +270,7 @@ def measure(args, exp_dir, runs, harness, began):
     s, outcome, code, why, memory = schedule(d, ledger.beat)
     ledger.end()
     found = verdict(s, outcome, why, dies)
+    slow += roomless(memory["peak_private_bytes"] / 1e9, args.ram_cap_gb)
     found.update(passed=found["passed"] and not slow, why=slow + found["why"])
     found = {**found, "inputs": ledger.records()[0]["prov"]["inputs"], "machine": now, "live_pause_test": live, "teachers": files, "minutes": round((time.time() - began) / 60, 1), "peak_private_gb": memory["peak_private_bytes"] / 1e9}
     progress.write_json(os.path.join(runs, MEASURED), found)
@@ -281,7 +284,60 @@ def measure(args, exp_dir, runs, harness, began):
     return code or (0 if found["passed"] and not too_slow(found) else settings.MEASURE_EXIT)
 
 
-MEMORY = "memory.json"
+MEMORY, PASSED = "memory.json", "passed-%s.json"
+"""The memory test's result; and what `main.py` writes in the runs' folder when the smoke or the checks on the real games pass on committed code (`passed`)."""
+
+
+def hashes_of(files):
+    """{run: {game: the SHA-256 of its teacher}} of `teaching.choose`'s ``files``."""
+    return {run: {game: x["sha256"] for game, x in games.items()} for run, games in files.items()}
+
+
+def passed(runs, what, before, after):
+    """Notes that ``what`` ("smoke" or "look") passed. ``before``, ``after``: `RES.provenance` at its start and its end: nothing is noted of code that wasn't committed or that changed meanwhile."""
+    if before[1] or before[2] != after[2]:
+        return print("%s passed, but not on one committed state of the code: no training may rest on it" % what)
+    progress.write_json(os.path.join(runs, PASSED % what), {"t": time.time(), "commit": before[0], "inputs": before[2]})
+
+
+def unproven(runs, inputs, teachers):
+    """[what still stands between this code and the training]: the smoke and the checks on the real games, passed on this very code, on whatever machine; and a memory test of it, with these teachers (`hashes_of`),
+    that fits at the training's own number of pictures."""
+    out = []
+    for what in ("smoke", "look"):
+        path = os.path.join(runs, PASSED % what)
+        if not os.path.exists(path):
+            out.append("%s is missing: --%s hasn't passed" % (PASSED % what, "smoke" if what == "smoke" else "stage look"))
+        elif progress.read_json(path)["inputs"] != inputs:
+            out.append("%s is of other code" % (PASSED % what))
+    path = os.path.join(runs, MEMORY)
+    got = progress.read_json(path) if os.path.exists(path) else None
+    if got is None:
+        out.append("there is no memory test here")
+    elif got["inputs"] != inputs or got["teachers"] != teachers:
+        out.append("the memory test had other code or other teachers")
+    else:
+        out += ["the memory test: %s" % w for w in got["parts"]["memory"]["fits"]]
+    return out
+
+
+def roomless(peak_gb, cap_gb):
+    """[why the RAM is too near its cap for a night, if it is]."""
+    most = cap_gb - settings.RAM_ROOM_GB
+    return ["RAM: %.1f GB, over %.1f: the cap is %g, and %g stay free" % (peak_gb, most, cap_gb, settings.RAM_ROOM_GB)] if peak_gb > most else []
+
+
+def split(tree):
+    """{"trainers", "emulators"}: the private GB of the processes right under this one, and of those further down. ``tree``: this process, a `psutil.Process`."""
+    out = {"trainers": 0.0, "emulators": 0.0}
+    for child in tree.children():
+        for kind, those in (("trainers", [child]), ("emulators", child.children(recursive=True))):
+            for p in those:
+                try:
+                    out[kind] += memguard.private_bytes(p) / 1e9
+                except (psutil.Error, OSError):  # it has just ended
+                    pass
+    return out
 
 
 def fits(found):
@@ -289,8 +345,7 @@ def fits(found):
     bad = [] if found["outcome"] == scheduler.DONE else ["it ended %s: %s" % (found["outcome"], found["why"])]
     if found["gpu_peak_gb"] is None or found["gpu_peak_gb"] > settings.GPU_STOP_GB:
         bad.append("the card: %s GB, the limit is %g" % (found["gpu_peak_gb"], settings.GPU_STOP_GB))
-    if found["private_peak_gb"] > found["ram_cap_gb"]:
-        bad.append("RAM: %.1f GB, the limit is %g" % (found["private_peak_gb"], found["ram_cap_gb"]))
+    bad += roomless(found["private_peak_gb"], found["ram_cap_gb"])
     if not found["arms"]:
         bad.append("the runs didn't train side by side")
     return bad
@@ -301,11 +356,18 @@ def side_by_sides(dicts, beat_fn, **how):
     parts = {}
     for d in dicts:
         began = time.time()
-        s, outcome, _, why, peaks = schedule(d, beat_fn, **how)
+        by, me = {"trainers": 0.0, "emulators": 0.0}, psutil.Process()
+
+        def beat(by=by):
+            for k, v in split(me).items():
+                by[k] = max(by[k], v)
+            beat_fn()
+
+        s, outcome, _, why, peaks = schedule(d, beat, **how)
         found, scale = verdict(s, outcome, why), s.ctx.scale
-        x = {"outcome": outcome, "why": why, "gpu_peak_gb": found["gpu_peak_gb"], "private_peak_gb": peaks["peak_private_bytes"] / 1e9, "ram_cap_gb": d["ram_cap_gb"], "arms": found["arms"], "seen": found["why"], "minutes": round((time.time() - began) / 60, 1)}
+        x = {"outcome": outcome, "why": why, "gpu_peak_gb": found["gpu_peak_gb"], "private_peak_gb": peaks["peak_private_bytes"] / 1e9, "private_by_gb": by, "ram_cap_gb": d["ram_cap_gb"], "arms": found["arms"], "seen": found["why"], "minutes": round((time.time() - began) / 60, 1)}
         parts[d["scale"]] = {**x, "fits": fits(x)}
-        print("%s, %d pictures at once: %s; card %s GB, RAM %.1f GB, %s decisions/s, %.1f min" % (d["scale"], min(scale.part, scale.batch(settings.FOUR) // len(d["games"])), "; ".join(fits(x)) or "fits", x["gpu_peak_gb"], x["private_peak_gb"], [a["decisions_per_s"] for a in x["arms"].values()], x["minutes"]), flush=True)
+        print("%s, %d pictures at once: %s; card %s GB, RAM %.1f GB (trainers %.1f, emulators %.1f), %s decisions/s, %.1f min" % (d["scale"], min(scale.part, scale.batch(settings.FOUR) // len(d["games"])), "; ".join(fits(x)) or "fits", x["gpu_peak_gb"], x["private_peak_gb"], by["trainers"], by["emulators"], [a["decisions_per_s"] for a in x["arms"].values()], x["minutes"]), flush=True)
         if outcome == pcuse.REASON:
             break
     return parts
@@ -313,7 +375,7 @@ def side_by_sides(dicts, beat_fn, **how):
 
 def memory(args, exp_dir, runs):
     """`--stage memory`: the card, the RAM and the speed of the pair with all emulators on the real games, for `settings.MEMORY`'s iterations, as the training does it and with 128 pictures at once.
-    It says what fits, and its result opens nothing: `--stage train` asks for the speed test's. Returns the exit code."""
+    `--stage train` asks for its first part's result, at the training's own number of pictures; the second only says whether the way out would fit. Returns the exit code, by the first part."""
     work = os.path.join(runs, "memory-%s" % time.strftime("%Y%m%dT%H%M%S"))
     clean(exp_dir)
     state, why = heard(args.device)
@@ -326,8 +388,8 @@ def memory(args, exp_dir, runs):
     dicts = (context_dict(args, os.path.join(work, scale), scale, time.time() + 60 * settings.MEMORY_MIN, files) for scale in ("memory", "memory-128"))  # made when its turn comes: the deadline is its own
     parts = side_by_sides(dicts, ledger.beat)
     ledger.end()
-    progress.write_json(os.path.join(runs, MEMORY), {"parts": parts, "inputs": ledger.records()[0]["prov"]["inputs"]})
-    return 0 if any(not x["fits"] for x in parts.values()) else settings.MEASURE_EXIT
+    progress.write_json(os.path.join(runs, MEMORY), {"parts": parts, "teachers": hashes_of(files), "inputs": ledger.records()[0]["prov"]["inputs"]})
+    return 0 if not parts["memory"]["fits"] else settings.MEASURE_EXIT
 
 
 def too_slow(found):
@@ -396,6 +458,9 @@ def refuse(args, exp_dir, runs, harness):
     why = measured(got, inputs, machine(context_dict(args, "", "full", files=got["teachers"]), harness))
     if why:
         raise SystemExit("the training may not begin: %s" % why)
+    lacks = unproven(runs, inputs, hashes_of(got["teachers"]))
+    if lacks:
+        raise SystemExit("the training may not begin: %s" % "; ".join(lacks))
     if too_slow(got):
         raise SystemExit("the training may not begin: it is under %.0f%% of the speed that the plan expects" % (100 * settings.SLOW))
     if os.path.exists(state_of(runs)) and not args.resume:

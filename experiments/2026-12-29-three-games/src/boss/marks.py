@@ -94,7 +94,7 @@ def slope(feeds, game):
 
 
 def share(feed, game, to):
-    """The distance to the teacher over the last `LAST` frames of ``game`` up to ``to``, as a share of what even buttons would have there; None unless the log reaches over nine tenths of them."""
+    """The distance to the teacher over the last `LAST` frames of ``game`` up to ``to``, as a share of what even buttons would have there; None unless whole log lines cover seven tenths of them: a line is 204,800 frames of a game, so four fit, 82%."""
     rows = progress.of_game(feed, game)
     line = rows[1]["frames"] - rows[0]["frames"] if len(rows) > 1 else 0
     mine = [r for r in rows if to - LAST <= r["frames"] - line and r["frames"] <= to and r.get("pull_even")]

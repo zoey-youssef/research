@@ -214,6 +214,8 @@ MEASURE = dataclasses.replace(FULL, ends_at=MEASURED, early=(MEASURED,), tests=(
 """The speed test: 30 iterations of the pair."""
 MEMORY = dataclasses.replace(MEASURE, ends_at=12 * PER, early=(12 * PER,), keep=(12 * PER,), checkpoint_every=6, status_every_s=1.0)
 MEMORY_MIN = 3.0
+RAM_ROOM_GB = 1.5
+"""The memory test and the speed test must stay so far under the RAM cap: over the cap the runs pause and wait for a person, at night too."""
 """The memory test (plan.md, "Memory"), before the speed test: 12 iterations of the pair, once as the training does them and once with 128 pictures at once; and the minutes that each may take."""
 SMOKE = Scale(
     runs=(("four", 1), ("four", 2), ("two", 1), ("two", 2)), at_once=2, num_envs=2, env_groups=2, steps_over=16, minibatches_over=2, check=640, early=(128, 192, 320), probe_n=4, checkpoint_every=2, feed_every=2, norms_every=4, part=8,

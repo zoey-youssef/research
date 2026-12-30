@@ -328,9 +328,9 @@ def three(scenario, d, state):
     need(look["stop"] and look["bad"] == ["toy-third"] and all(s.dropped(n) and 288 <= s.reached(n) <= 960 for n in names), look)
     # The memory test's parts, on these runs: the CPU has no card to read, and then it doesn't say that it fits.
     parts = stage.side_by_sides([{**taught, "state": state + "-memory"}], lambda: None, free_fn=lambda _: 500.0)["smoke-three"]
-    need(parts["outcome"] == scheduler.DONE and parts["private_peak_gb"] > 0.1 and parts["arms"]["four"]["decisions_per_s"] > 0 and parts["fits"] == ["the card: None GB, the limit is 9"], parts)
-    good = {**parts, "gpu_peak_gb": 8.9, "private_peak_gb": 23.9, "ram_cap_gb": 24.0}
-    need(not stage.fits(good) and all(len(stage.fits({**good, **x})) == 1 for x in ({"gpu_peak_gb": 9.1}, {"private_peak_gb": 24.1}, {"arms": {}}, {"outcome": "time"})), "what the memory test says")
+    need(parts["outcome"] == scheduler.DONE and parts["private_peak_gb"] > 0.1 < min(parts["private_by_gb"].values()) and parts["arms"]["four"]["decisions_per_s"] > 0 and parts["fits"] == ["the card: None GB, the limit is 9"], parts)
+    good = {**parts, "gpu_peak_gb": 8.9, "private_peak_gb": 22.4, "ram_cap_gb": 24.0}
+    need(not stage.fits(good) and all(len(stage.fits({**good, **x})) == 1 for x in ({"gpu_peak_gb": 9.1}, {"private_peak_gb": 22.6}, {"arms": {}}, {"outcome": "time"})), "what the memory test says")
     of = context.Context(taught)
     for game in toys:
         ctx = context.Context(games.one_game({**taught, "state": os.path.join(taught["state"], "games", game)}, game))

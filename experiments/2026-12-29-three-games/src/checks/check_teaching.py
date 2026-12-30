@@ -1,5 +1,7 @@
 """Which stored agents teach, how the pull fades, and the early look (`boss.teaching`), by hand and on made-up files."""
 
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -69,11 +71,21 @@ def files():
         assert allowed == [True, False] * 3 and torch.backends.cudnn.allow_tf32, allowed
         # The command's folders: "none" is one that has no agents yet, and any other must be there.
         args = types.SimpleNamespace(teach_gunbird=at("bird"), teach_gunhed=at("bird"), teach_batsugun="none", teach_batsugun_else=at("short"))
+        proven(at("runs"), stage)
         assert {x["batsugunsp"]["mark"] for x in stage.teachers(args, runs).values()} == {"40M"}
         args.teach_batsugun = at("lnog")
         assert refused(lambda: stage.teachers(args, runs), SystemExit), "a misspelt folder quietly means the other mark"
         args.teach_batsugun = at("long")
+        assert refused(lambda: stage.teachers(args, runs), SystemExit), "both pairs at once: a bad file of one would quietly bring the other"
+        args.teach_batsugun_else = "none"
         assert {x["batsugunsp"]["mark"] for x in stage.teachers(args, runs).values()} == {"80M"}
+        # One bad file of the 80M pair: refused, and no other pair is taken for it.
+        side = os.path.join(at("long"), "runs", runs[0], "snapshots", "80M.json")
+        os.rename(side, side + ".away")
+        assert refused(lambda: stage.teachers(args, runs), SystemExit), "half of the pair that was asked for, and something was taken"
+        os.rename(side + ".away", side)
+        args.teach_batsugun = "none"
+        assert refused(lambda: stage.teachers(args, runs), SystemExit), "no pair for Batsugun at all"
         load = lambda x, names=tuple(names): teaching.load(x, list(names), (48, 36, 3), (True,) * 8, torch.device("cpu"))  # noqa: E731
         one = chosen[runs[0]]
         assert refused(lambda: load(one, ("gunbird",)), ValueError) and refused(lambda: load({**one, "batsugunsp": {**one["batsugunsp"], "snapshot_id": "?"}}), model.LoadCheckFailed)
@@ -147,6 +159,35 @@ def pause():
         control.go_on(folder)
         s.follows()
         assert why() is None and len(said) == 4, "a person's word to go on didn't last"
+
+
+def proven(folder, stage):
+    """What must have passed before the training: the smoke, the checks on the real games and a memory test, all of this code, each missing or of other code in turn."""
+    from boss import progress
+
+    os.makedirs(folder)
+    code, other, teachers, silent = {"src": "a"}, {"src": "b"}, {"four-seed1": {"gunbird": "x"}}, contextlib.redirect_stdout(io.StringIO())
+    lacks = lambda: stage.unproven(folder, code, teachers)  # noqa: E731
+    assert len(lacks()) == 3
+    with silent:
+        stage.passed(folder, "smoke", ("sha", True, code), ("sha", True, code))
+        stage.passed(folder, "smoke", ("sha", False, code), ("sha", False, other))
+    assert len(lacks()) == 3, "code that wasn't committed, or that changed meanwhile, counts as passed"
+    memory = lambda fits=(), way_out=(), **x: progress.write_json(os.path.join(folder, stage.MEMORY), {"parts": {"memory": {"fits": list(fits)}, "memory-128": {"fits": list(way_out)}}, "teachers": teachers, "inputs": code, **x})  # noqa: E731
+    for what in ("smoke", "look"):
+        stage.passed(folder, what, ("sha", False, code), ("sha", False, code))
+    memory()
+    assert lacks() == []
+    for wrong in ({"fits": ["the card"]}, {"inputs": other}, {"teachers": {}}):
+        memory(**wrong)
+        assert len(lacks()) == 1, wrong
+    memory(way_out=["the card"])
+    assert lacks() == [], "the training doesn't need 128 pictures at once to fit"
+    for what in ("smoke", "look"):
+        stage.passed(folder, what, ("sha", False, other), ("sha", False, other))
+        assert len(lacks()) == 1, what
+        stage.passed(folder, what, ("sha", False, code), ("sha", False, code))
+    assert not stage.roomless(22.5, 24.0) and stage.roomless(22.6, 24.0), "the RAM's room"
 
 
 def run(smoke):

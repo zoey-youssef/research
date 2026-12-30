@@ -141,7 +141,7 @@ def main():
     p.add_argument("--teach-gunbird", metavar="STATE", help="the state folder of the training that made Gunbird's teachers (measure)")
     p.add_argument("--teach-gunhed", metavar="STATE", help="the same for Gunhed's (measure)")
     p.add_argument("--teach-batsugun", metavar="STATE", help="the same for Batsugun's agents of 80M frames; 'none' if they don't teach by the plan's rule (measure)")
-    p.add_argument("--teach-batsugun-else", metavar="STATE", help="the same for Batsugun's agents of 40M frames, which teach if those aren't given (measure)")
+    p.add_argument("--teach-batsugun-else", metavar="STATE", help="the same for Batsugun's agents of 40M frames, if they teach by the plan's rule; else 'none' (measure)")
     p.add_argument("--trained", help="the copied state folder of the training (games, read)")
     p.add_argument("--stored", nargs="*", default=[], help="files of stored Gunbird games, to pay them again (look)")
     p.add_argument("--watcher", choices=("made-up", "live"), help="whose word on the PC's use: a made-up one's, or the PC's own (pause)")
@@ -202,10 +202,10 @@ def main():
             p.error("--stage train needs --exploratory: it isn't reproduced (plan.md, \"Tolerances\")")
         training(args, began)
         return
-    run = entry.Run(__file__, args)
+    run, before = entry.Run(__file__, args), RES.provenance(os.path.dirname(_SRC))
     checks = run_checks(run)
     entry.seed_all(SEEDS[0])
-    from boss import env, look, settings
+    from boss import env, look, settings, stage
 
     if run.smoke:
         from boss import smoke as boss_smoke
@@ -215,6 +215,8 @@ def main():
     else:
         gunhed, gunbird, batsugun = (env.Spec.of(g, settings.PROTOCOL, os.path.abspath(args.data_dir), os.path.abspath(args.rom_dir)) for g in ("gunhed", "gunbird", "batsugunsp"))
         found = look.run(gunhed, gunbird, batsugun, stored=sorted(args.stored))
+    if found["passed"]:
+        stage.passed(RUNS, "smoke" if run.smoke else "look", before, RES.provenance(os.path.dirname(_SRC)))
     write_look(run, found, checks)
     sys.exit(0 if found["passed"] else settings.LOOK_EXIT)
 

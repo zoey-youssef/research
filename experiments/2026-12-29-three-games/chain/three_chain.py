@@ -10,6 +10,8 @@ settings, files, watches and two more alarms. `three_chain.py <config.json> star
 Its config has no "slug", so there is no page, and no "along", so the test games are started by hand."""
 
 import calendar
+import contextlib
+import io
 import math
 import os
 import shutil
@@ -30,7 +32,7 @@ chain.TASK = "research-exp-three-games"
 chain.TRAINS = chain.re.compile(r"\d{8}T\d{6}Z-three-games-train-")
 chain.OF_RUN += ("job.json", teaching.FOUND)  # which agents taught, and the early look at them
 chain.SHARED += tuple("stop/%s-%s.json" % (settings.FOUR.name, settings.mark_name(m)) for m in settings.FULL.stops)  # what each early look found
-chain.LEAST_GB = 3.5
+chain.LEAST_GB = 3.5  # the logs and eight networks take a few MB; the test games stop sooner, at the plan's 5.5 (`boss.games`)
 TRIAL_LASTS = 12 * 60 * chain.MIN
 LATE = 15 * chain.MIN
 """So long after the training's end its last networks may take to come: one more copy, and some."""
@@ -39,7 +41,30 @@ STOPPED = "halted-early-look"
 """An alarm whose name begins so is sent again every half hour: the card stands idle, and nothing brings the runs back by itself."""
 
 
+WAS, NAME = "two-game training", "three-game training"
+
+
+class Named:
+    """The older chain's `subprocess`, whose notes name this training."""
+
+    def __getattr__(self, name):
+        return getattr(REAL, name)
+
+    def run(self, argv, **how):
+        return REAL.run([a.replace(WAS, NAME) for a in argv], **how)
+
+
+REAL, chain.subprocess = chain.subprocess, Named()
+
+
 class Taught(chain.Chain):
+    def stale(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            code = super().stale()
+        print(said.getvalue().replace(WAS, "%s (%s)" % (NAME, chain.TASK)), end="")
+        return code
+
     def passed(self, run):
         return [settings.mark_name(m) for m in self.scale.tests if m <= self.frames(run)]
 
