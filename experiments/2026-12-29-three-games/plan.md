@@ -26,6 +26,20 @@ approved: Zoey 2026-12-29
 
 **Approved by Zoey, 2026-12-29:** steps 1 to 3. The night starts by itself only if the copy test says "room enough" and the code review is clean.
 
+**Decided by Zoey, 2026-12-30: the run goes ahead with today's network, although the copy test said "between".** The method and every mark below stay as they were.
+
+- **The copy test, 8,000 updates** (distance to the teacher closed on the 10 games kept aside; one training of each copy). Gunhed missed:
+
+| Game | One network for all three | One network for this game | Gap, at most 0.05 |
+|---|---|---|---|
+| Gunbird | 0.808 | 0.828 | 0.021 |
+| Gunhed | 0.836 | 0.914 | **0.078** |
+| Batsugun, 40M teacher | 0.938 | 0.980 | 0.042 |
+
+- After 4,000 updates it was "between" too, with 0.092 in Gunhed. "Between" rules nothing out, so size stays a suspect if a game misses here.
+- **What the run is for now:** whether the third game, and with it Gunhed's gap in copying, costs ships in real play. Its numbers are also the yardstick that a transformer would have to beat later.
+- **Batsugun's teachers are its 80M agents,** by the rule below: 1.68 and 1.90 ships lost a minute, 1.79 in the mean against 2.11. That is 15% better than the 40M pair, the row of the table that gives "yes" 84%, if teaching works as well as it did with two games. The 47% in this summary was for the 40M pair.
+
 | Step | Cost | What it changes |
 |---|---|---|
 | **1. Train Batsugun's teachers on to 80M first** (its own task, tonight) | 3.4 h on the PC | If they get no better: nothing, "yes" stays at 47%. 4% better: 60%. 8%: 73%. 15%: 84% |
