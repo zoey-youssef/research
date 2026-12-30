@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# three-games at @SHA@ on TheaterPC, through the launcher: tg-@SHA@.sh made-up | memory <80|40> | measure <80|40> | train <minutes> [--resume]. The minutes: what the experiment's other jobs have taken on this PC (submit.sh adds them up). train tries the pause buttons first, in a start of its own. made-up comes first: it makes the checkout.
+set -u
+D=/d/research/boss-survival; R=$D/tg-@SHA@; E=2026-12-29-three-games; MODE=$1; shift
+LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which was put off and hasn't passed; only read, as the next four
+BIRD='D:\research\boss-survival\ct-1ca2665f\runs\2026-12-25-color-timing\state'
+HED='D:\research\boss-survival\gl-b129e011\runs\2026-12-27-gunhed-longer\state'
+BAT80='D:\research\boss-survival\bl-e9a78742\runs\2026-12-29-batsugun-longer\state-batsugun'
+BAT40='D:\research\boss-survival\ba-4ff3f8f6\runs\2026-12-28-batsugun-alone\state-batsugun'
+case "$MODE" in made-up|memory) FIRST=1 ;; *) FIRST= ;; esac
+if [ -n "$FIRST" ] && [ ! -e "$R" ]; then
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-three-games "$D/tg-@SHA@.bundle" "$R" || exit 91
+  git -C "$R" config core.autocrlf false
+fi
+cd "$R" || exit 91
+case "$(git rev-parse HEAD)" in @SHA@*) ;; *) exit 92 ;; esac
+[ -z "$(git status --porcelain)" ] || exit 92
+PY0="$(tr -d '\r\n' < /d/research/tools/python312.txt)"
+export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c648ac1/runs/gthrl/.boot/Scripts/uv.exe UV_OFFLINE=1
+[ -x "$UV" ] || exit 96
+if [ "$MODE" = measure ] && [ ! -e "runs/$E/pause-live.json" ]; then
+  [ -e "$LIVE" ] || { echo "gunhed-longer has no pause-live.json"; exit 97; }
+  cp "$LIVE" "runs/$E/pause-live.json" || exit 97
+fi
+date -u +"$MODE start %FT%TZ $*"
+ARGS=(--device cuda --data-dir 'D:\research\boss-survival\data-9f89893' --rom-dir 'D:\research\roms' --ram-cap-gb 24)
+case "$MODE" in
+  made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24; S=$? ;;
+  memory|measure) # the teacher of Batsugun by the plan's rule: 80 or 40, and no other word
+    case "${1:-}" in 80) B80=$BAT80 ;; 40) B80=none ;; *) echo "$MODE needs Batsugun's teachers: 80 or 40"; exit 93 ;; esac
+    bash experiments/$E/run.sh --stage "$MODE" "${ARGS[@]}" --teach-gunbird "$BIRD" --teach-gunhed "$HED" --teach-batsugun "$B80" --teach-batsugun-else "$BAT40"; S=$? ;;
+  train)
+    SPENT=${1:-}; [[ "$SPENT" =~ ^[0-9]+$ ]] || { echo "train needs the minutes already spent"; exit 93; }; shift
+    TRAIN=(experiments/$E/run.sh --stage train --exploratory --gates-clear --spent-min "$SPENT" "${ARGS[@]}")
+    # First a start that only tries the two pause buttons, and is set aside. Then the training. One cut off in the trial begins with the trial again.
+    if [ ! -e "runs/$E/buttons-tried.json" ]; then
+      [ ! -e "runs/$E/state" ] || mv "runs/$E/state" "runs/$E/state-buttons-cut-off-$(date +%m%dT%H%M%S)" || exit 95
+      HERE="$(cygpath -w "$PWD/experiments/$E/chain/pc")"
+      "runs/$E/.venv/Scripts/python.exe" -I -B -u "$HERE\\buttons.py" "$(cygpath -w "$PWD/runs/$E")" "$HERE\\pause.cmd" "$HERE\\go-on.cmd" 'C:\Program Files\Git\bin\bash.exe' "${TRAIN[@]}" || { echo "the buttons' trial failed: no training begins"; exit 95; }
+    fi
+    MORE=("$@"); [ -e "runs/$E/state" ] || MORE=()  # nothing to resume yet
+    bash "${TRAIN[@]}" ${MORE[@]+"${MORE[@]}"}; S=$? ;;
+  *) exit 93 ;;
+esac
+echo "RUN_EXIT=$S"; date -u +"$MODE end %FT%TZ"
+exit $S
