@@ -3,7 +3,7 @@ id: 2026-12-30-game-token
 title: game-token - does a transformer that is told its game copy three teachers in one network better than today's?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 1500
 budget_downloads_mb: 100
