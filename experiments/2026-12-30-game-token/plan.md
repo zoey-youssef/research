@@ -129,7 +129,7 @@ None: nothing here is a verdict on a claim, and a second run of 23 hours isn't p
 ### Steps
 
 1. **Prepare:** the pictures kept aside, and the two checks of the data.
-2. **Memory:** the three networks of the first start for 500 updates. If their memory, drawn on to 4,000 updates, would pass 7.5 GB, the run stops.
+2. **Memory:** the three networks of the first start for 500 updates. If their memory, drawn on to 4,000 updates, would pass 7.5 GB, the run stops. A single rise isn't drawn on, and after an interruption the step begins again. The guard itself, 7.5 GB at any moment, holds in every step.
 3. **Trial:** Gunhed alone, one start of its own, 1,500 updates, the rates 0.0001, 0.0003 and 0.001 for each of the two networks. It learns from 80 games and is judged on **10 other games**, so the marks' games stay unseen.
    - **Today's network keeps 0.0003,** the rate behind the stored gap, unless another is at least 0.05 better.
    - **The transformer takes its best rate;** if 0.0003 is within 0.01 of it, 0.0003. If the best is at an edge, one more step beyond it is tried (0.00003 or 0.003).
@@ -137,7 +137,7 @@ None: nothing here is a verdict on a claim, and a second run of 23 hours isn't p
 4. **Starts 1 to 6,** with the early stop after the first three.
 5. **The wrong token,** after each start, on C, at no training cost: each game's pictures with each other game's vector, through both ways at once, then through one at a time. "Used" means at least 0.05 worse in some game. It shows that the network *relies* on the token, not that the token *helps*: only C against B shows that.
 
-**Every step is a process of its own.** It saves itself every 250 updates and when it is told to stop, and goes on from there with the same pictures. `./run.sh --pause` frees the graphics card and the memory within seconds, `--go` goes on, `--stop` ends it; the same command as at the start goes on after a stop or a restart of the Mac. A step that dies is started again as long as it gets further each time.
+**Every step is a process of its own.** It saves itself every 250 updates and when it is told to stop, and goes on from there with the same pictures (the memory check begins again). `./run.sh --pause` frees the graphics card and the memory within seconds, `--go` goes on, `--stop` ends it; the same command as at the start goes on after a stop or a restart of the Mac. A step that dies is started again as long as it gets further each time.
 
 ### What it can't show
 
@@ -147,7 +147,7 @@ None: nothing here is a verdict on a claim, and a second run of 23 hours isn't p
 
 ### Checks
 
-In `src/checks/`, before every run: every row of the marks, the stops, the trial's rules and the outcomes; the step in parts against the whole; the learning rate; the order of the pictures, also after a stop; the order of the steps with made-up readings, to each end the plan has; and the whole run, small, on two made-up games, with planted faults.
+In `src/checks/`, before every run: every row of the marks, the stops, the trial's rules and the outcomes; the step in parts against the whole; the learning rate; the order of the pictures, also after a stop; the order of the steps with made-up readings, to each end the plan has; and the whole run, small, on two made-up games, with planted faults. The smoke takes a little over a minute: it starts 15 processes, one after the other, and none of its checks depends on time.
 
 ## Budget
 
@@ -159,4 +159,8 @@ In `src/checks/`, before every run: every row of the marks, the stops, the trial
 | **In all** | **about 23.5** |
 | Stopped after start 1 | 5.7 |
 
-These are sums from P12, with 4% added for looks and waiting. No reproduction run is planned. It uses the Mac's GPU for all of it, up to 7.5 GB of memory and about 1 GB of disk, and stops under 3.5 GB free. No downloads: the packages are in the cache.
+These are sums from P12, with 4% added for looks and waiting.
+
+**Measured on 2026-12-30, after the approval,** over 60 updates on the Mac: 2.98 s for an update of T and C, 3.19 s with T1; 0.69 s for one of the trial with today's network, 2.39 s with the transformer; 11 s for new pictures every 500 updates; at most 6.74 GB. Drawn on, by hand: prepare and memory 0.5 h; trial 1.3 h, or 1.7 h with a step beyond an edge; the first start 3.6 h and the others 3.4 h each. That is **about 22 h in all**, and 5.4 h when it stops after start 1.
+
+No reproduction run is planned. It uses the Mac's GPU for all of it, up to 7.5 GB of memory and about 1 GB of disk, and stops under 3.5 GB free. No downloads: the packages are in the cache.
