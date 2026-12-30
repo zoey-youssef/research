@@ -1,0 +1,308 @@
+{
+ "code": "2026-12-28-two-games-pull-stays",
+ "games": {
+  "gunbird": {
+   "four": [
+    {
+     "counts": "5a15b0d9d30f8d75fb99ed142cab3a5dcfb02feaab884e3bb8e282a9e797d574",
+     "decisions": 1047,
+     "over": true,
+     "pictures_and_pay": "c65e77bcb643544ada77d671f013f87da686a5c1ecbc2a2e3ed0562536988e41"
+    },
+    {
+     "counts": "714e91bd584691ac0aa29ce59db0141cccb2f96fc52d6b0be0a425f58f67cf54",
+     "decisions": 1146,
+     "over": true,
+     "pictures_and_pay": "80eef1c7e57a8d01bece962e0942b109d7d4d83d60096e891999d1774589a578"
+    },
+    {
+     "counts": "467d849ef545bd174934464dd675e757ca5b2c1627614bba69bb644666617232",
+     "decisions": 950,
+     "over": true,
+     "pictures_and_pay": "06a142d7d2c721faaf28df035031ecd2a1ddc1ec39073ae4e3d08c5a85ef93f5"
+    },
+    {
+     "counts": "5cf9883b7518f2ae538b1e2199dc1eb564c8bc2e4c4abcce3f4e46b80650f288",
+     "decisions": 883,
+     "over": true,
+     "pictures_and_pay": "5de091ad78d81c3e781f8063d722140ab32ce55c9e0b8d3145272e59e9741219"
+    },
+    {
+     "counts": "c7ac5eb9a77860208b451d0091fc80b4003aa4df0aa2e7a31db7cbe2bbffc729",
+     "decisions": 869,
+     "over": true,
+     "pictures_and_pay": "97a3c5d196b3201fe8464ac182f61c5d592fe913c29b45d97574d82963fca6d7"
+    },
+    {
+     "counts": "69b8d22019f023c31df98c7bc0db48e217073957ec270a470c6e165bad9e43d4",
+     "decisions": 884,
+     "over": true,
+     "pictures_and_pay": "9035917d3625533e21bc80669c27393d0785eccfed8a849bba45618b55e7987c"
+    },
+    {
+     "counts": "27b6b64184b138be44dc0d7a48a1c8d8032f0fafefb3f4929691934352d52c36",
+     "decisions": 889,
+     "over": true,
+     "pictures_and_pay": "777ea08f1d47371771caf27affdc3a9c86beb0dd5d7987433af10461f1a51496"
+    },
+    {
+     "counts": "1856153bede86f1878066f328602eb2997043fa6f6664073c249546251fd2b02",
+     "decisions": 883,
+     "over": true,
+     "pictures_and_pay": "024c6c556d73a549f90ffff64ecc9b237ecc98222ce015b46d7bf2e02ef15991"
+    },
+    {
+     "counts": "aed657138267fc29e9b28fa4b75cc185476bed52f492635f7e66f1e738442906",
+     "decisions": 874,
+     "over": true,
+     "pictures_and_pay": "0d0d8b55b10aa289b451f1670cc0f7bb86c9c439ee504b17688e204d074b9348"
+    },
+    {
+     "counts": "2f44dd932e5d26295ddc5b3394bf7fd0b8861e155a2d0b241ac8e7a8f74ae74c",
+     "decisions": 875,
+     "over": true,
+     "pictures_and_pay": "927e42364c8a6ef504dbf2f7c3f709de09973de6fc4522ee38579c4414ba1b1f"
+    },
+    {
+     "counts": "687971e49afc9e2d3e806e7bbc9f0044fc65967ad10a3565cc9ce054dda05fcc",
+     "decisions": 1062,
+     "over": true,
+     "pictures_and_pay": "6538110c529741a3602761a4e6cda187d6e3b540435d442efef9cdd376e67cf1"
+    },
+    {
+     "counts": "412351e4b3cae2d8a0196714aa6da7bb81a00e8411f3f4dc618571e46423da26",
+     "decisions": 874,
+     "over": true,
+     "pictures_and_pay": "5f3bf761bbd3e10c50faa6258b03ad8b88de88df979fb42a2653e7cce45a35f0"
+    }
+   ],
+   "two": [
+    {
+     "counts": "ca814034781a553342083d04c0ef333190818e98d89008a99e21aab988947e01",
+     "decisions": 1927,
+     "over": true,
+     "pictures_and_pay": "f76369408b61458f55986b89478f03f1244d356537ec6d7fbff14f40e7aac636"
+    },
+    {
+     "counts": "d5dd2f351f60b615b4a2a1adc3ea1842295817d527a7c20fc75e03305d77e7d6",
+     "decisions": 1922,
+     "over": true,
+     "pictures_and_pay": "48f24fd7e6e4c721fcf1dfcb67df57d453d05337559921ebececc30a9ffe6a6b"
+    },
+    {
+     "counts": "33c450f2287b29ae156a3f306bd90237a9b909a03256ac21608ed6714b542684",
+     "decisions": 1757,
+     "over": true,
+     "pictures_and_pay": "a953ead4314032026a440a1cc90dd7eba371e5d6f407fcb80001819b016b4fa4"
+    },
+    {
+     "counts": "b1f94652cee479719166a79b4b029e800de8db51f5d57357270ee3f0df1808ad",
+     "decisions": 1757,
+     "over": true,
+     "pictures_and_pay": "e50694cf5a4312b0069eb4ea1f0af9b5fae5c1a80423160c3fb1af3ff4e21ebf"
+    },
+    {
+     "counts": "5341344e56864d98d6c774383d94696e462539a2e678bd7cd40f6605ceb60159",
+     "decisions": 1745,
+     "over": true,
+     "pictures_and_pay": "00b9bc8c47da620a1b762dce1aa5249e9344a837eb3a4bf0b5c71b7d9d3df9ff"
+    },
+    {
+     "counts": "0470dd774a1785107bf98f9c940ab7bf7d5559493dadabd92ae3429d7073e44b",
+     "decisions": 838,
+     "over": true,
+     "pictures_and_pay": "827172e78721b503c88f8dc5ba20057c22f595c75da842e90ff477a92cd84091"
+    },
+    {
+     "counts": "b6867addb04c8b875ea0ef5097098c45954cf7d4dc3f51a30fff764163b0c668",
+     "decisions": 1746,
+     "over": true,
+     "pictures_and_pay": "c2f00e1d370d3a806e1b33a48605fd85918d8023a4fc394e3105e80a1bf6b269"
+    },
+    {
+     "counts": "04701f09210a10ef2ccaff64b1662b88889021e111cbf9829618926bd6c21359",
+     "decisions": 1988,
+     "over": true,
+     "pictures_and_pay": "db61ae1e99c4d9d94d43cef2a7eafbfb770dd7ce0b4baa3b386accfadb9e598f"
+    },
+    {
+     "counts": "cd0d07ab5ec00169609d46efab5ed9a47cf27eda45459fc30572e94ab1d04f49",
+     "decisions": 1742,
+     "over": true,
+     "pictures_and_pay": "d2924e17dedc28baadb5a30ad38c0eaa4a791cb92ac7f41553edbf992df01b51"
+    },
+    {
+     "counts": "57894b3231d23434f348aff1a2429327e2e35776a53f3701bdae69a66b642d2d",
+     "decisions": 1763,
+     "over": true,
+     "pictures_and_pay": "e589f2031301b36e4221ad9ba53789bda795a0ce7b91ae1da0f0ae8f2eaaf201"
+    },
+    {
+     "counts": "23ad00b103bfb4df9e0da7b6b0d589323df216c157dbba54500039dd9d883974",
+     "decisions": 2236,
+     "over": true,
+     "pictures_and_pay": "f44b1f8cd7f432e94a3fc9f2c3c23952f83a17b7de559fb248e9bd6b76a7bffe"
+    },
+    {
+     "counts": "76d28d2f4fdf124af28d2a9e132013439b2eb16e3bfa7e16004ca1ca16d13201",
+     "decisions": 1928,
+     "over": true,
+     "pictures_and_pay": "d4b12e2683d632627abecbf262d7c8de07f2d54bf260622b8f114ac9448f2421"
+    }
+   ]
+  },
+  "gunhed": {
+   "four": [
+    {
+     "counts": "6aec298cdd3a9090c6747134b3d5e4c2fafc79ef67a686a9f92d55c01ba68d65",
+     "decisions": 515,
+     "over": true,
+     "pictures_and_pay": "08e1cb1d97b58d85124685045916185bec17acec654fa0b58c5c051ff18ddf2d"
+    },
+    {
+     "counts": "4636e3dfd5c231bc5ce8cf8ba7a787f241003edd7b9c8a7b92dd34ecba1cff63",
+     "decisions": 1308,
+     "over": true,
+     "pictures_and_pay": "ce71028debc5f5084ccf16bfe6e8bc1224f66df6f3f867ea1c535b30cc318881"
+    },
+    {
+     "counts": "42f8ab3e0c163129f18e18a87d6d6d298f721b755525a6e89b354590dabe1ce1",
+     "decisions": 545,
+     "over": true,
+     "pictures_and_pay": "28243c1f5a373f6925c85be5a7b5e886aebb029aaa256b2b0cb22a882cf839cb"
+    },
+    {
+     "counts": "73d83aad084b448f622df54ebe390b37f70dd78eb10db1d7f86700674ae0dbad",
+     "decisions": 658,
+     "over": true,
+     "pictures_and_pay": "9d70837457d445100e8b47115e8e53e854407ded6c48d3550101917040b8b99f"
+    },
+    {
+     "counts": "03ff65c154358b76da2934ce87e193f65e8ba878ed2de9db9f92c33ff5e15ec2",
+     "decisions": 2177,
+     "over": true,
+     "pictures_and_pay": "61bb749c833aca5adc69cca2c1d029c07626175ef9f4e3fccef7c913fb827962"
+    },
+    {
+     "counts": "701ca7a91f1145f91987d2a63b738f862acf9c9de4d18631cb45fed6cb8dc0f3",
+     "decisions": 1646,
+     "over": true,
+     "pictures_and_pay": "be32cb891020805782c7725a95d2c0989da167625af8c5402637b8116fb57cff"
+    },
+    {
+     "counts": "2eeefecb6a056854a8edf1c9a48ba159ad215753c741e7e8b42fb77721540a18",
+     "decisions": 813,
+     "over": true,
+     "pictures_and_pay": "c203fd82cf0e96d06d088eec7286378ef9649f480166cb83bfbaa6c0018b34e8"
+    },
+    {
+     "counts": "5238fd328d99a4948b277d9b368cc3cd713ceb381358298bf9667be4396a4154",
+     "decisions": 957,
+     "over": true,
+     "pictures_and_pay": "5d286c0a932e0d1d0482e362c0f3302f0cb6adbe26424ea9a91debac2046f781"
+    },
+    {
+     "counts": "30999429566a6e8e768474693b08c1fe26639ddf739569d8aa183216ec63a3d0",
+     "decisions": 892,
+     "over": true,
+     "pictures_and_pay": "37aa3d228a81ec0dd773a4df04c4e94156aae90f88c03145375b0caf1917406f"
+    },
+    {
+     "counts": "19769d5e7db986a09eb7561e971c93e1c1477efbd5e48dd839d5ee7c35581bb1",
+     "decisions": 1551,
+     "over": true,
+     "pictures_and_pay": "298dccaef4c2728262e61d476fe5f8689aedeb6f21be69ffc4547cff04942ae6"
+    },
+    {
+     "counts": "4e562fe4b69e67d071e8b55f81542718d7459715ecec4399e640d13ed47939a6",
+     "decisions": 1693,
+     "over": true,
+     "pictures_and_pay": "c07b7cfed75670d0b689c073ecc7690b192dabd8aa08fceb5195cc20c701d18c"
+    },
+    {
+     "counts": "b294c18b588dcb9e21898ca317c026e7e6f43bc7303b09a466b8049b610db51a",
+     "decisions": 843,
+     "over": true,
+     "pictures_and_pay": "d607b314bc582409c5feab3fe4f7cc54ff37008d64918ea3ee86271c9f53717e"
+    }
+   ],
+   "two": [
+    {
+     "counts": "358433792d8c2e68099166ba2ef82ef7e61c432281461ed187797961548c4cb8",
+     "decisions": 4975,
+     "over": true,
+     "pictures_and_pay": "ed04c3a8ba88ce91b4b5342a62ee8bac7af2b7a93258e4bcbf963450a0b22547"
+    },
+    {
+     "counts": "10e6ceae54895e6d70e7d16e5de27289db74b976df8432d17d0f344c1c820e99",
+     "decisions": 1636,
+     "over": true,
+     "pictures_and_pay": "c9524a461524d6e03df338c5af74b7c75805a7d759941d0e5d902c92fdbbbdf7"
+    },
+    {
+     "counts": "bb463eface3b0d7e2a51f56488e943ac29ba5df203e111d283b4d157f640e638",
+     "decisions": 5804,
+     "over": true,
+     "pictures_and_pay": "49c097f6c3cf06ecdc0d94f65710c3c3facd9ebe007c1382abe06c1b31b65639"
+    },
+    {
+     "counts": "2e9bb4b729f49725751d4b5567b170bfe8f3ef217638cf77ee81a9ca4c27aa0c",
+     "decisions": 4015,
+     "over": true,
+     "pictures_and_pay": "b44e67c43c6a38fb3c697a6aacfe79768e20b2b203ae451b4b79dac7cfb4d384"
+    },
+    {
+     "counts": "ca0d447965f98b8c562b3dbb7411473b5901defde1432308279bc8610b1cbdcd",
+     "decisions": 2014,
+     "over": true,
+     "pictures_and_pay": "2dadc9100168426c177ba28687bbbf37545897eac1dc7c90aee67807a17d6599"
+    },
+    {
+     "counts": "5830874436e53aebc078d3ebbad8602775ec9b07d545319efc5df9dc17b56660",
+     "decisions": 4844,
+     "over": true,
+     "pictures_and_pay": "919bd21de3d595a9da747bd870386f8e0fa59eabf733b55421233a28b6f5ea1d"
+    },
+    {
+     "counts": "3c5b144cc26a9905257c4326aa75c24b4a738fec2a9ce3552e9c22fccee00574",
+     "decisions": 1577,
+     "over": true,
+     "pictures_and_pay": "481fcf77de3fdbb6964498503e0349c222eb248f4189d6ec606186a8218d4f43"
+    },
+    {
+     "counts": "bf86c3cc2a611b2fac7d9202528c392de1504944d415635efa3f6ee862a2e9a6",
+     "decisions": 6658,
+     "over": true,
+     "pictures_and_pay": "3ed3b480f49355bf3062dceae91721a1ec11aea10f4308c808e7ea6cd332f156"
+    },
+    {
+     "counts": "94af28a491e1c4f2f7907efc879a65d3927f90e60d14e8c8db6785bf2b78eaed",
+     "decisions": 2793,
+     "over": true,
+     "pictures_and_pay": "95b7793e18cb06903f67aa552a0e31c245df00891eb9f7720da830d6df707eb8"
+    },
+    {
+     "counts": "9659b2a1ea54d81c2a7d6bb6f7ed5fdec289651575bdfc476410c6a5a48bf97f",
+     "decisions": 2520,
+     "over": true,
+     "pictures_and_pay": "d987e37cdfbd46208f67e8d004cd402161564f313c022c07c5afb9930baea5a9"
+    },
+    {
+     "counts": "e67077f1202e59e82436480803b83e441db4edc7a257bee2909b630fc6c6e66c",
+     "decisions": 1634,
+     "over": true,
+     "pictures_and_pay": "a8de8008ea1011efa7e107b5726b40b1968f8bd2d3d8b6565c1e0b62d7cd11c3"
+    },
+    {
+     "counts": "35e0f55ef8b7edcab9085869fda3c29600f3ed05eb085eaa7f35e733f9e6873a",
+     "decisions": 1715,
+     "over": true,
+     "pictures_and_pay": "6e92f78e91960e89293e1b2c170e36c7a8f240c6bf2980a6454163b929b9d70a"
+    }
+   ]
+  }
+ },
+ "harness": "993122e25bfa6c8a2817238352a67f538c3afd50",
+ "most": 8000,
+ "seeds": 6
+}
