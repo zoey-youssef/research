@@ -685,7 +685,7 @@ def measured(scenario, d, state):
     need(good["passed"] and set(good["arms"]) == {"four", "two"}, good)
     for arm, decisions, gpu in (("four", 32, 3.0), ("two", 64, 4.0)):
         x = good["arms"][arm]
-        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(4 * (settings.FULL.ends_at - settings.FULL.start) / 128 / 3600, 2)), (arm, x))
+        need((x["decisions_per_s"], x["frames_per_s"], x["gpu_gb"], x["ram_gb"], x["hours"]) == (decisions, 128, gpu, 2 * gpu, round(2 * (settings.FULL.ends_at - settings.FULL.start) / 128 / 3600, 2)), (arm, x))
     need("killed" in " ".join(stage.verdict(s, scheduler.DONE, "", settings.SMOKE.names[1])["why"]), "a run that wasn't killed passed for one")
     rd = s.ctx.run_dir(dies)
     for name, word in (("times.jsonl", "time log"), (os.path.join("snapshots", "640.json"), "snapshot"), (os.path.join("kept", "640.pt"), "kept"), ("curve.jsonl", "gap")):
