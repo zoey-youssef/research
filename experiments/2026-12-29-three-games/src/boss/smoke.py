@@ -62,7 +62,7 @@ def rows_of(state, name, file="curve.jsonl"):
     return progress.read_jsonl(path) if os.path.exists(path) else []
 
 
-FOLDERS = ("state", "two", "starved", "starved-measure", "measure", "waits", "games", "drops", "together", "taught", "taught-not", "branch", "branch-spoilt", "stored", "sides", "sides-speed", "sides-stop", "sides-spoilt", "sides-hours", "stops", "pausing", "pausing-live", "pausing-measure")
+FOLDERS = ("state", "two", "starved", "starved-measure", "measure", "measure-late", "measure-disk", "waits", "games", "drops", "together", "taught", "taught-not", "branch", "branch-spoilt", "stored", "sides", "sides-speed", "sides-stop", "sides-spoilt", "sides-hours", "stops", "pausing", "pausing-live", "pausing-measure")
 """What the smoke makes in its folder, 0.8 GB in all."""
 
 
