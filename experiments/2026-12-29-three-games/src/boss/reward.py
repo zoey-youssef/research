@@ -76,7 +76,8 @@ class Counter:
         self.points = big and not changed and not over
         points_alone, sign_alone = int(waits and not changed) + int(big and not changed and over), int(changed and not big and not waits)
         beaten = int(cleared > 0 and self.boss)
-        killed = int(bool(beaten) and any(self.rules.within_s is None or self.at - t <= self.rules.within_s * self.game.fps for t in self.big))
+        within = self.rules.within_s if self.game.kill_s is None else self.game.kill_s
+        killed = int(bool(beaten) and any(within is None or self.at - t <= within * self.game.fps for t in self.big))
         self.shut = self.shut or bool(self.rules.shut and beaten and not killed and was["stage"] in self.rules.stages)
         counted = {"scroll": clock, "stage": cleared, versions.SCORED: paid}
         left = dict.fromkeys(counted, 0)
