@@ -20,7 +20,7 @@ from . import chain, child, marks, plan, prepare, stream, teachers, train
 TOYS = {"gunbird": "toy", "gunhed": "toy-back", "batsugunsp": "toy"}
 SHARP = 1500.0
 """What the made-up teachers' last layer is multiplied by, around its mean: an untrained network's choices are nearly even and hardly depend on the picture."""
-FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 11): "stop", ("trial-squares", 3): "nan"}
+FAULTS = {("memory", 5): "pause", ("start-1", 6): "kill", ("start-1", 10): "pause", ("start-2", 5): "memory", ("start-2", 11): "stop", ("trial", 3): "nan"}
 """{(step, updates done): what happens then, once}."""
 
 
@@ -110,7 +110,7 @@ def plant(job):
 
     def learned(self, batches, lr):
         out = learn(self, batches, lr)
-        return out * float("nan") if self.rate == 1e-3 and due("nan") else out
+        return out * float("nan") if due("nan") else out
 
     stream.Pictures.draw, train.Learner.learn = drawn, learned
 
@@ -140,12 +140,11 @@ def runner(base, specs, found, folders, command, log):
 
 
 def run(work, command, log=print):
-    """The whole run, stopped by hand once and started again. Returns what `chain.whole` and `chain.further` do."""
+    """The whole run, stopped by hand once and started again. Returns what `chain.whole` does."""
     shutil.rmtree(work, ignore_errors=True)
     at, scale = lambda *p: os.path.join(work, *p), plan.SMOKE
     specs, found, folders = games(at)
-    stop_at, marks.STOP_AT = marks.STOP_AT, {}  # what so small a run learns says nothing
-    too_far, marks.TOO_FAR = marks.TOO_FAR, 1e9
+    sure, (marks.SURE_BACK, marks.SURE_GONE) = (marks.SURE_BACK, marks.SURE_GONE), (1e9, -1e9)  # what so small a run learns says nothing
     try:
         r = runner(at(), specs, found, folders, command, log)
         refused(lambda: runner(at(), specs, found, folders, command, log), SystemExit)  # two at once
@@ -162,15 +161,14 @@ def run(work, command, log=print):
         r.prepared()
         out = chain.whole(scale, r.do, r.say, 1e9)
         need(os.stat(r.at("steps", "start-1", "reading.json")).st_mtime_ns == first, "a finished start was done again")
-        out = chain.further(scale, out, (plan.B,), [1], r.do, r.say)
         r.lock.close()
     finally:
-        marks.STOP_AT, marks.TOO_FAR = stop_at, too_far
+        marks.SURE_BACK, marks.SURE_GONE = sure
     met = set(os.listdir(r.at("faults")))
     need(met == {"%s-%d" % k for k in FAULTS}, "faults that didn't come: %s" % met)
-    need(out["trial"]["found"]["squares"]["0.001"] is None, "the learning rate without finite numbers counted")
-    need(set(out["starts"]) == {plan.T, plan.C, plan.T1, plan.B} and set(out["starts"][plan.C]) == {1, 2}, out["starts"])
-    need({"memory.txt", "trial.txt", "start-1.txt", "start-2.txt", "B-1.txt"} == set(os.listdir(r.at("news"))), "the news")
+    need(out["trial"]["new"] is None and out["trial"]["rate"] == plan.STORED_TRIAL["rate"], "the learning rate without finite numbers counted")
+    need(set(out["starts"]) == {plan.T, plan.T1} and all(set(x) == {1, 2} for x in out["starts"].values()), out["starts"])
+    need({"memory.txt", "trial.txt", "start-1.txt", "start-2.txt"} == set(os.listdir(r.at("news"))), "the news")
     need(not [f for _, _, fs in os.walk(r.at("steps")) for f in fs if f.startswith("state")], "a saved state stayed")
 
     checked = progress.read_jsonl(r.at("steps", "memory", "curve.jsonl"))
@@ -180,7 +178,7 @@ def run(work, command, log=print):
     torch.set_num_threads(1)
     data = prepare.Data(specs, folders, lambda *p: at("data", *p), scale, torch.device("cpu"))
     guard = types.SimpleNamespace(check=lambda: None, sample=lambda: 0, overall_peak=0)
-    step = plan.start_step(scale, 1, (plan.T, plan.C, plan.T1), out["trial"]["rates"])
+    step = plan.start_step(scale, 1, out["trial"]["rate"])
     yardstick = progress.read_json(at("data", "prepared.json"))["yardstick"]
     plain = train.run(step, data, lambda *p: at("plain", *p), yardstick, {}, log=lambda _: None, guard=guard)
     broken = progress.read_json(r.at("steps", "start-1", "reading.json"))
@@ -236,7 +234,7 @@ def faults(at, data, found, yardstick, step, guard):
         train.Learner.learn = lambda self, *a: learn(self, *a) * float("nan")
         need("isn't finite" in refused(lambda: go("nan"), train.NotFinite), "a number that isn't finite in a start")
         # The one rate of a trial: it ends without a number, and the run goes on.
-        one = train.run(plan.trial_step(scale, plan.B1, (3e-3,), "trial-beyond"), data, lambda *p: at("beyond", *p), yardstick, {}, guard=guard, **quiet)
+        one = train.run(plan.trial_step(scale), data, lambda *p: at("beyond", *p), yardstick, {}, guard=guard, **quiet)
         need(one["networks"]["0.003"]["closed"] is None and one["updates"] == 1, "a trial's only rate without finite numbers: %s" % one["networks"])
     finally:
         train.Learner.learn = learn

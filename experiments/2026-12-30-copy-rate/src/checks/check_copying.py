@@ -26,12 +26,13 @@ def splits(plan):
 
 
 def steps(plan):
-    s = plan.start_step(plan.FULL, 1, ("T", "C", "T1"), {"today": 3e-4, "squares": 1e-3})
-    assert s.learners == (("T", "T", 3e-4), ("C", "C", 1e-3), ("T1", "T1", 3e-4)) and s.games == plan.GAMES and s.start == 1 and not s.trial
-    t = plan.trial_step(plan.FULL, "B1")
-    assert t.games == ("gunhed",) and t.trial and [x[0] for x in t.learners] == ["0.0001", "0.0003", "0.001"] and t.updates == 1500
+    s = plan.start_step(plan.FULL, 1, 3e-3)
+    assert s.learners == (("T", "T", 3e-3), ("T1", "T1", 3e-3)) and s.games == plan.GAMES and s.start == 1 and not s.trial and s.updates == 4000 and plan.FULL.starts == 3
+    t = plan.trial_step(plan.FULL)  # what the stored trial was: its start, its length, its games
+    assert t.games == ("gunhed",) and t.trial and t.learners == (("0.003", "T1", 3e-3),) and (t.start, t.updates, t.look) == (100, 1500, 250)
+    assert all(n != "C" and n != "B" for x in (s, t, plan.memory_step(plan.FULL)) for _, n, _ in x.learners)
     assert plan.FULL.updates % plan.FULL.segment == 0 and plan.FULL.slots * 8 // 10 > plan.FULL.batch
-    assert abs(s.seconds() - 60 - 4000 * 1.04 * (0.195 * 4 + 0.83 * 3)) < 1e-6
+    assert abs(s.seconds() - 60 - 4000 * 1.04 * 1.1) < 1e-6  # the emulators set the pace
 
 
 def data_of(plan):

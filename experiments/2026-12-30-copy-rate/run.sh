@@ -11,7 +11,6 @@
 #   The same command goes on after a stop, a crash or a restart of the Mac. News: runs/<id>/full/news/; log.txt and status.txt beside it.
 #   --stage speed          60 updates of each kind of step, for the time and the memory.
 #   --rehearse             the whole plan on the real games with a few updates, some minutes; results only under runs/<id>/.
-#   --stage more --networks B --starts 1 2 3     further starts after the run's end (plan.md, "Outcomes").
 # While it runs, from any terminal:
 #   run.sh --pause         it saves itself and leaves the graphics card and the memory, within seconds; run.sh --go goes on.
 #                          Going on draws the pictures since the last 500 updates again: up to some minutes without a new line.

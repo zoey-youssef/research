@@ -50,10 +50,14 @@ NETWORKS = {
 SHARED = (T, C, B)
 """The networks that copy three games: the spread between starts is theirs together."""
 
-RATE, RATES = 3e-4, (1e-4, 3e-4, 1e-3)
-"""The stored copy test's learning rate, and the trial's."""
-BEYOND = {1e-4: 3e-5, 1e-3: 3e-3}
-"""{a rate at the trial's edge: the one more that is tried beyond it}."""
+RATE, NEW_RATE = 3e-4, 3e-3
+"""The stored copy test's learning rate, and the one that the trial tries."""
+STORED_TRIAL = {"rate": 1e-3, "closed": 0.86413341421302, "order": 'a2fea4069704fb9952e04f0f085ee2140b0088423b8d794749c1f4d520e54696'}
+"""The trial of 2026-12-30-game-token (its curves.csv): today's best rate there, how much of Gunhed's distance it closed, and the fingerprint of the pictures it learned from."""
+STORED_COPIES = {"T": {"gunbird": 0.7821065381593615, "gunhed": 0.7974292491241969, "batsugunsp": 0.9259028817458629}, "T1": {"gunhed": 0.8891672541621758}}
+"""What the stored copies closed after 4,000 updates at 0.0003, one start (2026-12-29-three-games)."""
+EMULATORS_S = 1.1
+"""The least that an update can take on the Mac: it uses up about 512 decisions of each game, and an emulator plays 470 to 740 a second."""
 LAST = 0.05
 """The share of the learning rate that the cosine comes down to."""
 TRIAL_START, MEMORY_START, SPEED_START = 100, 101, 102
@@ -72,7 +76,7 @@ class Scale:
     updates: int = 4000
     trial: int = 1500
     memory: int = 500
-    starts: int = 6
+    starts: int = 3
     warm: int = 200
     batch: int = 256
     part: int = 64
@@ -116,7 +120,7 @@ class Step:
 
     def seconds(self):
         """What it should take on the Mac: 4% more for looks and waiting, and a minute for starting."""
-        return self.updates * sum(NETWORKS[n].cost * len(NETWORKS[n].games) for _, n, _ in self.learners) * 1.04 + 60
+        return self.updates * max(EMULATORS_S, sum(NETWORKS[n].cost * len(NETWORKS[n].games) for _, n, _ in self.learners)) * 1.04 + 60
 
 
 def number(game):
@@ -129,17 +133,17 @@ def label(rate):
 
 
 def memory_step(scale):
-    return Step("memory", ((T, T, RATE), (C, C, RATE), (T1, T1, RATE)), MEMORY_START, scale.memory, scale.memory_look, anew=True)
+    return Step("memory", ((T, T, RATE), (T1, T1, RATE)), MEMORY_START, scale.memory, scale.memory_look, anew=True)
 
 
-def trial_step(scale, network, rates=RATES, name=None):
-    """A part of the trial. ``network``: `T1` or `B1`, each kind on the one game alone."""
-    return Step(name or "trial-%s" % NETWORKS[network].kind, tuple((label(r), network, r) for r in rates), TRIAL_START, scale.trial, scale.look, True)
+def trial_step(scale):
+    """The new rate on Gunhed alone, on the stored trial's pictures."""
+    return Step("trial", ((label(NEW_RATE), T1, NEW_RATE),), TRIAL_START, scale.trial, scale.look, True)
 
 
-def start_step(scale, k, names, rates, prefix="start"):
-    """Start ``k`` of the networks ``names``. ``rates``: {kind: its learning rate}."""
-    return Step("%s-%d" % (prefix, k), tuple((n, n, rates[NETWORKS[n].kind]) for n in names), k, scale.updates, scale.look)
+def start_step(scale, k, rate, prefix="start"):
+    """Start ``k`` of both networks."""
+    return Step("%s-%d" % (prefix, k), ((T, T, rate), (T1, T1, rate)), k, scale.updates, scale.look)
 
 
 def split(seeds, aside):

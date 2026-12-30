@@ -8,54 +8,46 @@ import tempfile
 import time
 
 KIND = "hand-worked, planted fault"
-WHAT = "the order of the steps to every end of the plan, with made-up readings; the memory drawn on; a step that dies goes on while it gets further and ends the run when it doesn't; other pictures in one start; the expected end; the news, an end and a silence reach whoever waits"
+WHAT = "the order of the steps to every end of the plan, with made-up readings; the memory drawn on; a step that dies goes on while it gets further and ends the run when it doesn't; a trial on other pictures than the stored one; the expected end; the news, an end and a silence reach whoever waits"
 
 
-def made_up(plan, lead, *, trial=None, peaks=((10, 3.0), (100, 6.5), (200, 6.51), (300, 6.52), (500, 6.54)), other=None):
-    """(the steps done, `do`): Gunhed 0.80 with today's network, and ``lead``(start) more with the transformer."""
+def made_up(gap, *, new=0.95, peaks=((10, 3.0), (100, 6.5), (200, 6.51), (300, 6.52), (500, 6.54)), order="stored"):
+    """(the steps done, `do`): Gunhed alone at 0.90, and three games ``gap``(start) behind it. ``new``: the trial's."""
     done = []
 
     def do(step, later_s):
-        done.append((step.name, [n for n, _, _ in step.learners], [r for _, _, r in step.learners], later_s))
-        nets = {}
-        for label, n, r in step.learners:
-            x = {"gunbird": 0.8, "gunhed": 0.8 + 0.01 * (step.start % 2), "batsugunsp": 0.9}
-            if step.trial:
-                x["gunhed"] = (trial or {}).get((n, r), 0.7)
-            elif n == plan.C:
-                x["gunhed"] += lead(step.start)
-            elif n == plan.T1:
-                x["gunhed"] = 0.9
-            nets[label] = {"closed": None if x["gunhed"] is None else {g: x[g] for g in plan.NETWORKS[n].games}}
-        order = {g: "%d" % step.start for g in step.games}
-        if other == step.name:
-            order["gunhed"] = "others"
-        return {"start": step.start, "networks": nets, "order": order, "wrong_token": {plan.C: {"both": {"gunhed": {"gunbird": 0.7}}}} if step.name.startswith("start") else {}, "peaks": list(peaks)}
+        done.append((step.name, [r for _, _, r in step.learners], later_s))
+        at = 0.9 + 0.01 * (step.start % 2)
+        x = {"T": {"gunbird": 0.8, "gunhed": None if step.trial else at - gap(step.start), "batsugunsp": 0.93}, "T1": {"gunhed": at}, "0.003": None if new is None else {"gunhed": new}}
+        return {"start": step.start, "networks": {label: {"closed": x[label]} for label, _, _ in step.learners}, "order": {g: order for g in step.games}, "peaks": list(peaks)}
 
     return done, do
 
 
 def ends(plan, chain, marks):
-    def go(lead, **kw):
+    def go(gap, **kw):
         said = {}
-        done, do = made_up(plan, lead, **kw)
-        return chain.whole(plan.FULL, do, lambda n, t: said.update({n: t}), 7.5), said, done
+        done, do = made_up(gap, **kw)
+        return chain.whole(plan.FULL, do, lambda n, t: said.update({n: t}), 7.5, "stored"), said, done
 
-    begin = ["memory", "trial-today", "trial-squares"]
     names = lambda done: [d[0] for d in done]  # noqa: E731
-    out, said, done = go(lambda k: 0.05)
-    assert names(done) == begin + ["start-%d" % k for k in range(1, 7)] and out["read"]["outcome"] == marks.GAIN and set(said) == {"memory", "trial", *("start-%d" % k for k in range(1, 7))}
-    assert [d[1] for d in done[3:]] == [["T", "C", "T1"]] + [["T", "C"]] * 5 and done[-1][3] == 0 and all(a[3] > b[3] for a, b in zip(done, done[1:]))
-    assert done[1][1:3] == (["0.0001", "0.0003", "0.001"], list(plan.RATES)) and "used" in said["start-1"] and "Batsugun 0.900" in said["start-1"]
-    back = chain.loads(json.loads(json.dumps(chain.dumps(out))))
-    assert back["starts"] == out["starts"]
-    for lead, n in ((lambda k: 0.0, 1), (lambda k: 0.02 if k == 1 else -0.01, 2), (lambda k: 0.03 if k < 3 else -0.02, 3)):
-        out, said, done = go(lead)
-        assert names(done) == begin + ["start-%d" % k for k in range(1, n + 1)] and out["read"]["outcome"] == marks.STOP_EARLY and "stops early" in said["start-%d" % n]
-    out, _, done = go(lambda k: 0.05, trial={("B1", 1e-3): 0.75, ("B1", 3e-3): 0.8, ("T1", 1e-4): 0.76})
-    assert names(done)[3] == "trial-beyond" and done[3][2] == [3e-3] and done[4][2] == [1e-4, 3e-3, 1e-4]
-    out, said, done = go(lambda k: 0.05, trial={("B1", r): x for r, x in ((1e-4, 0.5), (3e-4, 0.55), (1e-3, None))})
-    assert names(done) == begin and out["read"]["outcome"] == marks.STOP_TRIAL and "not finite" in said["trial"] and out["starts"] == {}
+    all_of = ["memory", "trial", "start-1", "start-2", "start-3"]
+    for gap, outcome in ((0.092, marks.IS_BACK), (0.06, marks.OPEN), (0.02, marks.IS_GONE)):
+        out, said, done = go(lambda k, gap=gap: gap)
+        assert names(done) == all_of and set(said) == set(all_of) and out["read"]["outcome"] == outcome and not out["stopped"], out
+        assert [d[1] for d in done[1:]] == [[3e-3]] + [[3e-3, 3e-3]] * 3 and done[-1][2] == 0 and all(a[2] > b[2] for a, b in zip(done, done[1:]))
+        assert "%.3f behind" % gap in said["start-3"] and outcome in chain.told_read(out["read"])
+    assert "It goes on" in said["start-1"] and "last start" in said["start-3"] and "by start" in said["start-2"] and "by start" not in said["start-1"]
+    json.dumps(chain.dumps(out))
+    for new in (0.91, None):  # not better enough, and without finite numbers: the stored rate
+        out, said, done = go(lambda k: 0.0, new=new)
+        assert done[2][1] == [1e-3, 1e-3] and "trained at 0.001" in said["trial"] and out["trial"]["new"] == new
+    for gap, outcome in ((0.17, marks.IS_BACK), (-0.04, marks.IS_GONE)):
+        out, said, done = go(lambda k, gap=gap: gap)
+        assert names(done) == all_of[:3] and out["stopped"] and out["read"]["outcome"] == outcome and "the run stops" in said["start-1"] and out["read"]["gap"]["low"] is None
+        chain.told_read(out["read"])
+    out, _, done = go(lambda k: 0.17 if k > 1 else 0.1)  # only after the first
+    assert names(done) == all_of
 
     def refused(word, f):
         try:
@@ -65,20 +57,9 @@ def ends(plan, chain, marks):
             return
         raise AssertionError("went on, though: %s" % word)
 
-    quiet = lambda n, t: None  # noqa: E731
-    refused("memory", lambda: chain.whole(plan.FULL, made_up(plan, lambda k: 0.05, peaks=((100, 6.5), (200, 6.55), (300, 6.6), (400, 6.65), (500, 6.7)))[1], quiet, 7.5))
-    refused("other pictures", lambda: chain.further(plan.FULL, go(lambda k: 0.05)[0], ("B",), [1, 2], made_up(plan, lambda k: 0.0, other="B-2")[1], quiet))
-    out, _, _ = go(lambda k: 0.05)
-    done, do = made_up(plan, None)
-    more = chain.further(plan.FULL, out, ("B",), [1, 2, 3], do, quiet)
-    assert names(done) == ["B-1", "B-2", "B-3"] and more["read"]["outcome"] == marks.TOKEN and "shared one" in chain.told_read(more["read"])
-    again = chain.with_further(plan.FULL, chain.whole(plan.FULL, made_up(plan, lambda k: 0.05)[1], quiet, 7.5), json.loads(json.dumps(chain.dumps(more))), made_up(plan, None)[1], quiet)
-    assert set(again["starts"]) == {"T", "C", "T1", "B"} and again["read"] == more["read"] and again["further"] == more["further"] == [[["B"], [1, 2, 3]]]  # the plain command after it
-    # The one more rate, or all of a trial's, without finite numbers.
-    out, said, done = go(lambda k: 0.05, trial={("B1", 1e-3): 0.75, ("B1", 3e-3): None})
-    assert names(done)[3] == "trial-beyond" and done[4][2] == [3e-4, 1e-3, 3e-4] and "0.003: not finite" in said["trial"]
-    refused("no learning rate", lambda: go(lambda k: 0.05, trial={("T1", r): None for r in plan.RATES}))
-    refused("no learning rate", lambda: go(lambda k: 0.05, trial={("B1", r): None for r in plan.RATES}))
+    refused("memory", lambda: go(lambda k: 0.05, peaks=((100, 6.5), (200, 6.55), (300, 6.6), (400, 6.65), (500, 6.7))))
+    refused("other pictures", lambda: go(lambda k: 0.05, order="others"))
+    assert chain.whole(plan.FULL, made_up(lambda k: 0.05, order="others")[1], lambda n, t: None, 7.5)["read"]  # a rehearsal has pictures of its own
 
 
 def memory(plan, chain):
@@ -174,4 +155,4 @@ def run(smoke):
         dies(plan, chain, folder)
         os.makedirs(os.path.join(folder, "news-of"))
         news(os.path.join(folder, "news-of"))
-    return "9 ends, 6 ways to die"
+    return "8 ends, 6 ways to die"

@@ -169,105 +169,65 @@ def three(closed):
     return ", ".join("%s %.3f" % (NAMES[g], closed[g]) for g in plan.GAMES if g in closed)
 
 
-def told_start(k, scale, starts, wrong, going):
+def told_start(k, scale, starts, going):
     """The news of a start."""
     lines = ["Start %d of %d. Distance to the teacher closed:" % (k, scale.starts)]
-    lines += ["- %s: %s" % (what, three(starts[n][k])) for n, what in ((plan.T, "today's network"), (plan.C, "the transformer"), (plan.T1, "today's on Gunhed alone")) if k in starts.get(n, {})]
-    x = marks.against(plan.C, plan.T, starts)
-    lines += ["The transformer's lead in Gunhed so far: %.3f%s. %s" % (x["lead"], "" if x["low"] is None else " (%.3f to %.3f)" % (x["low"], x["high"]), going)]
-    lines += ["A wrong token costs at most %s." % ", ".join("%.3f through %s%s" % (w["worst"], way, " (used)" if w["used"] else "") for way, w in wrong.items())]
-    return "\n".join(lines)
+    lines += ["- %s: %s" % (what, three(starts[n][k])) for n, what in ((plan.T, "three games in one network"), (plan.T1, "Gunhed alone"))]
+    return "\n".join([*lines, "%s %s" % (told_gap(marks.gap(starts)), going)])
 
 
-def whole(scale, do, say, cap_gb):
-    """The plan from the memory check to its outcome. ``do``: does a `plan.Step`, given the seconds that the later ones should take, and returns its reading; ``say``: gets the news, (name, text). Returns
-    {"trial", "starts", "wrong", "read", "memory_gb"}."""
-    begin = [plan.memory_step(scale), plan.trial_step(scale, plan.T1), plan.trial_step(scale, plan.B1)]
-    rates = {"today": plan.RATE, "squares": plan.RATE}
-    names = lambda k: (plan.T, plan.C) + ((plan.T1,) if k == 1 else ())  # noqa: E731
-    left = lambda k: sum(plan.start_step(scale, i, names(i), rates).seconds() for i in range(k + 1, scale.starts + 1))  # noqa: E731
-    later = lambda i: sum(s.seconds() for s in begin[i + 1 :]) + left(0)  # noqa: E731
+def told_gap(x):
+    """The gap in words."""
+    several = "" if x["low"] is None else ", 95%% range %.3f to %.3f, by start %s" % (x["low"], x["high"], ", ".join("%.3f" % y for y in x["by_start"]))
+    return "In Gunhed the copy of three games is %.3f behind the one of Gunhed alone%s." % (x["behind"], several)
 
-    most = grown(do(begin[0], later(0))["peaks"], scale)
+
+def whole(scale, do, say, cap_gb, order=None):
+    """The plan from the memory check to its outcome. ``do``: does a `plan.Step`, given the seconds that the later ones should take, and returns its reading; ``say``: gets the news, (name, text); ``order``: the
+    fingerprint that the trial's pictures must have, those of the stored trial. Returns {"trial", "starts", "read", "memory_gb"}."""
+    memory, tried = plan.memory_step(scale), plan.trial_step(scale)
+    left = lambda k: (scale.starts - k) * plan.start_step(scale, 1, plan.NEW_RATE).seconds()  # noqa: E731
+
+    most = grown(do(memory, tried.seconds() + left(0))["peaks"], scale)
     say("memory", "The memory check: a start would reach %.2f GB, of %.1f." % (most, cap_gb))
     if most > cap_gb:
         raise Over("a start would reach %.2f GB of memory, over %.1f" % (most, cap_gb))
 
-    readings = [do(s, later(i)) for i, s in enumerate(begin) if i]
-    today, squares = ({r: closed_of(x, plan.label(r)) for r in plan.RATES} for x in readings)
-    for what, found in (("today's network", today), ("the transformer", squares)):
-        if all(x is None for x in found.values()):
-            raise Over("the trial: no learning rate gave finite numbers for %s" % what)
-    more = marks.beyond(squares)
-    if more is not None:
-        squares[more] = closed_of(do(plan.trial_step(scale, plan.B1, (more,), "trial-beyond"), left(0)), plan.label(more))
-    trial = {**marks.trial(today, squares), "found": {k: {plan.label(r): x for r, x in v.items()} for k, v in (("today", today), ("squares", squares))}}
-    rates.update(trial["rates"])
-    out = {"trial": trial, "starts": {}, "wrong": {}, "memory_gb": most}
-    each = lambda v: ", ".join("%s: %s" % (r, "not finite" if x is None else "%.3f" % x) for r, x in v.items())  # noqa: E731
-    say("trial", "The trial, Gunhed alone. Today's network: %s; it takes %g. The transformer: %s; it takes %g, and is %.3f behind.%s" % (each(trial["found"]["today"]), rates["today"], each(trial["found"]["squares"]), rates["squares"], trial["behind"], " That is too far: the run stops." if trial["stop"] else ""))
-    if trial["stop"]:
-        return {**out, "read": marks.read({}, trial_stop=True)}
+    reading = do(tried, left(0))
+    new = closed_of(reading, plan.label(plan.NEW_RATE))
+    if new is not None and order is not None and reading["order"] != {plan.JUDGE: order}:
+        raise Over("the trial learned from other pictures than the stored one, so the two can't be compared")
+    trial = marks.trial(new)
+    out = {"trial": trial, "starts": {}, "memory_gb": most}
+    say("trial", "The trial, Gunhed alone: %s at %g, against the stored %.3f at %g. Both copies are trained at %g." % ("no finite number" if new is None else "%.3f" % new, plan.NEW_RATE, trial["old"], plan.STORED_TRIAL["rate"], trial["rate"]))
 
-    early = False
     for k in range(1, scale.starts + 1):
-        add(out, do(plan.start_step(scale, k, names(k), rates), left(k)))
-        early = marks.stops(out["starts"])
-        say("start-%d" % k, told_start(k, scale, out["starts"], out["wrong"][str(k)], "That is too little: the run stops early." if early else "It goes on." if k < scale.starts else "That was the last start."))
-        if early:
+        add(out, do(plan.start_step(scale, k, trial["rate"]), left(k)))
+        out["stopped"] = marks.stops(out["starts"])
+        say("start-%d" % k, told_start(k, scale, out["starts"], "Two more starts could hardly change the reading: the run stops." if out["stopped"] else "It goes on." if k < scale.starts else "That was the last start."))
+        if out["stopped"]:
             break
-    return {**out, "read": marks.read(out["starts"], early=early)}
+    return {**out, "read": marks.read(out["starts"])}
 
 
 def add(out, reading):
-    """Puts a start's reading into ``out``. All networks of a start must have had the same pictures."""
+    """Puts a start's reading into ``out``."""
     k = reading["start"]
     for name, x in reading["networks"].items():
         out["starts"].setdefault(name, {})[k] = x["closed"]
-        seen = out.setdefault("order", {}).setdefault(str(k), {})
-        for g, order in reading["order"].items():
-            if seen.setdefault(g, order) != order:
-                raise Over("start %d: %s learned from other pictures of %s than the networks before it" % (k, name, g))
-    for name, ways in reading["wrong_token"].items():
-        out["wrong"][str(k)] = marks.used(reading["networks"][name]["closed"], ways)
-
-
-def further(scale, out, names, starts, do, say):
-    """More starts after the run's end, on Zoey's word (plan.md, "Outcomes"): B, B1 or more of T1. ``out``: `whole`'s. What was asked for is kept in "further"."""
-    steps = [plan.start_step(scale, k, names, out["trial"]["rates"], "+".join(names)) for k in starts]
-    for i, s in enumerate(steps):
-        reading = do(s, sum(x.seconds() for x in steps[i + 1 :]))
-        add(out, reading)
-        say(s.name, "%s. Distance closed: %s" % (s.name, "; ".join("%s %s" % (n, three(x["closed"])) for n, x in reading["networks"].items())))
-    early, asked = out["read"]["outcome"] == marks.STOP_EARLY, [list(names), list(starts)]
-    return {**out, "further": [x for x in out.get("further", []) if x != asked] + [asked], "read": marks.read(out["starts"], early=early)}
-
-
-def with_further(scale, out, was, do, say):
-    """``out``, `whole`'s, with the further starts of ``was``, what a run before it found: their readings are there and are only taken in again."""
-    for names, starts in was.get("further", []):
-        out = further(scale, out, names, starts, do, say)
-    return out
+    out.setdefault("order", {})[str(k)] = reading["order"]
 
 
 def told_read(read):
     """The outcome in words."""
-    lines = ["The outcome: %s. It leads to: %s." % (read["outcome"], read["leads_to"])]
-    if "main" in read:
-        x = read["main"]
-        lines.append("The transformer against today's network in Gunhed: %+.3f%s, %s." % (x["lead"], "" if x["low"] is None else " (%.3f to %.3f)" % (x["low"], x["high"]), x["word"]))
-        lines.append("In the other games: %s." % ", ".join("%s %+.3f" % (NAMES[g], -w) for g, w in x["worse"].items()))
-    if "gap" in read:
-        lines.append("Today's network of three games is %.3f behind the one of Gunhed alone: %s." % (read["gap"]["behind"], read["gap"]["word"]))
-    if "helps" in read:
-        lines.append("The game's own vector against a shared one: %+.3f, %s." % (read["helps"]["lead"], read["helps"]["word"]))
-    return "\n".join(lines)
+    beside = lambda n: ", ".join("%s %+.3f" % (NAMES[g], v) for g, v in read["beside"][n].items())  # noqa: E731
+    return "\n".join([
+        "The outcome: %s. It leads to: %s." % (read["outcome"], read["leads_to"]),
+        told_gap(read["gap"]),
+        "Beside the stored copies (0.0003, one start): three games in one network %s; Gunhed alone %s." % (beside(plan.T), beside(plan.T1)),
+    ])
 
 
 def dumps(out):
     """``out`` as it is written: JSON has no numbers as keys."""
     return json.loads(json.dumps(out))
-
-
-def loads(out):
-    return {**out, "starts": {n: {int(k): x for k, x in v.items()} for n, v in out["starts"].items()}}

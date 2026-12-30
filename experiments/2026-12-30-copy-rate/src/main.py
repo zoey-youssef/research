@@ -1,8 +1,11 @@
-"""The entry point behind run.sh for the experiment in plan.md: the whole plan in its order (the default), a speed test of it, and more starts after its end. `copying.chain` does the steps."""
+"""The entry point behind run.sh for the experiment in plan.md: the whole plan in its order (the default), and a speed test of it. `copying.chain` does the steps."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import argparse
+import csv
 import dataclasses
+import glob
+import json
 import os
 import re
 import subprocess
@@ -20,10 +23,7 @@ from gthrun import results as RES  # noqa: E402
 
 SCAFFOLD = False
 REPO = os.path.dirname(_LIB)
-EXPECTED_WALL_S = 23.5 * 3600
 RAM_CAP_GB = 7.5
-FOUND = "found.json"
-"""What the run found, in its folder: `--stage more` goes on from it."""
 
 _freeze = RES.pip_freeze
 RES.pip_freeze = lambda python: [re.sub(r"file:\S*?([^/\\\s]+)[/\\]*(?=$|\s)", r"builds/\1", x) for x in _freeze(python)]  # without this machine's folders
@@ -71,23 +71,35 @@ def put_first(path, text):
         f.write("%s\n\n%s\n%s" % (title, text.replace("\n", "\n\n"), rest))
 
 
-def write(run, out, device, checks):
-    """results.json and results.md, from what `chain` found."""
+def curves(steps, path):
+    """Every look of every step under the folder ``steps``, as a small table beside the results: the runs' folder isn't kept."""
+    rows = []
+    for name in sorted(glob.glob(os.path.join(steps, "*", "reading.json"))):
+        with open(name, encoding="utf-8") as f:
+            nets = json.load(f)["networks"]
+        with open(os.path.join(os.path.dirname(name), "curve.jsonl"), encoding="utf-8") as f:
+            for x in map(json.loads, f):
+                rows += [[os.path.basename(os.path.dirname(name)), nets[k]["network"], "%g" % nets[k]["rate"], x["update"], g, x["distance"][k][g], c] for k, by in x["closed"].items() for g, c in by.items()]
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["step", "network", "learning_rate", "updates", "game", "distance", "closed"])
+        w.writerows(rows)
+    return len(rows)
+
+
+def write(run, out, device, checks, steps):
+    """results.json, results.md and curves.csv, from what `chain` found. ``steps``: the folder of its steps."""
     from copying import chain, marks, plan
 
     metrics = {}
     for n, starts in out["starts"].items():
         for g in next(iter(starts.values())):
             metrics["closed_%s_%s" % (n, g)] = RES.metric(marks.mean(x[g] for x in starts.values()), "1", len(starts))
-    read = out["read"]
-    for name, key in (("lead_C_T", "main"), ("lead_B_T", "B"), ("lead_C_B", "helps")):
-        if key in read:
-            x = read[key]
-            n = sum(len(out["starts"][k]) for k in name.split("_")[1:])
-            metrics[name] = RES.metric(x["lead"], "1", n, None if x["low"] is None else (x["low"], x["high"], 0.95))
-    metrics["trial_behind"] = RES.metric(out["trial"]["behind"], "1", 1)
-    if "gap" in read:
-        metrics["gap_T_T1"] = RES.metric(read["gap"]["behind"], "1", len(out["starts"][plan.T]) + len(out["starts"][plan.T1]))
+    read, tried = out["read"], out["trial"]
+    x = read["gap"]
+    metrics["gap_T_T1"] = RES.metric(x["behind"], "1", len(x["by_start"]), None if x["low"] is None else (x["low"], x["high"], 0.95))
+    if tried["new"] is not None:
+        metrics["trial_closed_new_rate"] = RES.metric(tried["new"], "1", 1)
     seeds = sorted({plan.TRIAL_START, plan.MEMORY_START, *(k for v in out["starts"].values() for k in v)})
     told = chain.told_read(read)
     rows = ["| Start | %s |" % " | ".join("%s %s" % (n, chain.NAMES[g]) for n in out["starts"] for g in plan.NETWORKS[n].games)]
@@ -95,8 +107,13 @@ def write(run, out, device, checks):
     for k in sorted({k for v in out["starts"].values() for k in v}):
         rows.append("| %d | %s |" % (k, " | ".join("%.3f" % out["starts"][n][k][g] if k in out["starts"][n] else "" for n in out["starts"] for g in plan.NETWORKS[n].games)))
     sections = [("Distance closed, by start", rows)] if out["starts"] else []
+    took = []
+    for name in glob.glob(os.path.join(steps, "*", "reading.json")):
+        with open(name, encoding="utf-8") as f:
+            took.append(json.load(f)["seconds"])
+    sections.append(("Curves", ["Every look of every step is in curves.csv: %d rows." % curves(steps, os.path.join(run.out_dir, "curves.csv"))]))
     reproduce = ["With `--device mps --teachers GAME=STATE ... --data-dir <the harness's data folder> --rom-dir <the ROMs>`, and the stored games under `runs/%s/games/`. No second run is planned (plan.md, \"Tolerances\")." % run.id]
-    run.write(verdicts={}, metrics=metrics, seeds=seeds, device=device, checks=checks, expected_wall_s=EXPECTED_WALL_S, extra={"copying": chain.dumps(out)}, other_commits=[harness_commit()], sections=sections, reproduce_extra=reproduce)
+    run.write(verdicts={}, metrics=metrics, seeds=seeds, device=device, checks=checks, expected_wall_s=round(sum(took)), extra={"copying": chain.dumps(out)}, other_commits=[harness_commit()], sections=sections, reproduce_extra=reproduce)
     put_first(os.path.join(run.out_dir, "results.md"), told)
     here = [name for name in ("results.json", "results.md") for text in [open(os.path.join(run.out_dir, name), encoding="utf-8").read()] if os.path.expanduser("~") in text or REPO in text]  # noqa: SIM115
     if here:
@@ -108,20 +125,21 @@ def write(run, out, device, checks):
 
 
 def real(args):
-    """The plan, its speed test, or more starts, on the real games."""
+    """The plan, or its speed test, on the real games."""
     from boss import progress
     from copying import chain, child, marks, plan
 
-    speed, more, rehearsal = args.stage == "speed", args.stage == "more", args.rehearse
+    speed, rehearsal = args.stage == "speed", args.rehearse
     name = "speed" if speed else "rehearsal" if rehearsal else "full"
     prov = RES.provenance(os.path.dirname(_SRC))
     runs = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
     root = os.path.join(runs, name)
+    with open(os.path.join(os.path.dirname(_SRC), "plan.md"), encoding="utf-8") as f:
+        if name == "full" and not re.search(r"(?m)^approved: *\S", f.read().split("\n---", 1)[0]):
+            raise SystemExit("the run may not begin: plan.md isn't approved")
     if prov[1] and name == "full":
         raise SystemExit("the run may not begin: there are uncommitted changes: %s" % "; ".join(prov[3][:5]))
     scale = plan.SCALES[name]
-    if more and not os.path.exists(os.path.join(root, FOUND)):
-        raise SystemExit("--stage more goes on from a run that has ended, and there is none")
     args.smoke = rehearsal  # its results stay with the smoke's
     ledger = os.path.join(runs, *(["smoke"] if rehearsal else []), "invocations.jsonl")
     if rehearsal and not os.path.exists(root) and os.path.exists(ledger):
@@ -133,11 +151,10 @@ def real(args):
     try:
         checks = entry.run_checks(argparse.Namespace(src=_SRC, smoke=False)) if not speed else []
         if rehearsal:  # it goes on whatever so few updates give
-            marks.STOP_AT, marks.TOO_FAR = {}, float("inf")
+            marks.SURE_BACK, marks.SURE_GONE = float("inf"), float("-inf")
         if speed:
             r.prepared()
-            rates = {"today": plan.RATE, "squares": plan.RATE}
-            steps = [plan.start_step(scale, plan.SPEED_START, (plan.T, plan.C, plan.T1), rates, "speed"), plan.trial_step(scale, plan.T1), plan.trial_step(scale, plan.B1)]
+            steps = [plan.start_step(scale, plan.SPEED_START, plan.STORED_TRIAL["rate"], "speed"), plan.trial_step(scale)]
             for s in steps:
                 out = r.do(s)
                 log("%s: %.1f s for %d updates; peak %.2f GB" % (s.name, out["seconds"], out["updates"], out["memory_gb"]["peak"]))
@@ -154,14 +171,9 @@ def real(args):
 
         r.waited = beat
         r.prepared()
-        if more:
-            out = chain.further(scale, chain.loads(progress.read_json(r.at(FOUND))), args.networks, args.starts, r.do, r.say)
-        else:
-            out = chain.whole(scale, r.do, r.say, args.ram_cap_gb)
-            if os.path.exists(r.at(FOUND)):
-                out = chain.with_further(scale, out, progress.read_json(r.at(FOUND)), r.do, r.say)
-        progress.write_json(r.at(FOUND), chain.dumps(out))
-        write(run, out, args.device, checks)
+        out = chain.whole(scale, r.do, r.say, args.ram_cap_gb, None if rehearsal else plan.STORED_TRIAL["order"])
+        progress.write_json(r.at("found.json"), chain.dumps(out))
+        write(run, out, args.device, checks, r.at("steps"))
         why = "the outcome: %s" % out["read"]["outcome"]
         r.say("outcome", chain.told_read(out["read"]))
     except chain.Over as e:
@@ -180,7 +192,7 @@ def smoke(args):
     run = entry.Run(__file__, args)
     checks = entry.run_checks(run)
     out = whole.run(os.path.join(run.work, "copying"), command("--smoke-child"))
-    write(run, out, "cpu", checks)
+    write(run, out, "cpu", checks, os.path.join(run.work, "copying", "run", "steps"))
     print("the smoke passed: %s" % whole.told(out), flush=True)
 
 
@@ -190,11 +202,9 @@ def main():
         from copying import smoke as whole
 
         sys.exit((child.main if sys.argv[1] == "--child" else whole.child_main)(sys.argv[2]))
-    p = entry.parser("Whether a transformer that is told its game copies three teachers better than today's network (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["all", "speed", "more"], default="all", help="all: the plan, from where it stopped; speed: 60 updates of each kind of step; more: further starts of --networks after its end")
+    p = entry.parser("Whether Gunhed's gap remains when today's network copies at a better learning rate (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["all", "speed"], default="all", help="all: the plan, from where it stopped; speed: 60 updates of each kind of step")
     p.add_argument("--rehearse", action="store_true", help="the same with a few updates: every step of the real thing in some minutes, its results only under runs/<id>/")
-    p.add_argument("--networks", nargs="+", choices=["B", "B1", "T1"], help="which (more)")
-    p.add_argument("--starts", nargs="+", type=int, help="which starts of them (more)")
     p.add_argument("--teachers", nargs="*", metavar="GAME=STATE", help="for each game the state folder of the training that made its teacher")
     p.add_argument("--games", metavar="FOLDER", help="the teachers' stored games, a folder for each game (default: runs/<id>/games)")
     p.add_argument("--device", choices=("cpu", "mps"), help="where it trains")
@@ -204,7 +214,7 @@ def main():
     args = p.parse_args()
     if args.smoke:
         return smoke(args)
-    needs = ("teachers", "device", "data_dir", "rom_dir") + (("networks", "starts") if args.stage == "more" else ())
+    needs = ("teachers", "device", "data_dir", "rom_dir")
     missing = [n for n in needs if not getattr(args, n)]
     if missing:
         p.error("it needs %s" % ", ".join("--" + n.replace("_", "-") for n in missing))
