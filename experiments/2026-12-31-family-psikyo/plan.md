@@ -58,7 +58,7 @@ No paper's claim is under test: their learners, games and frames differ too much
 - P15: A pretrain-then-fine-tune scheme without a learned model did not help consistently on Atari shooters [[xu2023crosstask#C13]] (prior: CURL on fixed-screen shooters there, PPO on scrolling ones here)
 - P16: Even two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: TRPO on one MuJoCo task; it is why the unit is the source and why one look only)
 - P17: On the PC a pair of Gunbird agents that take turns makes 1,798 decisions a second, so 10M frames each in 46 minutes, a Batsugun pair takes 51, and a pair peaks at 7.9 GB of the card (prior: our timings of 2026-12-22 to 2026-12-30; Strikers 1945 is unmeasured there)
-- P18: With our own kernels, a run killed on the PC's card goes on from its saved state to the same bits (prior: lib/gthrl's README and the resume checks of our earlier runs; it holds only with the same PyTorch build, driver and kernel setting)
+- P18: With our own kernels, a run killed on the PC's card goes on from its saved state with the same weights, optimizer's memory and random numbers, and begins new games, since a saved state holds no game in progress (prior: lib/gthrl's README, section Resuming, and the resume checks of our earlier runs; it holds only with the same PyTorch build, driver and kernel setting; corrected on 2026-12-31, see "New games at every 5M mark")
 - P19: In Gunhed a still ship loses 1.00 ships a minute while agents from nothing lost 1.41 to 1.63 at 10M frames and random play loses 1.85, and the stored Gunhed agents chose no direction in at most 0.195 of their decisions, from which the parking mark of 0.24 comes (prior: the plan and results page of our run 2026-12-28-second-game)
 - P20: The eight stored Gunbird runs pressed the shot anew in 0.25 of their decisions in their first 0.4M frames, which is chance, and in 0.21 to 0.24 at 18M to 20M, and Gunbird's fire is full from about 3.7 presses a second, which chance gives (prior: their stored logs and the meters' code, read by a reviewer on 2026-12-31; Strikers 1945's fire rate is unmeasured)
 - P21: In those eight runs an agent's number at 3M to 5M goes with its number at 8M to 10M at a correlation of 0.57 (prior: eight pairs of numbers from the stored logs, so a rough figure; the simulation of the look uses it)
@@ -79,6 +79,8 @@ No claim is tested, so there are no verdict lines. The marks are fixed now, befo
 | **Does it last** | 18M to 20M frames | is the network still ahead once a fresh one has had 20M frames? |
 
 Each question has its own reading by the same marks. The second is read only if Zoey lets the training go on after 10M.
+
+**The frames, exactly** (noted on 2026-12-31): the log has a row every 409,600 frames, and a stretch is the rows that end in it. So "3M to 5M" is the frames from 2.87M to 4.92M, "8M to 10M" those from 7.78M to 9.83M, "18M to 20M" those from 17.61M to 19.66M, and the "first 0.4M" the first row. It is the same for all sixteen agents, and the code and the page say these numbers.
 
 - **Why stage 1:** it is Gunbird's measure, and it is the same stretch of the game for every agent. An agent that beats the first boss goes on to a harder stage; the whole game's number would punish it for that.
 - **What it reads, in plain words: how long a game lasts.** While no agent clears stage 1, every game ends with all ships lost, so the number is the ships of a game over its minutes. The page says so.
@@ -112,7 +114,7 @@ The last row is the stretch from 77M to 79M. From 78M to 80M it reads 1.34, and 
 
 The question is "faster", so every gain is also given in frames.
 
-- **Frames saved** is 9M minus the frames at which the sources' mean curve first reaches the level the fresh agents have at 8M to 10M. The curve is read in stretches of 2M frames, moved by 1M. "Over 8M" if the sources are there from their first stretch; "none" if they never reach it.
+- **Frames saved** is 9M minus the frames at which the sources' mean curve first reaches the level the fresh agents have at 8M to 10M. The curve is read in stretches of 2M frames, moved by 1M. "Over 8M" if the sources are there from their first stretch; "none" if they never reach it. A stretch counts at its middle, the fresh agents' as the sources' (noted on 2026-12-31 after the code review): so the same curve is 0 frames ahead of itself, and the first stretch, 0 to 2M, is 8M before 9M.
 - **For a harm,** the same the other way: how many frames earlier the fresh agents' curve was where the sources are at 8M to 10M.
 - **By Gunbird's stored logs** (P5), until Strikers 1945 has its own curve:
 
@@ -352,6 +354,13 @@ On the Mac's processor, before anything runs on the PC. No training, no card. 10
 - **Its limits:** 100 games a player leave a few percent of luck in each number, so the rules ask for the mean and for 6 of 8. A blind twin copies how often each action comes, not when.
 - Also from these games: the parked ship's number for Strikers 1945, each player's `no_direction_share`, and whether random play fires at full rate there (P20 has it for Gunbird only).
 
+**A change of 2026-12-31, after the approval and before any game of stage 0 was played; decided by the supervisor after the code review and told to Zoey. It makes the measure more exact, not easier: the readings' rules and their marks (5%, 10%, 6 of 8) stay as they are.**
+
+- **Random play gets 800 games, not 100:** eight times the same 100 starts as every other player, each time with draws of its own.
+- **Why:** "habit helps" and "starts worse" read eight numbers against random play's one number. If that one number is off by luck, all eight move against it together, and "6 of 8" doesn't guard against it. With 800 games its luck is about a third of what it was.
+- **Beside each reading the page gives a range,** from drawing the eight sources (each with its twin) and every player's games again, with replacement, 2,000 times: a 95% range for each of the three differences, and in how many of the draws each reading holds. The range is beside the mark and changes no reading.
+- **It takes about 25 minutes more** than the 75 that the budget has for stage 0, by the same unmeasured pace.
+
 ### The sides of the training
 
 | Agent | Starts from | Seed |
@@ -393,12 +402,24 @@ A pair is two agents that take turns on the card. **Each pair holds one source a
 - **What it does to the readings: nothing.** The agents, their seeds and their frames are the same.
 - **After any break the chain goes on exactly** where it stood, with the pairs left over first. The look waits until all eight pairs are at 5M.
 
+### New games at every 5M mark
+
+**A correction of 2026-12-31, found while building, agreed by the supervisor and told to Zoey. It changes the method, not the question or the marks.**
+
+- **What a saved state holds:** the network, the optimizer's memory, the random numbers and the counters. It holds no game in progress.
+- **What begins anew when a run goes on from one:** its games. So a run that stops and goes on is not the same, bit for bit, as one that never stopped: P18 as first written said more than is true.
+- **The rule, for both sides alike:** every run begins new games at every 5M mark, whether or not a pass ends there. The trainer leaves and enters its loop at each mark. A run in passes and a run straight through then do the same thing at the same frames.
+- **What the check of the passes asserts:** the same bits across a break at a mark, on the processor; on the PC's card as exact as the card is, by the line of `2026-12-31-far-rung`'s resume check there.
+- **What it costs:** the games in progress, once every 5M frames, for all sixteen agents alike.
+- **The stored Gunbird runs** began new games only at their pauses and kills. Their numbers stand as they are; this is one more way in which these runs differ from them, and it is the same for both sides here.
+- **A pause, a kill or a fault inside a piece** still begins new games. The page counts them for each agent, both sides beside each other.
+
 ### Going on past 20M
 
 **Every run can be taken past 20M frames later, as an exact continuation.**
 
 - **The learning rate has no break.** It falls along one straight line from 0.00025 at the first frame to 0.0001 at 80M, whatever a run's end. At 20M it is 0.000213, 85% of the start. From 80M on it stays at 0.0001. So 20M to 80M is the same run gone on, as 10M to 20M is.
-- **The whole state at 20M is kept for all 16 agents, both sides.** A run goes on from it to the same bits as one that never stopped (P18).
+- **The whole state at 20M is kept for all 16 agents, both sides.** A run goes on from it to the same bits as one that never stopped, since every run begins new games at each 5M mark anyway ("New games at every 5M mark"). Noted on 2026-12-31 after the code review: this is shown on the made-up game of the checks; on the real game it is not shown. Every agent of both sides passes the same marks the same way, so neither side gains by it.
 - **The chain takes a later end as a setting,** not as a change of code: the end of the last pass is given at the launch, and the marks at which states are saved follow from it.
 - **Extending is Zoey's decision, and both sides go on alike:** the same pairs, to the same end. One side alone is never extended.
 - **A reading after an extension that was chosen because of the 20M result says so.** The two questions of this plan stay as read at 10M and 20M. A later reading is shown beside them, with the reason it was asked for, and has no mark of this plan.
@@ -440,7 +461,7 @@ Each can fail, and each is tried with a planted fault. The code starts from step
 - **Stage 0:** a blind twin picks each action as often as it was told, to within the luck of its draws; a stored network played twice with one seed gives the same games; the four readings on made-up numbers, on both sides.
 - **Mixed pairs:** a source agent's and a fresh agent's rows are the same bits whether its partner is one or the other.
 - **A later end:** the chain given an end past the last mark goes on from the kept states and saves at the marks that follow from it, at the smoke's scale, with no other setting changed.
-- **Passes:** a run that ended at each pass's mark and went on gives the same bits as one that ran straight through, at the smoke's scale with three marks: the weights, the optimizer's memory, the random numbers, and every log row but its clock. Compared by name are the learning rate and the entropy weight in each row, the frames at which states are saved, and the stretches' counters. A planted fault for each: a rate that falls towards the pass's end, a counter that begins anew with a pass.
+- **Passes:** a run that ended at each pass's mark and went on gives the same bits as one that ran straight through (both begin new games at every mark, see "New games at every 5M mark"), at the smoke's scale with three marks: the weights, the optimizer's memory, the random numbers, and every log row but its clock. Compared by name are the learning rate and the entropy weight in each row, the frames at which states are saved, and the stretches' counters. A planted fault for each: a rate that falls towards the pass's end, a counter that begins anew with a pass.
 - **The chain by itself:** on made-up logs it goes on after a look that reads neither, notes an early yes and goes on, stops on an early harm or a failed game check with a message, goes on from the kept states afterwards, and stops after 10M for the decision.
 - **The advice after 10M:** each reading gives the advice of the plan's table, on made-up logs.
 - **Resume:** a run killed before its first save starts from the same network again; one killed later goes on exactly.

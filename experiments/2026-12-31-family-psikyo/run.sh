@@ -6,13 +6,26 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
+#   (no --stage)           the checks, and the readings from the stored logs in src/stored/: this is what is reproduced. Nothing is trained.
+#   --stage zero --data-dir <folder> --rom-dir <folder> --sources <folder>    stage 0 on the Mac's processor: the stored networks, their blind twins, random play and parked ships play
+#                          the game untrained, 100 games each, into runs/<id>/zero; it goes on where it was cut off. The sources' folder (src/boss/start.py) is only read.
+#   --stage look --data-dir <folder> --rom-dir <folder>    the checks of Strikers 1945 on the real game (lib/gthrl/strikers_look.py) with this experiment's code, on the Mac.
+#   --stage pause --watcher <made-up|live>    on TheaterPC, before anything else there: whether the runs leave the card while the PC is used, on a made-up game.
+#   --stage card --device cuda --sources <folder>    the checks on the card and on the real stored networks, without a game.
+#   --stage measure --pair pair1 --sources <folder>    the speed test on TheaterPC: under 15 minutes, the pair side by side from its start, after the checks on the card.
+#   --stage train --exploratory --gates-clear --pair <pair1..pair8> --end <5M|10M|20M|a later multiple of 5M> --sources <folder>    one pair's pass there, from its start or its kept
+#                          state to that frame. It asks for a speed test of this very code that passed, and for room on the disk.
+#   --stage decide --end <the pass's end>    there, once every pair is at that frame: the look and the game check after 5M (exit 30: the chain stops), the break after 10M (exit 31).
+# While it trains (chain/pc/pause.cmd first, chain/pc/go-on.cmd after): src/boss/course.py changes the learning rate or the bonus, and says which run goes on.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
 #   UV            the uv to use; default: uv on PATH, else uv $UV_VERSION installed under
 #                 runs/<id>/.boot. Needed only to build the venv without PYTHON_BASE, or to
 #                 install a non-empty requirements.txt.
+#   GTHRUN_PYTHON  on Windows, a CPython 3.12 python.exe, for lib/gthrl/check.sh --setup.
+#   GTH_HARNESS_URL  where check.sh fetches the harness from (default: GitHub); a local checkout works.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 
 set -euo pipefail
@@ -36,6 +49,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
@@ -75,6 +91,18 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. Every stage trains or plays through lib/gthrl: its check.sh builds the harness at its pinned commit under
+#     runs/gthrl/, and a .pth puts it on this venv's path.
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/harness.pth"
+bash "$REPO/lib/gthrl/check.sh" --setup
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/harness.pth"
+
+# One BLAS thread in every process: OpenBLAS sizes its buffers by the core count, and the memory
+# guard counts them for every environment (2026-12-15-gunbird-gamma's run.sh).
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
