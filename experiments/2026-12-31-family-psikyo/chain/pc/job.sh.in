@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# family-psikyo at @SHA@ on TheaterPC, through the launcher: fp-@SHA@.sh checks | smoke | made-up | card | measure | train [--resume] | on <end> [--resume]. The first job makes the checkout, whichever it is.
+# checks: everything before the training in one job, the short ones that can fail first: card (the stored files' answers, start, resume and passes on the card), made-up (the pause), measure (the speed
+# test, with a kill and a resume on the real game), smoke (the whole check set); the first that fails ends the job with its exit code.
+# train: every pair to 5M frames, the look and the game check (src/main.py --stage decide: exit 30 ends the job), every pair on to 10M, and there the job ends for Zoey's decision.
+# on <end>: every pair on from its kept state to that frame, 20000000 or a later multiple of 5M; only after her yes. A pair that ends otherwise ends the job.
+# on 10000000: only after the job stopped itself at 5M by the early harm or the game check, and only on her word: every pair on to the break at 10M. Not after a start that wasn't the plan's.
+# Nothing under D:\research is deleted or overwritten: the stored networks are copied, not moved, into a folder of this experiment's own.
+set -u
+D=/d/research/boss-survival; R=$D/fp-@SHA@; E=2026-12-31-family-psikyo; MODE=$1; shift
+LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which was put off and hasn't passed; only read
+S0=$D/family-psikyo-sources                                                          # the stored networks, each with the pictures that its answers are on (src/boss/start.py)
+if [ ! -e "$R" ]; then
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-family-psikyo "$D/fp-@SHA@.bundle" "$R" || exit 91
+  git -C "$R" config core.autocrlf false
+fi
+cd "$R" || exit 91
+case "$(git rev-parse HEAD)" in @SHA@*) ;; *) exit 92 ;; esac
+[ -z "$(git status --porcelain)" ] || exit 92
+PY0="$(tr -d '\r\n' < /d/research/tools/python312.txt)"
+export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c648ac1/runs/gthrl/.boot/Scripts/uv.exe UV_OFFLINE=1
+[ -x "$UV" ] || exit 96
+# A file that is there already is left as it is. The copies are compared with the SHA-256 that the plan's files have (src/boss/start.py, which checks them again at each start).
+PROBE=20c6d54d9d2e42ef720d9be51cec7620fad69675682fa55fd35e9356d22904ec
+is() { [ "$(sha256sum "$1" | cut -c1-64)" = "$2" ] || { echo "$1 isn't the file that the plan names"; exit 95; }; }
+take() { [ -e "$2" ] && [ -e "$3/probe.npy" ] || { echo "no stored network at $2"; exit 95; }; mkdir -p "$S0/$1" || exit 95; [ -e "$S0/$1/$(basename "$2")" ] || cp -n "$2" "$S0/$1/" || exit 95; [ -e "$S0/$1/probe.npy" ] || cp -n "$3/probe.npy" "$S0/$1/" || exit 95
+  is "$S0/$1/$(basename "$2")" "$4"; is "$S0/$1/probe.npy" "$PROBE"; }
+# The eight Gunbird runs' state folders on the PC, which chain/pc/submit.sh is given (they are only read): 2026-12-25-color-timing's (kind A) and 2026-12-26-power-habit's (kinds B, C and D).
+CT='@COLOR_TIMING@'; PH='@POWER_HABIT@'
+take A1 "$CT/runs/four-seed1/snapshots/20M-1cee0bcf.pt" "$CT" bc391bad3c989078fbd28ea020c3b4649d5adf2ae0463867fb9d7dc9bb768b7c
+take A2 "$CT/runs/four-seed2/snapshots/20M-a1ac326e.pt" "$CT" 121c928545b030c7097f7b30166c8373aa27d6aae786068f10f586077ba865b2
+take B1 "$PH/runs/free4-seed1/snapshots/20M-46a90da3.pt" "$PH" 6134e579f7da6a6e68881b8f274bd05fd5fbc21625f657a9a32f00a79101f6a6
+take B2 "$PH/runs/free4-seed2/snapshots/20M-19276743.pt" "$PH" 14e55f03bebc0799527c3ee0fb19034169a413fa24301e41f03183fc00dc8a26
+take C1 "$PH/runs/levels4-seed1/snapshots/20M-473a38ee.pt" "$PH" 6b4275f9b446c9a99f8d013d0af3f9b3184f451e647965e958cdde2d478d5eed
+take C2 "$PH/runs/levels4-seed2/snapshots/20M-6e588c5a.pt" "$PH" db4afda72415bd305f09a5350a60912145627a5658fe2405786f22c32757a781
+take D1 "$PH/runs/points4-seed1/snapshots/20M-08b3599d.pt" "$PH" c331d816611ddf8df9b75f9213e5a8f53b1e8a31bc9c05b101e12aee8b76b24f
+take D2 "$PH/runs/points4-seed2/snapshots/20M-48c66d53.pt" "$PH" 89a63aaed38b893557d22200cb42c9fdd8249a362c4da61086ff112678b09a06
+mkdir -p "runs/$E"
+if [ ! -e "runs/$E/pause-live.json" ]; then
+  [ -e "$LIVE" ] || { echo "gunhed-longer has no pause-live.json"; exit 97; }
+  cp "$LIVE" "runs/$E/pause-live.json" || exit 97
+fi
+date -u +"$MODE start %FT%TZ $*"
+ARGS=(--device cuda --data-dir 'D:\research\boss-survival\data-9f89893' --rom-dir 'D:\research\roms' --ram-cap-gb 24 --sources 'D:\research\boss-survival\family-psikyo-sources')
+PAIRS="pair1 pair2 pair3 pair4 pair5 pair6 pair7 pair8"
+# Every pair to the frame $1; a pair that is there already is left alone (src/main.py writes done-<pair>-<end>.json at its good end).
+pass() {
+  for P in $PAIRS; do
+    [ ! -e "runs/$E/done-$P-$1.json" ] || continue
+    MORE=(); [ ! -e "runs/$E/state-$P" ] || MORE=(--resume)
+    bash experiments/$E/run.sh --stage train --pair "$P" --end "$1" --exploratory --gates-clear "${ARGS[@]}" ${MORE[@]+"${MORE[@]}"} || return $?
+  done
+  bash experiments/$E/run.sh --stage decide --end "$1"
+}
+check() {
+  case "$1" in
+    smoke) bash experiments/$E/run.sh --smoke ;;
+    made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24 ;;
+    card) bash experiments/$E/run.sh --stage card --device cuda --sources 'D:\research\boss-survival\family-psikyo-sources' ;;
+    measure) bash experiments/$E/run.sh --stage measure --pair pair1 "${ARGS[@]}" ;;
+  esac
+}
+case "$MODE" in
+  smoke|made-up|card|measure) check "$MODE"; S=$? ;;
+  checks) for ONE in card made-up measure smoke; do date -u +"$ONE start %FT%TZ"; check "$ONE"; S=$?; echo "CHECK $ONE exit $S"; [ "$S" = 0 ] || break; done ;;
+  train) pass 5000000; S=$?
+    if [ "$S" = 0 ]; then pass 10000000; S=$?; fi
+    if [ "$S" = 31 ]; then echo "the break after 10M frames, for Zoey's decision"; S=0; fi ;;  # the plan's own end of this job
+  on) case "$1" in *[!0-9]*|"") exit 93 ;; esac
+    case "$1" in 0*) exit 93 ;; esac
+    if [ "$1" = 10000000 ]; then grep -q '"exit": 30' "runs/$E/decided-5000000.json" 2>/dev/null || { echo "on 10000000 is for a job that stopped itself at 5M"; exit 94; }
+      ! grep -q "a run didn't begin as the plan has it" "runs/$E/decided-5000000.json" || { echo "a run didn't begin as the plan has it: no pass gets over that, so nothing goes on"; exit 94; }
+    else [ "$1" -gt 10000000 ] && [ -e "runs/$E/decided-10000000.json" ] || { echo "on <end> comes after the break at 10M"; exit 94; }; fi
+    pass "$1"; S=$?
+    if [ "$1" = 10000000 ] && [ "$S" = 31 ]; then echo "the break after 10M frames, for Zoey's decision"; S=0; fi ;;
+  *) exit 93 ;;
+esac
+echo "RUN_EXIT=$S"; date -u +"$MODE end %FT%TZ"
+exit $S

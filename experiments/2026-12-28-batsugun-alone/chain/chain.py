@@ -64,6 +64,8 @@ GOING = ("queued", "running", "incoming")
 """The launcher's words for a job that hasn't ended."""
 OF_RUN = ("feed.jsonl", "resumes.jsonl", "deaths.jsonl", "halted.json")
 TASK = "research-exp-batsugun-alone"
+WHAT = "the Batsugun training"
+"""What the watches' notes call the training that this chain follows; a chain built on this one sets its own."""
 
 
 def read(path, default=None):
@@ -446,7 +448,7 @@ class Chain:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text + "\n")
-        p = subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "An alarm of the Batsugun training. Its text is the result.", "cmd", "cat '%s'" % path], capture_output=True, text=True, timeout=30)
+        p = subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "An alarm of %s. Its text is the result." % WHAT, "cmd", "cat '%s'" % path], capture_output=True, text=True, timeout=30)
         self.log("alarm %s: %s%s" % (key, text.replace("\n", " | "), "" if p.returncode == 0 else " (NOT SENT: %s)" % (p.stderr or p.stdout).strip()[-200:]))
         return p.returncode == 0
 
@@ -485,7 +487,7 @@ class Chain:
         t = max(read(self.at(f), {"t": 0})["t"] for f in ("tick.json", "started.json"))
         if self.now() - t <= NO_TICK:
             return 1
-        print("The Batsugun training's chain on the Mac hasn't come to its end for %.0f min: nothing is copied, played or watched. See chain.log in its folder, then add the watch again (chain.py start)." % ((self.now() - t) / MIN))
+        print("%s's chain on the Mac hasn't come to its end for %%.0f min: nothing is copied, played or watched. See chain.log in its folder, then add the watch again (chain.py start)." % (WHAT[0].upper() + WHAT[1:]) % ((self.now() - t) / MIN))
         return 0
 
     def watcher(self):
@@ -502,7 +504,7 @@ class Chain:
         self.awake()
         for name, command in self.watches().items():
             subprocess.run([*self.watcher(), "remove", name], capture_output=True)
-            subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "The Batsugun training's chain on the Mac", "cmd", command], check=True)
+            subprocess.run([*self.watcher(), "add", name, "--notify", self.c.get("notify", "main"), "--note", "%s's chain on the Mac" % (WHAT[0].upper() + WHAT[1:]), "cmd", command], check=True)
         return 0
 
     def stop(self):
