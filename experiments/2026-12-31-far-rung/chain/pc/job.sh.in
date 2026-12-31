@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# far-rung at @SHA@ on TheaterPC, through the launcher: fr-@SHA@.sh smoke | made-up | card | measure <pair> | control | train [--resume]. smoke comes first: it makes the checkout.
+# train: the pairs one after the other, each to its end; a pair that ends otherwise ends the job. Nothing under D:\research is deleted or overwritten: the stored networks are copied, not moved, into a folder of this experiment's own.
+set -u
+D=/d/research/boss-survival; R=$D/fr-@SHA@; E=2026-12-31-far-rung; MODE=$1; shift
+LIVE=$D/gl-b129e011/runs/2026-12-27-gunhed-longer/pause-live.json                   # the live pause test, which was put off and hasn't passed; only read
+S0=$D/far-rung-sources                                                               # the stored networks, each with the pictures that its answers are on (src/boss/start.py)
+if [ "$MODE" = smoke ] && [ ! -e "$R" ]; then
+  GIT_LFS_SKIP_SMUDGE=1 git -c core.autocrlf=false clone -q --branch exp-far-rung "$D/fr-@SHA@.bundle" "$R" || exit 91
+  git -C "$R" config core.autocrlf false
+fi
+cd "$R" || exit 91
+case "$(git rev-parse HEAD)" in @SHA@*) ;; *) exit 92 ;; esac
+[ -z "$(git status --porcelain)" ] || exit 92
+PY0="$(tr -d '\r\n' < /d/research/tools/python312.txt)"
+export PYTHON_BASE="$PY0" GTHRUN_PYTHON="$PY0" UV=/d/research/first-loop/run-c648ac1/runs/gthrl/.boot/Scripts/uv.exe UV_OFFLINE=1
+[ -x "$UV" ] || exit 96
+# A file that is there already is left as it is; each start checks every file by its SHA-256.
+take() { mkdir -p "$S0/$1" || exit 95; [ -e "$S0/$1/$(basename "$2")" ] || cp -n "$2" "$S0/$1/" || exit 95; [ -e "$S0/$1/probe.npy" ] || cp -n "$3/probe.npy" "$S0/$1/" || exit 95; }
+PS=$D/ps-6108aacd/runs/2026-12-28-two-games-pull-stays/state; TG=$D/tg-003be3d5/runs/2026-12-27-two-games/state
+BA=$D/ba-4ff3f8f6/runs/2026-12-28-batsugun-alone/state-batsugun; CT=$D/ct-1ca2665f/runs/2026-12-25-color-timing/state
+take taught-1 "$PS/runs/four-seed1/snapshots/40M-3384701d.pt" "$PS"
+take taught-2 "$PS/runs/four-seed2/snapshots/40M-c6bfd893.pt" "$PS"
+take untaught-1 "$TG/runs/four-seed1/snapshots/40M-41fb9d3c.pt" "$TG"
+take untaught-2 "$TG/runs/four-seed2/snapshots/40M-ddea7115.pt" "$TG"
+take alone "$BA/runs/four-seed1/snapshots/10M-09c8194f.pt" "$BA"
+take teacher "$CT/runs/four-seed1/snapshots/80M-325d6b27.pt" "$CT"
+mkdir -p "runs/$E"
+if [ "$MODE" != smoke ] && [ ! -e "runs/$E/pause-live.json" ]; then
+  [ -e "$LIVE" ] || { echo "gunhed-longer has no pause-live.json"; exit 97; }
+  cp "$LIVE" "runs/$E/pause-live.json" || exit 97
+fi
+date -u +"$MODE start %FT%TZ $*"
+ARGS=(--device cuda --data-dir 'D:\research\boss-survival\data-9f89893' --rom-dir 'D:\research\roms' --ram-cap-gb 24 --sources 'D:\research\boss-survival\far-rung-sources')
+case "$MODE" in
+  smoke) bash experiments/$E/run.sh --smoke; S=$? ;;
+  made-up) bash experiments/$E/run.sh --stage pause --watcher made-up --device cuda --ram-cap-gb 24; S=$? ;;
+  card) bash experiments/$E/run.sh --stage card --device cuda --sources 'D:\research\boss-survival\far-rung-sources'; S=$? ;;
+  measure) bash experiments/$E/run.sh --stage measure --pair "$1" "${ARGS[@]}"; S=$? ;;
+  control) MORE=(); [ ! -e "runs/$E/state-control" ] || MORE=(--resume)  # the control alone: 100 iterations of the stored fresh agents' seeds, a check before the training
+    bash experiments/$E/run.sh --stage train --pair control --exploratory --gates-clear "${ARGS[@]}" ${MORE[@]+"${MORE[@]}"}; S=$? ;;
+  train)
+    S=0
+    for P in control taught untaught fresh; do
+      [ ! -e "runs/$E/done-$P.json" ] || continue  # written at a pair's good end (src/main.py)
+      MORE=(); [ ! -e "runs/$E/state-$P" ] || MORE=(--resume)
+      bash experiments/$E/run.sh --stage train --pair "$P" --exploratory --gates-clear "${ARGS[@]}" ${MORE[@]+"${MORE[@]}"}; S=$?
+      [ "$S" = 0 ] || break
+    done
+    # The pair "again", two more agents from nothing, only when the control found that the stored fresh agents don't count (plan.md).
+    if [ "$S" = 0 ] && [ ! -e "runs/$E/done-again.json" ]; then
+      [ -e "runs/$E/control.json" ] || { echo "the control left no control.json"; exit 98; }
+      if "$PY0" -I -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8"))["counts"] is False else 1)' "runs/$E/control.json"; then
+        MORE=(); [ ! -e "runs/$E/state-again" ] || MORE=(--resume)
+        bash experiments/$E/run.sh --stage train --pair again --exploratory --gates-clear "${ARGS[@]}" ${MORE[@]+"${MORE[@]}"}; S=$?
+      fi
+    fi ;;
+  *) exit 93 ;;
+esac
+echo "RUN_EXIT=$S"; date -u +"$MODE end %FT%TZ"
+exit $S
