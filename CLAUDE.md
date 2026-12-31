@@ -45,7 +45,8 @@ Read the docs for the area you touch:
   `check.sh`, the check every commit touching them runs.
 - [lib/gthrl/README.md](lib/gthrl/README.md): before writing or changing RL training on the
   harness's games (PPO, encoders, the LSTM core, distillation, per-game heads), exporting or
-  training on a person's recordings ("Demonstrations"), its `check.sh` or the Pong check.
+  training on a person's recordings ("Demonstrations"), bringing a new game into the training code
+  ("Strikers 1945"), its `check.sh` or the Pong check.
 - [lib/gthrun/README.md](lib/gthrun/README.md): before writing an experiment's run machinery
   (shards, memory caps, resumable loaders, measuring settings, profiling, the results writer)
   or changing `lib/gthrun`, its pinned venv or `check.sh`.

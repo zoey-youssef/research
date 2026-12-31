@@ -53,6 +53,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `demos` | A person's recordings as training data: the labels' rules (`step_actions`, `find_episodes`, `step_rewards`) and the reader `DemoSet`; `export_demos.py` writes a set ("Demonstrations") |
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
 | `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention ("The attention block's kernels"); `nvrtc` compiles them at run time |
+| `strikers`, `strikers_look` | Strikers 1945 for an experiment's training code: its boss and its scroll read from the stage's script, the game's entry (`strikers.game`), and the checks on the real game ("Strikers 1945") |
 | `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `squares.py`: what `Squares` costs beside `impala`; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
@@ -1171,6 +1172,81 @@ Each case goes through these phases, every run in the same one at the same time:
   its weight was there. Untrained networks (no `--networks`) lose their ships soon, so resets are too frequent.
 - `tests/test_speed.py` checks that a measured run trains to the same weights, bit for bit (on the CPU).
 
+## Strikers 1945
+
+The games' entries live in each experiment's own `scoring/game.py`, and finished experiments are
+frozen. So a game that no experiment has trained on yet is prepared here: `strikers.py` holds what
+its entry needs, and `strikers_look.py` checks it on the real game with an experiment's training
+code. The experiment that trains on it adds one line to its `scoring/game.py`,
+`STRIKERS = strikers.add(sys.modules[__name__])` (from `gthrl import strikers`), and its name to its
+settings' games. It also has to choose what its per-game tables say of the game: three-games'
+`boss/shared.py` names each game's measure for stopping a pair (Gunbird's is ships lost a minute in
+stage 1, the others' over the whole game) and has no line for this one.
+
+**What the game is to the training code.** The same as Gunbird wherever it was checked: the Psikyo
+board and FBNeo, a picture of 224 by 320 turned upright, the same two buttons and so the same 36
+actions, a shot that has to be tapped (held, it fires once), three ships, an episode that ends at
+GAME OVER, and the ship's x and y in the same pixels. The harness lists both under
+`cores.HIDES_FRAMES`, so a step's unseen frames aren't drawn.
+
+**What differs, and what `strikers.py` does about it** (the harness's games/s1945/README.md has the
+evidence for every address):
+
+| | Gunbird | Strikers 1945 | The entry |
+|---|---|---|---|
+| A boss is on screen | one byte | no byte: the stage's script has come to its boss's step | `boss` reads the script's address from the 128 object slots |
+| The background in a fight | stands | runs on, over the same rows | `scroll` is 0 in a fight and while its boss falls, as Batsugun's is in a fight |
+| The background elsewhere | stands at a mini-boss | runs on at three places where the script waits for large enemies (stages 6 to 8 of a loop, 1,300 to 3,200 frames each) | `scroll` is 0 at `WAITS`, so they are stops of the stage like a mini-boss's |
+| The shot's level | mapped | not mapped | `power` reads 0, one level |
+| A boss killed or outlasted | a kill's points | not known | no clear counts as a kill (`kill_points=None`); the reward's rules "BEFORE" pay every clear alike |
+| Items on screen | a table of 32 slots | not mapped | none |
+| A new ship's bombs | | 2, which are no pickup | `refills=True` |
+| Ground paid between a fight's last unit and the clear | 4 frames at each of 2 clears | 32 to 92 frames at each of 8 clears: 0.3 to 0.9 of reward, beside 10 for the clear | `scroll` is 0 while the boss falls, which doesn't cover all of that time; left so, and bounded at 120 frames by `alive` |
+
+The unit of 4 frames in which the script comes to a wait still pays its 4 frames of ground: the
+position goes to 0 on it, with no boss up. Without the rule the kept-alive game below would have
+been paid for about 5,900 frames of ground at the three waits, a quarter of the game's 22,108.
+
+**Sprite labels.** `sprite_hw = "psikyo"` gives Strikers 1945 the same raw sprite lists and owner
+planes as Gunbird (the harness's docs/recording-format.md, "Sprite labels", and
+docs/sprite-boards/psikyo.md, where 30.3% of its measured sprites show no pixel, against 8.7% of
+Gunbird's). They say where sprites are, not what they are: every experiment that used them for
+Gunbird brought a table of its own (which codes are bullets, a role per code and palette), and
+those tables, the bullets' place in the memory and the ship's hit box would have to be made anew
+for this game. The harness has no object lists or graphs of another kind.
+
+**The checks on the real game** (`strikers_look.py`; it needs the ROMs, so CI runs none of it):
+
+```
+python -I -B lib/gthrl/strikers_look.py --data-dir <the harness's data> --rom-dir <the ROMs> [--parts ...] [--out found.json]
+```
+
+It copies an experiment's `src` (`--src`, by default 2026-12-29-three-games') to
+`runs/strikers-look-<experiment>/src`, adds the entry to the copy and runs these parts with the
+copy's code, each in a process of its own (`--has-entry` for a src that has the entry itself):
+
+| Part | What must hold, or what is measured | On the Mac, 2026-12-31 |
+|---|---|---|
+| `pay` | In random games to their end, the training's lost ships, stage clears and points are the harness's own reward terms (`GameReward`) in every unit of 4 frames; the pay returned is the weights on those; a planted miscount shows | 6 games, 0 differences |
+| `alive` | The same in a game whose ship is kept alive through loop 1: 8 clears, each with its boss seen before; no ground paid in a fight, or at a wait past the unit that came to it, and at most 120 frames between a fight and its clear. Beside it a Gunbird game of 2 stages, for that last number | 16,711 units, 153 ships lost, 0 differences; the layers moved in 8,430 units of fights and 1,486 of 1,532 units at waits |
+| `picture` | The mean of the pictures cut out around the ship's place by the memory shows the ship only if the picture is upright and half the screen's size; the same rule holds in Gunbird, and both pictures are 160 by 112 | sharpness 1.43 upright against 0.38 at most otherwise (Gunbird: 0.87 against 0.38, 2.3 times where the rule asks 2: a harness change that blurs Gunbird's ship a little would fail the part for Gunbird's sake) |
+| `buttons` | The actions are Gunbird's 36 and press the same buttons; held on the real game, each moves the ship its way and takes a bomb exactly when it holds the bomb; the tapped shot scores, the held one doesn't | 36 actions, 18 bombs, 3,500 points tapped and 0 held |
+| `ends` | With no button pressed, three ships are lost, only the third ends the game, with one game over, and the next game starts with three: the same in Gunbird | the same events in both |
+| `replay` | A stored game played again from its seed and decisions gives the same pictures and pay, a changed decision doesn't, and the experiment's video check (`boss.look.filmed`) plays it back | 504 decisions, identical |
+| `speed` | A measurement, which fails only if a game doesn't run: frames a second of one environment as training makes it, memory reads and resets included | three runs on a busy Mac (load 14): 1,154 to 1,591, Gunbird 1,358 to 1,736, Batsugun 1,718 to 2,067; the best rounds 1,782, 1,822 and 2,155. Not told apart from Gunbird's; 109 MB a process |
+| `train` | The experiment's short training on real games (`boss.look.together`): the real scheduler, trainer and environments on the CPU, one network on Strikers 1945, Gunbird and Batsugun | 100 iterations, every game played and was paid for ground and for scores |
+
+Reading a row of the entry takes 25 microseconds against 3 for Gunbird's (the object slots are read
+twice), about 1% of the 2.2 to 3.5 ms that 4 frames of the game took. No part uses a GPU: the speed on a
+card, and whether a network that knows Gunbird loads with new action and value layers, belong to
+the experiment's own checks on that card. A part that breaks counts as failed and the others still
+run, so `--out` always has what was found; on Windows nothing has been run.
+
+`tests/test_strikers.py` checks the readings on made-up memory, the entry in three-games' code (a
+made-up game with a wait, a fight, a boss's fall and lost ships, paid as the rules say), the copy,
+and that each part's judgement notices planted faults; with `GTHRL_DATA_DIR` and `GTH_ROM_DIR`
+(holding `s1945.zip` and `gunbird.zip`) set it also runs `pay`, `picture`, `buttons` and `ends`.
+
 ## MPS
 
 - **No float64.** MPS has no double type; the vector env's rewards are float64, so the
@@ -1207,7 +1283,7 @@ teacher; checkpoint and resume), and the readouts on a test-core game with lives
 return, across same-step resets and in the trainer's log), and the evaluator (a seed plays
 the same game whatever ran before it and in a spawned process; recordings; the summary), the evaluation pool (workers killed, crashed, hung
 or out of memory lose no game), the distance clocks, and
-clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), and the
+clips (a recording to MP4 and back: frame count, size, rate and which frames it shows), Strikers 1945's readings and entry ("Strikers 1945"), and the
 demo set's rules and a whole export of test-core recordings, the profiling ("Profiling a run"), and the time split and the update's details ("Where the time goes"). CI runs it on macOS and, with the Linux CUDA venv,
 on Ubuntu 24.04, both on the CPU (`.github/workflows/lib-gthrl.yml`).
 
