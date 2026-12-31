@@ -856,5 +856,6 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-30-copy-rate | done |  |  |
 | 2026-12-30-game-token | done |  |  |
 | 2026-12-31-copies-play | done |  |  |
+| 2026-12-31-family-psikyo | proposed |  |  |
 | 2026-12-31-far-rung | done |  |  |
 | 2026-12-31-shared-units | done |  |  |
