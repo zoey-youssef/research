@@ -22,8 +22,6 @@ approved: Zoey 2026-12-30
 - **It takes about 6.3 hours** on the Mac, about 8.1 if the four don't fit into the memory at once. The run ends itself after 9.
 - **What to expect:** both copies get better, and a good part of the gap stays. That is a feeling, not a calculation.
 
-**Not approved yet.** Nothing runs before Zoey's yes.
-
 ## Hypothesis
 
 **I expect the better rate to lift both copies, and three games to leave clearly more undone in Gunhed at both rates.** No paper's claim is under test.

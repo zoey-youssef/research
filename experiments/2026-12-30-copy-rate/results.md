@@ -76,6 +76,10 @@ Means of the three starts, in Gunhed:
 
 From 1,000 updates on the gap shrinks at both rates, while the ratio doesn't. At 0.001 the ratio has hardly moved since 2,000 updates; at 0.0003 it was still rising slowly at the end.
 
+### Beside what was expected
+
+The plan expected the better rate to lift both copies, and three games to leave clearly more undone in Gunhed at both rates. The numbers agree with that. It was an expectation, not one of the plan's marks, so this is no verdict.
+
 ### Beside the stored copies
 
 At 0.0003 the means of the three starts are within 0.005 of the stored copies of 2026-12-29-three-games in every game, though the rate rises and falls differently here. The mean gap is 0.085, the stored one was 0.092.
@@ -90,7 +94,7 @@ At 0.0003 the means of the three starts are within 0.005 of the stored copies of
 ## What it can't show
 
 - **Why three games leave more undone:** whether it is the shared weights or the shared step, in which Gunhed has one voice in three.
-- **Whether another rate is better still.** 0.003 wasn't tried on today's network.
+- **Whether another rate is better still,** for three games or for one. 0.001 was picked on Gunhed alone, so the best rate for three games isn't known, and 0.003 wasn't tried on today's network.
 - **What longer training would do.** All copies had 4,000 updates.
 - **How the copies play.** The numbers are about the teacher's odds on stored pictures.
 
@@ -127,6 +131,8 @@ Every look of every step is in curves.csv: 496 rows.
 ```
 
 With `--device mps --teachers GAME=STATE ... --data-dir <the harness's data folder> --rom-dir <the ROMs>`, and the stored games under `runs/2026-12-30-copy-rate/games/`. No second run is planned (plan.md, "Tolerances").
+
+**At the end of a rerun:** if its `curves.csv` differs from the committed one, even in one digit, the run refuses to record its results (see "Deviations from the plan"). Commit the new file and give the same command again: it trains nothing and records them.
 
 Expected wall clock: about 5.7 h.
 Tolerances (plan.md): none.
