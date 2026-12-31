@@ -73,6 +73,7 @@ def page(curves, facts, sources, fresh, got, early, metrics):
     drift = lambda k, mark: next(("%.3f" % d["drift"] for d in curves[k]["drift"] if d["mark"] == mark), "")  # noqa: E731
     at = sorted({d["mark"] for k in curves for d in curves[k]["drift"]})
     stored = [k for k in sorted(curves) if curves[k]["pair"] == "stored"]
+    paused = ["%s at iteration %s (%s%s)" % (k, r["iteration"], r.get("cause") or "no cause given", "" if r.get("exact") else ", not exact") for k in sorted(curves) for r in curves[k]["resumes"]]
     out = [
         "# far-rung - do stored two-game networks learn Batsugun faster than agents from nothing?: results", "", SAYS[got["reading"]], "",
         "- **The gain is %s** (%s to %s, Welch's 95%% range), from ships lost a minute in training's own games at 8M to 10M frames." % (pct(got["gain"]), pct(got["range"][0]), pct(got["range"][1])),
@@ -95,6 +96,9 @@ def page(curves, facts, sources, fresh, got, early, metrics):
         "- **The encoder's drift,** 1 minus the cosine of its features on stored Gunbird and Gunhed pictures against where the run began:", "",
         line("Agent", *("%.1fM" % (m / 1e6) for m in at)), line(*["---"] * (1 + len(at))), *(line(k, *(drift(k, m) for m in at)) for k in sources + fresh if curves[k]["drift"]), "",
         "![The training](figures/training.png)", "",
+        "## Stopped and started again", "",
+        "- **%s.**" % ("None of the agents was stopped on its way" if not paused else "These agents were stopped and went on from their saved state: " + "; ".join(paused)),
+        "- **A run that was stopped isn't the run it would have been.** Its saved state loads exactly, but its later course differs, as with another seed. That favours neither side.", "",
         "## What this can't say", "",
         "- **Whether a second seed of each source would agree.** That is the second half.",
         "- **Anything about another way of starting:** only the encoder came along, with new action and value layers, and nothing was frozen.",

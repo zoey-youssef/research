@@ -63,7 +63,17 @@ def main():
         assert abs(r["metrics"]["ships_per_min[taught seed 5]"]["value"] - 2.3) < 1e-9 and abs(r["metrics"]["gain[4M to 6M]"]["value"] - want["gain"]) < 1e-9, "the earlier stretch has twice the ships on both sides: the same gain"
         assert (r["metrics"]["carried_differences"]["value"], r["metrics"]["control_differences"]["value"], r["metrics"]["changed_settings"]["value"]) == (0, 0, 0) and r["exploratory"] is True and r["verdicts"] == {}
         assert "By the plan's marks: yes" in page and "The stored fresh agents count" in page and "tolerance carried_differences: 0" in page and "| taught seed 5 | taught-1 | 2.30 |" in page and "0.050" in page, page[:1500]
-        assert r["seeds"] == [1, 2, 3, 4, 5, 6, 7, 8] and r["wall_clock_s"] == 3 * 51 * 60
+        assert r["seeds"] == [1, 2, 3, 4, 5, 6, 7, 8] and r["wall_clock_s"] == 3 * 51 * 60 and "None of the agents was stopped on its way" in page
+        # An agent that was paused is named on the page.
+        progress.append(os.path.join(at, "taught", "four-seed5", "resumes.jsonl"), {"t": 1.0, "iteration": 77, "lost": 0, "exact": True, "cause": "pause"})
+        assert collect.agent(os.path.join(at, "taught", "four-seed5"), "x")["resumes"][0]["iteration"] == 77
+        curves = reading.load(at, "curves.json")
+        curves["taught seed 5"]["resumes"] = collect.agent(os.path.join(at, "taught", "four-seed5"), "x")["resumes"]
+        with open(os.path.join(at, "curves.json"), "w", encoding="utf-8") as f:
+            json.dump(curves, f)
+        reading.main(at, at)
+        with open(os.path.join(at, "results.md"), encoding="utf-8") as f:
+            assert "taught seed 5 at iteration 77 (pause)" in f.read()
         # Without the stored agents: the pair "again" is read in their place, and they are shown as not read.
         r, page, _ = case(tmp, "again", (3.0, 2.9, 3.1, 3.05), (3.0, 3.1, 2.9, 3.05), (1.0, 1.0), False)
         assert r["reading"]["fresh"] == ["again seed 9", "again seed 10", "fresh seed 3", "fresh seed 4"] and r["reading"]["reading"] == "no" and r["metrics"]["control_differences"]["value"] == 2, r["reading"]
