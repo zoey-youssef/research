@@ -855,5 +855,5 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-29-two-games-let-go | done |  |  |
 | 2026-12-30-copy-rate | done |  |  |
 | 2026-12-30-game-token | done |  |  |
-| 2026-12-31-copies-play | approved |  |  |
+| 2026-12-31-copies-play | done |  |  |
 | 2026-12-31-shared-units | approved |  |  |
