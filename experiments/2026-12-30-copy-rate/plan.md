@@ -3,7 +3,7 @@ id: 2026-12-30-copy-rate
 title: copy-rate - does a better learning rate shrink Gunhed's gap?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 540
 budget_downloads_mb: 100
