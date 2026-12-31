@@ -6,7 +6,9 @@
 #                          (exploratory: verdicts recorded as inconclusive).
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
-# Other arguments go to src/main.py.
+# Other arguments go to src/main.py. The full run needs, none of it in the repo:
+#   --teachers GAME=STATE... --games FOLDER --three-games STATE --pull-kept STATE --untaught STATE --data-dir D --rom-dir R
+#   The same command goes on after a stop or a crash: every step's results stay. Log: runs/<id>/full/log.txt.
 # Environment (optional):
 #   PYTHON_BASE   the Python the venv is built from (python -m venv); default: Python
 #                 $PYTHON_VERSION through uv, the version lib/gthrun's pins are for.
@@ -36,6 +38,9 @@ for a in "$@"; do
     --smoke) MODE=smoke ;;
   esac
 done
+
+# The full run downloads nothing (plan.md, "Budget"): a package missing from uv's cache stops it.
+if [ "$MODE" = full ]; then export UV_OFFLINE=1; fi
 
 # 1. uv, only when something needs it.
 REQS="$HERE/requirements.txt"
@@ -75,6 +80,17 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 PY="$(venv_python "$VENV")"
+
+# 2b. Every stored game is played back through lib/gthrl: its check.sh builds the harness at its pinned commit under
+#     runs/gthrl/, and a .pth puts it on this venv's path.
+SITE="$("$PY" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+rm -f "$SITE/shared-units-harness.pth"
+bash "$REPO/lib/gthrl/check.sh" --setup
+native "${GTHRL_HARNESS_DIR:-$REPO/runs/gthrl/harness}/python" > "$SITE/shared-units-harness.pth"
+
+# One BLAS thread in every process (2026-12-15-gunbird-gamma's run.sh).
+OPENBLAS_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS
 
 # Hypothesis keeps its example database under runs/, not in the tree (which would make it dirty).
 HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"

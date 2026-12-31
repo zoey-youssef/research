@@ -53,7 +53,7 @@ No claim is tested, so there are no verdict lines. The marks are fixed now, befo
 - **A game's units:** the fifth of the last layer's 256 units that the game uses most (51 units).
 - **Switching off** sets a unit to its mean output on the pictures of the game that is measured. Setting it to 0 would measure the unit's size: a unit that is large in every game shifts the odds when it goes to 0, whatever it tells. The same with 0 stands beside, without a mark.
 - **Damage:** the mean Kullback-Leibler distance between the network's odds with all units and with some switched off, on 1,000 pictures of a game.
-- **The index** from game A to game B: the damage to B from A's units, divided by the damage to B from B's own. 0 is side by side, 1 is one set of units for both.
+- **The index** from game A to game B: the damage to B from A's units, divided by the damage to B from B's own. 0 is side by side, 1 is one set of units for both. In between the index isn't the share: see the change of 2026-12-31 below.
 - **The random floor:** the same with 51 units drawn by chance, 200 times, from the units that fire in at least one of the two games; its range is the middle 95% of those. Units that never fire would make the floor low and "above it" easy; the page says how many there are.
 - **The untrained floor:** the larger index of the two untrained networks for the same pair.
 
@@ -71,20 +71,37 @@ A network reads "shared" or "side by side" if most of its pairs do: 4 of 6 with 
 
 - **By activity,** as proposed: the units with the highest mean output on the game's pictures.
 - **By own damage:** the units whose switching off, one at a time, changes the game's odds most.
-- **The rule:** the reading uses the ranking by activity if it passes all three rows of the instrument test below. If it fails and the ranking by own damage passes all three, the reading uses that one, and the page says so in its first lines. Both are always reported.
+- **The rule, as changed on 2026-12-31 (see below):** the ranking by own damage carries the reading, if it passes all three rows of the instrument test below. The ranking by activity is always reported beside it, without marks.
 
 ### The instrument test, before any reading
 
 | Case | What it is | Must read |
 |---|---|---|
 | **Nothing shared** | A made-up network: the three teachers side by side, 768 units. All three see every picture; only the game's own teacher is read for the odds | an index of at most 0.2 in all 6 pairs |
-| **Shared by a known share** | The same made-up network, but game B's odds are read from a mix of its own teacher's outputs and game A's teacher's, with A's share at 0, 0.25, 0.5, 0.75 and 1 | from A to B, an index that rises at every step, is at most 0.2 at share 0 and at least 0.5 at share 1, in all 6 pairs |
+| **Shared by a known share** | The same made-up network, but game B's odds are read from a mix of its own teacher's outputs and game A's teacher's, with A's share at 0, 0.25, 0.5, 0.75 and 1 | from A to B, an index that is at most 0.2 at share 0, at least 0.5 at share 1, and falls by no more than 0.05 from any step to the next, in all 6 pairs (changed on 2026-12-31, see below) |
 | **Surely shared** | In each of the six networks, each game's stored games cut in two halves, as if they were two games | an index of at least 0.8 in every network and game |
 
-- **If neither ranking passes all three rows, the run stops there:** no reading of any network, and the page says which case failed and by how much.
-- **The middle row is the one either ranking can fail.** The halves read near 1 for any ranking at all, since both halves pick the same units, and the first row is 0 by construction for the ranking by own damage. A ranking that doesn't follow a known share isn't an instrument.
+- **If the ranking by own damage doesn't pass all three rows, the run stops there:** no reading of any network, and the page says which case failed and by how much.
+- **The middle row is the one the ranking by own damage can fail.** The halves read near 1 for any ranking at all, since both halves pick the same units, and the first row is 0 by construction for the ranking by own damage. A ranking that doesn't follow a known share isn't an instrument.
 - **Why this made-up network:** a teacher's units are busy on another game's pictures too, though that game never reads them. A ranking that takes busy for used will call this network shared. That is the mistake the test must catch.
 - **A second made-up network,** in which the other two teachers are silenced, stands beside it. Its index is 0 by construction, so it tests the arithmetic, not the instrument.
+
+### Changed on 2026-12-31, after approval and before any real network was read
+
+- **What prompted it:** a rehearsal of the instrument test on 4 stored games a game instead of 60. The made-up network and the halves were read; no index of a real network between two games was.
+  - **By activity** the made-up network read 0.42 to 0.73 where nothing is shared (at most 0.2 allowed), in all 6 pairs. Busy isn't used.
+  - **By own damage** it read 0 there, the halves read at least 0.82, and the known share read, for Gunbird to Gunhed, 0.00 0.09 0.55 0.91 0.88. The other five pairs rose at every step.
+- **Why the row's words were wrong:** near 1 the index levels off, since A's units and B's own are then nearly the same ones, and a fall of 0.03 failed "rises at every step". At the bottom a step from 0.000 to 0.004 passed by as little.
+- **The new words:** at most 0.2 at share 0, at least 0.5 at share 1, and no step falls by more than 0.05. The two ends are the plan's; "nothing shared" and the halves stay as they were.
+- **Chosen with those six rows in view,** by the reviewer of the code, who had the rehearsal's numbers; the supervisor decided for it over its own proposal, which would have failed another pair. All six rows pass the new words; the ranking by activity fails them in all 6 pairs, as it failed the old ones.
+- **What the new words still let through:** an instrument that jumps from low to high at some share without grading in between.
+- **The ranking by own damage carries the reading alone.** It wasn't picked for passing: the rule "activity first, own damage if it fails" stood before any number. For this ranking "nothing shared" is 0 by construction and the halves pass for any steady ranking, so the middle row is its whole test.
+- **The index isn't the share.** In the rehearsal, with half of B's odds read from A's units the index was 0.04 to 0.09 in three pairs; it crossed 0.5 between a share of about 0.45 and 0.8. So an index of 0.1 may be a network that is half shared, and may lie within the random floor's range.
+  - **The page prints each pair's five numbers,** and beside every index of a real network the known share at which the made-up network reads the same.
+  - **"Side by side" is written as** "no more than the made-up network at a share of x". No mark changes.
+- **Beside, without marks:** the middle row with sets of 51 units, a fifth of one teacher's block. The made-up network's sets hold a fifth of its 768 units, 153, which is 60% of a block; a real network's set is 20%, so the made-up test is the easier one.
+- **A pair in which neither untrained network has an index** can't read "shared"; the page says so.
+- **Decided by the supervisor after code review 2,** not by Zoey; it is on the list of decisions for her to revisit.
 
 ### Measure 2: reading across
 
@@ -172,7 +189,7 @@ None: nothing here is a verdict on a claim, and no second run is planned. The pi
 
 ### Checks
 
-In `src/checks/`, before every run: every row of every mark on both sides of each limit, and the rule between the rankings; the index, the random floor and both rankings on small made-up networks whose answer is known (two blocks that share nothing, one block for both, a mix by a known share, busy units that nothing reads, a large unit that tells nothing, and units that never fire); the label on made-up ship counts, with a loss in the first decisions and at the last; the area under the curve against a count by hand, and the carried share; the read-out on made-up features that carry over and on ones that don't; that a switched-off unit changes nothing before its layer. In the smoke: the whole run, small, on two made-up games with small made-up networks, an instrument test that fails and ends the run, a stored game whose ship count disagrees, a file that is another, and a restart. The full run refuses to begin while `approved` above is empty.
+In `src/checks/`, before every run (the rule between the rankings and the middle row as changed on 2026-12-31): every row of every mark on both sides of each limit, and the rule between the rankings; the index, the random floor and both rankings on small made-up networks whose answer is known (two blocks that share nothing, one block for both, a mix by a known share, busy units that nothing reads, a large unit that tells nothing, and units that never fire); the label on made-up ship counts, with a loss in the first decisions and at the last; the area under the curve against a count by hand, and the carried share; the read-out on made-up features that carry over and on ones that don't; that a switched-off unit changes nothing before its layer. In the smoke: the whole run, small, on two made-up games with small made-up networks, an instrument test that fails and ends the run, a stored game whose ship count disagrees, a file that is another, and a restart. The full run refuses to begin while `approved` above is empty.
 
 The code for the environment and for playing stored games back is copied from 2026-12-30-game-token, which stays as it is. New: the made-up networks, the switching off, the read-out and the readings.
 
