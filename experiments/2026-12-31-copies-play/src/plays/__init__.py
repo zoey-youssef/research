@@ -1,0 +1,1 @@
+"""This experiment's own part (plan.md): the stored copies, their sets of games on a clock, and the readings. The rest of `src/` is copied from 2026-12-30-game-token (`boss.parking` from 2026-12-28-gunhed-auto-fire)."""
