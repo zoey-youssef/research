@@ -1,0 +1,3076 @@
+{
+ "schema": 1,
+ "experiment": "2026-12-31-shared-units",
+ "date": "2026-12-31",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "213e0afc3db5cc60d879829b631d1a44661cb9fe",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "664eaab20fede5c8d99cef400a34e89711f29ba7",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "d156903b01ef79eb4d8e6bec5d63cb6d0216ed87",
+  "run.sh": "aecbc03484f49ef66b3600aae3577398bc918867",
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "lib": {
+   "gthrl": "a9bb62b1060a1bcf7478d75cb62b002118b9ea27",
+   "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+  }
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "instrument_nothing_shared_max_activity": {
+   "value": 0.778616084084514,
+   "unit": "1",
+   "n": 6
+  },
+  "instrument_halves_min_activity": {
+   "value": 0.9040560415658134,
+   "unit": "1",
+   "n": 28
+  },
+  "instrument_passed_activity": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 1
+  },
+  "instrument_nothing_shared_max_own_damage": {
+   "value": 0.0,
+   "unit": "1",
+   "n": 6
+  },
+  "instrument_halves_min_own_damage": {
+   "value": 0.9213571745512429,
+   "unit": "1",
+   "n": 28
+  },
+  "instrument_passed_own_damage": {
+   "value": 1.0,
+   "unit": "1",
+   "n": 1
+  },
+  "index_three-games-1_gunbird_to_gunhed": {
+   "value": 0.06801355619124322,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-1_gunbird_to_batsugunsp": {
+   "value": 0.15092604820707878,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-1_gunhed_to_gunbird": {
+   "value": 0.1421947997380504,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-1_gunhed_to_batsugunsp": {
+   "value": 0.3445765913260745,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-1_batsugunsp_to_gunbird": {
+   "value": 0.15323026398289513,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-1_batsugunsp_to_gunhed": {
+   "value": 0.257617525172275,
+   "unit": "1",
+   "n": 1000
+  },
+  "carried_share_three-games-1_batsugunsp_to_gunbird": {
+   "value": -0.22890972226352013,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-1_batsugunsp_to_gunhed": {
+   "value": 0.3459895487991975,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-1_gunbird_to_batsugunsp": {
+   "value": 0.43942835666290836,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-1_gunbird_to_gunhed": {
+   "value": 0.30472953672719477,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-1_gunhed_to_batsugunsp": {
+   "value": 0.03581112669471708,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-1_gunhed_to_gunbird": {
+   "value": 0.12299974644578071,
+   "unit": "1",
+   "n": 1
+  },
+  "index_three-games-2_gunbird_to_gunhed": {
+   "value": 0.04926008517903199,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-2_gunbird_to_batsugunsp": {
+   "value": 0.1463372271987568,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-2_gunhed_to_gunbird": {
+   "value": 0.12110974072565456,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-2_gunhed_to_batsugunsp": {
+   "value": 0.23005723381484,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-2_batsugunsp_to_gunbird": {
+   "value": 0.09413302120611994,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_three-games-2_batsugunsp_to_gunhed": {
+   "value": 0.1523180169309111,
+   "unit": "1",
+   "n": 1000
+  },
+  "carried_share_three-games-2_batsugunsp_to_gunbird": {
+   "value": 0.034074981818731365,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-2_batsugunsp_to_gunhed": {
+   "value": 0.30763427020331424,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-2_gunbird_to_batsugunsp": {
+   "value": 0.245438731481433,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-2_gunbird_to_gunhed": {
+   "value": 0.06252922373802247,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-2_gunhed_to_batsugunsp": {
+   "value": 0.15032601052795042,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_three-games-2_gunhed_to_gunbird": {
+   "value": -0.20921742355583173,
+   "unit": "1",
+   "n": 1
+  },
+  "index_pull-kept-1_gunbird_to_gunhed": {
+   "value": 0.028660116979068225,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-1_gunbird_to_batsugunsp": {
+   "value": 0.5073235496115741,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-1_gunhed_to_gunbird": {
+   "value": 0.16322290051605057,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-1_gunhed_to_batsugunsp": {
+   "value": 0.11661291777616824,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-1_batsugunsp_to_gunbird": {
+   "value": 0.6580427272528043,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-1_batsugunsp_to_gunhed": {
+   "value": 0.17029382647620145,
+   "unit": "1",
+   "n": 1000
+  },
+  "carried_share_pull-kept-1_batsugunsp_to_gunbird": {
+   "value": -0.11370602172109376,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-1_batsugunsp_to_gunhed": {
+   "value": 0.11259493477510459,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-1_gunbird_to_batsugunsp": {
+   "value": 0.12622472762751363,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-1_gunbird_to_gunhed": {
+   "value": -0.08131350789478982,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-1_gunhed_to_batsugunsp": {
+   "value": -0.047764106455634475,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-1_gunhed_to_gunbird": {
+   "value": 0.24025774422831483,
+   "unit": "1",
+   "n": 1
+  },
+  "index_pull-kept-2_gunbird_to_gunhed": {
+   "value": 0.10491625756997137,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-2_gunbird_to_batsugunsp": {
+   "value": 0.691783887247267,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-2_gunhed_to_gunbird": {
+   "value": 0.14396815254659268,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-2_gunhed_to_batsugunsp": {
+   "value": 0.08960185653484574,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-2_batsugunsp_to_gunbird": {
+   "value": 0.6312017495852184,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_pull-kept-2_batsugunsp_to_gunhed": {
+   "value": 0.11713247141711046,
+   "unit": "1",
+   "n": 1000
+  },
+  "carried_share_pull-kept-2_batsugunsp_to_gunbird": {
+   "value": 0.20929045687309822,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-2_batsugunsp_to_gunhed": {
+   "value": 0.02316939420999917,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-2_gunbird_to_batsugunsp": {
+   "value": -0.03480793163112259,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-2_gunbird_to_gunhed": {
+   "value": 0.2021303012793267,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-2_gunhed_to_batsugunsp": {
+   "value": 0.05097367557835845,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_pull-kept-2_gunhed_to_gunbird": {
+   "value": -0.33616256906639114,
+   "unit": "1",
+   "n": 1
+  },
+  "index_untaught-1_gunbird_to_gunhed": {
+   "value": 0.4462056300084951,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-1_gunbird_to_batsugunsp": {
+   "value": 0.8433531432756968,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-1_gunhed_to_gunbird": {
+   "value": 0.4502579461346579,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-1_gunhed_to_batsugunsp": {
+   "value": 0.45241661977487363,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-1_batsugunsp_to_gunbird": {
+   "value": 0.7721474887062922,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-1_batsugunsp_to_gunhed": {
+   "value": 0.41480887554481216,
+   "unit": "1",
+   "n": 1000
+  },
+  "carried_share_untaught-1_batsugunsp_to_gunbird": {
+   "value": -0.08685144058200811,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-1_batsugunsp_to_gunhed": {
+   "value": 0.2454323274715616,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-1_gunbird_to_batsugunsp": {
+   "value": 0.2680233681860975,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-1_gunbird_to_gunhed": {
+   "value": 0.42897874118995716,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-1_gunhed_to_batsugunsp": {
+   "value": 0.22233444936996938,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-1_gunhed_to_gunbird": {
+   "value": 0.0687485671183633,
+   "unit": "1",
+   "n": 1
+  },
+  "index_untaught-2_gunbird_to_gunhed": {
+   "value": 0.5671587444714682,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-2_gunbird_to_batsugunsp": {
+   "value": 0.7806852363952758,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-2_gunhed_to_gunbird": {
+   "value": 0.41590926706964193,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-2_gunhed_to_batsugunsp": {
+   "value": 0.42103032727346346,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-2_batsugunsp_to_gunbird": {
+   "value": 0.8580056126573203,
+   "unit": "1",
+   "n": 1000
+  },
+  "index_untaught-2_batsugunsp_to_gunhed": {
+   "value": 0.6717438691983673,
+   "unit": "1",
+   "n": 1000
+  },
+  "carried_share_untaught-2_batsugunsp_to_gunbird": {
+   "value": 0.1612882686477475,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-2_batsugunsp_to_gunhed": {
+   "value": 0.25130303047937147,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-2_gunbird_to_batsugunsp": {
+   "value": 0.4060586895183291,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-2_gunbird_to_gunhed": {
+   "value": 0.29536844677990953,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-2_gunhed_to_batsugunsp": {
+   "value": 0.16420549571197293,
+   "unit": "1",
+   "n": 1
+  },
+  "carried_share_untaught-2_gunhed_to_gunbird": {
+   "value": 0.4474497737988723,
+   "unit": "1",
+   "n": 1
+  }
+ },
+ "seeds": [
+  1
+ ],
+ "wall_clock_s": 4153.6,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2026-12-31T18:39:54Z",
+   "wall_s": 4153.6,
+   "sha": "213e0afc3db5cc60d879829b631d1a44661cb9fe",
+   "dirty": false
+  }
+ ],
+ "units": {
+  "games": [
+   "gunbird",
+   "gunhed",
+   "batsugunsp"
+  ],
+  "premise": {
+   "gunbird": [
+    100,
+    300
+   ],
+   "gunhed": [
+    100,
+    392
+   ],
+   "batsugunsp": [
+    100,
+    300
+   ]
+  },
+  "passes": {
+   "gunbird": {
+    "played_s": 352.2580008506775,
+    "networks_s": 2086.5053305625916,
+    "pictures": 14930,
+    "rows": 14930,
+    "kept": 1000,
+    "with_label": 684
+   },
+   "batsugunsp": {
+    "played_s": 265.1870276927948,
+    "networks_s": 1032.1491334438324,
+    "pictures": 9884,
+    "rows": 9884,
+    "kept": 1000,
+    "with_label": 675
+   },
+   "gunhed": {
+    "played_s": 572.8945028781891,
+    "networks_s": 3214.887550354004,
+    "pictures": 25553,
+    "rows": 25553,
+    "kept": 1000,
+    "with_label": 798
+   }
+  },
+  "instrument": {
+   "activity": {
+    "nothing": {
+     "gunbird to gunhed": 0.4472167204759395,
+     "gunbird to batsugunsp": 0.778616084084514,
+     "gunhed to gunbird": 0.5048083147692236,
+     "gunhed to batsugunsp": 0.6097721691706985,
+     "batsugunsp to gunbird": 0.5714765047609068,
+     "batsugunsp to gunhed": 0.4816803267395895
+    },
+    "known": {
+     "gunbird to gunhed": [
+      0.4472167204759395,
+      0.47279407976738563,
+      0.6554703454654875,
+      0.9098909413725293,
+      1.0197110568733454
+     ],
+     "gunbird to batsugunsp": [
+      0.778616084084514,
+      0.627306707467407,
+      0.4047546653308573,
+      0.3271866196751877,
+      0.3311140023029311
+     ],
+     "gunhed to gunbird": [
+      0.5048083147692236,
+      0.4986494388935794,
+      0.4938884324170685,
+      0.5362423599106939,
+      0.6997666431165999
+     ],
+     "gunhed to batsugunsp": [
+      0.6097721691706985,
+      0.6217522543784497,
+      0.6812158540940074,
+      0.8769684274829391,
+      1.0476483924836126
+     ],
+     "batsugunsp to gunbird": [
+      0.5714765047609068,
+      0.5757836352376321,
+      0.6442377411045964,
+      0.8385383337711243,
+      1.0075515428701831
+     ],
+     "batsugunsp to gunhed": [
+      0.4816803267395895,
+      0.47231495197591883,
+      0.527701516902099,
+      0.961994729052145,
+      1.8296102138502934
+     ]
+    },
+    "known_fifth_of_one": {
+     "gunbird to gunhed": [
+      0.7845112715611823,
+      0.7726581781061596,
+      0.8003145290309692,
+      0.9188793806997684,
+      0.9915453934971425
+     ],
+     "gunbird to batsugunsp": [
+      1.2091245148618168,
+      0.9909890043129228,
+      0.4818790868336434,
+      0.23123244127820258,
+      0.19656305083949258
+     ],
+     "gunhed to gunbird": [
+      1.164512216798404,
+      1.1531216781830473,
+      1.119352028921883,
+      1.000014111083271,
+      0.5751822337663208
+     ],
+     "gunhed to batsugunsp": [
+      0.8163510625630523,
+      0.8221351609025505,
+      0.8071990384852437,
+      0.673934089165231,
+      0.29668628460240337
+     ],
+     "batsugunsp to gunbird": [
+      1.3644614205421497,
+      1.465277796951489,
+      1.4311870611636281,
+      1.2431119958797177,
+      1.129228702632678
+     ],
+     "batsugunsp to gunhed": [
+      0.5511158770573323,
+      0.5366106936845493,
+      0.6079118352654627,
+      1.0829284822718275,
+      1.6218662273582856
+     ]
+    },
+    "surely": {
+     "three-games-1": {
+      "gunbird": [
+       1.010273674876127,
+       0.9873923417506312
+      ],
+      "gunhed": [
+       1.014353573035059,
+       0.9912141127843547
+      ],
+      "batsugunsp": [
+       0.9718494695683705,
+       0.9998049200315273
+      ]
+     },
+     "three-games-2": {
+      "gunbird": [
+       1.0313013376711662,
+       0.9724413609284962
+      ],
+      "gunhed": [
+       1.0151308756755282,
+       0.9868215006712663
+      ],
+      "batsugunsp": [
+       0.9758707371935625,
+       1.0572038448084395
+      ]
+     },
+     "pull-kept-1": {
+      "gunbird": [
+       1.0247468920147333,
+       0.9725651875794065
+      ],
+      "gunhed": [
+       1.0251269749759473,
+       0.9472644206653238
+      ]
+     },
+     "pull-kept-2": {
+      "gunbird": [
+       1.0092021153171364,
+       0.9877907536113735
+      ],
+      "gunhed": [
+       1.0305030818306244,
+       0.960393134805924
+      ]
+     },
+     "untaught-1": {
+      "gunbird": [
+       1.007301061357169,
+       0.9815680757918701
+      ],
+      "gunhed": [
+       0.9040560415658134,
+       1.09680703826536
+      ]
+     },
+     "untaught-2": {
+      "gunbird": [
+       1.0248791902919616,
+       0.9610684350539378
+      ],
+      "gunhed": [
+       0.9805529689000437,
+       1.0030699303891204
+      ]
+     }
+    },
+    "silenced": {
+     "gunbird to gunhed": 0.0,
+     "gunbird to batsugunsp": 0.0,
+     "gunhed to gunbird": 0.0,
+     "gunhed to batsugunsp": 0.0,
+     "batsugunsp to gunbird": 0.0,
+     "batsugunsp to gunhed": 0.0
+    },
+    "rows": {
+     "nothing shared": false,
+     "shared by a known share": false,
+     "surely shared": true
+    },
+    "passed": false,
+    "why": [
+     "nothing shared: the made-up network reads gunbird to gunhed 0.45, gunbird to batsugunsp 0.78, gunhed to gunbird 0.50, gunhed to batsugunsp 0.61, batsugunsp to gunbird 0.57, batsugunsp to gunhed 0.48 (at most 0.2 allowed)",
+     "shared by a known share: the index doesn't follow the share in gunbird to gunhed 0.45 0.47 0.66 0.91 1.02; gunbird to batsugunsp 0.78 0.63 0.40 0.33 0.33; gunhed to gunbird 0.50 0.50 0.49 0.54 0.70; gunhed to batsugunsp 0.61 0.62 0.68 0.88 1.05; batsugunsp to gunbird 0.57 0.58 0.64 0.84 1.01; batsugunsp to gunhed 0.48 0.47 0.53 0.96 1.83"
+    ]
+   },
+   "own damage": {
+    "nothing": {
+     "gunbird to gunhed": 0.0,
+     "gunbird to batsugunsp": 0.0,
+     "gunhed to gunbird": 0.0,
+     "gunhed to batsugunsp": 0.0,
+     "batsugunsp to gunbird": 0.0,
+     "batsugunsp to gunhed": 0.0
+    },
+    "known": {
+     "gunbird to gunhed": [
+      0.0,
+      0.08294465021470186,
+      0.46304324935256974,
+      0.8685899841687423,
+      0.9004448961127519
+     ],
+     "gunbird to batsugunsp": [
+      0.0,
+      0.21914100578419746,
+      0.6027641043961331,
+      0.6851729958940566,
+      0.6909169199654968
+     ],
+     "gunhed to gunbird": [
+      0.0,
+      0.0046286317241743735,
+      0.03652837998486181,
+      0.2658909448457032,
+      0.8952136039810683
+     ],
+     "gunhed to batsugunsp": [
+      0.0,
+      0.032668598028771936,
+      0.23178096493282704,
+      0.704474705782865,
+      0.8796337837449958
+     ],
+     "batsugunsp to gunbird": [
+      0.0,
+      0.010242052341224803,
+      0.08137606770822213,
+      0.5090916891880723,
+      0.9999985445761893
+     ],
+     "batsugunsp to gunhed": [
+      0.0,
+      0.0072412862867244085,
+      0.06318332990586234,
+      0.43795317986507554,
+      0.9984289683942191
+     ]
+    },
+    "known_fifth_of_one": {
+     "gunbird to gunhed": [
+      0.0,
+      0.07635301143174587,
+      0.4530291014294157,
+      0.5699612524124837,
+      0.5782743450277029
+     ],
+     "gunbird to batsugunsp": [
+      0.0,
+      0.11270471980159784,
+      0.3052965412246734,
+      0.32118542926427734,
+      0.32675285826253453
+     ],
+     "gunhed to gunbird": [
+      0.0,
+      0.005592449845636271,
+      0.04437392836942876,
+      0.32407811242788204,
+      0.5461855150408773
+     ],
+     "gunhed to batsugunsp": [
+      0.0,
+      0.026230112184291353,
+      0.2167909095174661,
+      0.5917269711389759,
+      0.64457331536297
+     ],
+     "batsugunsp to gunbird": [
+      0.0,
+      0.014711511260578364,
+      0.12048726798029119,
+      0.6631522190024487,
+      0.7597951118627968
+     ],
+     "batsugunsp to gunhed": [
+      0.0,
+      0.00984793553497029,
+      0.09008974902519362,
+      0.6247803423338019,
+      0.7819496623763349
+     ]
+    },
+    "surely": {
+     "three-games-1": {
+      "gunbird": [
+       1.0734535095205773,
+       0.9574344941189039
+      ],
+      "gunhed": [
+       1.0,
+       1.0
+      ],
+      "batsugunsp": [
+       0.9826548320483884,
+       1.016138179524635
+      ]
+     },
+     "three-games-2": {
+      "gunbird": [
+       1.0062816579409484,
+       0.9616978708635422
+      ],
+      "gunhed": [
+       0.9912278348843152,
+       1.0141913033983827
+      ],
+      "batsugunsp": [
+       1.0214794568334822,
+       1.0068421535150929
+      ]
+     },
+     "pull-kept-1": {
+      "gunbird": [
+       0.9797614620415246,
+       1.006070892075463
+      ],
+      "gunhed": [
+       1.0312067372855556,
+       0.9760885273297258
+      ]
+     },
+     "pull-kept-2": {
+      "gunbird": [
+       1.0350303109302437,
+       0.9656842576672229
+      ],
+      "gunhed": [
+       0.9640043565299747,
+       1.0283451702981974
+      ]
+     },
+     "untaught-1": {
+      "gunbird": [
+       1.0071056806959053,
+       0.9894454014957297
+      ],
+      "gunhed": [
+       0.9954707865617285,
+       1.0106257190729857
+      ]
+     },
+     "untaught-2": {
+      "gunbird": [
+       0.9937025814484965,
+       1.0002222025018452
+      ],
+      "gunhed": [
+       1.0909363075258658,
+       0.9213571745512429
+      ]
+     }
+    },
+    "silenced": {
+     "gunbird to gunhed": 0.0,
+     "gunbird to batsugunsp": 0.0,
+     "gunhed to gunbird": 0.0,
+     "gunhed to batsugunsp": 0.0,
+     "batsugunsp to gunbird": 0.0,
+     "batsugunsp to gunhed": 0.0
+    },
+    "rows": {
+     "nothing shared": true,
+     "shared by a known share": true,
+     "surely shared": true
+    },
+    "passed": true,
+    "why": []
+   }
+  },
+  "ranking": "own damage",
+  "stopped": false,
+  "units": 256,
+  "read_with": "own damage",
+  "floors": {
+   "untrained-1": {
+    "gunbird": 0.7734545290100846,
+    "gunbird to gunhed": 0.615094612592602,
+    "gunbird to batsugunsp": 0.5122785382231405,
+    "gunhed to gunbird": 0.498958511518898,
+    "gunhed": 0.7237131453421329,
+    "gunhed to batsugunsp": 0.5052001549586776,
+    "batsugunsp to gunbird": 0.5002864732333331,
+    "batsugunsp to gunhed": 0.5487349528319951,
+    "batsugunsp": 0.8235259555785124
+   },
+   "untrained-2": {
+    "gunbird": 0.7966342835908053,
+    "gunbird to gunhed": 0.5364344647697342,
+    "gunbird to batsugunsp": 0.6322837035123967,
+    "gunhed to gunbird": 0.4281321827215547,
+    "gunhed": 0.6763313206615861,
+    "gunhed to batsugunsp": 0.5004726239669421,
+    "batsugunsp to gunbird": 0.5387560730555899,
+    "batsugunsp to gunhed": 0.538479900940807,
+    "batsugunsp": 0.7695532024793389
+   },
+   "made-up": {
+    "gunbird": 0.8632848275360353,
+    "gunbird to gunhed": 0.5807738786695091,
+    "gunbird to batsugunsp": 0.613123063016529,
+    "gunhed to gunbird": 0.6243433431839229,
+    "gunhed": 0.8562745999123446,
+    "gunhed to batsugunsp": 0.4772707902892562,
+    "batsugunsp to gunbird": 0.6116838609592232,
+    "batsugunsp to gunhed": 0.5806158009625081,
+    "batsugunsp": 0.8817239152892562
+   }
+  },
+  "untrained": {
+   "untrained-1": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.9900384552168947,
+       "floor": {
+        "low": 0.35248570040654514,
+        "high": 0.5906174600702319,
+        "mean": 0.47067852554805556,
+        "firing": 234,
+        "units": 256
+       },
+       "tenth": 1.0214219617066227,
+       "two_fifths": 0.9732851010366295,
+       "zero": 0.8797689996277213
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.9818276606710454,
+       "floor": {
+        "low": 0.38308811358950373,
+        "high": 0.6622743819381532,
+        "mean": 0.5266110660392334,
+        "firing": 225,
+        "units": 256
+       },
+       "tenth": 1.0358786080141842,
+       "two_fifths": 0.9873677986872803,
+       "zero": 0.995824893072524
+      },
+      "gunhed to gunbird": {
+       "index": 0.9414593636381625,
+       "floor": {
+        "low": 0.3726605035925508,
+        "high": 0.6098185971267942,
+        "mean": 0.49488417503639587,
+        "firing": 234,
+        "units": 256
+       },
+       "tenth": 0.984440554797355,
+       "two_fifths": 0.9646229361223253,
+       "zero": 0.8102289828395677
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.9696319890509011,
+       "floor": {
+        "low": 0.39221117343785133,
+        "high": 0.6781224690896034,
+        "mean": 0.501165468723766,
+        "firing": 237,
+        "units": 256
+       },
+       "tenth": 1.0305457832460951,
+       "two_fifths": 0.891043909678748,
+       "zero": 0.7672485268073251
+      },
+      "batsugunsp to gunbird": {
+       "index": 1.0665659604328628,
+       "floor": {
+        "low": 0.4049348244328176,
+        "high": 0.6399449311188661,
+        "mean": 0.5180822739408167,
+        "firing": 225,
+        "units": 256
+       },
+       "tenth": 0.9761887170291865,
+       "two_fifths": 0.9929238359431802,
+       "zero": 0.9644118365349299
+      },
+      "batsugunsp to gunhed": {
+       "index": 1.0450214750752476,
+       "floor": {
+        "low": 0.34131242553064167,
+        "high": 0.6219549239439922,
+        "mean": 0.4711708057774338,
+        "firing": 237,
+        "units": 256
+       },
+       "tenth": 0.9836469233893497,
+       "two_fifths": 0.9251352052643403,
+       "zero": 0.8733739321860173
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.976956234966135,
+       "floor": {
+        "low": 0.29674133266558095,
+        "high": 0.49721339615950794,
+        "mean": 0.39624238023587993,
+        "firing": 234,
+        "units": 256
+       },
+       "tenth": 0.8649047129510312,
+       "two_fifths": 0.9577115771146673,
+       "zero": 0.9333761075364774
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.9534044916359765,
+       "floor": {
+        "low": 0.3283173902435443,
+        "high": 0.5675879490640722,
+        "mean": 0.451320635493894,
+        "firing": 225,
+        "units": 256
+       },
+       "tenth": 0.9749647183659659,
+       "two_fifths": 0.9316126559699579,
+       "zero": 1.0228369116958071
+      },
+      "gunhed to gunbird": {
+       "index": 0.986538241450402,
+       "floor": {
+        "low": 0.30736681519357595,
+        "high": 0.5029725399867243,
+        "mean": 0.4081757291267658,
+        "firing": 234,
+        "units": 256
+       },
+       "tenth": 0.9368752902700427,
+       "two_fifths": 0.9779543304146724,
+       "zero": 1.1372876181395546
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.8970126014336955,
+       "floor": {
+        "low": 0.3361361115616761,
+        "high": 0.5811702097224957,
+        "mean": 0.429513036125895,
+        "firing": 237,
+        "units": 256
+       },
+       "tenth": 0.9581144071782596,
+       "two_fifths": 0.90072053104251,
+       "zero": 1.203336842247219
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.9027228226182472,
+       "floor": {
+        "low": 0.3339863660007486,
+        "high": 0.5278204518081643,
+        "mean": 0.4273092989847441,
+        "firing": 225,
+        "units": 256
+       },
+       "tenth": 0.8562215016202044,
+       "two_fifths": 1.0057649803560809,
+       "zero": 0.8945199347558758
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.8947110000803525,
+       "floor": {
+        "low": 0.2873350717219728,
+        "high": 0.5235949508765755,
+        "mean": 0.39665680808683135,
+        "firing": 237,
+        "units": 256
+       },
+       "tenth": 0.8036853779917863,
+       "two_fifths": 0.9741720621866838,
+       "zero": 0.7392223360651657
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 212,
+     "gunhed": 233,
+     "batsugunsp": 218
+    }
+   },
+   "untrained-2": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.95068010010287,
+       "floor": {
+        "low": 0.36819231432886057,
+        "high": 0.599725592413208,
+        "mean": 0.4865302563286316,
+        "firing": 232,
+        "units": 256
+       },
+       "tenth": 0.9846021554953739,
+       "two_fifths": 0.9270449864715021,
+       "zero": 1.1087749141565812
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.9791490601005329,
+       "floor": {
+        "low": 0.30836870811145756,
+        "high": 0.6471797049608834,
+        "mean": 0.4551290396644068,
+        "firing": 240,
+        "units": 256
+       },
+       "tenth": 0.9671013910591028,
+       "two_fifths": 0.9036047024951068,
+       "zero": 0.9878241523707466
+      },
+      "gunhed to gunbird": {
+       "index": 1.0489076480690855,
+       "floor": {
+        "low": 0.395169507685136,
+        "high": 0.6347908964750308,
+        "mean": 0.5096268049086037,
+        "firing": 232,
+        "units": 256
+       },
+       "tenth": 0.9862274170056392,
+       "two_fifths": 0.9408784886345058,
+       "zero": 0.8426771085942335
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.8911283762651606,
+       "floor": {
+        "low": 0.33515929926893195,
+        "high": 0.6201479112757298,
+        "mean": 0.4552686128966114,
+        "firing": 241,
+        "units": 256
+       },
+       "tenth": 0.9357696203193294,
+       "two_fifths": 0.8733124070715826,
+       "zero": 0.7997602261951178
+      },
+      "batsugunsp to gunbird": {
+       "index": 1.0325554463911695,
+       "floor": {
+        "low": 0.3666596911534156,
+        "high": 0.6242675695600147,
+        "mean": 0.49297102832439177,
+        "firing": 240,
+        "units": 256
+       },
+       "tenth": 0.986886269344496,
+       "two_fifths": 0.9757645293910252,
+       "zero": 1.006629899471177
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.9687366182896228,
+       "floor": {
+        "low": 0.3484837075164488,
+        "high": 0.5750448826476245,
+        "mean": 0.4693832125457405,
+        "firing": 241,
+        "units": 256
+       },
+       "tenth": 0.9808329295298853,
+       "two_fifths": 0.9196048298100418,
+       "zero": 1.1007588493716045
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.9064953358436544,
+       "floor": {
+        "low": 0.32622053181941213,
+        "high": 0.5313603627478364,
+        "mean": 0.43106863665817763,
+        "firing": 232,
+        "units": 256
+       },
+       "tenth": 0.8275258513533287,
+       "two_fifths": 0.969102299254811,
+       "zero": 0.8341851553510604
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.8389163257606033,
+       "floor": {
+        "low": 0.25964121154497144,
+        "high": 0.544914312844694,
+        "mean": 0.3832109165403844,
+        "firing": 240,
+        "units": 256
+       },
+       "tenth": 0.6815087474128939,
+       "two_fifths": 0.874278883348694,
+       "zero": 1.0192097703934933
+      },
+      "gunhed to gunbird": {
+       "index": 0.925667242141761,
+       "floor": {
+        "low": 0.3279224535958784,
+        "high": 0.5267668285233162,
+        "mean": 0.42290224583070324,
+        "firing": 232,
+        "units": 256
+       },
+       "tenth": 0.9383816365438153,
+       "two_fifths": 0.9120690438797868,
+       "zero": 1.0977773468501648
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.7744976009960899,
+       "floor": {
+        "low": 0.2821984339970578,
+        "high": 0.5221540019635064,
+        "mean": 0.3833284348298724,
+        "firing": 241,
+        "units": 256
+       },
+       "tenth": 0.6435784378293797,
+       "two_fifths": 0.7999538025986302,
+       "zero": 1.1033446176913841
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.8389272220488521,
+       "floor": {
+        "low": 0.30426422894333455,
+        "high": 0.5180342843496064,
+        "mean": 0.40908082738160717,
+        "firing": 240,
+        "units": 256
+       },
+       "tenth": 0.7071237809034563,
+       "two_fifths": 0.8998463640648745,
+       "zero": 0.9120020456444505
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.8371994121486276,
+       "floor": {
+        "low": 0.30875859156277197,
+        "high": 0.5094931103580488,
+        "mean": 0.41587625614316953,
+        "firing": 241,
+        "units": 256
+       },
+       "tenth": 0.6943033198630156,
+       "two_fifths": 0.8964220180057626,
+       "zero": 0.7439572808600255
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 222,
+     "gunhed": 224,
+     "batsugunsp": 238
+    }
+   }
+  },
+  "networks": {
+   "three-games-1": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.1522432002152708,
+       "floor": {
+        "low": 0.20753420386840588,
+        "high": 0.6827514284077333,
+        "mean": 0.4152275341300694,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.2224118301197537,
+       "two_fifths": 0.23158221115598512,
+       "zero": 0.22818822572004982
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.24085268081282574,
+       "floor": {
+        "low": 0.14977278192927043,
+        "high": 0.7470270661459261,
+        "mean": 0.3570553890657151,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.402294000605506,
+       "two_fifths": 0.3251101707980713,
+       "zero": 0.4154489705735982
+      },
+      "gunhed to gunbird": {
+       "index": 0.18062336812618382,
+       "floor": {
+        "low": 0.28551530350283943,
+        "high": 0.5344115596781779,
+        "mean": 0.3967233715845823,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.13951433777559807,
+       "two_fifths": 0.2605012942743451,
+       "zero": 0.22341706607500308
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.4991093151722206,
+       "floor": {
+        "low": 0.15341409476684925,
+        "high": 0.6904948605646816,
+        "mean": 0.37800632183212285,
+        "firing": 238,
+        "units": 256
+       },
+       "tenth": 0.6529602761680018,
+       "two_fifths": 0.4538847220427356,
+       "zero": 1.269635130273953
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.13929172610113955,
+       "floor": {
+        "low": 0.28551530350283943,
+        "high": 0.5344115596781779,
+        "mean": 0.3967233715845823,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.1558129210504722,
+       "two_fifths": 0.31477918125800625,
+       "zero": 0.1379133385322411
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.3887435162853231,
+       "floor": {
+        "low": 0.22095188940737268,
+        "high": 0.7260303410376626,
+        "mean": 0.4301090469985268,
+        "firing": 238,
+        "units": 256
+       },
+       "tenth": 0.5299350524230511,
+       "two_fifths": 0.38615674962108654,
+       "zero": 0.5007202620780289
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.06801355619124322,
+       "floor": {
+        "low": 0.16833627854943503,
+        "high": 0.5537970729169313,
+        "mean": 0.3368016285693105,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.08264249101166254,
+       "two_fifths": 0.21962543167392712,
+       "zero": 0.07910220294693233
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.15092604820707878,
+       "floor": {
+        "low": 0.1326053501579382,
+        "high": 0.6614004521229924,
+        "mean": 0.3161285667725505,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.1394936984625406,
+       "two_fifths": 0.2515243998017996,
+       "zero": 0.24929622593540054
+      },
+      "gunhed to gunbird": {
+       "index": 0.1421947997380504,
+       "floor": {
+        "low": 0.21880293350475866,
+        "high": 0.4095430806050501,
+        "mean": 0.304026566799218,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.14145596217653367,
+       "two_fifths": 0.20925042577225297,
+       "zero": 0.15525823676149644
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.3445765913260745,
+       "floor": {
+        "low": 0.13582928415743994,
+        "high": 0.6113481474269251,
+        "mean": 0.33467803710913624,
+        "firing": 238,
+        "units": 256
+       },
+       "tenth": 0.417871464291202,
+       "two_fifths": 0.4132626668889497,
+       "zero": 0.6528501423674637
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.15323026398289513,
+       "floor": {
+        "low": 0.21880293350475866,
+        "high": 0.4095430806050501,
+        "mean": 0.304026566799218,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.14706916653096666,
+       "two_fifths": 0.25479378764081795,
+       "zero": 0.16556326067992883
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.257617525172275,
+       "floor": {
+        "low": 0.17921970503179183,
+        "high": 0.5889017012431998,
+        "mean": 0.3488724026815629,
+        "firing": 238,
+        "units": 256
+       },
+       "tenth": 0.303902627095291,
+       "two_fifths": 0.4012815962073786,
+       "zero": 0.34544611240792117
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 256,
+     "gunhed": 227,
+     "batsugunsp": 179
+    },
+    "channels": {
+     "gunhed to gunbird": null,
+     "batsugunsp to gunbird": null,
+     "gunbird to gunhed": null,
+     "batsugunsp to gunhed": null,
+     "gunbird to batsugunsp": null,
+     "gunhed to batsugunsp": null
+    },
+    "across": {
+     "pairs": {
+      "batsugunsp to gunbird": {
+       "own": 0.8636859293864125,
+       "across": 0.4167487549130061,
+       "share": -0.22890972226352013,
+       "floors": [
+        0.0010476082965973465,
+        0.1306527100861083,
+        0.30742781557026344
+       ],
+       "low": -0.7027230786601375,
+       "high": -0.37232570464408277,
+       "mark": "no more than the floors"
+      },
+      "batsugunsp to gunhed": {
+       "own": 0.8292148027113625,
+       "across": 0.6139048810481211,
+       "share": 0.3459895487991975,
+       "floors": [
+        0.21784572720330286,
+        0.21822499143335616,
+        0.2262743428309014
+       ],
+       "low": -0.24495717613546836,
+       "high": 0.2435488265264627,
+       "mark": "no more than the floors"
+      },
+      "gunbird to batsugunsp": {
+       "own": 0.8521726497933885,
+       "across": 0.6547546487603306,
+       "share": 0.43942835666290836,
+       "floors": [
+        0.037952250851665564,
+        0.49075174138410094,
+        0.2963478537382404
+       ],
+       "low": -0.2651301008822178,
+       "high": 0.16610965901837968,
+       "mark": "no more than the floors"
+      },
+      "gunbird to gunhed": {
+       "own": 0.8292148027113625,
+       "across": 0.6003214743139683,
+       "share": 0.30472953672719477,
+       "floors": [
+        0.514474070875824,
+        0.20662503197409274,
+        0.22671803908946134
+       ],
+       "low": -0.400421234271584,
+       "high": -0.03622258337168199,
+       "mark": "no more than the floors"
+      },
+      "gunhed to batsugunsp": {
+       "own": 0.8521726497933885,
+       "across": 0.5126116993801653,
+       "share": 0.03581112669471708,
+       "floors": [
+        0.016073377943908708,
+        0.001753360607831655,
+        -0.059543583203374814
+       ],
+       "low": -0.23217476426195177,
+       "high": 0.16328962868240446,
+       "mark": "no more than the floors"
+      },
+      "gunhed to gunbird": {
+       "own": 0.8636859293864125,
+       "across": 0.5447332771004268,
+       "share": 0.12299974644578071,
+       "floors": [
+        -0.003808634967108619,
+        -0.2422775156279103,
+        0.3422750793840652
+       ],
+       "low": -0.4241433954256425,
+       "high": -0.008752532229869804,
+       "mark": "no more than the floors"
+      }
+     },
+     "reading": "no more than the floors"
+    },
+    "value": {
+     "gunbird": 0.782740036846317,
+     "gunhed": 0.6446781214496343,
+     "batsugunsp": 0.6627957128099173
+    },
+    "kind": "three-games",
+    "games": [
+     "gunbird",
+     "gunhed",
+     "batsugunsp"
+    ],
+    "off": {
+     "activity": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunbird to batsugunsp": "side by side",
+       "gunhed to gunbird": "side by side",
+       "gunhed to batsugunsp": "side by side",
+       "batsugunsp to gunbird": "side by side",
+       "batsugunsp to gunhed": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     },
+     "own damage": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunbird to batsugunsp": "side by side",
+       "gunhed to gunbird": "side by side",
+       "gunhed to batsugunsp": "side by side",
+       "batsugunsp to gunbird": "side by side",
+       "batsugunsp to gunhed": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     }
+    },
+    "like_share": {
+     "gunbird to gunhed": 0.20499681418629903,
+     "gunbird to batsugunsp": 0.17217914975222115,
+     "gunhed to gunbird": 0.6151740038934628,
+     "gunhed to batsugunsp": 0.5596557647401935,
+     "batsugunsp to gunbird": 0.5419988145546714,
+     "batsugunsp to gunhed": 0.6297023995443959
+    }
+   },
+   "three-games-2": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.2629069085287602,
+       "floor": {
+        "low": 0.1365970291327608,
+        "high": 0.5066869695577717,
+        "mean": 0.3002143127345043,
+        "firing": 251,
+        "units": 256
+       },
+       "tenth": 0.18837935498889447,
+       "two_fifths": 0.3086884252636216,
+       "zero": 0.3080507431959959
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.35508936968800514,
+       "floor": {
+        "low": 0.27093556283552284,
+        "high": 0.716204458313457,
+        "mean": 0.4533628393134728,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.6192322482190172,
+       "two_fifths": 0.33505406184340536,
+       "zero": 1.27330471672333
+      },
+      "gunhed to gunbird": {
+       "index": 0.16311482795110777,
+       "floor": {
+        "low": 0.20898649082925708,
+        "high": 0.4684429259743896,
+        "mean": 0.34119724810130764,
+        "firing": 251,
+        "units": 256
+       },
+       "tenth": 0.14739203831060407,
+       "two_fifths": 0.23621793691635673,
+       "zero": 0.17243408765092674
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.285725885930109,
+       "floor": {
+        "low": 0.2516571697524301,
+        "high": 0.8185592367340218,
+        "mean": 0.4882006390308396,
+        "firing": 230,
+        "units": 256
+       },
+       "tenth": 0.6453295700118004,
+       "two_fifths": 0.4927968694391725,
+       "zero": 0.5828872935697571
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.12950979808124402,
+       "floor": {
+        "low": 0.21530963576113693,
+        "high": 0.4651662783022043,
+        "mean": 0.33842043110465647,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.10656013311965443,
+       "two_fifths": 0.2812948942418851,
+       "zero": 0.11793043054546525
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.19846373756379207,
+       "floor": {
+        "low": 0.19755211876465334,
+        "high": 0.5478829586143901,
+        "mean": 0.33846256241623673,
+        "firing": 230,
+        "units": 256
+       },
+       "tenth": 0.22551532703360713,
+       "two_fifths": 0.35952102708931394,
+       "zero": 0.17888539073678203
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.04926008517903199,
+       "floor": {
+        "low": 0.11417131633210212,
+        "high": 0.42350202379958113,
+        "mean": 0.2509268575184198,
+        "firing": 251,
+        "units": 256
+       },
+       "tenth": 0.030099089825713878,
+       "two_fifths": 0.2151536775007678,
+       "zero": 0.036510328411022
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.1463372271987568,
+       "floor": {
+        "low": 0.21044135225386842,
+        "high": 0.5562910720185906,
+        "mean": 0.3521364562418071,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.04208350678663894,
+       "two_fifths": 0.24993940726592861,
+       "zero": 0.19389575745411988
+      },
+      "gunhed to gunbird": {
+       "index": 0.12110974072565456,
+       "floor": {
+        "low": 0.14985595794821996,
+        "high": 0.335901919484892,
+        "mean": 0.24465906987878813,
+        "firing": 251,
+        "units": 256
+       },
+       "tenth": 0.06283444583002784,
+       "two_fifths": 0.215785457201392,
+       "zero": 0.15605678962851277
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.23005723381484,
+       "floor": {
+        "low": 0.19546741872063741,
+        "high": 0.6357921820059305,
+        "mean": 0.3791957082844145,
+        "firing": 230,
+        "units": 256
+       },
+       "tenth": 0.08489638536835532,
+       "two_fifths": 0.4587089266414781,
+       "zero": 0.29676757257978287
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.09413302120611994,
+       "floor": {
+        "low": 0.154390035424962,
+        "high": 0.33355236486140544,
+        "mean": 0.24266792409023083,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.09901925418117914,
+       "two_fifths": 0.2566824380356017,
+       "zero": 0.09236350021285195
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.1523180169309111,
+       "floor": {
+        "low": 0.16511915073668906,
+        "high": 0.4579346928558435,
+        "mean": 0.28289573005750035,
+        "firing": 230,
+        "units": 256
+       },
+       "tenth": 0.0425755773719645,
+       "two_fifths": 0.3540079303701444,
+       "zero": 0.13543474860801516
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 250,
+     "gunhed": 215,
+     "batsugunsp": 194
+    },
+    "channels": {
+     "gunhed to gunbird": null,
+     "batsugunsp to gunbird": null,
+     "gunbird to gunhed": null,
+     "batsugunsp to gunhed": null,
+     "gunbird to batsugunsp": null,
+     "gunhed to batsugunsp": null
+    },
+    "across": {
+     "pairs": {
+      "batsugunsp to gunbird": {
+       "own": 0.838218714547217,
+       "across": 0.5115247965489511,
+       "share": 0.034074981818731365,
+       "floors": [
+        0.0010476082965973465,
+        0.1306527100861083,
+        0.30742781557026344
+       ],
+       "low": -0.4290617157010699,
+       "high": -0.12889121420069727,
+       "mark": "no more than the floors"
+      },
+      "batsugunsp to gunhed": {
+       "own": 0.7943949432154239,
+       "across": 0.5905659735076231,
+       "share": 0.30763427020331424,
+       "floors": [
+        0.21784572720330286,
+        0.21822499143335616,
+        0.2262743428309014
+       ],
+       "low": -0.2625992709346972,
+       "high": 0.2081191226330352,
+       "mark": "no more than the floors"
+      },
+      "gunbird to batsugunsp": {
+       "own": 0.8700548811983471,
+       "across": 0.5908258006198347,
+       "share": 0.245438731481433,
+       "floors": [
+        0.037952250851665564,
+        0.49075174138410094,
+        0.2963478537382404
+       ],
+       "low": -0.41833466887337245,
+       "high": -0.07622559528740555,
+       "mark": "no more than the floors"
+      },
+      "gunbird to gunhed": {
+       "own": 0.7943949432154239,
+       "across": 0.5184082872716597,
+       "share": 0.06252922373802247,
+       "floors": [
+        0.514474070875824,
+        0.20662503197409274,
+        0.22671803908946134
+       ],
+       "low": -0.7418299037112345,
+       "high": -0.14260991197444667,
+       "mark": "no more than the floors"
+      },
+      "gunhed to batsugunsp": {
+       "own": 0.8700548811983471,
+       "across": 0.5556288739669422,
+       "share": 0.15032601052795042,
+       "floors": [
+        0.016073377943908708,
+        0.001753360607831655,
+        -0.059543583203374814
+       ],
+       "low": -0.07812713647038677,
+       "high": 0.24540367376813635,
+       "mark": "no more than the floors"
+      },
+      "gunhed to gunbird": {
+       "own": 0.838218714547217,
+       "across": 0.42923875194406597,
+       "share": -0.20921742355583173,
+       "floors": [
+        -0.003808634967108619,
+        -0.2422775156279103,
+        0.3422750793840652
+       ],
+       "low": -0.706956372025244,
+       "high": -0.3969249563671953,
+       "mark": "no more than the floors"
+      }
+     },
+     "reading": "no more than the floors"
+    },
+    "value": {
+     "gunbird": 0.7014142772596879,
+     "gunhed": 0.5872731489164337,
+     "batsugunsp": 0.6562196539256199
+    },
+    "kind": "three-games",
+    "games": [
+     "gunbird",
+     "gunhed",
+     "batsugunsp"
+    ],
+    "off": {
+     "activity": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunbird to batsugunsp": "side by side",
+       "gunhed to gunbird": "side by side",
+       "gunhed to batsugunsp": "side by side",
+       "batsugunsp to gunbird": "side by side",
+       "batsugunsp to gunhed": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     },
+     "own damage": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunbird to batsugunsp": "side by side",
+       "gunhed to gunbird": "side by side",
+       "gunhed to batsugunsp": "side by side",
+       "batsugunsp to gunbird": "side by side",
+       "batsugunsp to gunhed": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     }
+    },
+    "like_share": {
+     "gunbird to gunhed": 0.14847276181020258,
+     "gunbird to batsugunsp": 0.1669441402295843,
+     "gunhed to gunbird": 0.5921917672050252,
+     "gunhed to batsugunsp": 0.4978357307172969,
+     "batsugunsp to gunbird": 0.507456445858676,
+     "batsugunsp to gunhed": 0.5594596170387969
+    }
+   },
+   "pull-kept-1": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.31324654337082053,
+       "floor": {
+        "low": 0.23438509953325193,
+        "high": 0.6316949870403648,
+        "mean": 0.43184550807001204,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.26634451105330265,
+       "two_fifths": 0.31601599332579877,
+       "zero": 0.3693180274159305
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.6753998385008363,
+       "floor": {
+        "low": 0.16465035720609847,
+        "high": 0.38346650335578075,
+        "mean": 0.2683766483127343,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.6290380564429904,
+       "two_fifths": 0.6904070862301847,
+       "zero": 0.6170233554420307
+      },
+      "gunhed to gunbird": {
+       "index": 0.17427686301226106,
+       "floor": {
+        "low": 0.33825578601634465,
+        "high": 0.5624188761732213,
+        "mean": 0.4431535181404154,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.1551240668346658,
+       "two_fifths": 0.2787747267737962,
+       "zero": 0.19256115190554435
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.12369782075437237,
+       "floor": {
+        "low": 0.1589526790294288,
+        "high": 0.4053564456715288,
+        "mean": 0.27374382965847055,
+        "firing": 249,
+        "units": 256
+       },
+       "tenth": 0.15119069962704243,
+       "two_fifths": 0.2937291510189488,
+       "zero": 0.15848855990791302
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.7321017246014807,
+       "floor": {
+        "low": 0.3281264335239484,
+        "high": 0.5905123198997974,
+        "mean": 0.4451387265294866,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.6599009813659092,
+       "two_fifths": 0.6784296671773685,
+       "zero": 1.069430720820794
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.3199979217830309,
+       "floor": {
+        "low": 0.2586244843297647,
+        "high": 0.6389809121602378,
+        "mean": 0.44227381046233843,
+        "firing": 249,
+        "units": 256
+       },
+       "tenth": 0.3331188843403964,
+       "two_fifths": 0.3308868189299059,
+       "zero": 0.439594715077558
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.028660116979068225,
+       "floor": {
+        "low": 0.18639009091397177,
+        "high": 0.5023428805791041,
+        "mean": 0.34341655536230276,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.00796703556355325,
+       "two_fifths": 0.24202645077166898,
+       "zero": 0.026211866036988572
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.5073235496115741,
+       "floor": {
+        "low": 0.13614247917673503,
+        "high": 0.3170723789122525,
+        "mean": 0.22190940168264056,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.4979262613549145,
+       "two_fifths": 0.6173850743200594,
+       "zero": 0.6467229140701638
+      },
+      "gunhed to gunbird": {
+       "index": 0.16322290051605057,
+       "floor": {
+        "low": 0.2671994284417393,
+        "high": 0.4442732644078661,
+        "mean": 0.3500616150682588,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.11797162058078911,
+       "two_fifths": 0.26440167063860304,
+       "zero": 0.15843004890127177
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.11661291777616824,
+       "floor": {
+        "low": 0.1314313079063805,
+        "high": 0.33517225471252965,
+        "mean": 0.22634729897602465,
+        "firing": 249,
+        "units": 256
+       },
+       "tenth": 0.03844630194317828,
+       "two_fifths": 0.2797196754538043,
+       "zero": 0.14010885782753418
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.6580427272528043,
+       "floor": {
+        "low": 0.2591979180216857,
+        "high": 0.4664652044042409,
+        "mean": 0.35162979680771883,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.7507257854417146,
+       "two_fifths": 0.6348823861538556,
+       "zero": 0.6519190726078857
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.17029382647620145,
+       "floor": {
+        "low": 0.2056659798033156,
+        "high": 0.5081368676891629,
+        "mean": 0.3517094555289722,
+        "firing": 249,
+        "units": 256
+       },
+       "tenth": 0.0978342468723007,
+       "two_fifths": 0.31801094402985736,
+       "zero": 0.16828349489980501
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 252,
+     "gunhed": 222,
+     "batsugunsp": 239
+    },
+    "channels": {
+     "gunhed to gunbird": null,
+     "batsugunsp to gunbird": null,
+     "gunbird to gunhed": null,
+     "batsugunsp to gunhed": null,
+     "gunbird to batsugunsp": null,
+     "gunhed to batsugunsp": null
+    },
+    "across": {
+     "pairs": {
+      "batsugunsp to gunbird": {
+       "own": 0.8741900790209969,
+       "across": 0.45745233474702074,
+       "share": -0.11370602172109376,
+       "floors": [
+        0.0010476082965973465,
+        0.1306527100861083,
+        0.30742781557026344
+       ],
+       "low": -0.5837791197860542,
+       "high": -0.26820902894033916,
+       "mark": "no more than the floors"
+      },
+      "batsugunsp to gunhed": {
+       "own": 0.8272810634395836,
+       "across": 0.5368501899911068,
+       "share": 0.11259493477510459,
+       "floors": [
+        0.21784572720330286,
+        0.21822499143335616,
+        0.2262743428309014
+       ],
+       "low": -0.4676736641886186,
+       "high": 0.04408123389472966,
+       "mark": "no more than the floors"
+      },
+      "gunbird to batsugunsp": {
+       "own": 0.7977950671487604,
+       "across": 0.5375891012396694,
+       "share": 0.12622472762751363,
+       "floors": [
+        0.037952250851665564,
+        0.49075174138410094,
+        0.2963478537382404
+       ],
+       "low": -0.5799143575771366,
+       "high": -0.12151100949151879,
+       "mark": "no more than the floors"
+      },
+      "gunbird to gunhed": {
+       "own": 0.8272810634395836,
+       "across": 0.4733876286641902,
+       "share": -0.08131350789478982,
+       "floors": [
+        0.514474070875824,
+        0.20662503197409274,
+        0.22671803908946134
+       ],
+       "low": -0.8062917929613628,
+       "high": -0.39825815928686903,
+       "mark": "no more than the floors"
+      },
+      "gunhed to batsugunsp": {
+       "own": 0.7977950671487604,
+       "across": 0.4857760847107438,
+       "share": -0.047764106455634475,
+       "floors": [
+        0.016073377943908708,
+        0.001753360607831655,
+        -0.059543583203374814
+       ],
+       "low": -0.2852616369008,
+       "high": 0.0954563882171503,
+       "mark": "no more than the floors"
+      },
+      "gunhed to gunbird": {
+       "own": 0.8741900790209969,
+       "across": 0.5899020642981996,
+       "share": 0.24025774422831483,
+       "floors": [
+        -0.003808634967108619,
+        -0.2422775156279103,
+        0.3422750793840652
+       ],
+       "low": -0.2560862462408907,
+       "high": 0.04720691040490217,
+       "mark": "no more than the floors"
+      }
+     },
+     "reading": "no more than the floors"
+    },
+    "value": {
+     "gunbird": 0.760348329430455,
+     "gunhed": 0.6377238724995852,
+     "batsugunsp": 0.494791451446281
+    },
+    "kind": "two-games-pull-stays",
+    "games": [
+     "gunbird",
+     "gunhed"
+    ],
+    "off": {
+     "activity": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunhed to gunbird": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     },
+     "own damage": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunhed to gunbird": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     }
+    },
+    "like_share": {
+     "gunbird to gunhed": 0.08638325951366857,
+     "gunbird to batsugunsp": 0.4378031750891097,
+     "gunhed to gunbird": 0.638094157396671,
+     "gunhed to batsugunsp": 0.3553981742227066,
+     "batsugunsp to gunbird": 0.8258550407423876,
+     "batsugunsp to gunhed": 0.5714508494893573
+    }
+   },
+   "pull-kept-2": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.26383111347769184,
+       "floor": {
+        "low": 0.171934789116282,
+        "high": 0.5068394696851612,
+        "mean": 0.3239897365688043,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.39322552634294267,
+       "two_fifths": 0.2878981998966688,
+       "zero": 0.32985656637424887
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.6812232825687355,
+       "floor": {
+        "low": 0.15814484463311615,
+        "high": 0.4114857404648081,
+        "mean": 0.2672884226946915,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.5912005269362035,
+       "two_fifths": 0.59685587943435,
+       "zero": 0.4591615383665158
+      },
+      "gunhed to gunbird": {
+       "index": 0.16392744502752488,
+       "floor": {
+        "low": 0.2727771141612622,
+        "high": 0.5500370747220832,
+        "mean": 0.39208706962038187,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.16094253420984056,
+       "two_fifths": 0.24723983234678276,
+       "zero": 0.17235995740509202
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.09885866816439813,
+       "floor": {
+        "low": 0.16493733240778513,
+        "high": 0.41953517631190435,
+        "mean": 0.27042519129217074,
+        "firing": 255,
+        "units": 256
+       },
+       "tenth": 0.0953159176045795,
+       "two_fifths": 0.1861578243620898,
+       "zero": 0.09482432922613473
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.47556935307433346,
+       "floor": {
+        "low": 0.2727771141612622,
+        "high": 0.5500370747220832,
+        "mean": 0.39208706962038187,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.6172561954312343,
+       "two_fifths": 0.7530220640241627,
+       "zero": 0.5089827279681818
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.3279374880527932,
+       "floor": {
+        "low": 0.18165680321784625,
+        "high": 0.5241284593791965,
+        "mean": 0.327931831543715,
+        "firing": 255,
+        "units": 256
+       },
+       "tenth": 0.3253845917860841,
+       "two_fifths": 0.3492022913834973,
+       "zero": 0.4936530055743917
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.10491625756997137,
+       "floor": {
+        "low": 0.1377607871942021,
+        "high": 0.40609933966125783,
+        "mean": 0.259593078177882,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.11250603109086031,
+       "two_fifths": 0.20240432805560787,
+       "zero": 0.08335594772362022
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.691783887247267,
+       "floor": {
+        "low": 0.11580901057698795,
+        "high": 0.30132981306043655,
+        "mean": 0.19573453591084672,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.4090463294531264,
+       "two_fifths": 0.6684563920690165,
+       "zero": 0.5605514247438128
+      },
+      "gunhed to gunbird": {
+       "index": 0.14396815254659268,
+       "floor": {
+        "low": 0.19458437349515598,
+        "high": 0.3923665660625434,
+        "mean": 0.27969361371177776,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.0735951716101523,
+       "two_fifths": 0.20516698220620275,
+       "zero": 0.13778368860545098
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.08960185653484574,
+       "floor": {
+        "low": 0.12078312965349419,
+        "high": 0.3072243915610369,
+        "mean": 0.19803158244768312,
+        "firing": 255,
+        "units": 256
+       },
+       "tenth": 0.06085684092719133,
+       "two_fifths": 0.19374918159265786,
+       "zero": 0.07875657308985627
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.6312017495852184,
+       "floor": {
+        "low": 0.19458437349515598,
+        "high": 0.3923665660625434,
+        "mean": 0.27969361371177776,
+        "firing": 256,
+        "units": 256
+       },
+       "tenth": 0.5451240604637788,
+       "two_fifths": 0.6944503140123769,
+       "zero": 0.6876943802254133
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.11713247141711046,
+       "floor": {
+        "low": 0.1455504400191393,
+        "high": 0.4199519453048541,
+        "mean": 0.2627516367786706,
+        "firing": 255,
+        "units": 256
+       },
+       "tenth": 0.04584802939381475,
+       "two_fifths": 0.3453530334074404,
+       "zero": 0.11656677405203965
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 256,
+     "gunhed": 232,
+     "batsugunsp": 251
+    },
+    "channels": {
+     "gunhed to gunbird": null,
+     "batsugunsp to gunbird": null,
+     "gunbird to gunhed": null,
+     "batsugunsp to gunhed": null,
+     "gunbird to batsugunsp": null,
+     "gunhed to batsugunsp": null
+    },
+    "across": {
+     "pairs": {
+      "batsugunsp to gunbird": {
+       "own": 0.8528970760854819,
+       "across": 0.573857990283111,
+       "share": 0.20929045687309822,
+       "floors": [
+        0.0010476082965973465,
+        0.1306527100861083,
+        0.30742781557026344
+       ],
+       "low": -0.27386626187602364,
+       "high": 0.07153709056688959,
+       "mark": "no more than the floors"
+      },
+      "batsugunsp to gunhed": {
+       "own": 0.7673155724625655,
+       "across": 0.5061935398768568,
+       "share": 0.02316939420999917,
+       "floors": [
+        0.21784572720330286,
+        0.21822499143335616,
+        0.2262743428309014
+       ],
+       "low": -0.5240060170749501,
+       "high": -0.06261078861701518,
+       "mark": "no more than the floors"
+      },
+      "gunbird to batsugunsp": {
+       "own": 0.7578531766528925,
+       "across": 0.49102466425619834,
+       "share": -0.03480793163112259,
+       "floors": [
+        0.037952250851665564,
+        0.49075174138410094,
+        0.2963478537382404
+       ],
+       "low": -0.7596569003309892,
+       "high": -0.2704883181168024,
+       "mark": "no more than the floors"
+      },
+      "gunbird to gunhed": {
+       "own": 0.7673155724625655,
+       "across": 0.5540325771985141,
+       "share": 0.2021303012793267,
+       "floors": [
+        0.514474070875824,
+        0.20662503197409274,
+        0.22671803908946134
+       ],
+       "low": -0.5371317403533549,
+       "high": -0.09383895361363295,
+       "mark": "no more than the floors"
+      },
+      "gunhed to batsugunsp": {
+       "own": 0.7578531766528925,
+       "across": 0.5131437241735537,
+       "share": 0.05097367557835845,
+       "floors": [
+        0.016073377943908708,
+        0.001753360607831655,
+        -0.059543583203374814
+       ],
+       "low": -0.24031260289209708,
+       "high": 0.22345237444766164,
+       "mark": "no more than the floors"
+      },
+      "gunhed to gunbird": {
+       "own": 0.8528970760854819,
+       "across": 0.3813692122870867,
+       "share": -0.33616256906639114,
+       "floors": [
+        -0.003808634967108619,
+        -0.2422775156279103,
+        0.3422750793840652
+       ],
+       "low": -0.8656063717167592,
+       "high": -0.4836949262590986,
+       "mark": "no more than the floors"
+      }
+     },
+     "reading": "no more than the floors"
+    },
+    "value": {
+     "gunbird": 0.6212175014107382,
+     "gunhed": 0.5888490325984741,
+     "batsugunsp": 0.37395402892561985
+    },
+    "kind": "two-games-pull-stays",
+    "games": [
+     "gunbird",
+     "gunhed"
+    ],
+    "off": {
+     "activity": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunhed to gunbird": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     },
+     "own damage": {
+      "pairs": {
+       "gunbird to gunhed": "side by side",
+       "gunhed to gunbird": "side by side"
+      },
+      "reading": "side by side",
+      "no_untrained_floor": []
+     }
+    },
+    "like_share": {
+     "gunbird to gunhed": 0.2644512551513641,
+     "gunbird to batsugunsp": 1.0,
+     "gunhed to gunbird": 0.6171069182834137,
+     "gunhed to batsugunsp": 0.32148383020014504,
+     "batsugunsp to gunbird": 0.8121859620908147,
+     "batsugunsp to gunhed": 0.5359881814913336
+    }
+   },
+   "untaught-1": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.41843611217498355,
+       "floor": {
+        "low": 0.19226604545410017,
+        "high": 0.4072770222715626,
+        "mean": 0.29198789017258775,
+        "firing": 247,
+        "units": 256
+       },
+       "tenth": 0.46719353072059416,
+       "two_fifths": 0.4778484239072809,
+       "zero": 0.4829173693269277
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.7651999922175681,
+       "floor": {
+        "low": 0.1335065037486424,
+        "high": 0.40929612802360876,
+        "mean": 0.26096345887211997,
+        "firing": 233,
+        "units": 256
+       },
+       "tenth": 0.9968596664946147,
+       "two_fifths": 0.8610469457599942,
+       "zero": 0.8000294311692993
+      },
+      "gunhed to gunbird": {
+       "index": 0.36032308793007845,
+       "floor": {
+        "low": 0.1921151078567118,
+        "high": 0.4436655200622697,
+        "mean": 0.3114567700187736,
+        "firing": 247,
+        "units": 256
+       },
+       "tenth": 0.30780251397041614,
+       "two_fifths": 0.46992334937880637,
+       "zero": 0.35204689873567246
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.33876361800961297,
+       "floor": {
+        "low": 0.142619976601926,
+        "high": 0.398969124556422,
+        "mean": 0.2440871804997779,
+        "firing": 246,
+        "units": 256
+       },
+       "tenth": 0.5009490278425694,
+       "two_fifths": 0.4711434047415617,
+       "zero": 0.3466957644133619
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.7534769385864665,
+       "floor": {
+        "low": 0.20588909055032253,
+        "high": 0.4550056679025695,
+        "mean": 0.33129946542741806,
+        "firing": 233,
+        "units": 256
+       },
+       "tenth": 0.5765486121283329,
+       "two_fifths": 0.8284896392336095,
+       "zero": 0.7410950722310333
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.39322406984180425,
+       "floor": {
+        "low": 0.19545859636291174,
+        "high": 0.43100394171938344,
+        "mean": 0.29431358178074624,
+        "firing": 246,
+        "units": 256
+       },
+       "tenth": 0.6226591115561578,
+       "two_fifths": 0.45342163101514693,
+       "zero": 0.4940707727381725
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.4462056300084951,
+       "floor": {
+        "low": 0.1524964235614793,
+        "high": 0.32303306155017064,
+        "mean": 0.23159112088364886,
+        "firing": 247,
+        "units": 256
+       },
+       "tenth": 0.43256628479837544,
+       "two_fifths": 0.4890289424365224,
+       "zero": 0.5062323181065393
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.8433531432756968,
+       "floor": {
+        "low": 0.1270596133420335,
+        "high": 0.3895316430949529,
+        "mean": 0.24836180447897013,
+        "firing": 233,
+        "units": 256
+       },
+       "tenth": 0.7257617136626984,
+       "two_fifths": 0.9041410455793202,
+       "zero": 0.8267414160378052
+      },
+      "gunhed to gunbird": {
+       "index": 0.4502579461346579,
+       "floor": {
+        "low": 0.15318029254354087,
+        "high": 0.35375049319551155,
+        "mean": 0.24833569664768718,
+        "firing": 247,
+        "units": 256
+       },
+       "tenth": 0.4927906482751436,
+       "two_fifths": 0.47119316426884705,
+       "zero": 0.47956251904352093
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.45241661977487363,
+       "floor": {
+        "low": 0.13573300605645477,
+        "high": 0.379703319899605,
+        "mean": 0.23230046406158167,
+        "firing": 246,
+        "units": 256
+       },
+       "tenth": 0.39237247071158027,
+       "two_fifths": 0.48784862746586,
+       "zero": 0.588132214946934
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.7721474887062922,
+       "floor": {
+        "low": 0.164162784873455,
+        "high": 0.3627924013673547,
+        "mean": 0.2641569921275593,
+        "firing": 233,
+        "units": 256
+       },
+       "tenth": 0.6952858391161227,
+       "two_fifths": 0.8818801874743338,
+       "zero": 0.8487474264309697
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.41480887554481216,
+       "floor": {
+        "low": 0.15502860543728506,
+        "high": 0.34185214294011784,
+        "mean": 0.23343575055662869,
+        "firing": 246,
+        "units": 256
+       },
+       "tenth": 0.5054077261611211,
+       "two_fifths": 0.44318496163442883,
+       "zero": 0.5606773868690514
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 230,
+     "gunhed": 243,
+     "batsugunsp": 216
+    },
+    "channels": {
+     "gunhed to gunbird": null,
+     "batsugunsp to gunbird": null,
+     "gunbird to gunhed": null,
+     "batsugunsp to gunhed": null,
+     "gunbird to batsugunsp": 0.0,
+     "gunhed to batsugunsp": 0.0
+    },
+    "across": {
+     "pairs": {
+      "batsugunsp to gunbird": {
+       "own": 0.8370441153049849,
+       "across": 0.4707272330460736,
+       "share": -0.08685144058200811,
+       "floors": [
+        0.0010476082965973465,
+        0.1306527100861083,
+        0.30742781557026344
+       ],
+       "low": -0.5084180047682593,
+       "high": -0.27372540616665675,
+       "mark": "no more than the floors"
+      },
+      "batsugunsp to gunhed": {
+       "own": 0.7967641940164503,
+       "across": 0.5728355268476795,
+       "share": 0.2454323274715616,
+       "floors": [
+        0.21784572720330286,
+        0.21822499143335616,
+        0.2262743428309014
+       ],
+       "low": -0.38786090001234597,
+       "high": 0.18147212743398033,
+       "mark": "no more than the floors"
+      },
+      "gunbird to batsugunsp": {
+       "own": 0.8106708419421488,
+       "across": 0.5832670454545454,
+       "share": 0.2680233681860975,
+       "floors": [
+        0.037952250851665564,
+        0.49075174138410094,
+        0.2963478537382404
+       ],
+       "low": -0.3934326675545844,
+       "high": -0.05025794128728532,
+       "mark": "no more than the floors"
+      },
+      "gunbird to gunhed": {
+       "own": 0.7967641940164503,
+       "across": 0.627305530379429,
+       "share": 0.42897874118995716,
+       "floors": [
+        0.514474070875824,
+        0.20662503197409274,
+        0.22671803908946134
+       ],
+       "low": -0.3178190150218449,
+       "high": 0.1321653944779812,
+       "mark": "no more than the floors"
+      },
+      "gunhed to batsugunsp": {
+       "own": 0.8106708419421488,
+       "across": 0.5690728305785124,
+       "share": 0.22233444936996938,
+       "floors": [
+        0.016073377943908708,
+        0.001753360607831655,
+        -0.059543583203374814
+       ],
+       "low": -0.010905404842704833,
+       "high": 0.3182632664268348,
+       "mark": "no more than the floors"
+      },
+      "gunhed to gunbird": {
+       "own": 0.8370441153049849,
+       "across": 0.5231712999828941,
+       "share": 0.0687485671183633,
+       "floors": [
+        -0.003808634967108619,
+        -0.2422775156279103,
+        0.3422750793840652
+       ],
+       "low": -0.4179087209460977,
+       "high": -0.13112121669026933,
+       "mark": "no more than the floors"
+      }
+     },
+     "reading": "no more than the floors"
+    },
+    "value": {
+     "gunbird": 0.7461021354741162,
+     "gunhed": 0.592991285514295,
+     "batsugunsp": 0.3615863894628099
+    },
+    "kind": "two-games",
+    "games": [
+     "gunbird",
+     "gunhed"
+    ],
+    "off": {
+     "activity": {
+      "pairs": {
+       "gunbird to gunhed": "between",
+       "gunhed to gunbird": "side by side"
+      },
+      "reading": "mixed",
+      "no_untrained_floor": []
+     },
+     "own damage": {
+      "pairs": {
+       "gunbird to gunhed": "between",
+       "gunhed to gunbird": "between"
+      },
+      "reading": "mixed",
+      "no_untrained_floor": []
+     }
+    },
+    "like_share": {
+     "gunbird to gunhed": 0.48892549237075233,
+     "gunbird to batsugunsp": 1.0,
+     "gunhed to gunbird": 0.8232402522826124,
+     "gunhed to batsugunsp": 0.6166905946571668,
+     "batsugunsp to gunbird": 0.8839642116579554,
+     "batsugunsp to gunhed": 0.7345609883487277
+    }
+   },
+   "untaught-2": {
+    "switching": {
+     "activity": {
+      "gunbird to gunhed": {
+       "index": 0.6015626599909139,
+       "floor": {
+        "low": 0.26419547871695653,
+        "high": 0.5426724527896072,
+        "mean": 0.3862735799895104,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.5396492592787295,
+       "two_fifths": 0.6188545821369419,
+       "zero": 0.6018244612566693
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.7243713816015723,
+       "floor": {
+        "low": 0.17842347018854565,
+        "high": 0.3988974645827644,
+        "mean": 0.2768477660233309,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.9759325630125563,
+       "two_fifths": 0.8667097082709625,
+       "zero": 0.7949001944196724
+      },
+      "gunhed to gunbird": {
+       "index": 0.3914614912016596,
+       "floor": {
+        "low": 0.2370170183571392,
+        "high": 0.4820515922124376,
+        "mean": 0.3463277681621271,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.19195839085650654,
+       "two_fifths": 0.5032782520559534,
+       "zero": 0.31474946033876045
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.31770991676959504,
+       "floor": {
+        "low": 0.17432855889616972,
+        "high": 0.4202495883525542,
+        "mean": 0.276947055325589,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.20979464391074013,
+       "two_fifths": 0.5942414479251588,
+       "zero": 0.21293078029353818
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.8885866210576697,
+       "floor": {
+        "low": 0.21612285725607003,
+        "high": 0.46838460842796537,
+        "mean": 0.34343961831407765,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.6574544978770905,
+       "two_fifths": 0.8309280014015147,
+       "zero": 0.8837161175326269
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.5558204672857966,
+       "floor": {
+        "low": 0.26623050419950517,
+        "high": 0.5204481423039131,
+        "mean": 0.3894785025323097,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.6533899810453437,
+       "two_fifths": 0.6482651314401585,
+       "zero": 0.5672514539941317
+      }
+     },
+     "own damage": {
+      "gunbird to gunhed": {
+       "index": 0.5671587444714682,
+       "floor": {
+        "low": 0.2186018965157954,
+        "high": 0.44902065676066677,
+        "mean": 0.31961234753043205,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.390415437907068,
+       "two_fifths": 0.6364687436482752,
+       "zero": 0.5637703387846037
+      },
+      "gunbird to batsugunsp": {
+       "index": 0.7806852363952758,
+       "floor": {
+        "low": 0.14402664421436556,
+        "high": 0.3219972302341342,
+        "mean": 0.2234765115623448,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.7743648364405434,
+       "two_fifths": 0.9023573553769202,
+       "zero": 0.7513601715856514
+      },
+      "gunhed to gunbird": {
+       "index": 0.41590926706964193,
+       "floor": {
+        "low": 0.18403582809076793,
+        "high": 0.37429702124432684,
+        "mean": 0.2689119880349922,
+        "firing": 253,
+        "units": 256
+       },
+       "tenth": 0.4327543896374194,
+       "two_fifths": 0.5536294202314406,
+       "zero": 0.4247906824779234
+      },
+      "gunhed to batsugunsp": {
+       "index": 0.42103032727346346,
+       "floor": {
+        "low": 0.14072115793964407,
+        "high": 0.3392330497715687,
+        "mean": 0.22355665967848395,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.4313179547579994,
+       "two_fifths": 0.6246410712713761,
+       "zero": 0.3696942476494472
+      },
+      "batsugunsp to gunbird": {
+       "index": 0.8580056126573203,
+       "floor": {
+        "low": 0.16781220724214563,
+        "high": 0.36368506310008714,
+        "mean": 0.2666694357802208,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.765087065088089,
+       "two_fifths": 0.8398247068376786,
+       "zero": 0.8338672774741775
+      },
+      "batsugunsp to gunhed": {
+       "index": 0.6717438691983673,
+       "floor": {
+        "low": 0.2202857271101096,
+        "high": 0.43063171064954325,
+        "mean": 0.32226417998965723,
+        "firing": 252,
+        "units": 256
+       },
+       "tenth": 0.5581112547638897,
+       "two_fifths": 0.6329303093517324,
+       "zero": 0.6615054999479499
+      }
+     }
+    },
+    "firing": {
+     "gunbird": 251,
+     "gunhed": 250,
+     "batsugunsp": 245
+    },
+    "channels": {
+     "gunhed to gunbird": null,
+     "batsugunsp to gunbird": null,
+     "gunbird to gunhed": null,
+     "batsugunsp to gunhed": null,
+     "gunbird to batsugunsp": null,
+     "gunhed to batsugunsp": null
+    },
+    "across": {
+     "pairs": {
+      "batsugunsp to gunbird": {
+       "own": 0.7964474959644042,
+       "across": 0.5478135033690589,
+       "share": 0.1612882686477475,
+       "floors": [
+        0.0010476082965973465,
+        0.1306527100861083,
+        0.30742781557026344
+       ],
+       "low": -0.35502255252333464,
+       "high": 0.03638307211570812,
+       "mark": "no more than the floors"
+      },
+      "batsugunsp to gunhed": {
+       "own": 0.7193637744616209,
+       "across": 0.5551267812995987,
+       "share": 0.25130303047937147,
+       "floors": [
+        0.21784572720330286,
+        0.21822499143335616,
+        0.2262743428309014
+       ],
+       "low": -0.32313254088413523,
+       "high": 0.21421999786884285,
+       "mark": "no more than the floors"
+      },
+      "gunbird to batsugunsp": {
+       "own": 0.7899283316115703,
+       "across": 0.6177279183884298,
+       "share": 0.4060586895183291,
+       "floors": [
+        0.037952250851665564,
+        0.49075174138410094,
+        0.2963478537382404
+       ],
+       "low": -0.3177362423134789,
+       "high": 0.1703279865429433,
+       "mark": "no more than the floors"
+      },
+      "gunbird to gunhed": {
+       "own": 0.7193637744616209,
+       "across": 0.5647931373425074,
+       "share": 0.29536844677990953,
+       "floors": [
+        0.514474070875824,
+        0.20662503197409274,
+        0.22671803908946134
+       ],
+       "low": -0.49591905229445543,
+       "high": 0.11151097631209396,
+       "mark": "no more than the floors"
+      },
+      "gunhed to batsugunsp": {
+       "own": 0.7899283316115703,
+       "across": 0.5476078254132232,
+       "share": 0.16420549571197293,
+       "floors": [
+        0.016073377943908708,
+        0.001753360607831655,
+        -0.059543583203374814
+       ],
+       "low": -0.11330264752335112,
+       "high": 0.3089281092953781,
+       "mark": "no more than the floors"
+      },
+      "gunhed to gunbird": {
+       "own": 0.7964474959644042,
+       "across": 0.6326453650125148,
+       "share": 0.4474497737988723,
+       "floors": [
+        -0.003808634967108619,
+        -0.2422775156279103,
+        0.3422750793840652
+       ],
+       "low": -0.11149226416243774,
+       "high": 0.33646407553463814,
+       "mark": "no more than the floors"
+      }
+     },
+     "reading": "no more than the floors"
+    },
+    "value": {
+     "gunbird": 0.7151494595939041,
+     "gunhed": 0.5827954861687326,
+     "batsugunsp": 0.39615573347107436
+    },
+    "kind": "two-games",
+    "games": [
+     "gunbird",
+     "gunhed"
+    ],
+    "off": {
+     "activity": {
+      "pairs": {
+       "gunbird to gunhed": "between",
+       "gunhed to gunbird": "side by side"
+      },
+      "reading": "mixed",
+      "no_untrained_floor": []
+     },
+     "own damage": {
+      "pairs": {
+       "gunbird to gunhed": "between",
+       "gunhed to gunbird": "between"
+      },
+      "reading": "mixed",
+      "no_untrained_floor": []
+     }
+    },
+    "like_share": {
+     "gunbird to gunhed": 0.5641821806098946,
+     "gunbird to batsugunsp": 1.0,
+     "gunhed to gunbird": 0.8095951536331343,
+     "gunhed to batsugunsp": 0.6000908971209944,
+     "batsugunsp to gunbird": 0.9276884553758128,
+     "batsugunsp to gunhed": 0.854282242925617
+    }
+   }
+  },
+  "kinds": {
+   "three-games": {
+    "off": "side by side",
+    "across": "no more than the floors",
+    "words": "Side by side."
+   },
+   "two-games-pull-stays": {
+    "off": "side by side",
+    "across": "no more than the floors",
+    "words": "Side by side."
+   },
+   "two-games": {
+    "off": "mixed",
+    "across": "no more than the floors",
+    "words": "In between; the numbers are below."
+   }
+  }
+ }
+}

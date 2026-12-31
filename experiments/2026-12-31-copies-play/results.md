@@ -4,11 +4,29 @@
 
 **Reading 2, the gap in the copy number: Unclear.** today's network at 0.69 less today's network at 0.86: +0.13 (range +0.03 to +0.22, 100 starts).
 
-**What it changes:** The stop stands, more firmly. Nothing changes.
+**What it changes:** The stop stands. Nothing changes. (The plan's table says "more firmly" for this row; the starts the copies never saw don't bear that word out, see below.)
 
-The comparison the stop made, the transformer at 0.66 less today's network at 0.86: +0.42 (range +0.30 to +0.56, 100 starts).
+**What holds on every kind of start is the stop's own comparison:** the transformer at 0.66 loses 0.42 more ships a minute than today's network at 0.86 (range +0.30 to +0.56, worse in 75 of 100 starts), and 0.44 more on the 20 starts that neither copy saw in its training (range +0.24 to +0.68).
 
-How much two copies trained alike differ in play is unmeasured: the time didn't reach both of them. Every reading is about this copy, not about its kind of network.
+**Reading 1 doesn't hold on the starts the copies never saw.** Looked at after the run, not planned as a mark:
+
+| | Transformer at 0.66 | Today's at 0.69 | Difference |
+|---|---|---|---|
+| 80 starts the copies trained on: ships lost a minute | 1.498 | 1.159 | +0.34 (range +0.18 to +0.51) |
+| 20 starts they never saw | 1.448 | 1.342 | +0.11 (range -0.19 to +0.38) |
+
+- **Today's copy at 0.69 plays better on the starts it trained on;** the transformer plays the same on both kinds. The copy numbers were judged on unseen games.
+- **So on unseen starts the pair may play alike, as its numbers say.** That would mean the number is fair to both kinds of network, not that the transformer plays worse than it. It is 20 starts, chosen for a look afterwards: a hint, but one that points against the headline of reading 1.
+- **Reading 2 on the same split:** +0.08 on the 80 seen starts (range -0.03 to +0.18), +0.34 on the 20 unseen (range +0.12 to +0.61).
+- **For later experiments:** copies should play from starts that none of them trained on.
+
+**The second copy at 0.93 wasn't played,** so how much two copies trained alike differ in play is unmeasured, and every reading is about this copy, not about its kind of network. Its set no longer fit the two hours: the first copy at 0.93 ended at 85.5 minutes, and a set of today's network took 51 to 55. Part of that is my own doing, see "Deviations".
+
+**Beside the marks, without a reading:**
+
+- **Today's copies are in the order of their numbers:** at 0.69, 0.86 and 0.93 they lose 1.19, 1.06 and 1.03 ships a minute, the teacher 1.005. Reading 2 is "unclear" because the step from 0.69 to 0.86 is 0.13, under the mark of 0.15.
+- **Ships a minute is here mostly how long a game lasts.** Every set loses 3.3 to 3.8 ships a game; the transformer's games last 2.2 minutes, today's 3.0, 3.6 and 3.7.
+- **The transformer leans to one place:** 0.48 of its play is in its most used square, against 0.35 to 0.37 for the others, and its ship's places spread 57 points against 70. That is under the parking mark of 0.60.
 
 Experiment `2026-12-31-copies-play`, run on 2026-12-31 at research `abe5addfd3ac` (code id `inputs.src` `faa4eb302c27`). Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
 
@@ -95,7 +113,9 @@ On the 20 starts that no copy of the first three saw in its training (few games,
 
 ## Deviations from the plan
 
-- none
+- **Other work ran beside the play.** While the sets played, the smokes and a rehearsal of 2026-12-31-shared-units ran on the same machine, one or two more processes for some minutes at a time. That slowed the play, and the slower time counted on its clock. The second copy at 0.93 then no longer fit, so the spread between copies trained alike is unmeasured.
+- **A rehearsal printed readings before the run.** To test the real files and the speed, 2 games of each copy were played and their readings printed, before the code review and the run. They were from 2 games and decided nothing; no mark was changed after them.
+- **The split into seen and unseen starts for reading 1** at the top was worked out after the run, with the experiment's own code on the stored games. The plan asked for each difference again on the 20 unseen starts, without a mark; putting it beside the outcome is the results review's finding.
 
 ## Figures
 

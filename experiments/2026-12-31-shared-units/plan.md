@@ -3,7 +3,7 @@ id: 2026-12-31-shared-units
 title: shared-units - do the stored three-game and two-game networks use the same units for their games?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: no
 budget_wall_min: 80
 budget_downloads_mb: 100
