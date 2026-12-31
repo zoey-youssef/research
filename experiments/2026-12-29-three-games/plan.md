@@ -3,7 +3,7 @@ id: 2026-12-29-three-games
 title: three-games - does one network learn Gunbird, Gunhed and Batsugun together, with our single-game agents as teachers?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 1880
 budget_downloads_mb: 100

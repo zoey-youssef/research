@@ -1,0 +1,495 @@
+{
+ "status": {
+  "stage": "done",
+  "t": 1798677638.446301,
+  "worked_min": 388.7,
+  "gpu_peak_gb": 8.424259584,
+  "paused": null
+ },
+ "frames": {
+  "four-seed1": 60002304,
+  "four-seed2": 60002304
+ },
+ "jobs": [
+  {
+   "what": "first commit: pause check with a made-up watcher (partly waiting)",
+   "minutes": 9.4
+  },
+  {
+   "what": "first commit: memory test",
+   "minutes": 2.9
+  },
+  {
+   "what": "first commit: speed test",
+   "minutes": 5.5
+  },
+  {
+   "what": "first start, which trained nothing",
+   "minutes": 16.1
+  },
+  {
+   "what": "all checks on Windows, first commit",
+   "minutes": 8.0
+  },
+  {
+   "what": "pause check with a made-up watcher",
+   "minutes": 8.7
+  },
+  {
+   "what": "all checks on Windows",
+   "minutes": 8.0
+  },
+  {
+   "what": "memory test",
+   "minutes": 2.9
+  },
+  {
+   "what": "speed test",
+   "minutes": 5.6
+  },
+  {
+   "what": "the training with its set-up and the trial of the buttons",
+   "minutes": 406.7
+  },
+  {
+   "what": "100 stored games again, with the trial of the pauses",
+   "minutes": 13.5
+  },
+  {
+   "what": "the 24 sets of test games",
+   "minutes": 238.4
+  }
+ ],
+ "speed": {
+  "decisions_per_s": 1351.2,
+  "frames_per_s": 5404.9,
+  "gpu_gb": 8.392802304,
+  "ram_gb": 19.438,
+  "hours": 6.17
+ },
+ "buttons": {
+  "pause_s": 4.4,
+  "tries": 1
+ },
+ "pc_games": {
+  "batsugunsp": {
+   "games": 100,
+   "identical": 100,
+   "odds_apart": 1.8477439880371094e-06
+  },
+  "gunbird": {
+   "games": 100,
+   "identical": 100,
+   "odds_apart": 8.940696716308594e-07
+  },
+  "gunhed": {
+   "games": 100,
+   "identical": 100,
+   "odds_apart": 6.258487701416016e-07
+  }
+ },
+ "pc_trial": {
+  "back_after_s": [
+   12.1,
+   0.3
+  ],
+  "left_after_s": [
+   0.9,
+   0.4
+  ],
+  "t": 1798679252.301454,
+  "watcher_died": {
+   "gone_after_s": 0.4,
+   "processes": 12
+  }
+ },
+ "copy": {
+  "reading": "between",
+  "joint": {
+   "batsugunsp": 0.937924245083604,
+   "gunbird": 0.8077079691786122,
+   "gunhed": 0.8358657534304009
+  },
+  "rounds": [
+   {
+    "joint": {
+     "batsugunsp": 0.9259028817458629,
+     "gunbird": 0.7821065381593615,
+     "gunhed": 0.7974292491241969
+    },
+    "kept_at": {
+     "batsugunsp": 3750,
+     "gunbird": 4000,
+     "gunhed": 4000,
+     "joint": 4000
+    },
+    "reading": "between",
+    "single": {
+     "batsugunsp": 0.9733994609436335,
+     "gunbird": 0.8066208085046189,
+     "gunhed": 0.8891672541621758
+    },
+    "tight": {
+     "batsugunsp": 0.0025034208022293863,
+     "gunbird": -0.017893461840638558,
+     "gunhed": -0.041738005037978906
+    },
+    "updates": 4000
+   },
+   {
+    "joint": {
+     "batsugunsp": 0.937924245083604,
+     "gunbird": 0.8077079691786122,
+     "gunhed": 0.8358657534304009
+    },
+    "kept_at": {
+     "batsugunsp": 8000,
+     "gunbird": 8000,
+     "gunhed": 7750,
+     "joint": 7750
+    },
+    "reading": "between",
+    "single": {
+     "batsugunsp": 0.9802466694512707,
+     "gunbird": 0.8283698795155077,
+     "gunhed": 0.9142678429302596
+    },
+    "tight": {
+     "batsugunsp": 0.007677575632333247,
+     "gunbird": 0.007707969178612162,
+     "gunhed": -0.028402089499858715
+    },
+    "updates": 8000
+   }
+  ]
+ },
+ "practice": {
+  "gunbird": {
+   "agent 1": {
+    "frames": 3842104,
+    "lost": 1482,
+    "frames_stage1": 3764732,
+    "frames_stage2": 77372,
+    "ships_stage1": 1382,
+    "ships_stage2": 100,
+    "frames_mini": 0,
+    "frames_boss": 2628744,
+    "lost_at_boss": 1273
+   },
+   "agent 2": {
+    "frames": 3861616,
+    "lost": 1645,
+    "frames_stage1": 3781156,
+    "frames_stage2": 80460,
+    "ships_stage1": 1537,
+    "ships_stage2": 108,
+    "frames_mini": 0,
+    "frames_boss": 2519820,
+    "lost_at_boss": 1036
+   }
+  },
+  "gunhed": {
+   "agent 1": {
+    "frames": 3891200,
+    "lost": 1171,
+    "frames_stage1": 3891200,
+    "frames_stage2": 0,
+    "ships_stage1": 1171,
+    "ships_stage2": 0,
+    "frames_mini": 109796,
+    "frames_boss": 0,
+    "lost_at_boss": 522
+   },
+   "agent 2": {
+    "frames": 3891200,
+    "lost": 1111,
+    "frames_stage1": 3891200,
+    "frames_stage2": 0,
+    "ships_stage1": 1111,
+    "ships_stage2": 0,
+    "frames_mini": 47424,
+    "frames_boss": 0,
+    "lost_at_boss": 364
+   }
+  },
+  "batsugunsp": {
+   "agent 1": {
+    "frames": 3891200,
+    "lost": 2289,
+    "frames_stage1": 3684288,
+    "frames_stage2": 206912,
+    "ships_stage1": 2072,
+    "ships_stage2": 217,
+    "frames_mini": 0,
+    "frames_boss": 707788,
+    "lost_at_boss": 626
+   },
+   "agent 2": {
+    "frames": 3891200,
+    "lost": 2029,
+    "frames_stage1": 3460532,
+    "frames_stage2": 430668,
+    "ships_stage1": 1695,
+    "ships_stage2": 334,
+    "frames_mini": 0,
+    "frames_boss": 743104,
+    "lost_at_boss": 629
+   }
+  }
+ },
+ "read": {
+  "answer": "yes",
+  "ended": true,
+  "games": {
+   "batsugunsp": {
+    "far": false,
+    "learned": true,
+    "mean": 1.919714988197593,
+    "not_learned": false,
+    "reached": [
+     28.0,
+     50.0
+    ],
+    "share": [
+     0.1802458421926918,
+     0.19690749984454609
+    ],
+    "ships": [
+     2.081517704733043,
+     1.7579122716621434
+    ],
+    "slope": {
+     "after": [
+      2.1021904296875,
+      1.8673196614583334
+     ],
+     "before": [
+      2.160729337993421,
+      1.9400591077302634
+     ],
+     "falling": false
+    }
+   },
+   "gunbird": {
+    "costs": false,
+    "far": false,
+    "held": true,
+    "learned": true,
+    "mean": 1.3483032594882305,
+    "not_learned": false,
+    "reached": null,
+    "share": [
+     0.2199033649979079,
+     0.26769718131196996
+    ],
+    "ships": [
+     1.2575912145313817,
+     1.439015304445079
+    ],
+    "slope": {
+     "after": [
+      1.3678156187268173,
+      1.4971599883614597
+     ],
+     "before": [
+      1.3774723095707242,
+      1.5685702881166084
+     ],
+     "falling": false
+    }
+   },
+   "gunhed": {
+    "costs": false,
+    "far": false,
+    "held": true,
+    "learned": true,
+    "mean": 1.0516149488854598,
+    "not_learned": false,
+    "reached": [
+     50.666666666666664,
+     35.333333333333336
+    ],
+    "share": [
+     0.2307237896593878,
+     0.23337547595970626
+    ],
+    "ships": [
+     1.0581224771180897,
+     1.0451074206528297
+    ],
+    "slope": {
+     "after": [
+      1.0856005859375,
+      1.0271826171875
+     ],
+     "before": [
+      1.0764279399671053,
+      1.033998046875
+     ],
+     "falling": false
+    }
+   }
+  },
+  "look": {
+   "arm": "four",
+   "bad": [],
+   "frames": 30000000,
+   "lost": {
+    "batsugunsp": [
+     2.2819830322265626,
+     1.9849976806640626
+    ],
+    "gunbird": [
+     1.44939985152993,
+     1.835274228526214
+    ],
+    "gunhed": [
+     1.12600634765625,
+     1.044951416015625
+    ]
+   },
+   "mark": "30M",
+   "stop": false,
+   "t": 1798665980.283514,
+   "why": "in training from 8M to 10M frames of each game the agents lost these ships a minute: gunbird 1.45 and 1.84 (it stops if both lose 2.05 or more); gunhed 1.13 and 1.04 (it stops if both lose 1.35 or more); batsugunsp 2.28 and 1.98 (it stops if both lose 2.75 or more)"
+  },
+  "marks": [
+   19000000.0,
+   19500000.0,
+   20000000.0
+  ],
+  "paused": {
+   "four-seed1": [],
+   "four-seed2": []
+  },
+  "row": 6,
+  "stopped": false
+ },
+ "look": {
+  "commits": [
+   {
+    "repo": "research",
+    "sha": "f6bc828ec9fa15a212e9acb9fc61283045d8a2d5",
+    "dirty": false
+   },
+   {
+    "repo": "game-transformer-harness",
+    "sha": "664eaab20fede5c8d99cef400a34e89711f29ba7",
+    "dirty": false
+   }
+  ],
+  "inputs": {
+   "src": "6e65f90f196f8a5cdaf70d3e33b21028fcad0116",
+   "run.sh": "37883340be05edf9f144a0c8f5ef4cad43a2e923",
+   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+   "lib": {
+    "gthrl": "32dece8c6da8af95bb7cf255b82c82e2494799a8",
+    "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+   }
+  },
+  "wall_clock_s": 812.0,
+  "metrics": {
+   "two_game_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 24
+   },
+   "untaught_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 24
+   },
+   "single_game_differences": {
+    "value": 0.0,
+    "unit": "values",
+    "n": 72
+   },
+   "pay_on_covered_ground": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 47830
+   },
+   "reward_differences": {
+    "value": 0.0,
+    "unit": "steps",
+    "n": 105528
+   },
+   "entry_differences": {
+    "value": 0.0,
+    "unit": "reads",
+    "n": 104512
+   }
+  },
+  "passed": true,
+  "control": {
+   "differences": 0,
+   "games": 72,
+   "decisions": 110772
+  },
+  "stored": {
+   "credits": 1016,
+   "steps": 1493721,
+   "different": 0,
+   "paid": 64256.0
+  },
+  "older_harness": {
+   "differences": 0,
+   "games": 48,
+   "ended": 48,
+   "harness": "993122e25bfa6c8a2817238352a67f538c3afd50"
+  }
+ },
+ "checks": [
+  "- checks.check_arms (reference, planted fault): the same buttons through both arms give the same memory, pictures, pay and counts after every 4 frames of whole made-up games; another button in one arm is noticed; the trainer's stack holds the pictures of now and 2, 4 and 6 frames ago, oldest first, and a game's first picture fills it; a last ship lost inside 4 frames still gets all 4 played and counted, in both arms; 24 games and 2436 comparisons without a difference; 183 stacks picture by picture; 29 of 40 games lost inside 4 frames",
+  "- checks.check_blind (reference, planted fault): the shuffled one chooses every button as often as the agent did; the displaced one plays stretches of the agent's other games in their order, never of the same one; and in a made-up test that only looking can solve, an agent that looks gets more than 500 further than both versions of itself, and one that only has habits doesn't; new ground with and without looking: 6212 and [169, 156] for the one that looks, 160 and [156, 171] for the one that doesn't",
+  "- checks.check_control (reference, planted fault): whole random games and a short training of both frame rates, by this code and by power-habit's (a game as Gunbird) and gunhed-color's (one as Gunhed): the same pictures, pay, counts, losses and weights, bit for bit; and one network on two games, with teachers of weight 0, against the untaught build, which a weight of 0.001 is told from; and with a pull that falls to a floor of 0 against the stored taught build, which this plan's floor equals up to where the line reaches it, and not after; and with the pull kept, from one and the same saved state, against the code whose stored states this experiment goes on from, which the slow fall equals up to its first iteration, and not after; toy: 8 games and 24 iterations without a difference; toy-back: 8 games and 24 iterations without a difference; two games at weight 0: 24 iterations without a difference from the untaught build; a pull with a floor of 0: 24 iterations without a difference from the stored taught build; with a quarter, none before the line reaches it; on from one saved state with the pull kept: 24 iterations without a difference from the code of the stored states; the slow fall, none before it begins",
+  "- checks.check_copying (hand-worked, planted fault): the copy test's marks on both sides of every limit; the learning rate of both rounds; the joint copy's step is the mean of what each game gives alone; pictures handed out as often as said; games that differ, odds that are late, buttons that weren't pressed; a run that is killed leaves nothing behind and goes on; a dead playing process, a full disk, a number that is not finite; the joint step within 1.4e-07 of the mean; on two made-up games {\"reading\": \"not enough\", \"joint\": {\"toy-back\": 0.642, \"toy\": 0.698}, \"single\": {\"toy-back\": 0.932, \"toy\": 0.939}, \"rounds\": 2}",
+  "- checks.check_course (hand-worked): the learning rate at the start, half way, at 80M frames and long after; a bonus that falls by the same factor every frame, a second change inside the first; what a pause's command refuses; whose turn it is, from the start to runs without an end; 15 values, 10 refusals and 6 line-ups",
+  "- checks.check_games (hand-worked): ships lost a minute from games of different lengths, by part and stage; the games that reach and pass the mini-boss and area 1's boss, the share of play there and the games cut off; which snapshots are played, the normal games of all before those without looking; a snapshot that was made again is played again; the places of a game's lost ships on the way to its furthest point; the sums, 3 snapshots in order, and without looking only when asked for, 2 videos, the places of 3 lost ships",
+  "- checks.check_ground (reference, hand-worked, planted fault): whole games of the made-up game that sets ships back: the pay of every step is what the rule gives for the stored game, nothing is paid on covered ground, a stop never pays more than its best try scored, nor over 100 steps; a ship lost while the stage moves, half-way in the mini-boss, at its end and after it; a better try is paid for what it adds; a ship that comes back in place goes on; a rule without the furthest point is noticed; 6 made-up cases, 3476 steps of whole games, 1636 of them on covered ground, 44 stops",
+  "- checks.check_learner (reference, planted fault): each picture is taught by its own game's teacher, whose part goes into that game's gradient before its cut; a teacher that is the student pulls with nothing; the step of two games is the mean of the gradients that each gives alone, and one gradient for both is another; a minibatch in two halves has the gradient of one piece, and halves normalised by themselves don't; a saved and loaded run goes on bit for bit in both arms; the learning rate and the bonus are the plan's at every iteration, and a change of course begins at its frame; what is only measured changes nothing, the distance to teachers that no longer pull included; from one saved state both sides are one network, optimizer and random state while their pulls are equal, and not after; the arms' settings are equal per frame of play; on cpu: a stored teacher's outputs are the stored ones within 0; a minibatch in two halves has the gradient of one piece within 5e-07 of its length; a loaded run goes on as the one that stayed: bit for bit, bit for bit, bit for bit, bit for bit; a change of course begins at its frame; measuring the entropy's and the gradient's parts left the weights as they were, bit for bit; two games' step is the mean of each one's own within 8e-07 of its length (one gradient for both: 0.072); a loaded run of two games goes on bit for bit; each picture has its own game's teacher; the taught step is by hand within 9e-07; the student as its own teacher: a distance of 0; a loaded run goes on bit for bit from the falling pull to its floor; both sides are one, bit for bit, while their pulls are equal, and 0.0012 apart after; measuring the distance to the teachers changes no bit; three games' step is the mean of each one's own within 7e-07 of its length, and a loaded run goes on bit for bit",
+  "- checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 12 units and one of 58",
+  "- checks.check_put_off (planted fault): the gate before the card takes a live pause test that somebody put off, says that it hasn't passed and keeps it for the records; without who, when, words or what was seen it is refused, as is a made-up test that was put off, is of other code or wasn't on the card; a live test that was put off is taken and said; 20 others aren't",
+  "- checks.check_reading (hand-worked, planted fault): the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; the return of the training games before a snapshot; hiding, in the test games and in training; a pair is read only at the end, once both agents' games are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand; 40 cases of the marks, a stop on its way, a made-up trace",
+  "- checks.check_same (reference, planted fault): every setting equals 2026-12-26-gunhed-color's but the games, the saves, the end and the test games' marks, for each game the two-game run's, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit; 0 changed settings, 3 full cards",
+  "- checks.check_shared (hand-worked, planted fault): each game's gradient apart in the time log, on a made-up card; the measuring takes every practice game, in two halves that share none, where the old choice left out half; games whose buttons differ are refused; the groups of environments play the games in turn; the policy has one head and no input for the game; the time of each game's gradient, the places measured, and each game's stretches",
+  "- checks.check_tail (reference): the last rows, and a log cut back to an iteration, against reading the whole file, at every block size, with a torn last line, empty and missing files, rows longer than a block, several rows an iteration and headers without one; a cut log goes on without a gap or a repeat; 1202 cases",
+  "- checks.check_teaching (hand-worked, planted fault): the weight at the start, half way and from the floor on, as the training is given it; both 80M agents or both 40M ones, never one of each, also when a file is cut off or missing; teachers that load, and others that don't give their outputs or come for other games; the early look on both sides of its limit; one run that fails only gives an alarm, a game that fails in both runs pauses them, once, and doesn't take over from another pause; the pull comes to its floor at 12M frames, which are 3M decisions; the rule with whole, cut off, spoilt and missing files; the early look on both sides; an alarm for one run, a pause when a game fails in both",
+  "- checks.check_three (hand-worked, planted fault): the early stop on both sides of each game's mark, for one agent and for both, only from the right game and the right stretch, once; every mark on both sides; one answer and one row for every case; the odds in the plan, simulated with the marks as they are here; networks that haven't come are waited for; the time limit counts once and no pause; a stored state that is damaged or has a gap is refused; the early stop in 3 games; 23 cases of the marks, and every answer and row that can be; simulated: {'as good': {'yes': 87, 'yes, at a price': 2, 'unclear': 11, 'no': 0}, 'alone': {'yes': 0, 'yes, at a price': 0, 'unclear': 3, 'no': 97}}",
+  "- checks.check_truth (reference, hand-worked): the returns against the sum written out; made-up games cut into rollouts anywhere give the score computed on whole games, and that of their steps on covered ground apart; a perfect critic scores 1, one off by a constant scores 1 with that bias, one that says the mean scores 0; an unfinished game counts for nothing; the learner hands over its own rollouts; 35 games in 15 rollouts",
+  "- checks.check_unheard (planted fault): a missing, an old and a broken report of the PC's watcher, each: no speed test and no training begins; an alarm at 5 min and no pause before 15; then a pause that ends 5 min after the watcher is back, and that a use of the PC or the button takes over; a short gap or a PC that slept does nothing; the speed test ends; 3 kinds of silence in 3 places, 9 starts refused"
+ ],
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ }
+}
