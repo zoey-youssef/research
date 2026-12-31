@@ -451,7 +451,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
-Notes: 67 (0 skimmed, 67 read, 0 verified)
+Notes: 68 (0 skimmed, 68 read, 0 verified)
 
 Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
 
@@ -465,6 +465,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - barreto2017successor (2017): Successor Features for Transfer in Reinforcement Learning
 - barreto2018transfer (2018): Transfer in Deep Reinforcement Learning Using Successor Features and Generalised Policy Improvement
 - bellemare2016increasing (2016): Increasing the Action Gap: New Operators for Reinforcement Learning
+- cheng2020policy (2020): Policy Improvement via Imitation of Multiple Oracles
 - christiano2017deep (2017): Deep Reinforcement Learning from Human Preferences
 - czarnecki2018mixmatch (2018): Mix & Match – Agent Curricula for Reinforcement Learning
 - dohare2024plasticity (2024): Loss of plasticity in deep continual learning
