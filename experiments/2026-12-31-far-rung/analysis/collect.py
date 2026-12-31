@@ -1,5 +1,6 @@
 """Gathers what reading.py and figures.py need out of the folders that the chain copied, which aren't in git: python3 analysis/collect.py <the chain's folder> <the stored fresh agents' copied state folder, of
-2026-12-28-batsugun-alone> <a folder with each speed test's measured-<pair>.json> <the smoke's results.json>. With the experiment's own Python. Writes curves.json (every agent's training log, as the reading
+2026-12-28-batsugun-alone> <a folder with each speed test's measured-<pair>.json> <the smoke's results.json> [<a folder with the control's and the stored agents' whole training logs, as new<seed>/curve.jsonl
+and old<seed>/curve.jsonl: how far the control repeats the stored run is then counted iteration by iteration>]. With the experiment's own Python. Writes curves.json (every agent's training log, as the reading
 takes it) and facts.json here. Only its output is needed afterwards."""
 
 import json
@@ -11,7 +12,7 @@ SRC = os.path.join(os.path.dirname(HERE), "src")
 sys.path[:0] = [SRC, os.path.join(SRC, "checks"), os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "lib")]
 sys.dont_write_bytecode = True
 import check_longer  # noqa: E402
-from boss import marks, progress, settings, shared, start  # noqa: E402
+from boss import marks, progress, reference, settings, shared, start  # noqa: E402
 from gthrun import results  # noqa: E402
 
 KEEP = ("entropy", "entropy_move_shot", "entropy_bomb", "commonest_action", "lr", "explained_variance")
@@ -39,7 +40,34 @@ def agent(folder, name, game=settings.GAME):
     }
 
 
-def main(chain, stored, measured, smoke):
+def same_until(new, old):
+    """The last iteration up to which the control's log rows ``new`` equal the stored run's ``old`` in every field but the clock's, counted from the first; 0 when the first differs."""
+    was, n = {r["iteration"]: r for r in old}, 0
+    for row in sorted(new, key=lambda r: r["iteration"]):
+        cut = lambda r: {k: v for k, v in r.items() if k not in (*reference.CLOCK, "sps_recent")}  # noqa: E731
+        if row["iteration"] != n + 1 or row["iteration"] not in was or reference.differ(cut(was[row["iteration"]]), cut(row)):
+            break
+        n = row["iteration"]
+    return n
+
+
+def course(folder, stored):
+    """{seed: {"same_until", "of": the control's iterations, "stored_stops": [the iterations at which the stored run was stopped and went on]}} from the whole logs in ``folder``."""
+    out = {}
+    for seed in (1, 2):
+        new = progress.read_jsonl(os.path.join(folder, "new%d" % seed, "curve.jsonl"))
+        old = []
+        with open(os.path.join(folder, "old%d" % seed, "curve.jsonl"), encoding="utf-8") as f:  # the stored log is long: only as far as the control went
+            for line in f:
+                old.append(json.loads(line))
+                if old[-1]["iteration"] > len(new):
+                    break
+        stops = [r["iteration"] for r in progress.read_jsonl(os.path.join(stored, "runs", "four-seed%d" % seed, "resumes.jsonl"))]
+        out[str(seed)] = {"same_until": same_until(new, old), "of": len(new), "stored_stops": stops}
+    return out
+
+
+def main(chain, stored, measured, smoke, courses=None):
     control = read(os.path.join(chain, "control", "control.json"))
     pairs = ["taught", "untaught", "fresh"] + ([] if control["counts"] else ["again"])
     curves, status = {}, {}
@@ -60,7 +88,7 @@ def main(chain, stored, measured, smoke):
     assert results.provenance(os.path.dirname(SRC))[2] == ran["inputs"], "the smoke was of other code"
     facts = {
         "control": control, "status": status, "speed": {p: read(os.path.join(measured, "measured-%s.json" % p))["arms"]["four"] for p in ("taught", "fresh")},
-        "changed": check_longer.changed(settings, sys.modules["alone_settings"]), "inputs": ran["inputs"], "env": ran["env"], "commits": ran["commits"],
+        "changed": check_longer.changed(settings, sys.modules["alone_settings"]), "inputs": ran["inputs"], "env": ran["env"], "commits": ran["commits"], "control_course": course(courses, stored) if courses else None,
     }
     for name, x in (("curves.json", curves), ("facts.json", facts)):
         with open(os.path.join(HERE, name), "w", encoding="utf-8") as f:

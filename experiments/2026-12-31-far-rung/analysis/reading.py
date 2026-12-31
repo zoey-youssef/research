@@ -46,7 +46,7 @@ def main(folder=os.path.join(HERE, "analysis"), out=HERE):
         **{"gain[%s]" % k: {"value": v, "unit": "that kind's two sources against the fresh mean; no reading", "n": 6} for k, v in got["kinds"].items()},
         **{"ships_per_min[%s]" % k: {"value": curves[k]["number"], "unit": "ships lost a minute in training's own games, 8M to 10M frames", "n": 1} for k in sorted(curves)},
         "carried_differences": {"value": carried, "unit": "numbers of the four sources' encoders that differ on the card from their files", "n": 4},
-        "control_differences": {"value": control["control_differences"], "unit": "fields in which the control's rows and start differ from the stored fresh agents', of %d" % control["fields"], "n": control["rows"]},
+        "control_differences": {"value": control["control_differences"], "unit": "places in which the control's rows and start differ from the stored fresh agents'", "n": control["rows"]},
         "changed_settings": {"value": len(facts["changed"]), "unit": "settings that shape the training and differ from the stored fresh agents'", "n": 1},
     }
     wall = 60 * sum(s["worked_min"] for s in facts["status"].values())
@@ -67,7 +67,7 @@ def main(folder=os.path.join(HERE, "analysis"), out=HERE):
 def page(curves, facts, sources, fresh, got, early, metrics):
     line = lambda *c: "| " + " | ".join(str(x) for x in c) + " |"  # noqa: E731
     pct = lambda x: "%.0f%%" % (100 * x)  # noqa: E731
-    control, speed = facts["control"], facts["speed"]
+    control, speed, course = facts["control"], facts["speed"], facts.get("control_course")
     first = lambda k: [q for q in curves[k]["lines"] if q["frames"] <= 409_600]  # noqa: E731
     entropy = lambda names: sum(q["entropy"] for k in names for q in first(k)) / sum(len(first(k)) for k in names)  # noqa: E731
     drift = lambda k, mark: next(("%.3f" % d["drift"] for d in curves[k]["drift"] if d["mark"] == mark), "")  # noqa: E731
@@ -82,7 +82,8 @@ def page(curves, facts, sources, fresh, got, early, metrics):
         "- **Each source has one seed here,** so source and seed can't be told apart.",
         "- **The frames that are read run from 7.78M to 9.83M:** log lines come every 409,600 frames. It is the same for all eight agents.",
         "- **The new agents pass a mark at 5M frames** that the stored fresh agents didn't. A mark saves a network and the whole state; the run isn't started again.",
-        "- **The stored fresh agents %s.**" % ("count: the control repeated their first %d log rows in all %d fields, on the same surroundings" % (control["rows"], control["fields"]) if control["counts"] else "don't count, so two more agents were trained from nothing: " + "; ".join((control["differ"] + control["surroundings"] + control["course"])[:4])), "",
+        "- **The stored fresh agents %s.**" % ("count: the control repeated their log rows at iterations 50 and 100 in every field, on the same surroundings" if control["counts"] else "don't count, so two more agents were trained from nothing. The control's log rows at iterations 50 and 100 differ from theirs in %d places" % control["control_differences"]),
+        *(["- **Up to the stored run's stop the control repeats it in every field:** " + "; ".join("seed %s for iterations 1 to %d of %d (the stored run was stopped at %s)" % (s, c["same_until"], c["of"], ", ".join(map(str, c["stored_stops"])) or "none") for s, c in sorted(course.items())) + ". So this code trains as the stored code did; what parts them isn't isolated, and it begins where the stored run was stopped."] if course else []), "",
         "![Ships lost a minute in training, sources beside fresh agents](figures/answer.png)", "",
         "Experiment `%s`, trained at research `%s`, exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json). Written by [analysis/reading.py](analysis/reading.py)." % (os.path.basename(HERE), facts["commits"][0]["sha"][:8]), "",
         "## The number", "", line("Agent", "Began from", "Ships lost a minute, 8M to 10M", "Against the fresh mean", "At 4M to 6M"), line(*["---"] * 5),
@@ -109,7 +110,7 @@ def page(curves, facts, sources, fresh, got, early, metrics):
         out.append(line(name, "%.4g" % m["value"], m["unit"], m["n"], "[%.4g, %.4g] at %s" % (m["ci"]["low"], m["ci"]["high"], m["ci"]["level"]) if "ci" in m else ""))
     out += ["", "## Checks", "",
         "- **The start:** %d numbers of the four sources' encoders differ on the card from their files; each run's new action and value layers are those of a run from nothing with its seed." % metrics["carried_differences"]["value"],
-        "- **The control:** %d of %d fields differ from the stored fresh agents' rows and start; %d differences in what it stood on." % (control["control_differences"], control["fields"], len(control["surroundings"])),
+        "- **The control:** %d differences from the stored fresh agents' rows and start; %d differences in what it stood on." % (control["control_differences"], len(control["surroundings"])),
         "- **The same training:** %d settings that shape it differ from the stored fresh agents', compared file against file." % len(facts["changed"]),
         "- **On the PC's card:** the speed tests ran at %s of the stored pair's speed, with one agent killed on purpose in each, which went on exactly." % " and ".join("%.0f%%" % (100 * speed[p]["decisions_per_s"] / settings.TODAY) for p in sorted(speed)),
         "- **The pause with the PC's own watcher hasn't passed.** The checks trip it with a made-up watcher's report.", "",

@@ -90,6 +90,12 @@ def main():
             raise AssertionError("a log that stops short gave a number")
         except ValueError:
             pass
+        # How far the control repeats the stored run: counted from the first iteration, and a later row that agrees again doesn't count.
+        row = lambda i, x=0.0: {"iteration": i, "t": float(i), "sps": 1.0 + i, "sps_recent": 2.0, "entropy": 3.0 - i / 100 + x, "counted": {"kills": i}}  # noqa: E731
+        old = [row(i) for i in range(1, 9)]
+        assert collect.same_until([{**row(i), "t": 99.0, "sps": 7.0, "sps_recent": 9.0} for i in range(1, 7)], old) == 6, "the clock's fields count"
+        assert collect.same_until([row(1), row(2), row(3, 1e-9), row(4)], old) == 2 and collect.same_until([row(1, 1.0), row(2)], old) == 0 and collect.same_until([row(2), row(3)], old) == 0
+        assert collect.same_until([row(1), {**row(2), "counted": {"kills": 3}}], old) == 1 and collect.same_until([row(i) for i in range(1, 11)], old) == 8
         if "--figures" in sys.argv:
             import figures
 
