@@ -3,13 +3,13 @@ id: 2026-12-31-far-rung
 title: far-rung - do networks that know Gunbird and Gunhed learn Batsugun faster from reward alone?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 340
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-31
 ---
 
 # far-rung - do networks that know Gunbird and Gunhed learn Batsugun faster from reward alone?
