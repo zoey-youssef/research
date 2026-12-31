@@ -3,13 +3,13 @@ id: 2026-12-31-family-psikyo
 title: family-psikyo - does a network that knows Gunbird learn Strikers 1945 faster from reward alone?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 1070
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-31
 ---
 
 # family-psikyo - does a network that knows Gunbird learn Strikers 1945 faster from reward alone?
@@ -505,6 +505,7 @@ flowchart LR
 | **This run's share** | **1,030** |
 | **The reproduction's share:** the checks and both readings from the stored logs, no training | 40 |
 
+- **Approved by Zoey, 2026-12-31: the plan, the code and stage 0.** The training on the PC is asked separately, once the code is built and reviewed.
 - **The budget of 1,070 minutes** covers both shares. I stop and ask at twice my share.
 - **On the PC that is 14 hours of training,** or about 12.7 at Gunbird's pace. To 10M alone it is 7.1, or 6.4. The speed test decides.
 - **If Zoey stops after 10M,** the run's share is 604 minutes.
