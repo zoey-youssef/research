@@ -3,13 +3,13 @@ id: 2026-12-31-copies-play
 title: copies-play - do the stored copies of Gunhed's teacher play as their copy number says?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 160
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2026-12-31
 ---
 
 # copies-play - do the stored copies of Gunhed's teacher play as their copy number says?
