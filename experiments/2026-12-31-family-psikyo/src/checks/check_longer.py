@@ -16,7 +16,7 @@ WHAT = "every file but the ones named here is 2026-12-28-batsugun-alone's, and e
 ALONE = "2026-12-28-batsugun-alone"
 OTHER = {
     "main.py", "boss/answer.py", "boss/env.py", "boss/begin.py", "boss/context.py", "boss/device.py", "boss/drift.py", "boss/marks.py", "boss/pausing.py", "boss/scheduler.py", "boss/zero.py", "scoring/game.py", "boss/settings.py", "boss/shared.py", "boss/smoke.py", "boss/stage.py", "boss/start.py", "boss/starts.py",
-    "boss/trainer.py", "boss/trainers.py", "checks/check_answer.py", "checks/check_batsugun.py", "checks/check_games.py", "checks/check_longer.py", "checks/check_same.py", "checks/check_shared.py", "checks/check_family.py", "checks/check_marks.py", "checks/check_zero.py",
+    "boss/trainer.py", "boss/trainers.py", "checks/check_answer.py", "checks/check_batsugun.py", "checks/check_games.py", "checks/check_longer.py", "checks/check_same.py", "checks/check_shared.py", "checks/check_family.py", "checks/check_marks.py", "checks/check_zero.py", "boss/more.py", "checks/check_more.py",
 }
 """The files of src/ that differ from that experiment's, or that it didn't have. Of those that training runs through, settings.py is compared below, and trainer.py differs in the start from a stored network,
 the drift's log, the share of decisions without a direction, its records' words, and in that it leaves and enters the training loop at every mark (`boss.trainer.Run.pieces`), which begins new games there.

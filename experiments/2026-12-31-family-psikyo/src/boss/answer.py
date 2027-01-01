@@ -139,6 +139,19 @@ def whole(feed, span):
     return {"ships": total("ships") / (total("frames") / marks.FPS / 60) if total("frames") else None, "bosses": per(bosses), "return": per(of("return")), "score": per(of("score"))}
 
 
+def beyond(agents, span):
+    """The share of the frames played over ``span``, by all the agents together, that were past stage 1."""
+    total = lambda pick: sum(v for a in agents.values() for r in marks.rows(a["feed"], span) for k, v in r["counted"].items() if k.startswith("frames_stage") and pick(k))  # noqa: E731
+    return total(lambda k: k != "frames_stage%d" % marks.STAGE) / total(lambda k: True)
+
+
+def reads(share):
+    """What ships lost a minute in stage 1 says of a game, by the ``share`` of the frames that were played past it."""
+    if not share:
+        return "while no agent clears stage 1, every game ends with all ships lost there, so ships lost a minute is how long a game lasts."
+    return "nearly every game ends with all ships lost in stage 1 (%.2f%% of the frames were played past it), so ships lost a minute is close to how long a game lasts." % (100 * share)
+
+
 def sure(agents):
     """{a source run: its mean entropy of choices over its first 0.4M frames} of those that "began sure of itself"; and the mean of the runs from nothing, for the page."""
     src, new = numbers(agents, marks.FIRST, "entropy")
@@ -209,7 +222,7 @@ def page(agents, got, seen=None):
         rows += [line(n, "nothing", "%.2f" % g["numbers"][n], "", "%.2f" % g["still"][n], opt(w[n]["ships"]), opt(w[n]["bosses"]), opt(w[n]["return"], "%.1f"), opt(w[n]["score"], "%.0f")) for n in fresh]
         ends = g["range_frames"]
         mf = lambda f: "about %.1fM frames %s" % (abs(f) / M, "ahead" if f >= 0 else "behind")  # noqa: E731
-        rows += ["", "- **What the number reads:** while no agent clears stage 1, every game ends with all ships lost there, so ships lost a minute is how long a game lasts. The marks read stage 1 alone; the other columns are beside it, without a mark, and empty where a log doesn't hold the count.",
+        rows += ["", "- **What the number reads:** %s The marks read stage 1 alone; the other columns are beside it, without a mark, and empty where a log doesn't hold the count." % reads(beyond(agents, marks.QUESTIONS[name])),
                  "- **The agents from nothing differ by %.1f%% an agent** (the spread of their logarithms). The plan's odds were worked out at 8.3%% and at 4%%; the row at %s is the nearer one." % (100 * g["spread"], "8.3%" if abs(g["spread"] - 0.083) <= abs(g["spread"] - 0.04) else "4%"),
                  "- **The range in frames,** by the slope of the fresh agents' own curve there: %s." % ("from %s to %s" % (mf(ends[0]), mf(ends[1])) if None not in ends else "not readable, their curve doesn't fall there"),
                  "- **By the sources' seed in Gunbird,** without a mark: the four of seed 1 %s, the four of seed 2 %s." % (lose(g["by_seed"]["1"]), lose(g["by_seed"]["2"]))]
@@ -277,7 +290,7 @@ def gather(state_of, pairs=None):
 
 def stored(agents):
     """`agents` with what the readings and the page take and nothing else: small enough for the repository, and none of a machine's words."""
-    keep = lambda k: k.startswith(("ships_stage", "frames_stage")) or k == "bosses_reached"  # noqa: E731
+    keep = lambda k: k.startswith(("ships_stage", "frames_stage")) or k in ("bosses_reached", "ships_before", "ships_at", "frames_before", "frames_at", "bombs_used", "clears")  # noqa: E731
     row = lambda r: {**{k: r[k] for k in ROW_KEEPS if k in r}, "counted": {k: v for k, v in r["counted"].items() if keep(k)}, **({"games": {k: r["games"].get(k) for k in ("games", "return", "score")}} if "games" in r else {})}  # noqa: E731
     return {
         name: {"pair": a["pair"], "source": a["source"], "seed": a["seed"], "feed": [row(r) for r in a["feed"]], "began": {k: a["began"].get(k) for k in ("source", "carry", "from", "carried_differences", "seed")},
