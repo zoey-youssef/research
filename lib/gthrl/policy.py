@@ -4,7 +4,8 @@ Every game in the harness has the same flat action space (``Discrete(144)``: a d
 times the four button slots, docs/actions.md in the harness), so a policy for several games
 shares its encoder and core and keeps a head per game: its logits over the 144 actions, with
 the actions the game doesn't use masked out (`Head.mask`), and its own value, since reward
-scales differ between games. Each environment's game index picks its head (`game`).
+scales differ between games. Each environment's game index picks its head (`game`), and an encoder that is
+told its game (`gthrl.squares.Squares`) gets the same index. Games can also share a head (`head_of_game`).
 
 The recurrent core is CleanRL's ppo_atari_lstm.py's: an LSTM after the encoder, its state
 zeroed where an episode starts (``done``), stepped one time step at a time so a reset inside
@@ -67,10 +68,12 @@ class ActorCritic(nn.Module):
         agent uses 128).
     core_norm: whether the core reads the features through a LayerNorm. Without one the encoder's
         scale is free to grow until the LSTM's gates saturate (README.md, "Saturated gates").
-    heads: one `Head` per game, all over the same number of actions.
+    heads: the `Head`s, all over the same number of actions: one per game, unless ``head_of_game`` says otherwise.
+    head_of_game: each game's index in ``heads``, or None: game k has head k. With ``(0, 0, 0)`` three games share
+        one head, and only an encoder that is told its game can tell them apart by number.
     """
 
-    def __init__(self, encoder, *, recurrent_hidden, heads, core_norm=False):
+    def __init__(self, encoder, *, recurrent_hidden, heads, core_norm=False, head_of_game=None):
         super().__init__()
         if not heads:
             raise ValueError("heads is empty: a policy needs at least one game's head")
@@ -79,6 +82,12 @@ class ActorCritic(nn.Module):
             raise ValueError("every head must cover the same action space, not sizes %s" % sorted(n_actions))
         self.n_actions = n_actions.pop()
         self.head_names = [h.name for h in heads]
+        if head_of_game is not None and sorted(set(head_of_game)) != list(range(len(heads))):
+            raise ValueError("head_of_game %s must name each of the %d heads, and no other" % (tuple(head_of_game), len(heads)))
+        self.n_games = len(heads if head_of_game is None else head_of_game)
+        self.told = getattr(encoder, "takes_game", False)
+        if self.told and encoder.games != self.n_games:  # on a GPU the encoder can't check a game's number
+            raise ValueError("the encoder is made for %d games and the policy for %d" % (encoder.games, self.n_games))
         self.encoder = encoder
         self.core_in_update = None  # set by `gthrl.unroll.Recorded` around the update
         features = encoder.out_dim
@@ -98,6 +107,7 @@ class ActorCritic(nn.Module):
         self.actors = nn.ModuleList(layer_init(nn.Linear(features, self.n_actions), std=0.01) for _ in heads)
         self.critics = nn.ModuleList(layer_init(nn.Linear(features, 1), std=1.0) for _ in heads)
         self.register_buffer("masks", torch.tensor([h.mask for h in heads], dtype=torch.bool), persistent=False)
+        self.register_buffer("head_of_game", None if head_of_game is None else torch.tensor(head_of_game, dtype=torch.long), persistent=False)
 
     @property
     def recurrent(self):
@@ -110,6 +120,10 @@ class ActorCritic(nn.Module):
         z = torch.zeros(1, num_envs, self.lstm.hidden_size, device=device)
         return (z, z.clone())
 
+    def features(self, obs, game):
+        """The encoder's features of ``obs``, each from the ``game`` at its place."""
+        return self.encoder(obs, game) if self.told else self.encoder(obs)
+
     def _core(self, hidden, state, done):
         if self.core_in_update is not None and torch.is_grad_enabled():
             return self.core_in_update(hidden, state, done)
@@ -118,10 +132,13 @@ class ActorCritic(nn.Module):
     def forward(self, obs, state, done, game):
         """``obs`` uint8 [T*B, C, H, W] (time-major when recurrent), ``state`` from
         `initial_state` or the last call (None without a core), ``done`` [T*B] (whether each
-        observation starts an episode), ``game`` long [T*B] (each sample's head).
+        observation starts an episode), ``game`` long [T*B] (each sample's game: its head, and what an encoder
+        that is told its game gets).
 
         Returns (masked logits [T*B, A], values [T*B], new state)."""
-        hidden = self.encoder(obs)
+        hidden = self.features(obs, game)
+        if self.head_of_game is not None:
+            game = self.head_of_game[game]
         if self.lstm is not None:
             hidden, state = self._core(hidden if self.core_norm is None else self.core_norm(hidden), state, done)
         if len(self.actors) == 1:

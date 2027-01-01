@@ -29,7 +29,7 @@ def config(terminate_at=1000):
     return _native.GameConfig.parse(config_toml(terminate_at), "gthrl test")
 
 
-def testcore_env(core_path, *, terminate_at=1000, max_episode_frames=None, obs_size=(24, 32), grayscale=True):
+def testcore_env(core_path, *, terminate_at=1000, max_episode_frames=None, obs_size=(24, 32), grayscale=True, reward=score_delta):
     """The test core: one point a frame while shot is held, an episode ends at ``terminate_at``
     points or ``max_episode_frames`` frames."""
     return RetroEnv(
@@ -40,7 +40,7 @@ def testcore_env(core_path, *, terminate_at=1000, max_episode_frames=None, obs_s
         frameskip=1,
         obs_size=obs_size,
         action_format="flat",
-        reward=score_delta,
+        reward=reward,
         reset_state=None,
         sticky_prob=0.0,
         max_episode_frames=max_episode_frames,
@@ -136,3 +136,26 @@ def small_trainer(core_path, device, policy, *, hw, log, **kw):
     envs = overlap.make_groups(functools.partial(testcore_env, core_path, max_episode_frames=23, obs_size=hw), 4, 2, 0.0)
     cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": 16, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 4})
     return overlap.OverlapTrainer(envs, policy.to(device), cfg, device=device, game_of_env=[0] * 4, teachers=[], total_steps=3 * 64, seed=3, log=log, **kw)
+
+
+def score_drop(*args):
+    """`score_delta`'s opposite: a point lost a frame with shot held."""
+    return -score_delta(*args)
+
+
+def squares(channels, hw, *, games, heads, square=12, width=32, recurrent_hidden=None, mask=None, seed=0):
+    """A small policy told its game by `gthrl.squares.Squares`: ``heads`` is a head each (None), or one for all (1).
+    Its weights are moved away from where they start, since the scales start at zero and hide the game's second path."""
+    import numpy as np
+    import torch
+
+    from gthrl.policy import ActorCritic, Head
+    from gthrl.squares import Squares
+
+    torch.manual_seed(seed)
+    encoder = Squares(channels, hw, square=square, width=width, blocks=2, head_width=8, games=games, game_vector=6, own_vectors=True)
+    with torch.no_grad():
+        for p in encoder.parameters():
+            p.add_(0.05 * torch.randn_like(p))
+    mask = np.ones(144, bool) if mask is None else mask
+    return ActorCritic(encoder, recurrent_hidden=recurrent_hidden, heads=[Head.of(str(k), mask) for k in range(heads or games)], head_of_game=None if heads is None else (0,) * games)

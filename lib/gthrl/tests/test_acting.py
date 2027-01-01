@@ -20,6 +20,9 @@ KINDS = {"stack": dict(recurrent_hidden=None), "lstm": dict(recurrent_hidden=256
 
 
 def make(kind, device, obs=OBS, heads=1, seed=0):
+    """``heads`` games: a head each, or "squares-one-head", told apart by `gthrl.squares.Squares` alone."""
+    if kind.startswith("squares"):
+        return rl_support.squares(4, obs, games=heads, heads=1 if kind == "squares-one-head" else None, square=8 if obs == OBS else 12, recurrent_hidden=256 if kind == "squares-lstm" else None, seed=seed).to(device)
     torch.manual_seed(seed)
     masks = [np.arange(144) % (k + 4) == 0 for k in range(heads)]
     return ActorCritic(make_encoder("impala", in_channels=4, obs_hw=obs), heads=[Head.of(str(k), m) for k, m in enumerate(masks)], **KINDS[kind]).to(device)
@@ -36,7 +39,7 @@ def batches(n, batch, device, heads=1):
 
 
 @pytest.mark.parametrize("heads", [1, 2])
-@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("kind", [*KINDS, "squares", "squares-one-head", "squares-lstm"])
 def test_samples_are_acts_to_the_bit(kind, heads, device):
     policy = make(kind, device, heads=heads)
     fast = acting.Acting(policy, device)
@@ -105,7 +108,7 @@ def test_a_policy_gone_bad_ends_the_rollout(bad, device):
     assert "ended by" in done.stdout and "NoneType" not in done.stdout, done.stdout + done.stderr
 
 
-@pytest.mark.parametrize("kind", ["stack", "lstm-norm"])
+@pytest.mark.parametrize("kind", ["stack", "lstm-norm", "squares-one-head"])
 def test_a_rollout_is_the_same_to_the_bit(kind, device, testcore):
     """Two iterations' buffers with the weights held still (CUDA's backward doesn't repeat to the bit), a teacher at work."""
 
@@ -113,9 +116,10 @@ def test_a_rollout_is_the_same_to_the_bit(kind, device, testcore):
         factory = functools.partial(rl_support.testcore_env, testcore, max_episode_frames=11, obs_size=(36, 36))
         envs = overlap.make_groups(factory, 4, 2, 0.0)
         try:
-            policy, teacher = (make(kind, device, (36, 36), seed=s) for s in (0, 1))
+            games = [0, 2, 1, 0] if kind.startswith("squares") else [0] * 4
+            policy, teacher = (make(kind, device, (36, 36), heads=max(games) + 1, seed=s) for s in (0, 1))
             cfg = PPOConfig(**{**CLEANRL_ATARI_PPO, "num_steps": 12, "num_minibatches": 2, "life_loss_ends_episode": False, "reward_clip": None, "frame_stack": 4})
-            tr = overlap.OverlapTrainer(envs, policy, cfg, device=device, game_of_env=[0] * 4, teachers=[Teacher(teacher, 1.0, 1.0, {0: 0})], total_steps=96, seed=3, log=lambda row: None)
+            tr = overlap.OverlapTrainer(envs, policy, cfg, device=device, game_of_env=games, teachers=[Teacher(teacher, 1.0, 1.0, {g: g for g in games})], total_steps=96, seed=3, log=lambda row: None)
             for x in (tr.acting, *tr.teaching):
                 x.record = x.record and record
             out = []
@@ -131,4 +135,4 @@ def test_a_rollout_is_the_same_to_the_bit(kind, device, testcore):
             envs.close()
 
     want, got = rollouts(False), rollouts(True)
-    assert len(want) == 2 * (10 if kind == "stack" else 12) and all(same(a, b) for a, b in zip(want, got))
+    assert len(want) == 2 * (12 if kind == "lstm-norm" else 10) and all(same(a, b) for a, b in zip(want, got))

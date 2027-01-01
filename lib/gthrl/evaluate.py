@@ -31,7 +31,7 @@ def play_game(policy, env, *, game, frame_stack, life_loss_ends_episode, greedy,
     end with ``policy`` (on the CPU, in eval mode).
 
     Args:
-        game: the policy's head index for this game.
+        game: this game's index in the policy: its head, and what an encoder that is told its game gets.
         frame_stack, life_loss_ends_episode: as the policy was trained (`PPOConfig`): with
             the latter, a lost life restarts the frame stack and the LSTM's state.
         greedy: take the most likely action instead of sampling one.

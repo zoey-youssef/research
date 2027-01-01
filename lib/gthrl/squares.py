@@ -75,6 +75,9 @@ class Squares(nn.Module):
     own_vectors: True, a token and a vector for each game; False, one of each for all games.
     """
 
+    takes_game = True
+    """`gthrl.policy.ActorCritic` calls it with the games beside the frames."""
+
     def __init__(self, in_channels, obs_hw, *, square, width, blocks, head_width, games, game_vector=32, own_vectors):
         super().__init__()
         h, w = obs_hw

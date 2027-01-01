@@ -29,9 +29,9 @@ def relu_inputs(encoder):
 
 
 @torch.no_grad()
-def dead_units(encoder, obs):
+def dead_units(encoder, obs, game=None):
     """({ReLU: units}, the number of dead ones as a tensor [ReLUs]): a unit, a channel of a feature map or a feature,
-    is dead if its ReLU gives 0 everywhere for all of ``obs``."""
+    is dead if its ReLU gives 0 everywhere for all of ``obs``. ``game``: each observation's, for an encoder that is told it."""
     sites, alive, hooks = relu_inputs(encoder), {}, []
 
     def see(name, x):
@@ -44,8 +44,8 @@ def dead_units(encoder, obs):
                 hooks.append(m.register_forward_pre_hook(lambda _, args, name=name: see(name, args[0])))
             else:
                 hooks.append(m.register_forward_hook(lambda _, args, out, name=name: see(name, out)))
-        for part in obs.split(DEAD_CHUNK):
-            encoder(part)
+        for i in range(0, len(obs), DEAD_CHUNK):
+            encoder(*(x[i : i + DEAD_CHUNK] for x in (obs, game) if x is not None))
     finally:
         for h in hooks:
             h.remove()
@@ -85,7 +85,7 @@ class Details:
             i = torch.arange(n, device=tr.device)
             # Spread over the rollout's steps and, by the second part, over its environments.
             at = i * total // n + i * 7919 % (total // n)
-            self.units, dead = dead_units(encoder, tr.obs[at // tr.n, at % tr.n])
+            self.units, dead = dead_units(encoder, tr.obs[at // tr.n, at % tr.n], tr.game[at % tr.n] if getattr(encoder, "takes_game", False) else None)
             out.append(dead)
         self.sizes = [len(x) for x in out]
         return out

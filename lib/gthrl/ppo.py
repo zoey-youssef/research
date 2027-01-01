@@ -129,7 +129,7 @@ class LinearDecay:
 class Teacher:
     """A frozen policy to distil from. ``weight`` is a number, or a `LinearDecay` read at the
     start of each iteration; while it is 0 the teacher isn't run and adds nothing to the loss.
-    ``heads`` maps a student game index (the values of ``game_of_env``) to the teacher's head for
+    ``heads`` maps a student game index (the values of ``game_of_env``) to the teacher's game index, and so its head, for
     that game; environments of other games get no KL term from this teacher. ``temperature`` divides the teacher's logits before its softmax
     (Rusu et al. 2016 sharpen with < 1). The teacher sees the same stacked observations as the
     student."""
@@ -141,6 +141,11 @@ class Teacher:
 
     def weight_at(self, step):
         return self.weight.at(step) if isinstance(self.weight, LinearDecay) else self.weight
+
+
+def games_of(policy):
+    """How many games ``policy`` may be given: `ActorCritic.n_games`, and a head each for a stand-in."""
+    return getattr(policy, "n_games", len(policy.head_names))
 
 
 def gae(rewards, values, dones, next_value, next_done, gamma, lam):
@@ -216,7 +221,8 @@ class Trainer:
             ``frame_stack * C`` channels.
         config: `PPOConfig`.
         device: the torch.device the policy is on (`gthrl.device.resolve`).
-        game_of_env: each environment's head index in ``policy``.
+        game_of_env: each environment's game index in ``policy``: its head (or `ActorCritic`'s ``head_of_game``
+            entry), and the game an encoder like `gthrl.squares.Squares` is told.
         teachers: `Teacher`s to distil from (empty: plain PPO).
         total_steps: the run's length in agent steps (all environments), for the learning
             rate's annealing and the iteration count.
@@ -251,9 +257,9 @@ class Trainer:
         self.n = envs.num_envs
         if len(game_of_env) != self.n:
             raise ValueError("game_of_env has %d entries for %d environments" % (len(game_of_env), self.n))
-        n_heads = len(policy.head_names)
-        if not all(0 <= g < n_heads for g in game_of_env):
-            raise ValueError("game_of_env %s names a head the policy lacks (%d heads)" % (list(game_of_env), n_heads))
+        n_games = games_of(policy)
+        if not all(0 <= g < n_games for g in game_of_env):
+            raise ValueError("game_of_env %s names a game or head the policy lacks (%d games)" % (list(game_of_env), n_games))
         if len(envs.single_observation_space.shape) != 3 or envs.single_observation_space.dtype != np.uint8:
             raise ValueError("observations must be uint8 [H, W, C], not %s" % envs.single_observation_space)
         if envs.single_action_space.n != policy.n_actions:
@@ -262,7 +268,7 @@ class Trainer:
         self.teachers = list(teachers)
         h, w, c = envs.single_observation_space.shape
         for k, t in enumerate(self.teachers):
-            self._check_teacher(k, t, n_heads, (config.frame_stack * c, h, w))
+            self._check_teacher(k, t, n_games, (config.frame_stack * c, h, w))
         for t in self.teachers:
             t.policy.eval()
             for p in t.policy.parameters():
@@ -306,18 +312,18 @@ class Trainer:
         self.teacher_valid = [torch.tensor([g in tch.heads for g in game_of_env], device=d) for tch in self.teachers]
         self.teacher_game = [torch.tensor([tch.heads.get(g, 0) for g in game_of_env], dtype=torch.long, device=d) for tch in self.teachers]
 
-    def _check_teacher(self, k, t, n_heads, obs_chw):
+    def _check_teacher(self, k, t, n_games, obs_chw):
         """A teacher must share the student's action space and take its observations, and map
-        student games to heads it has: errors here, not inside the first rollout."""
+        student games to games (heads) it has: errors here, not inside the first rollout."""
         if t.policy.n_actions != self.policy.n_actions:
             raise ValueError("teacher %d has %d actions and the student %d" % (k, t.policy.n_actions, self.policy.n_actions))
         if not (t.weight_at(0) >= 0 and t.temperature > 0):
             raise ValueError("teacher %d: weight must be >= 0 and temperature > 0 (got %r, %r)" % (k, t.weight, t.temperature))
         for game, head in t.heads.items():
-            if not 0 <= game < n_heads:
-                raise ValueError("teacher %d maps game %r, which the student lacks (%d heads)" % (k, game, n_heads))
-            if not 0 <= head < len(t.policy.head_names):
-                raise ValueError("teacher %d maps game %d to head %r, which it lacks (%d heads)" % (k, game, head, len(t.policy.head_names)))
+            if not 0 <= game < n_games:
+                raise ValueError("teacher %d maps game %r, which the student lacks (%d games)" % (k, game, n_games))
+            if not 0 <= head < games_of(t.policy):
+                raise ValueError("teacher %d maps game %d to head %r, which it lacks (%d games)" % (k, game, head, games_of(t.policy)))
         obs = torch.zeros((1, *obs_chw), dtype=torch.uint8, device=self.device)
         try:
             with torch.no_grad():

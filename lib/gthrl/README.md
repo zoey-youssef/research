@@ -45,7 +45,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
 | `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)`; `Staged`: an encoder from a list of stages, IMPALA's and attention blocks ("Stages") |
 | `squares` | `Squares`: a transformer without convolutions over squares of the picture, told its game by a token ("Squares and a game token") |
-| `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask) |
+| `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask), or shared by games (`head_of_game`); hands the game on to an encoder that is told it |
 | `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required; `record=` records each episode), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
 | `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
 | `rewards` | `ScoreRiseReward`: +1 for a step that scores, whatever the points, -1 for one that loses a life (which wins over everything else in the step), +1 per stage cleared, with the weights as arguments; a `GameReward` subclass, so the harness's counts and `info["reward_terms"]` stay |
@@ -79,7 +79,8 @@ flowchart LR
   scales differ), with a mask over the 144 actions: an Atari game's minimal set
   (`atari_minimal_mask`, what CleanRL's agents play) or every action that presses only the
   game's mapped slots (`distinct_actions_mask`: the rest repeat one of them). `game_of_env`
-  gives each environment's head. Masked logits are -1e9, not -inf, so the entropy stays finite.
+  gives each environment's game, which is its head, unless `ActorCritic(head_of_game=...)` lets games share
+  heads. Masked logits are -1e9, not -inf, so the entropy stays finite.
 - **No RAM in the policy's input.** Game RAM reaches the trainer only as `info["ram"]`, read
   for life loss and the readouts; observations are frames only.
 - **What runs where.** The harness does frameskip, the max over the last two frames, no-op
@@ -256,9 +257,9 @@ encoder = Staged(12, (160, 112), out_dim=256, stages=[
 
 ## Squares and a game token
 
-`squares.Squares` is a transformer without convolutions that is told which game it sees. It is a network for copying
-teachers, to be compared with `impala`; training with reward (`ppo`), acting's recordings and our kernels don't take it
-yet, since they call an encoder with the frames alone.
+`squares.Squares` is a transformer without convolutions that is told which game it sees, to be compared with
+`impala`. It can copy teachers and learn from reward (`ppo`), and acting records it as it does the others. Our kernels
+don't take it yet: `encoder_kernels="fused"` raises.
 
 ```python
 from gthrl.squares import Squares
@@ -267,6 +268,23 @@ net = Squares(12, (160, 112), square=8, width=128, blocks=4, head_width=16, game
 features = net(frames, game)              # uint8 [N, 12, 160, 112] and int64 [N] -> [N, 128] (net.out_dim)
 net(frames, game, scale_game=other)       # the token of one game, the scales and shifts of another
 ```
+
+In a policy it is an encoder like the others, and each environment's entry in `game_of_env` is the game it is told:
+
+```python
+policy = ActorCritic(net, recurrent_hidden=None, heads=[head], head_of_game=(0, 0, 0))     # three games, one head
+policy = ActorCritic(net, recurrent_hidden=None, heads=[head_a, head_b, head_c])           # or a head each
+trainer = OverlapTrainer(envs, policy, cfg, game_of_env=[0] * 16 + [1] * 4 + [2] * 4, ...)
+```
+
+- **Where the game goes:** `ActorCritic` passes it on to any encoder with `takes_game = True`, so it reaches the rollout (recorded
+  on CUDA too), the update, the value after the rollout, a teacher (the game that its `heads` names) and the test games
+  (`evaluate`'s `game`). An encoder without it is called with the frames alone, as before.
+- **One head or several:** with one head for all games the token and the game's vector are all that tells them apart. That is a
+  choice of the experiment: `head_of_game` has to spell it out, and names every game.
+- **The numbers of games must agree:** a `Squares` for 3 games in a policy for another number raises when it is made, since
+  a wrong number can't be seen on a GPU. An agent that will meet more games later is made for all of them at once; the
+  vectors of a game nobody has played yet get no gradient.
 
 ```mermaid
 flowchart LR
@@ -322,7 +340,10 @@ flowchart LR
 - **An empty batch** is refused, since MPS can't do attention over nothing. **A game out of range** raises on the CPU. On a GPU it isn't checked, since that would wait for the device in every pass.
 - **Tested** (`tests/test_squares.py`): the network against its formulas in fp64, both attentions, learning in parts,
   `own_vectors=False` against equal vectors, a wrong game on each path, a gradient for every weight, how it starts,
-  seeds, the plan's size, what is refused, and the speed script.
+  seeds, the plan's size, what is refused, and the speed script. In training (`tests/test_told.py`): the stored rollout and the
+  update's first look at it against the network asked with each environment's own game and with a wrong one, with both
+  trainers; a teacher; test games; a resume; and two games with the same pictures and one head, where shooting pays in
+  one and costs in the other, which it learns. Acting's tests (`tests/test_acting.py`) include it.
 
 ## The encoder's kernels
 
