@@ -1,6 +1,6 @@
 # family-psikyo - does a network that knows Gunbird learn Strikers 1945 faster from reward alone?: results
 
-**The stored Gunbird networks are level with agents from nothing at 10M frames: no big help at first. By the plan's marks: no (level). The gain is 2% (-4% to 8%, Welch's 95% range), 6 of 8 sources ahead; in frames, the sources are about 0M frames ahead.**
+**The stored Gunbird networks are level with agents from nothing at 10M frames: no big help at first. By the plan's marks: no (level). The gain is 2% (-4% to 8%, Welch's 95% range), 6 of 8 sources ahead; in frames, no frames are saved.**
 
 **Does it last: not asked, the training didn't reach it.**
 
@@ -8,7 +8,7 @@
 
 **Stage 0, untrained: neither.**
 
-Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `cee7745cdf5c` (code id `inputs.src` `a4887ad5fda5`). Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
+Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `0223f7c96af9` (code id `inputs.src` `2fc64b0b55fa`). Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
 
 ## Verdicts
 
@@ -92,7 +92,7 @@ Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `cee7745cdf
 | 20% | 100 | 0 | 0 | 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 |
 | 15% more ships lost | 0 | 100 | 0 | 0 | 0 / 100 / 0 / 0 | 0 / 87 / 0 / 12 |
 
-- **What the table says of this result:** with no true effect the marks read "no" in 96 of 100 runs at this spread; with a true gain of 5% they read "yes" in 46 and "no" in 48. So a "no" here can't tell no effect from a gain of about 5%; the range above says which sizes it can.
+- **What the table says of this result:** with no true effect the marks read "no" in 96 of 100 runs if both sides spread as the agents from nothing do, and in 83 at each side's own spread; with a true gain of 5% they read "yes" in 46 and "no" in 48, or 38 and 41. Either way a "no" here can't tell no effect from a gain of about 5%; the range above says which sizes it can.
 
 ### The gain over the frames
 
@@ -119,16 +119,22 @@ From the counters of training's own games. The change is the sources' mean over 
 | Measure | Sources | From nothing | Change | 95% range | Sources on the better side |
 | --- | --- | --- | --- | --- | --- |
 | Ships lost a minute in stage 1 (the plan's number) | 2.67 | 2.73 | -2.1% | -7.7% to +3.8% | 6 of 8 |
-| Ships lost a minute on the way to the first boss | 1.49 | 1.18 | +26.6% | +6.3% to +50.8% | 0 of 8 |
-| Ships lost a minute at the first boss | 4.12 | 4.66 | -11.6% | -22.6% to +0.9% | 7 of 8 |
+| Ships lost on the way to the first boss, a game | 0.91 | 0.72 | +26.3% | +6.0% to +50.6% | 0 of 8 |
+| Frames at the first boss for each ship lost there | 863.66 | 763.16 | +13.2% | -0.9% to +29.3% | 7 of 8 |
+| Ships lost in stage 1, a game | 2.98 | 3.00 | -0.5% | -1.0% to -0.0% |  |
 | First bosses reached a game | 0.98 | 0.99 | -1.2% | -2.5% to +0.1% | 1 of 8 |
 | Score a game | 56791 | 59509 | -4.6% | -12.2% to +3.7% | 3 of 8 |
 | Return a game | 20.96 | 21.30 | -1.6% | -4.5% to +1.4% | 2 of 8 |
 | Bombs used a game | 6.53 | 6.52 | +0.1% | -1.7% to +2.0% |  |
 
-- **Stage 1 cleared:** the source agents 50 times in 4124 games (1.2%; 7 of the 8 agents at least once, each: 0, 3, 4, 1, 12, 7, 6, 17); the agents from nothing 9 times in 4194 games (0.2%; 5 of the 8 agents at least once, each: 0, 1, 3, 0, 0, 2, 1, 2). No range is given: the counts are small and one agent holds a large part of them.
-- **Seven measures are read here and none was named beforehand,** so a range that excludes 0 among them is a thing to test, not a finding. The way to the boss and the boss itself are the two parts of the plan's number.
-- **Dodging** as we measure it elsewhere (the share of threatening bullets that miss) needs played games with the bullets stored. Training's logs don't hold them, so it isn't shown; ships lost a minute on the way and at the boss are the nearest counts here.
+- **Eight measures are read here and none was named beforehand,** so a range that excludes 0 among them is a thing to test, not a finding.
+- **Stage 1 cleared, a game, by agent:** the source agents 50 times in 4124 games (each agent, of 100 games: 0.0, 0.6, 0.8, 0.2, 2.4, 1.5, 1.2, 3.5); the agents from nothing 9 times in 4194 games (each agent, of 100 games: 0.0, 0.2, 0.6, 0.0, 0.0, 0.4, 0.2, 0.4). Rank test, eight against eight: p 0.022; 5 of the 8 sources lie above every agent from nothing. Clears go with the plan's number (rank correlation -0.76 over the sixteen agents), so this isn't a second sign beside it.
+- **Ships lost on the way to the first boss, a game:** sources 0.91, from nothing 0.72: +26.3% (95% range +6.0% to +50.6%; p 0.015; 0 of 8 sources better).
+- **Frames at the first boss for each ship lost there:** sources 864, from nothing 763: +13.2% (95% range -0.9% to +29.3%; p 0.065; 7 of 8 sources better).
+- **These are not three signs.** A game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. What is left is one thing on the way and one at the boss: how long a ship lasts there, which is also what clears a stage.
+- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources 2.984, from nothing 2.999. Of the gain of 2.10%, 0.51% is that; the rest is a longer stage 1. The mark reads the number as planned.
+- **How to read them:** found after the numbers, among about eight looks, so each is a thing to test, not a finding. The plan names them for 18M to 20M.
+- **Dodging** as we measure it elsewhere (the share of threatening bullets that miss) needs played games with the bullets stored. Training's logs don't hold them, so it isn't shown; the way and the boss above are the nearest counts here.
 
 ## Beside the marks
 
@@ -208,7 +214,7 @@ From the counters of training's own games. The change is the sources' mean over 
 - checks.check_longer (reference, planted fault): every file but the ones named here is 2026-12-28-batsugun-alone's, and every setting that shapes the training but the game equals the one in its file, for every pair and pass, and a changed one is noticed; the eight pairs, their seeds, sources and passes are the plan's, and a later end is a setting; a damaged, changed or other agent's stored whole state begins nothing; a pair's time limit is its own, is kept over starts and doesn't count pauses; 55 files as they were, 0 changed settings in 8 pairs of 3 passes, a later end as a setting, 13 bad starts from whole states refused, the time limit
 - checks.check_marks (reference, hand-worked, planted fault): an agent's number is the ships lost a minute in stage 1 over the rows of a stretch and nothing else, and a log with a missing row there gives none; yes, harm, no and unclear on both sides of each condition (5%, the range and 0, 6 of 8, within 10%), a result that meets yes and no reads yes; the look's marks (10%, the 99% range, 7 of 8); the game check on both sides; the parking rule at 0.24 and 6 of 8, and the share of decisions without a direction read off the game's own action table; the kinds' range and the headline; the entropy mark at 2.0; the frames saved, middle to middle, at both borders (the same curve 0, there from the first stretch over 8M); every reading at 10M advises going on; Welch's range by hand; 381 cases of the numbers and the marks
 - checks.check_meters (hand-worked): presses, bombs, power-ups and lost ships of a made-up game as counted by hand, by part and by stage; a bomb without its button isn't a bomb used, a new ship's stock isn't a bomb found; the reward pays every clear 10, also after a boss that wasn't killed, and distance and scoring after it; a game of 12 units and one of 58
-- checks.check_more (planted fault): a range rules out the sizes outside it and no other; the odds' quick range is Welch's as the marks have it, the odds answer to a planted gain and to the spread, and repeat to the bit; the gain over the frames is the question's own reading at the question's stretch and shows a planted early lead; a measure where more is better counts the better side the other way round; clears are counted by side; a log without the counters gives no row; the page says it is exploratory; 22 cases of the looks added after the numbers
+- checks.check_more (planted fault): a range rules out the sizes outside it and no other; the odds' quick range is Welch's as the marks have it, the odds answer to a planted gain and to the spread, and repeat to the bit; the gain over the frames is the question's own reading at the question's stretch and shows a planted early lead; a measure where more is better counts the better side the other way round; the way and the boss are read a game and a ship; clears are read by agent, with an exact rank test that is right on worked cases; the part of the gain that is cleared games is the ships lost a game; a log without the counters gives no row; the page says it is exploratory; 30 cases of the looks added after the numbers
 - checks.check_put_off (planted fault): the gate before the card takes a live pause test that somebody put off, says that it hasn't passed and keeps who and when for the records, never the words; without who, when, words or what was seen it is refused, as is a made-up test that was put off, is of other code or wasn't on the card; a live test that was put off is taken and said; 20 others aren't
 - checks.check_reading (hand-worked, planted fault): the 20M rule stops random play and lets one good agent go on; every reading on both sides of its marks, the still ship's among them; the return of the training games before a snapshot; hiding, in the test games and in training; a pair is read only at the end, once both agents' games are there; a stop reaches the scheduler, and only the stopped pair ends; levels, power-ups, ships and bombs of a made-up trace as counted by hand; 40 cases of the marks, a stop on its way, a made-up trace
 - checks.check_same (reference, planted fault): every setting equals 2026-12-26-gunhed-color's (and power-habit's) but the saves, the end and the test games' marks, and a changed one is noticed; a card that Zoey's game fills before the watcher sees it, on both sides of the time limit; 0 changed settings, 3 full cards
@@ -220,10 +226,11 @@ From the counters of training's own games. The change is the sources' mean over 
 
 ## Deviations from the plan
 
-- **The training to 10M ran as two jobs.** The first ended on 2027-01-01 when the PC read one stored Gunbird network wrongly once: the start of pair 2's second pass refused the file, as it must. By then every pair was at 5M and pair 1 at 10M. The file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states; no pass was cut and no run trained on a wrong file.
-- **The training stopped at the break after 10M,** as the plan has it, for Zoey's decision. The second question, 18M to 20M, isn't asked here.
+- **The PC read a file wrongly twice, and both were caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; the file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states and no pass was cut. Later a run refused its own kept state at a start and loaded the same file rightly 15 seconds after. What such a fault might change inside a running process no check sees; it would hit both sides alike.
+- **The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. On Zoey's decision it went on to 20M on 2027-01-01. The second question, 18M to 20M, isn't read yet.
 - **The section added after the numbers** is not in the plan: the supervisor asked for it once the first reading was known. It is marked as exploratory and no mark reads it.
-- **The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused or started again inside a pass (the page's "new games inside a piece").
+- **Three measures were named for 18M to 20M after the approval** (plan.md, added on 2027-01-01), before any number past 10M was read. They have no mark.
+- **The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused or started again inside a pass up to 10M (the page's "new games inside a piece").
 
 ## Figures
 
@@ -237,7 +244,7 @@ From the counters of training's own games. The change is the sources' mean over 
 
 `./run.sh` runs the checks and reads the stored logs in `src/stored/` again; nothing is trained. The rest isn't reproduced: `./run.sh --stage zero --data-dir <the harness's data folder> --rom-dir <the ROMs> --sources <the stored networks' folder>` plays stage 0 on the Mac, `--stage look` the checks on the real game, and on TheaterPC `--stage pause`, `card`, `measure`, then `--stage train --pair <pair> --end <5M, 10M, 20M> --exploratory --gates-clear` and `--stage decide --end <the pass's end>` (chain/pc/job.sh.in has the order).
 
-Expected wall clock: about 15 min.
+Expected wall clock: about 5 min.
 Tolerances (plan.md): `carried_differences: 0`; `gain_from_logs: 0`; `lasting_gain_from_logs: 0`.
 A rerun reproduces when every criterion's verdict is unchanged and each toleranced metric is within its tolerance.
 
@@ -245,6 +252,6 @@ A rerun reproduces when every criterion's verdict is unchanged and each toleranc
 
 - **Read the gain with its range, not the word "no":** the section added after the numbers says which true gains the range leaves.
 - **Stage 0's parked ships** steer only the first ship of a game: the left place and the middle are the same frames in every game. Their rows are a yardstick for a ship that doesn't dodge, no more.
-- **Worth a test of its own:** the source agents lose more ships on the way to the first boss and fewer at it, and clear stage 1 more often. None of it was named beforehand.
+- **Worth a test of its own, and named for 18M to 20M:** at 8M to 10M a source agent's ship lasts longer at the first boss and its agents clear stage 1 more often, while they lose more ships on the way. Found after the numbers; one thing at the boss and one on the way, not three signs.
 - **Dodging** needs played games with the bullets stored, which training's logs don't hold.
 - **On the real game, a run in passes isn't shown to equal the run straight through;** both sides ran in the same passes.

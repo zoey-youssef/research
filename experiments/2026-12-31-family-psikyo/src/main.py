@@ -29,7 +29,7 @@ REPO = os.path.dirname(_LIB)
 RUNS = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
 SEEDS = [11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28]  # the sixteen agents' (boss.settings.PAIRS); stage 0's games have boss.zero.SEED
 DEVICE = "cpu"
-EXPECTED_WALL_S = 15 * 60  # of the default stage, which is what is reproduced: the checks and the readings
+EXPECTED_WALL_S = 5 * 60  # of the default stage, which is what is reproduced: the checks and the readings
 NO_CHECKS_WHY = "src/checks/ has some"
 STORED = os.path.join(_SRC, "stored")
 """What the readings are of, once it is there: the agents' logs (`boss.answer.STORED`) and stage 0's numbers (`boss.zero.FOUND`), which analysis/collect.py writes from the copied folders."""
@@ -91,19 +91,25 @@ REPRODUCE = [
 ]
 
 
-DEVIATIONS = [
-    "**The training to 10M ran as two jobs.** The first ended on 2027-01-01 when the PC read one stored Gunbird network wrongly once: the start of pair 2's second pass refused the file, as it must. "
-    "By then every pair was at 5M and pair 1 at 10M. The file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. "
-    "It went on from the kept states; no pass was cut and no run trained on a wrong file.",
-    "**The training stopped at the break after 10M,** as the plan has it, for Zoey's decision. The second question, 18M to 20M, isn't asked here.",
-    "**The section added after the numbers** is not in the plan: the supervisor asked for it once the first reading was known. It is marked as exploratory and no mark reads it.",
-    "**The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused or started again inside a pass (the page's \"new games inside a piece\").",
-]
-"""What was done differently in the training that `src/stored/` holds. Words about the run, which the logs don't hold; every number of the page comes from the logs."""
+def deviations(lasts):
+    """What was done differently in the training that `src/stored/` holds; ``lasts``: whether the second question is read. Words about the run, which the logs don't hold; every number of the page comes
+    from the logs."""
+    return [
+        "**The PC read a file wrongly twice, and both were caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; "
+        "the file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states and no pass was cut. "
+        "Later a run refused its own kept state at a start and loaded the same file rightly 15 seconds after. What such a fault might change inside a running process no check sees; it would hit both sides alike.",
+        "**The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. On Zoey's decision it went on to 20M on 2027-01-01. "
+        + ("The second question is read from the same logs, by the same code." if lasts else "The second question, 18M to 20M, isn't read yet."),
+        "**The section added after the numbers** is not in the plan: the supervisor asked for it once the first reading was known. It is marked as exploratory and no mark reads it.",
+        "**Three measures were named for 18M to 20M after the approval** (plan.md, added on 2027-01-01), before any number past 10M was read. They have no mark.",
+        "**The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused or started again inside a pass up to 10M (the page's \"new games inside a piece\").",
+    ]
+
+
 NOTES = [
     "**Read the gain with its range, not the word \"no\":** the section added after the numbers says which true gains the range leaves.",
     "**Stage 0's parked ships** steer only the first ship of a game: the left place and the middle are the same frames in every game. Their rows are a yardstick for a ship that doesn't dodge, no more.",
-    "**Worth a test of its own:** the source agents lose more ships on the way to the first boss and fewer at it, and clear stage 1 more often. None of it was named beforehand.",
+    "**Worth a test of its own, and named for 18M to 20M:** at 8M to 10M a source agent's ship lasts longer at the first boss and its agents clear stage 1 more often, while they lose more ships on the way. Found after the numbers; one thing at the boss and one on the way, not three signs.",
     "**Dodging** needs played games with the bullets stored, which training's logs don't hold.",
     "**On the real game, a run in passes isn't shown to equal the run straight through;** both sides ran in the same passes.",
 ]
@@ -111,6 +117,12 @@ TRAINED_ON = "NVIDIA GeForce RTX 3080 (the training, on TheaterPC; the rest of e
 """results.json's env.gpu of a reading of the real logs: the read stage itself runs on the processor."""
 FIGURES = (("answer.png", "Each agent's ships lost a minute in stage 1 over the frames, and the gain with its range"),)
 """(a file under figures/, what it shows): drawn by analysis/figures.py from src/stored/, and listed on the page when it is there."""
+
+
+def beside(run, lasts):
+    """What a page of the real logs carries beside its numbers, as `run.write` takes it: the deviations, the notes, the figure when it is drawn, and the card that trained in env.gpu."""
+    figures = [("figures/%s" % name, words) for name, words in FIGURES if os.path.exists(os.path.join(run.exp_dir, "figures", name))]
+    return {"deviations": deviations(lasts), "notes": NOTES, "figures": figures, "extra": {"env": {**RES.env_block(DEVICE, None, RES.pip_freeze(sys.executable)), "gpu": TRAINED_ON}}}
 
 
 def stored(name):
@@ -150,14 +162,16 @@ def write_read(run, checks, agents, played, seen=None):
             from boss import more
 
             tables.insert(1, more.page(more.found(agents, got["faster"])))
+            named = more.named_page(agents) if got["lasts"] else None
+            if named:
+                tables.insert(3, named)  # after the second question's own table
         lead, sections = first + lead, tables + sections
     else:
         lead.insert(0, "Nothing has trained yet.")
-    real = bool(agents) and not run.smoke
-    figures = [("figures/%s" % name, words) for name, words in FIGURES if real and os.path.exists(os.path.join(run.exp_dir, "figures", name))]
-    res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, other_commits=[harness_commit()], reproduce_extra=REPRODUCE, sections=sections,
-                    deviations=DEVIATIONS if real else (), notes=NOTES if real else (), figures=figures,
-                    extra={"env": {**RES.env_block(DEVICE, None, RES.pip_freeze(sys.executable)), "gpu": TRAINED_ON}} if real else None)
+    words = beside(run, bool(agents) and bool(got["lasts"]))  # built in a smoke too, so that its code runs there; a smoke's page doesn't carry the real training's words
+    if run.smoke or not agents:
+        words = {"deviations": (), "notes": (), "figures": (), "extra": None}
+    res = run.write(verdicts={}, metrics=metrics, seeds=SEEDS, device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, other_commits=[harness_commit()], reproduce_extra=REPRODUCE, sections=sections, **words)
     put_first(os.path.join(run.out_dir, "results.md"), lead)
     tell_paths(run, ("results.json", "results.md"))
     print("%s: %s results in %s (%.1f s)" % (run.id, " ".join(lead)[:600], run.out_dir, res["wall_clock_s"]))

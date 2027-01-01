@@ -25,7 +25,7 @@ plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.rig
 def main(folder=os.path.join(HERE, "src", "stored"), out=HERE):
     with open(os.path.join(folder, "agents.json"), encoding="utf-8") as f:
         agents = json.load(f)
-    end = -(-max(a["feed"][-1]["frames"] for a in agents.values()) // M) * M  # the rows end a little before each whole million
+    end = more.end_of(agents)
     fig, (ax, low) = plt.subplots(2, 1, figsize=(7.6, 7.0), sharex=True, gridspec_kw={"height_ratios": [3, 2]})
     seen = set()
     for name, a in sorted(agents.items()):

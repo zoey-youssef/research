@@ -182,7 +182,7 @@ def answers(agents):
 def frames_words(s):
     m = lambda f: "%.0fM" % (f / M)  # noqa: E731
     who = "the sources" if s["side"] == "sources" else "the agents from nothing"
-    return {"frames": "%s are about %s frames ahead" % (who, m(s["frames"])), "over": "%s are ahead by more than %s frames, from their first stretch on" % (who, m(s["frames"])), "none": "no frames: %s are never there" % who}[s["kind"]]
+    return {"frames": ("%s are about %s frames ahead" % (who, m(s["frames"]))) if s["frames"] else "no frames are saved", "over": "%s are ahead by more than %s frames, from their first stretch on" % (who, m(s["frames"])), "none": "no frames: %s are never there" % who}[s["kind"]]
 
 
 def metrics(agents, got):

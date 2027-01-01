@@ -3,6 +3,7 @@ other measures of the same games. The plan names none of them and no mark reads 
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 
@@ -16,8 +17,9 @@ TRUE = (("none", 0.0), ("5%", 0.05), ("10%", 0.10), ("15%", 0.15), ("20%", 0.20)
 DRAWS, SEED = 20000, 1
 MEASURES = (
     ("Ships lost a minute in stage 1 (the plan's number)", "number", False),
-    ("Ships lost a minute on the way to the first boss", "before", False),
-    ("Ships lost a minute at the first boss", "at", False),
+    ("Ships lost on the way to the first boss, a game", "way", False),
+    ("Frames at the first boss for each ship lost there", "boss", True),
+    ("Ships lost in stage 1, a game", "ships", None),
     ("First bosses reached a game", "bosses", True),
     ("Score a game", "score", True),
     ("Return a game", "return", True),
@@ -83,15 +85,101 @@ def over_frames(agents, end, step=M, width=2 * M):
 
 
 def measures(feed, span):
-    """An agent's other measures over a stretch, from the counters of its training log: {"number": the plan's, "before", "at": ships lost a minute on the way to the first boss and at it, "bosses", "score",
-    "return", "bombs": a game's}. None where the rows don't hold the counts, or nothing was counted."""
+    """An agent's other measures over a stretch, from the counters of its training log: {"number": the plan's, "way": ships lost on the way to the first boss, a game, "boss": frames at the first boss for each
+    ship lost there, "ships": ships lost in stage 1, a game, "clears": stage 1 cleared, a game, "bosses", "score", "return", "bombs": a game's}. None where the rows don't hold the counts, or nothing was
+    counted. A game has three ships and the way to the boss is as long for every agent, so a ship lost on the way can't be lost at the boss: the two are read a game and a ship, not a minute."""
     rows = marks.rows(feed, span)
     c = lambda key: sum(r["counted"][key] for r in rows) if all(key in r["counted"] for r in rows) else None  # noqa: E731
-    rate = lambda ships, frames: ships / (frames / marks.FPS / 60) if ships and frames else None  # noqa: E731
     games = sum(r.get("games", {}).get("games", 0) for r in rows)
+    over = lambda x, y: x / y if x is not None and y else None  # noqa: E731
     whole = answer.whole(feed, span)
-    return {"number": marks.number(feed, span), "before": rate(c("ships_before"), c("frames_before")), "at": rate(c("ships_at"), c("frames_at")), "bosses": whole["bosses"], "score": whole["score"],
-            "return": whole["return"], "bombs": c("bombs_used") / games if games and c("bombs_used") is not None else None}
+    return {"number": marks.number(feed, span), "way": over(c("ships_before"), games), "boss": over(c("frames_at"), c("ships_at")), "ships": over(c("ships_stage%d" % marks.STAGE), games),
+            "clears": over(c("clears"), games), "bosses": whole["bosses"], "score": whole["score"], "return": whole["return"], "bombs": over(c("bombs_used"), games)}
+
+
+def p_welch(a, b):
+    """The two-sided p of Welch's t test of two lists, by `marks`' own beta function."""
+    ma, mb = marks.mean(a), marks.mean(b)
+    va, vb = (sum((x - m) ** 2 for x in xs) / (len(xs) - 1) / len(xs) for xs, m in ((a, ma), (b, mb)))
+    df = (va + vb) ** 2 / (va**2 / (len(a) - 1) + vb**2 / (len(b) - 1))
+    t = (ma - mb) / math.sqrt(va + vb)
+    return marks._beta(df / 2, 0.5, df / (df + t * t))
+
+
+def p_rank(a, b):
+    """The two-sided p of the rank test of two lists, exact: the share of all the ways to split the numbers into two such groups whose sum of ranks is as far from its middle as this one's. Equal numbers
+    share the mean of their ranks."""
+    both = sorted(a + b)
+    rank = {x: sum(k + 1 for k, y in enumerate(both) if y == x) / both.count(x) for x in set(both)}
+    ranks = [rank[x] for x in a + b]
+    middle = sum(ranks) * len(a) / len(ranks)
+    far = abs(sum(ranks[: len(a)]) - middle) - 1e-9
+    sums = [sum(pick) for pick in itertools.combinations(ranks, len(a))]
+    return sum(abs(x - middle) >= far for x in sums) / len(sums)
+
+
+def named(agents, span):
+    """The three measures that the plan names for 18M to 20M (plan.md, "Three measures at 18M to 20M"), over any stretch, an agent as one number, eight against eight; and how much of the plan's number
+    comes from cleared games. None when a log doesn't hold the counters. {"clears": {"sources", "fresh": each agent's clears a game, "counts": {side: [clears, games]}, "p": the rank test's, "above": how many
+    sources lie above every agent from nothing, "follows": the rank correlation of the sixteen agents' clears with their plan's number}, "way", "boss": {"sources", "fresh": the sides' means of logarithms,
+    "change": the sources' over the fresh agents', minus 1, "range": Welch's 95%, "p", "better": of the eight sources}, "bent": {"gain": the plan's, "ships": the part of it that is fewer ships lost in stage
+    1 a game, which only a cleared game gives, "sources", "fresh": ships lost in stage 1 a game}}."""
+    by, fresh = answer.sides(agents)
+    src = [by[k] for k in settings.SOURCES]
+    got = {n: measures(a["feed"], span) for n, a in agents.items()}
+    if any(got[n][k] is None for n in got for k in ("way", "boss", "ships", "clears")):
+        return None
+    games = lambda n: sum(r["games"]["games"] for r in marks.rows(agents[n]["feed"], span))  # noqa: E731
+    of = lambda key, names: [got[n][key] for n in names]  # noqa: E731
+    out = {}
+    a, b = of("clears", src), of("clears", fresh)
+    order = lambda xs: [sorted(xs).index(x) + (xs.count(x) - 1) / 2 for x in xs]  # noqa: E731
+    ra, rb = order(a + b), order(of("number", src + fresh))
+    ma, mb = marks.mean(ra), marks.mean(rb)
+    spread_of = lambda r, m: math.sqrt(sum((x - m) ** 2 for x in r))  # noqa: E731
+    follows = sum((x - ma) * (y - mb) for x, y in zip(ra, rb)) / (spread_of(ra, ma) * spread_of(rb, mb)) if spread_of(ra, ma) and spread_of(rb, mb) else None
+    out["clears"] = {"sources": a, "fresh": b, "counts": {side: [round(sum(got[n]["clears"] * games(n) for n in names)), sum(games(n) for n in names)] for side, names in (("sources", src), ("fresh", fresh))},
+                     "p": p_rank(a, b), "above": sum(x > max(b) for x in a), "follows": follows}
+    for key, more_is_better in (("way", False), ("boss", True)):
+        la, lb = [math.log(x) for x in of(key, src)], [math.log(x) for x in of(key, fresh)]
+        gain, low, high, _ = marks.welch(la, lb, marks.LEVEL)
+        m = marks.mean(lb)
+        out[key] = {"sources": math.exp(marks.mean(la)), "fresh": math.exp(m), "change": -gain, "range": [-high, -low], "p": p_welch(la, lb), "better": sum((x > m) if more_is_better else (x < m) for x in la)}
+    number = lambda names: [math.log(x) for x in of("number", names)]  # noqa: E731
+    ships = lambda names: [math.log(x) for x in of("ships", names)]  # noqa: E731
+    out["bent"] = {"gain": 1 - math.exp(marks.mean(number(src)) - marks.mean(number(fresh))), "ships": 1 - math.exp(marks.mean(ships(src)) - marks.mean(ships(fresh))),
+                   "sources": math.exp(marks.mean(ships(src))), "fresh": math.exp(marks.mean(ships(fresh)))}
+    return out
+
+
+def named_lines(n, before):
+    """The page's lines of `named`'s ``n``. ``before``: whether the measures were named before the stretch's numbers were read (18M to 20M) or found after them (8M to 10M)."""
+    pct = lambda x: "%+.1f%%" % (100 * x)  # noqa: E731
+    p = lambda x: "p %.3f" % x if x >= 0.001 else "p under 0.001"  # noqa: E731
+    share = lambda x: "%.2f%%" % (100 * x)  # noqa: E731
+    c, way, boss, bent = n["clears"], n["way"], n["boss"], n["bent"]
+    side = lambda s: "%d times in %d games (each agent, of 100 games: %s)" % (*c["counts"][s], ", ".join("%.1f" % (100 * x) for x in c[s]))  # noqa: E731
+    return [
+        "- **Stage 1 cleared, a game, by agent:** the source agents %s; the agents from nothing %s. Rank test, eight against eight: %s; %d of the 8 sources lie above every agent from nothing.%s"
+        % (side("sources"), side("fresh"), p(c["p"]), c["above"], "" if c["follows"] is None else " Clears go with the plan's number (rank correlation %.2f over the sixteen agents), so this isn't a second sign beside it." % c["follows"]),
+        "- **Ships lost on the way to the first boss, a game:** sources %.2f, from nothing %.2f: %s (95%% range %s to %s; %s; %d of 8 sources better)." % (way["sources"], way["fresh"], pct(way["change"]), pct(way["range"][0]), pct(way["range"][1]), p(way["p"]), way["better"]),
+        "- **Frames at the first boss for each ship lost there:** sources %.0f, from nothing %.0f: %s (95%% range %s to %s; %s; %d of 8 sources better)." % (boss["sources"], boss["fresh"], pct(boss["change"]), pct(boss["range"][0]), pct(boss["range"][1]), p(boss["p"]), boss["better"]),
+        "- **These are not three signs.** A game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. What is left is one thing on the way and one at the boss: how long a ship lasts there, which is also what clears a stage.",
+        "- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources %.3f, from nothing %.3f. Of the gain of %s, %s is that; the rest is a longer stage 1. The mark reads the number as planned."
+        % (bent["sources"], bent["fresh"], share(bent["gain"]), share(bent["ships"])),
+        "- **How to read them:** %s" % ("the plan named these three before any number of this stretch was read (added on 2027-01-01); they have no mark." if before else "found after the numbers, among about eight looks, so each is a thing to test, not a finding. The plan names them for 18M to 20M."),
+    ]
+
+
+def named_page(agents):
+    """(heading, lines) of the section for the second question's stretch, or None when the logs don't hold it."""
+    n = named(agents, marks.QUESTIONS["lasts"])
+    return None if n is None else ("Named before its numbers: three measures at 18M to 20M", ["Beside the marks; none of them changes a yes or a no.", ""] + named_lines(n, True))
+
+
+def end_of(agents):
+    """The frame that the logs reach, as a whole million: their rows end a little before each."""
+    return -(-max(a["feed"][-1]["frames"] for a in agents.values()) // M) * M
 
 
 def compared(agents, span):
@@ -115,22 +203,9 @@ def compared(agents, span):
     return out
 
 
-def cleared(agents, span):
-    """Stage 1 cleared over ``span``, by side: {"sources", "fresh": {"clears": how often, "each": by agent, "games", "agents": how many of the eight cleared it at least once}}, or None when a log doesn't hold the count."""
-    by, fresh = answer.sides(agents)
-    out = {}
-    for side, names in (("sources", list(by.values())), ("fresh", fresh)):
-        rows = {n: marks.rows(agents[n]["feed"], span) for n in names}
-        if any("clears" not in r["counted"] for rs in rows.values() for r in rs):
-            return None
-        per = {n: sum(r["counted"]["clears"] for r in rs) for n, rs in rows.items()}
-        out[side] = {"each": [per[n] for n in names], "clears": sum(per.values()), "games": sum(r.get("games", {}).get("games", 0) for rs in rows.values() for r in rs), "agents": sum(v > 0 for v in per.values())}
-    return out
-
-
 def found(agents, got, draws=DRAWS):
     """Everything of this module for the first question, whose reading is ``got`` (`answer.question`'s): {"ruled", "spread": {"fresh", "sources"}, "odds": {a spread's name: {a true gain's name: `odds`'}},
-    "over": `over_frames`', "compared": `compared`'s, "cleared": `cleared`'s}."""
+    "over": `over_frames`', "compared": `compared`'s, "named": `named`'s, or None}."""
     span = marks.QUESTIONS["faster"]
     src, new = answer.numbers(agents, span)
     sd = {"fresh": spread(new), "sources": spread(list(src.values()))}
@@ -139,7 +214,7 @@ def found(agents, got, draws=DRAWS):
     return {
         "ruled": ruled(*got["range"]), "range": got["range"], "gain": got["gain"], "spread": sd,
         "odds": {case: {name: odds(g, a, draws, SEED, b, table) for name, g in TRUE} for case, (a, b) in cases.items()},
-        "over": over_frames(agents, -(-max(a["feed"][-1]["frames"] for a in agents.values()) // M) * M), "compared": compared(agents, span), "cleared": cleared(agents, span),
+        "over": over_frames(agents, end_of(agents)), "compared": compared(agents, span), "named": named(agents, span),
     }
 
 
@@ -164,8 +239,9 @@ def page(f):
         a, b, c = (f["odds"][case][name] for case in ("measured", "measured, each side its own", "plan"))
         out.append(line(name, *("%.0f" % a[k] for k in (marks.YES, marks.HARM, marks.NO, marks.UNCLEAR)), *("%.0f / %.0f / %.0f / %.0f" % (x[marks.YES], x[marks.HARM], x[marks.NO], x[marks.UNCLEAR]) for x in (b, c))))
     none, five = f["odds"]["measured"]["none"], f["odds"]["measured"]["5%"]
-    out += ["", "- **What the table says of this result:** with no true effect the marks read \"no\" in %.0f of 100 runs at this spread; with a true gain of 5%% they read \"yes\" in %.0f and \"no\" in %.0f. So a \"no\" here can't tell no effect from a gain of about 5%%; the range above says which sizes it can."
-            % (none[marks.NO], five[marks.YES], five[marks.NO]),
+    none2, five2 = f["odds"]["measured, each side its own"]["none"], f["odds"]["measured, each side its own"]["5%"]
+    out += ["", "- **What the table says of this result:** with no true effect the marks read \"no\" in %.0f of 100 runs if both sides spread as the agents from nothing do, and in %.0f at each side's own spread; with a true gain of 5%% they read \"yes\" in %.0f and \"no\" in %.0f, or %.0f and %.0f. Either way a \"no\" here can't tell no effect from a gain of about 5%%; the range above says which sizes it can."
+            % (none[marks.NO], none2[marks.NO], five[marks.YES], five[marks.NO], five2[marks.YES], five2[marks.NO]),
             "", "### The gain over the frames", "",
             "The same number and range as the question's, at every stretch of 2M frames, moved by 1M. The stretches overlap and nine ranges are read, so a single one that excludes 0 proves little. The plan's look read 3M to 5M at 99%; the 95% ranges here are narrower than that one.", "",
             line("Frames", "Sources, ships a minute", "From nothing", "Gain", "95% range", "Sources ahead"), line(*["---"] * 6)]
@@ -182,9 +258,9 @@ def page(f):
             line("Measure", "Sources", "From nothing", "Change", "95% range", "Sources on the better side"), line(*["---"] * 6)]
     big = lambda x: ("%.0f" if x >= 1000 else "%.2f") % x  # noqa: E731
     out += [line(c["what"], big(c["sources"]), big(c["fresh"]), pct(c["change"], "%+.1f%%"), "%s to %s" % (pct(c["range"][0], "%+.1f%%"), pct(c["range"][1], "%+.1f%%")), "" if c["better"] is None else "%d of 8" % c["better"]) for c in f["compared"]]
-    c = f["cleared"]
-    rate = lambda x: "%d times in %d games (%.1f%%; %d of the 8 agents at least once, each: %s)" % (x["clears"], x["games"], 100.0 * x["clears"] / x["games"], x["agents"], ", ".join(str(v) for v in x["each"]))  # noqa: E731
-    out += ["", "- **Stage 1 cleared:** %s." % ("the logs don't hold the count" if c is None else "the source agents %s; the agents from nothing %s. No range is given: the counts are small and one agent holds a large part of them" % (rate(c["sources"]), rate(c["fresh"]))),
-            "- **Seven measures are read here and none was named beforehand,** so a range that excludes 0 among them is a thing to test, not a finding. The way to the boss and the boss itself are the two parts of the plan's number.",
-            "- **Dodging** as we measure it elsewhere (the share of threatening bullets that miss) needs played games with the bullets stored. Training's logs don't hold them, so it isn't shown; ships lost a minute on the way and at the boss are the nearest counts here."]
+    out += ["", "- **Eight measures are read here and none was named beforehand,** so a range that excludes 0 among them is a thing to test, not a finding."]
+    out += named_lines(f["named"], False) if f["named"] else ["- **Stage 1 cleared, the way and the boss:** the logs don't hold the counts."]
+    out += [
+        "- **Dodging** as we measure it elsewhere (the share of threatening bullets that miss) needs played games with the bullets stored. Training's logs don't hold them, so it isn't shown; the way and the boss above are the nearest counts here.",
+    ]
     return ("Added after the numbers: what the result rules out, the gain over the frames, other measures", out)
