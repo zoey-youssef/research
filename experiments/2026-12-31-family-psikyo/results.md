@@ -2,13 +2,13 @@
 
 **The stored Gunbird networks are level with agents from nothing at 10M frames: no big help at first. By the plan's marks: no (level). The gain is 2% (-4% to 8%, Welch's 95% range), 6 of 8 sources ahead; in frames, no frames are saved.**
 
-**Does it last: not asked, the training didn't reach it.**
+**The stored Gunbird networks are level with agents from nothing at 20M frames. By the plan's marks: no (level). The gain is 1% (-5% to 5%, Welch's 95% range), 4 of 8 sources ahead; in frames, no frames are saved.**
 
-**The advice after 10M, fixed before any number: go on. Zoey decides.**
+**Together: No big help at either length.**
 
 **Stage 0, untrained: neither.**
 
-Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `0223f7c96af9` (code id `inputs.src` `2fc64b0b55fa`). Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
+Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `2c9daa3cb31f` (code id `inputs.src` `9962201c81fb`). Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json).
 
 ## Verdicts
 
@@ -43,6 +43,26 @@ Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `0223f7c96a
 | ships_per_min[four-seed26, faster] | 2.661 | ships lost a minute in stage 1 of training's own games, 8M to 10M frames | 1 |  |
 | ships_per_min[four-seed27, faster] | 2.808 | ships lost a minute in stage 1 of training's own games, 8M to 10M frames | 1 |  |
 | ships_per_min[four-seed28, faster] | 2.57 | ships lost a minute in stage 1 of training's own games, 8M to 10M frames | 1 |  |
+| lasting_gain_from_logs | 0.005588 | 1 minus the sources' ships lost a minute in stage 1 over the fresh agents', 18M to 20M frames (the log's rows from 17.61M to 19.66M), means of logarithms | 16 | [-0.04543, 0.05412] at 0.95 |
+| sources_ahead[lasts] | 4 | of 8 sources, under the fresh agents' mean | 8 |  |
+| gain_by_kinds[lasts] | 0.005588 | the four kinds' means as four numbers against the eight fresh agents; no mark | 12 | [-0.0548, 0.06252] at 0.95 |
+| moving_sources[lasts] | 8 | of 8 source agents, with no direction in under 0.24 of their decisions | 8 |  |
+| ships_per_min[four-seed11, lasts] | 2.496 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed12, lasts] | 2.232 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed13, lasts] | 2.223 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed14, lasts] | 2.362 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed15, lasts] | 2.361 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed16, lasts] | 2.244 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed17, lasts] | 2.444 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed18, lasts] | 2.105 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed21, lasts] | 2.333 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed22, lasts] | 2.305 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed23, lasts] | 2.304 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed24, lasts] | 2.44 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed25, lasts] | 2.191 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed26, lasts] | 2.331 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed27, lasts] | 2.284 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
+| ships_per_min[four-seed28, lasts] | 2.364 | ships lost a minute in stage 1 of training's own games, 18M to 20M frames | 1 |  |
 
 ## Faster at first: 8M to 10M frames
 
@@ -96,7 +116,7 @@ Experiment `2026-12-31-family-psikyo`, run on 2027-01-01 at research `0223f7c96a
 
 ### The gain over the frames
 
-The same number and range as the question's, at every stretch of 2M frames, moved by 1M. The stretches overlap and nine ranges are read, so a single one that excludes 0 proves little. The plan's look read 3M to 5M at 99%; the 95% ranges here are narrower than that one.
+The same number and range as the question's, at every stretch of 2M frames, moved by 1M. The stretches overlap and 19 ranges are read, so a single one that excludes 0 proves little. The plan's look read 3M to 5M at 99%; the 95% ranges here are narrower than that one.
 
 | Frames | Sources, ships a minute | From nothing | Gain | 95% range | Sources ahead |
 | --- | --- | --- | --- | --- | --- |
@@ -109,8 +129,18 @@ The same number and range as the question's, at every stretch of 2M frames, move
 | 6M to 8M | 2.80 | 2.95 | 5.1% | -1.8% to 11.5% | 6 of 8 |
 | 7M to 9M | 2.75 | 2.86 | 3.8% | -3.5% to 10.6% | 5 of 8 |
 | 8M to 10M | 2.67 | 2.73 | 2.1% | -3.8% to 7.7% | 6 of 8 |
+| 9M to 11M | 2.59 | 2.64 | 2.0% | -3.2% to 6.9% | 5 of 8 |
+| 10M to 12M | 2.49 | 2.58 | 3.2% | -3.7% to 9.6% | 6 of 8 |
+| 11M to 13M | 2.48 | 2.55 | 2.5% | -4.1% to 8.8% | 6 of 8 |
+| 12M to 14M | 2.46 | 2.48 | 0.7% | -4.7% to 5.7% | 4 of 8 |
+| 13M to 15M | 2.45 | 2.46 | 0.4% | -5.6% to 6.1% | 3 of 8 |
+| 14M to 16M | 2.41 | 2.44 | 1.4% | -4.3% to 6.9% | 5 of 8 |
+| 15M to 17M | 2.36 | 2.42 | 2.2% | -3.8% to 7.8% | 5 of 8 |
+| 16M to 18M | 2.34 | 2.38 | 1.4% | -4.9% to 7.4% | 4 of 8 |
+| 17M to 19M | 2.33 | 2.34 | 0.4% | -4.4% to 5.1% | 4 of 8 |
+| 18M to 20M | 2.31 | 2.32 | 0.6% | -4.5% to 5.4% | 4 of 8 |
 
-- **The largest gain** is 7.0% at 3M to 5M frames; at 8M to 10M it is 2.1%. The range excludes 0 at 3M to 5M.
+- **The largest gain** is 7.0% at 3M to 5M frames; at 18M to 20M it is 0.6%. The range excludes 0 at 3M to 5M.
 
 ### Other measures of the same games, 8M to 10M frames
 
@@ -132,9 +162,51 @@ From the counters of training's own games. The change is the sources' mean over 
 - **Ships lost on the way to the first boss, a game:** sources 0.91, from nothing 0.72: +26.3% (95% range +6.0% to +50.6%; p 0.015; 0 of 8 sources better).
 - **Frames at the first boss for each ship lost there:** sources 864, from nothing 763: +13.2% (95% range -0.9% to +29.3%; p 0.065; 7 of 8 sources better).
 - **These are not three signs.** A game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. What is left is one thing on the way and one at the boss: how long a ship lasts there, which is also what clears a stage.
-- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources 2.984, from nothing 2.999. Of the gain of 2.10%, 0.51% is that; the rest is a longer stage 1. The mark reads the number as planned.
+- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources 2.984, from nothing 2.999. The gain is 2.10%; fewer ships lost a game alone would give 0.51%, and with as many lost a game on both sides it would be 1.61%. The mark reads the number as planned.
 - **How to read them:** found after the numbers, among about eight looks, so each is a thing to test, not a finding. The plan names them for 18M to 20M.
 - **Dodging** as we measure it elsewhere (the share of threatening bullets that miss) needs played games with the bullets stored. Training's logs don't hold them, so it isn't shown; the way and the boss above are the nearest counts here.
+
+## Does it last: 18M to 20M frames
+
+| Agent | Began from | Ships lost a minute in stage 1 | Against the fresh mean | No direction | Ships a minute, whole game | First bosses reached a game | Return a game | Score a game |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| four-seed11 | A1 (no rule changed) | 2.50 | -8% | 0.11 | 2.52 | 1.01 | 23.0 | 65396 |
+| four-seed12 | B2 (the critic's limit off) | 2.23 | 4% | 0.11 | 2.24 | 1.00 | 24.7 | 68256 |
+| four-seed13 | C1 (the stronger shot half the time) | 2.22 | 4% | 0.10 | 2.27 | 0.98 | 24.4 | 66684 |
+| four-seed14 | D2 (paid by points) | 2.36 | -2% | 0.11 | 2.38 | 1.00 | 22.8 | 65004 |
+| four-seed15 | A2 (no rule changed) | 2.36 | -2% | 0.10 | 2.39 | 0.98 | 22.9 | 65309 |
+| four-seed16 | B1 (the critic's limit off) | 2.24 | 3% | 0.10 | 2.30 | 0.99 | 23.7 | 64692 |
+| four-seed17 | C2 (the stronger shot half the time) | 2.44 | -5% | 0.10 | 2.46 | 0.98 | 22.4 | 61957 |
+| four-seed18 | D1 (paid by points) | 2.11 | 9% | 0.09 | 2.23 | 0.98 | 25.4 | 61018 |
+| four-seed21 | nothing | 2.33 |  | 0.10 | 2.36 | 0.98 | 23.3 | 69158 |
+| four-seed22 | nothing | 2.31 |  | 0.08 | 2.35 | 0.99 | 24.2 | 69835 |
+| four-seed23 | nothing | 2.30 |  | 0.15 | 2.33 | 1.00 | 23.2 | 66561 |
+| four-seed24 | nothing | 2.44 |  | 0.10 | 2.44 | 1.00 | 22.4 | 66797 |
+| four-seed25 | nothing | 2.19 |  | 0.12 | 2.25 | 1.00 | 24.2 | 67153 |
+| four-seed26 | nothing | 2.33 |  | 0.12 | 2.37 | 0.98 | 23.2 | 65862 |
+| four-seed27 | nothing | 2.28 |  | 0.12 | 2.30 | 0.99 | 24.5 | 68508 |
+| four-seed28 | nothing | 2.36 |  | 0.12 | 2.36 | 1.00 | 21.6 | 61107 |
+
+- **What the number reads:** nearly every game ends with all ships lost in stage 1 (1.26% of the frames were played past it), so ships lost a minute is close to how long a game lasts. The marks read stage 1 alone; the other columns are beside it, without a mark, and empty where a log doesn't hold the count.
+- **The agents from nothing differ by 3.1% an agent** (the spread of their logarithms). The plan's odds were worked out at 8.3% and at 4%; the row at 4% is the nearer one.
+- **The range in frames,** by the slope of the fresh agents' own curve there: from about 3.3M frames behind to about 4.1M frames ahead.
+- **By the sources' seed in Gunbird,** without a mark: the four of seed 1 lose 2% fewer ships, the four of seed 2 lose 1% more ships.
+
+- **The rows of the log that are read** end from 18.02M to 19.66M frames: they come every 409,600. It is the same for all sixteen agents.
+- **By kind,** without a mark: no rule changed -5%, the critic's limit off 3%, the stronger shot half the time -1%, paid by points 4%. The range with the four kinds' means as four numbers is -5% to 6%, which includes 0.
+- **Parking:** 8 of the 8 source agents chose no direction in under 0.24 of their decisions.
+
+## Named before its numbers: three measures at 18M to 20M
+
+Beside the marks; none of them changes a yes or a no.
+
+- **What the range rules out at 18M to 20M** (added with the first question's review, as for 8M to 10M): the measured gain is 0.6%; the 95% range of the true gain is -4.5% to 5.4%. Of true gains of 5, 10, 15 and 20%: ruled out 10%, 15%, 20%; not ruled out 5%. Of harms of those sizes: ruled out 5%, 10%, 15%, 20%; not ruled out none.
+- **Stage 1 cleared, a game, by agent:** the source agents 332 times in 3607 games (each agent, of 100 games: 5.4, 9.5, 10.8, 4.0, 5.7, 11.9, 4.9, 22.9); the agents from nothing 211 times in 3598 games (each agent, of 100 games: 4.6, 8.6, 6.0, 0.4, 12.1, 6.6, 9.1, 0.0). Rank test, eight against eight: p 0.442; 1 of the 8 sources lie above every agent from nothing. Clears go with the plan's number (rank correlation -0.90 over the sixteen agents), so this isn't a second sign beside it.
+- **Ships lost on the way to the first boss, a game:** sources 0.71, from nothing 0.50: +40.8% (95% range +6.9% to +85.3%; p 0.019; 0 of 8 sources better).
+- **Frames at the first boss for each ship lost there:** sources 1068, from nothing 962: +11.0% (95% range -5.0% to +29.8%; p 0.164; 5 of 8 sources better).
+- **These are not three signs.** A game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. What is left is one thing on the way and one at the boss: how long a ship lasts there, which is also what clears a stage.
+- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources 2.896, from nothing 2.938. The gain is 0.56%; fewer ships lost a game alone would give 1.42%, and with as many lost a game on both sides it would be -0.87%. The mark reads the number as planned.
+- **How to read them:** the plan named these three before any number of this stretch was read (added on 2027-01-01); they have no mark.
 
 ## Beside the marks
 
@@ -145,24 +217,24 @@ From the counters of training's own games. The change is the sources' mean over 
 - **Passes and the straight run:** a run in passes is the run straight through to the bit on the made-up game of the checks; on the real game that isn't shown. Every agent, of both sides, began new games at the same marks.
 - **The encoder's drift,** 1 minus the cosine of its features on stored Gunbird pictures against where the run began:
 
-| Agent | 0.1M | 0.5M | 1.0M | 5.0M | 10.0M |
-| --- | --- | --- | --- | --- | --- |
-| four-seed11 | 0.018 | 0.072 | 0.095 | 0.327 | 0.406 |
-| four-seed12 | 0.035 | 0.051 | 0.094 | 0.276 | 0.391 |
-| four-seed13 | 0.016 | 0.061 | 0.070 | 0.260 | 0.241 |
-| four-seed14 | 0.033 | 0.145 | 0.114 | 0.369 | 0.468 |
-| four-seed15 | 0.016 | 0.106 | 0.158 | 0.303 | 0.468 |
-| four-seed16 | 0.055 | 0.076 | 0.123 | 0.287 | 0.388 |
-| four-seed17 | 0.042 | 0.070 | 0.095 | 0.221 | 0.527 |
-| four-seed18 | 0.027 | 0.102 | 0.176 | 0.373 | 0.511 |
-| four-seed21 | 0.412 | 0.515 | 0.569 | 0.649 | 0.713 |
-| four-seed22 | 0.507 | 0.520 | 0.531 | 0.561 | 0.597 |
-| four-seed23 | 0.521 | 0.512 | 0.522 | 0.518 | 0.579 |
-| four-seed24 | 0.685 | 0.655 | 0.664 | 0.724 | 0.644 |
-| four-seed25 | 0.462 | 0.393 | 0.403 | 0.440 | 0.532 |
-| four-seed26 | 0.577 | 0.559 | 0.569 | 0.659 | 0.599 |
-| four-seed27 | 0.399 | 0.471 | 0.514 | 0.588 | 0.588 |
-| four-seed28 | 0.646 | 0.618 | 0.609 | 0.698 | 0.673 |
+| Agent | 0.1M | 0.5M | 1.0M | 5.0M | 10.0M | 20.0M |
+| --- | --- | --- | --- | --- | --- | --- |
+| four-seed11 | 0.018 | 0.072 | 0.095 | 0.327 | 0.406 | 0.530 |
+| four-seed12 | 0.035 | 0.051 | 0.094 | 0.276 | 0.391 | 0.637 |
+| four-seed13 | 0.016 | 0.061 | 0.070 | 0.260 | 0.241 | 0.407 |
+| four-seed14 | 0.033 | 0.145 | 0.114 | 0.369 | 0.468 | 0.543 |
+| four-seed15 | 0.016 | 0.106 | 0.158 | 0.303 | 0.468 | 0.623 |
+| four-seed16 | 0.055 | 0.076 | 0.123 | 0.287 | 0.388 | 0.486 |
+| four-seed17 | 0.042 | 0.070 | 0.095 | 0.221 | 0.527 | 0.480 |
+| four-seed18 | 0.027 | 0.102 | 0.176 | 0.373 | 0.511 | 0.393 |
+| four-seed21 | 0.412 | 0.515 | 0.569 | 0.649 | 0.713 | 0.692 |
+| four-seed22 | 0.507 | 0.520 | 0.531 | 0.561 | 0.597 | 0.676 |
+| four-seed23 | 0.521 | 0.512 | 0.522 | 0.518 | 0.579 | 0.643 |
+| four-seed24 | 0.685 | 0.655 | 0.664 | 0.724 | 0.644 | 0.682 |
+| four-seed25 | 0.462 | 0.393 | 0.403 | 0.440 | 0.532 | 0.577 |
+| four-seed26 | 0.577 | 0.559 | 0.569 | 0.659 | 0.599 | 0.711 |
+| four-seed27 | 0.399 | 0.471 | 0.514 | 0.588 | 0.588 | 0.573 |
+| four-seed28 | 0.646 | 0.618 | 0.609 | 0.698 | 0.673 | 0.636 |
 
 ## Stage 0: the stored networks play Strikers 1945 untrained
 
@@ -226,11 +298,11 @@ From the counters of training's own games. The change is the sources' mean over 
 
 ## Deviations from the plan
 
-- **The PC read a file wrongly twice, and both were caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; the file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states and no pass was cut. Later a run refused its own kept state at a start and loaded the same file rightly 15 seconds after. What such a fault might change inside a running process no check sees; it would hit both sides alike.
-- **The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. On Zoey's decision it went on to 20M on 2027-01-01. The second question, 18M to 20M, isn't read yet.
+- **The PC read a file wrongly three times, and each was caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; the file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states and no pass was cut. Twice more, on the way to 20M, a run refused its own kept state at the start of a pass and loaded the same file rightly about 15 seconds after (one source agent's pair, one agent from nothing): no frame was lost: the start was repeated at a 5M mark, where every agent begins new games anyway. What such a fault might change inside a running process no check sees; it would hit both sides alike.
+- **The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. It waited there from 03:29 to 06:18 and went on to 20M on Zoey's decision, on 2027-01-01; every agent began new games at that mark as at every other. The second question is read from the same logs, by the same code.
 - **The section added after the numbers** is not in the plan: the supervisor asked for it once the first reading was known. It is marked as exploratory and no mark reads it.
 - **Three measures were named for 18M to 20M after the approval** (plan.md, added on 2027-01-01), before any number past 10M was read. They have no mark.
-- **The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused or started again inside a pass up to 10M (the page's "new games inside a piece").
+- **The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused.
 
 ## Figures
 
@@ -252,6 +324,7 @@ A rerun reproduces when every criterion's verdict is unchanged and each toleranc
 
 - **Read the gain with its range, not the word "no":** the section added after the numbers says which true gains the range leaves.
 - **Stage 0's parked ships** steer only the first ship of a game: the left place and the middle are the same frames in every game. Their rows are a yardstick for a ship that doesn't dodge, no more.
-- **Worth a test of its own, and named for 18M to 20M:** at 8M to 10M a source agent's ship lasts longer at the first boss and its agents clear stage 1 more often, while they lose more ships on the way. Found after the numbers; one thing at the boss and one on the way, not three signs.
+- **What held of the first page's later finds, and what didn't:** the three measures named for 18M to 20M are in their own section. Read there: whether the source agents still lose more ships on the way to the first boss, whether a ship of theirs still lasts longer at it, and whether they still clear stage 1 more often. A find of 8M to 10M that the named measure at 18M to 20M doesn't show again was most likely chance or a passing lead.
+- **What this says about agents that know two games:** nothing directly. One earlier game of the same maker gave no help of a tenth or more at either length, so a test of two earlier games needs at least this size to see the smaller gains that are left open, and a level result here doesn't say which way it would go.
 - **Dodging** needs played games with the bullets stored, which training's logs don't hold.
 - **On the real game, a run in passes isn't shown to equal the run straight through;** both sides ran in the same passes.

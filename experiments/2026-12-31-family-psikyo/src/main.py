@@ -95,21 +95,23 @@ def deviations(lasts):
     """What was done differently in the training that `src/stored/` holds; ``lasts``: whether the second question is read. Words about the run, which the logs don't hold; every number of the page comes
     from the logs."""
     return [
-        "**The PC read a file wrongly twice, and both were caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; "
+        "**The PC read a file wrongly three times, and each was caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; "
         "the file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states and no pass was cut. "
-        "Later a run refused its own kept state at a start and loaded the same file rightly 15 seconds after. What such a fault might change inside a running process no check sees; it would hit both sides alike.",
-        "**The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. On Zoey's decision it went on to 20M on 2027-01-01. "
+        "Twice more, on the way to 20M, a run refused its own kept state at the start of a pass and loaded the same file rightly about 15 seconds after (one source agent's pair, one agent from nothing): "
+        "no frame was lost: the start was repeated at a 5M mark, where every agent begins new games anyway. What such a fault might change inside a running process no check sees; it would hit both sides alike.",
+        "**The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. It waited there from 03:29 to 06:18 and went on to 20M on Zoey's decision, on 2027-01-01; every agent began new games at that mark as at every other. "
         + ("The second question is read from the same logs, by the same code." if lasts else "The second question, 18M to 20M, isn't read yet."),
         "**The section added after the numbers** is not in the plan: the supervisor asked for it once the first reading was known. It is marked as exploratory and no mark reads it.",
         "**Three measures were named for 18M to 20M after the approval** (plan.md, added on 2027-01-01), before any number past 10M was read. They have no mark.",
-        "**The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused or started again inside a pass up to 10M (the page's \"new games inside a piece\").",
+        "**The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused.",
     ]
 
 
 NOTES = [
     "**Read the gain with its range, not the word \"no\":** the section added after the numbers says which true gains the range leaves.",
     "**Stage 0's parked ships** steer only the first ship of a game: the left place and the middle are the same frames in every game. Their rows are a yardstick for a ship that doesn't dodge, no more.",
-    "**Worth a test of its own, and named for 18M to 20M:** at 8M to 10M a source agent's ship lasts longer at the first boss and its agents clear stage 1 more often, while they lose more ships on the way. Found after the numbers; one thing at the boss and one on the way, not three signs.",
+    "**What held of the first page's later finds, and what didn't:** the three measures named for 18M to 20M are in their own section. Read there: whether the source agents still lose more ships on the way to the first boss, whether a ship of theirs still lasts longer at it, and whether they still clear stage 1 more often. A find of 8M to 10M that the named measure at 18M to 20M doesn't show again was most likely chance or a passing lead.",
+    "**What this says about agents that know two games:** nothing directly. One earlier game of the same maker gave no help of a tenth or more at either length, so a test of two earlier games needs at least this size to see the smaller gains that are left open, and a level result here doesn't say which way it would go.",
     "**Dodging** needs played games with the bullets stored, which training's logs don't hold.",
     "**On the real game, a run in passes isn't shown to equal the run straight through;** both sides ran in the same passes.",
 ]
@@ -162,9 +164,8 @@ def write_read(run, checks, agents, played, seen=None):
             from boss import more
 
             tables.insert(1, more.page(more.found(agents, got["faster"])))
-            named = more.named_page(agents) if got["lasts"] else None
-            if named:
-                tables.insert(3, named)  # after the second question's own table
+            if got["lasts"]:
+                tables.insert(3, more.named_page(agents, got["lasts"]))  # after the second question's own table
         lead, sections = first + lead, tables + sections
     else:
         lead.insert(0, "Nothing has trained yet.")

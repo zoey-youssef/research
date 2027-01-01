@@ -115,8 +115,12 @@ def run(smoke):
     assert "Added after the numbers" in title and lines[0].startswith("**Exploratory") and "8M to 10M | " in text and "Stage 1 cleared" in text and "ruled out" in text and "at each side's own spread" in text, title
     assert set(found["odds"]) == {"measured", "measured, each side its own", "plan"} and abs(found["spread"]["fresh"] - more.spread(answer.numbers(rich, span)[1])) < 1e-12
     bare = more.page(more.found(agents, got, draws))[1]
-    assert any("the logs don't hold the counts" in x for x in bare) and more.named_page(agents) is None
-    later = more.named_page(rich)
-    assert later[0].startswith("Named before its numbers") and any("named these three before" in x for x in later[1]), later[0]
+    lasts = answer.answers(agents)["lasts"]
+    none = more.named_page(agents, lasts)
+    assert any("the logs don't hold the counts" in x for x in bare) and any("the logs don't hold the counts" in x for x in none[1]) and any("What the range rules out at 18M to 20M" in x for x in none[1])
+    later = more.named_page(rich, answer.answers(rich)["lasts"])
+    assert later[0].startswith("Named before its numbers") and any("named these three before" in x for x in later[1]) and any("ruled out" in x for x in later[1]), later[0]
+    b = nm["bent"]
+    assert abs((1 - b["gain"]) - (1 - b["ships"]) * (1 - b["rest"])) < 1e-12 and any("with as many lost a game on both sides" in x for x in later[1]), b
     n += 4
     return "%d cases of the looks added after the numbers" % n

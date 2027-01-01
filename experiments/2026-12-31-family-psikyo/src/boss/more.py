@@ -70,7 +70,7 @@ def odds(gain, sd, draws=DRAWS, seed=SEED, sd_sources=None, table=None):
 
 def over_frames(agents, end, step=M, width=2 * M):
     """The gain over the frames: [{"span": a stretch of ``width`` frames, moved by ``step``, up to ``end``, "gain", "range": Welch's 95% range, "ahead": of the eight sources, "sources", "fresh": the two sides'
-    means of ships lost a minute in stage 1}]. The same number and range as a question's, at every stretch; the stretches overlap, and nine ranges are read, so one of them alone proves little."""
+    means of ships lost a minute in stage 1}]. The same number and range as a question's, at every stretch; the stretches overlap and many ranges are read, so one of them alone proves little."""
     out = []
     for to in range(width, end + 1, step):
         span = (to - width, to)
@@ -123,7 +123,7 @@ def named(agents, span):
     comes from cleared games. None when a log doesn't hold the counters. {"clears": {"sources", "fresh": each agent's clears a game, "counts": {side: [clears, games]}, "p": the rank test's, "above": how many
     sources lie above every agent from nothing, "follows": the rank correlation of the sixteen agents' clears with their plan's number}, "way", "boss": {"sources", "fresh": the sides' means of logarithms,
     "change": the sources' over the fresh agents', minus 1, "range": Welch's 95%, "p", "better": of the eight sources}, "bent": {"gain": the plan's, "ships": the part of it that is fewer ships lost in stage
-    1 a game, which only a cleared game gives, "sources", "fresh": ships lost in stage 1 a game}}."""
+    1 a game, which only a cleared game gives, "rest": the gain with as many ships lost a game on both sides, which is the time a game spends in stage 1, "sources", "fresh": ships lost in stage 1 a game}}."""
     by, fresh = answer.sides(agents)
     src = [by[k] for k in settings.SOURCES]
     got = {n: measures(a["feed"], span) for n, a in agents.items()}
@@ -147,7 +147,8 @@ def named(agents, span):
         out[key] = {"sources": math.exp(marks.mean(la)), "fresh": math.exp(m), "change": -gain, "range": [-high, -low], "p": p_welch(la, lb), "better": sum((x > m) if more_is_better else (x < m) for x in la)}
     number = lambda names: [math.log(x) for x in of("number", names)]  # noqa: E731
     ships = lambda names: [math.log(x) for x in of("ships", names)]  # noqa: E731
-    out["bent"] = {"gain": 1 - math.exp(marks.mean(number(src)) - marks.mean(number(fresh))), "ships": 1 - math.exp(marks.mean(ships(src)) - marks.mean(ships(fresh))),
+    whole, part = marks.mean(number(src)) - marks.mean(number(fresh)), marks.mean(ships(src)) - marks.mean(ships(fresh))
+    out["bent"] = {"gain": 1 - math.exp(whole), "ships": 1 - math.exp(part), "rest": 1 - math.exp(whole - part),
                    "sources": math.exp(marks.mean(ships(src))), "fresh": math.exp(marks.mean(ships(fresh)))}
     return out
 
@@ -165,16 +166,22 @@ def named_lines(n, before):
         "- **Ships lost on the way to the first boss, a game:** sources %.2f, from nothing %.2f: %s (95%% range %s to %s; %s; %d of 8 sources better)." % (way["sources"], way["fresh"], pct(way["change"]), pct(way["range"][0]), pct(way["range"][1]), p(way["p"]), way["better"]),
         "- **Frames at the first boss for each ship lost there:** sources %.0f, from nothing %.0f: %s (95%% range %s to %s; %s; %d of 8 sources better)." % (boss["sources"], boss["fresh"], pct(boss["change"]), pct(boss["range"][0]), pct(boss["range"][1]), p(boss["p"]), boss["better"]),
         "- **These are not three signs.** A game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. What is left is one thing on the way and one at the boss: how long a ship lasts there, which is also what clears a stage.",
-        "- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources %.3f, from nothing %.3f. Of the gain of %s, %s is that; the rest is a longer stage 1. The mark reads the number as planned."
-        % (bent["sources"], bent["fresh"], share(bent["gain"]), share(bent["ships"])),
+        "- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources %.3f, from nothing %.3f. The gain is %s; fewer ships lost a game alone would give %s, and with as many lost a game on both sides it would be %s. The mark reads the number as planned."
+        % (bent["sources"], bent["fresh"], share(bent["gain"]), share(bent["ships"]), share(bent["rest"])),
         "- **How to read them:** %s" % ("the plan named these three before any number of this stretch was read (added on 2027-01-01); they have no mark." if before else "found after the numbers, among about eight looks, so each is a thing to test, not a finding. The plan names them for 18M to 20M."),
     ]
 
 
-def named_page(agents):
-    """(heading, lines) of the section for the second question's stretch, or None when the logs don't hold it."""
+def named_page(agents, got):
+    """(heading, lines) of the section for the second question's stretch, whose reading is ``got`` (`answer.question`'s): what its range rules out, and the three named measures when the logs hold them."""
+    sizes = lambda xs: ", ".join("%d%%" % round(100 * s) for s in xs) or "none"  # noqa: E731
+    low, high = got["range"]
+    r = ruled(low, high)
+    out = ["- **What the range rules out at 18M to 20M** (added with the first question's review, as for 8M to 10M): the measured gain is %.1f%%; the 95%% range of the true gain is %.1f%% to %.1f%%. Of true gains of 5, 10, 15 and 20%%: ruled out %s; not ruled out %s. Of harms of those sizes: ruled out %s; not ruled out %s."
+           % (100 * got["gain"], 100 * low, 100 * high, sizes(r["gains_out"]), sizes(r["gains_in"]), sizes(r["harms_out"]), sizes(r["harms_in"]))]
     n = named(agents, marks.QUESTIONS["lasts"])
-    return None if n is None else ("Named before its numbers: three measures at 18M to 20M", ["Beside the marks; none of them changes a yes or a no.", ""] + named_lines(n, True))
+    out += named_lines(n, True) if n else ["- **The three named measures:** the logs don't hold the counts."]
+    return ("Named before its numbers: three measures at 18M to 20M", ["Beside the marks; none of them changes a yes or a no.", ""] + out)
 
 
 def end_of(agents):
@@ -243,7 +250,7 @@ def page(f):
     out += ["", "- **What the table says of this result:** with no true effect the marks read \"no\" in %.0f of 100 runs if both sides spread as the agents from nothing do, and in %.0f at each side's own spread; with a true gain of 5%% they read \"yes\" in %.0f and \"no\" in %.0f, or %.0f and %.0f. Either way a \"no\" here can't tell no effect from a gain of about 5%%; the range above says which sizes it can."
             % (none[marks.NO], none2[marks.NO], five[marks.YES], five[marks.NO], five2[marks.YES], five2[marks.NO]),
             "", "### The gain over the frames", "",
-            "The same number and range as the question's, at every stretch of 2M frames, moved by 1M. The stretches overlap and nine ranges are read, so a single one that excludes 0 proves little. The plan's look read 3M to 5M at 99%; the 95% ranges here are narrower than that one.", "",
+            "The same number and range as the question's, at every stretch of 2M frames, moved by 1M. The stretches overlap and %d ranges are read, so a single one that excludes 0 proves little. The plan's look read 3M to 5M at 99%%; the 95%% ranges here are narrower than that one." % len(f["over"]), "",
             line("Frames", "Sources, ships a minute", "From nothing", "Gain", "95% range", "Sources ahead"), line(*["---"] * 6)]
     out += [line("%dM to %dM" % (o["span"][0] // M, o["span"][1] // M), "%.2f" % o["sources"], "%.2f" % o["fresh"], pct(o["gain"]), "%s to %s" % (pct(o["range"][0]), pct(o["range"][1])), "%d of 8" % o["ahead"]) for o in f["over"]]
     if f["over"]:

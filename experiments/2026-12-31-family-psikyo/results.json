@@ -5,7 +5,7 @@
  "commits": [
   {
    "repo": "research",
-   "sha": "0223f7c96af9282c0803aa2fc46e159619e5591c",
+   "sha": "2c9daa3cb31fe491078abe1d76f796074e9da632",
    "dirty": false
   },
   {
@@ -15,7 +15,7 @@
   }
  ],
  "inputs": {
-  "src": "2fc64b0b55fa6a09b1ac05154f3355e8162a17d9",
+  "src": "9962201c81fbe363bf748c9d5f1805e9b2cdf225",
   "run.sh": "73b542986a7f65a13aa1a6390594ca66a79c21e6",
   "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
   "lib": {
@@ -156,6 +156,116 @@
    "value": 2.5704460922925296,
    "unit": "ships lost a minute in stage 1 of training's own games, 8M to 10M frames",
    "n": 1
+  },
+  "lasting_gain_from_logs": {
+   "value": 0.005587855884186421,
+   "unit": "1 minus the sources' ships lost a minute in stage 1 over the fresh agents', 18M to 20M frames (the log's rows from 17.61M to 19.66M), means of logarithms",
+   "n": 16,
+   "ci": {
+    "low": -0.04542913972495599,
+    "high": 0.05411521949238052,
+    "level": 0.95
+   }
+  },
+  "sources_ahead[lasts]": {
+   "value": 4.0,
+   "unit": "of 8 sources, under the fresh agents' mean",
+   "n": 8
+  },
+  "gain_by_kinds[lasts]": {
+   "value": 0.005587855884186421,
+   "unit": "the four kinds' means as four numbers against the eight fresh agents; no mark",
+   "n": 12,
+   "ci": {
+    "low": -0.054798334680995486,
+    "high": 0.06251699509549291,
+    "level": 0.95
+   }
+  },
+  "moving_sources[lasts]": {
+   "value": 8.0,
+   "unit": "of 8 source agents, with no direction in under 0.24 of their decisions",
+   "n": 8
+  },
+  "ships_per_min[four-seed11, lasts]": {
+   "value": 2.496225595632032,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed12, lasts]": {
+   "value": 2.231582502955582,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed13, lasts]": {
+   "value": 2.223295089234013,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed14, lasts]": {
+   "value": 2.3615687226427293,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed15, lasts]": {
+   "value": 2.360510681815495,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed16, lasts]": {
+   "value": 2.24405132192846,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed17, lasts]": {
+   "value": 2.4437123021974125,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed18, lasts]": {
+   "value": 2.105023689485513,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed21, lasts]": {
+   "value": 2.3329676861558415,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed22, lasts]": {
+   "value": 2.30535237959448,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed23, lasts]": {
+   "value": 2.3036294893049134,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed24, lasts]": {
+   "value": 2.4400750403048512,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed25, lasts]": {
+   "value": 2.190521592486875,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed26, lasts]": {
+   "value": 2.3314867413976277,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed27, lasts]": {
+   "value": 2.2835247533087597,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
+  },
+  "ships_per_min[four-seed28, lasts]": {
+   "value": 2.36407294921875,
+   "unit": "ships lost a minute in stage 1 of training's own games, 18M to 20M frames",
+   "n": 1
   }
  },
  "seeds": [
@@ -176,7 +286,7 @@
   27,
   28
  ],
- "wall_clock_s": 137.3,
+ "wall_clock_s": 125.4,
  "env": {
   "python": "3.12.16",
   "os": "macOS 26.6.2 arm64",
@@ -212,9 +322,9 @@
  },
  "invocations": [
   {
-   "start": "2027-01-01T14:23:20Z",
-   "wall_s": 137.3,
-   "sha": "0223f7c96af9282c0803aa2fc46e159619e5591c",
+   "start": "2027-01-01T18:30:45Z",
+   "wall_s": 125.4,
+   "sha": "2c9daa3cb31fe491078abe1d76f796074e9da632",
    "dirty": false
   }
  ]

@@ -3,7 +3,7 @@ id: 2026-12-31-family-psikyo
 title: family-psikyo - does a network that knows Gunbird learn Strikers 1945 faster from reward alone?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 1070
 budget_downloads_mb: 100
