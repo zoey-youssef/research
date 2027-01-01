@@ -21,12 +21,12 @@ HALF = 0.5
 KNOWS, PLAYS_ONE, UNREAD = "knows two games", "has learnt two games and plays one", "can't be read: the networks they came from don't beat random play"
 FOUND = "known.json"
 RESAMPLES, RANGE = 2000, 0.95
-LEARNT_BOTH = "gunbird, then s1945"
+LEARNT_BOTH, ALONE = "gunbird, then s1945", "s1945 alone"
 _PROBE = "5af6b4f3aa9096cafe93944aed0cd5e2fd8576340b8a4e6b23b0f9deec64d8ee"
 
 
-def _net(seed, file, snapshot_id, sha256):
-    return start.Net("2026-12-31-family-psikyo", "four-seed%d" % seed, LEARNT_BOTH, file, snapshot_id, sha256, _PROBE)
+def _net(seed, file, snapshot_id, sha256, sort=LEARNT_BOTH):
+    return start.Net("2026-12-31-family-psikyo", "four-seed%d" % seed, sort, file, snapshot_id, sha256, _PROBE)
 
 
 TWO = {
@@ -40,6 +40,18 @@ TWO = {
     "D1": _net(18, "20M-1f16ea1d.pt", "1f16ea1d9f924efba6df23ab8eef3d26", "2154c1fa889d7358912adf0b4d37bf1fce8e513cfb572d00c5f792c8c954bb5b"),
 }
 """{the network it came from (`boss.start.SOURCES`): the same network after 20M frames of Strikers 1945}, with the SHA-256 that plan.md's P8 is about."""
+NEVER = {
+    21: _net(21, "20M-22246e2b.pt", "22246e2be5db4448b87e3dbc2128bc19", "7f79014008a2724b3a52b5db70d1bf3607989d7ac71ea6d1138f1380f56f2124", ALONE),
+    22: _net(22, "20M-48569fcb.pt", "48569fcbad8d418ebd14c935ab84d5ea", "8ffac63251f6a0c35ac4dfc34995dd0e5c2cd18cb22650504d3d16847b4685bc", ALONE),
+    23: _net(23, "20M-94efafb4.pt", "94efafb42d5549188d7f6e68be137a58", "7a80b3bcefb038855ed044e094fc0fee1feb0e7d3dd294917c285684b07388ec", ALONE),
+    24: _net(24, "20M-af7c4b71.pt", "af7c4b71f2524aa6b8328fe4427f1422", "4d00fca2976dada254aa077a5502f95f696dd0c5ffc9e71b1b367eb77d0c3f6f", ALONE),
+    25: _net(25, "20M-8f36d218.pt", "8f36d218cae148f99c52ee4edb9305c3", "396a7c673f52907f2b1fbe62a13b21fc7817a5eb8e15cffbfa968d1d54dbd973", ALONE),
+    26: _net(26, "20M-b3f2b8d5.pt", "b3f2b8d5eb9d456a940a82b548a51ef4", "ea497b81bebc7fde15e8472b34613214e605023add5375111352831b572ff892", ALONE),
+    27: _net(27, "20M-961c5ef8.pt", "961c5ef87f6e46f29b0b6162d277eeae", "d306dba491bc3483dee86c7e0691549d2a1c6029e6fb607f587b22c22a00f811", ALONE),
+    28: _net(28, "20M-dcec3d8b.pt", "dcec3d8be63f4d4bb62fbc26fdb82f57", "2a2e3956600142a55b08d3c2e9327e502480aaca6c524d055456894d36b6c8e1", ALONE),
+}
+"""{its seed: a network that learnt Strikers 1945 alone for 20M frames and never played Gunbird}. Not in the plan: asked for on 2027-01-01 while the test ran, before any of its numbers was read. They have no
+part in the plan's reading; they show what of a Gunbird score Strikers 1945 alone gives."""
 
 
 def two(key):
@@ -47,9 +59,13 @@ def two(key):
     return "two-" + key
 
 
+def never(seed):
+    return "never-%d" % seed
+
+
 def players():
     """[(name, kind, which stored network it needs)]"""
-    return [(two(k), "source", two(k)) for k in TWO] + [(k, "source", k) for k in TWO] + [("random", "random", None)]
+    return [(two(k), "source", two(k)) for k in TWO] + [(k, "source", k) for k in TWO] + [("random", "random", None)] + [(never(s), "source", never(s)) for s in NEVER]
 
 
 def games_of(kind, games=GAMES):
@@ -58,7 +74,7 @@ def games_of(kind, games=GAMES):
 
 def nets(folder):
     """{a player's network: `start.given`'s dict}: every file is there and the one that is named, or `start.Refused`."""
-    named = {**start.SOURCES, **{two(k): n for k, n in TWO.items()}}
+    named = {**start.SOURCES, **{two(k): n for k, n in TWO.items()}, **{never(s): n for s, n in NEVER.items()}}
     return {need: start.given(folder, need, named) for _, _, need in players() if need}
 
 
@@ -83,26 +99,40 @@ def reading(theirs, parents, rand):
     return {"left": share, "said": said, "two": a, "parents": b, "random": rand, "each": {k: left(theirs[k], parents[k], rand) for k in keys}}
 
 
+def beside(theirs, parents, strangers, rand):
+    """What the plan's reading doesn't have, of four means (random play's number last): {"never": the networks' mean that never played Gunbird, "never_left": where they stand on the same scale, 0 random play and
+    1 the parents, "two_under_never": 1 minus the two-game networks' mean over theirs}."""
+    return {"never": strangers, "never_left": left(strangers, parents, rand), "two_under_never": 1 - theirs / strangers}
+
+
 def ranges(by, fps, resamples=RESAMPLES, seed=0):
-    """{"left": [low, high] at `RANGE`, "half": in how many of the resamples it is `HALF` or more, "resamples"}, by drawing again with replacement: the eight pairs of a network and its parent, each one's
-    games, and random play's games."""
+    """{"left": [low, high] at `RANGE`, "half": in how many of the resamples it is `HALF` or more, "resamples", and [low, high] of `beside`'s "never_left" and "two_under_never"}, by drawing again with replacement: the eight pairs of a network and its parent, each one's
+    games, random play's games, and the networks that never played Gunbird with theirs."""
     rng, keys = random.Random(seed), list(TWO)
 
     def again(name):
         return zero.number(rng.choices(by[name], k=len(by[name])), fps)
 
-    got = []
+    got, more = [], {"never_left": [], "two_under_never": []}
     for _ in range(resamples):
         drawn = rng.choices(keys, k=len(keys))
         theirs, parents, rand = [again(two(k)) for k in drawn], [again(k) for k in drawn], again("random")
-        if None in theirs or None in parents or rand is None:
+        strangers = [again(never(s)) for s in rng.choices(list(NEVER), k=len(NEVER))]
+        if None in theirs or None in parents or None in strangers or rand is None:
             continue
         share = left(mean(theirs), mean(parents), rand)
         if share is not None:
             got.append(share)
-    got.sort()
+            for k, x in beside(mean(theirs), mean(parents), mean(strangers), rand).items():
+                if k in more:
+                    more[k].append(x)
     n = len(got)
-    return {"resamples": n, "left": [got[int((1 - RANGE) / 2 * (n - 1))], got[int((1 + RANGE) / 2 * (n - 1))]] if n else None, "half": sum(1 for x in got if x >= HALF) / n if n else None}
+
+    def ends(xs):
+        xs = sorted(xs)
+        return [xs[int((1 - RANGE) / 2 * (n - 1))], xs[int((1 + RANGE) / 2 * (n - 1))]] if n else None
+
+    return {"resamples": n, "left": ends(got), "half": sum(1 for x in got if x >= HALF) / n if n else None, **{k: ends(xs) for k, xs in more.items()}}
 
 
 def found(rows, games=GAMES, fps=None, resamples=RESAMPLES):
@@ -115,7 +145,11 @@ def found(rows, games=GAMES, fps=None, resamples=RESAMPLES):
             raise ValueError("%s has %d of its %d games" % (name, len(by.get(name, [])), games_of(kind, games)))
     table = {name: zero.summary(by[name], fps) for name, _, _ in players()}
     number = lambda name: table[name]["number"]  # noqa: E731
-    return {"games": games, "random_games": games_of("random", games), "players": table, "reading": reading({k: number(two(k)) for k in TWO}, {k: number(k) for k in TWO}, number("random")),
+    read = reading({k: number(two(k)) for k in TWO}, {k: number(k) for k in TWO}, number("random"))
+    strangers = [number(never(s)) for s in NEVER]
+    if any(not x for x in strangers):
+        raise ValueError("a network that never played Gunbird has no number")
+    return {"games": games, "random_games": games_of("random", games), "players": table, "reading": read, "beside": beside(read["two"], read["parents"], mean(strangers), read["random"]),
             "ranges": ranges(by, fps, resamples), "play_s": sum(r["seconds"] for r in rows)}
 
 

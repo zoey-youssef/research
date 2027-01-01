@@ -33,7 +33,7 @@ def rule():
             raise AssertionError("read without all its numbers")
         except ValueError:
             n += 1
-    assert (known.HALF, known.GAMES, known.games_of("random"), known.GAME) == (0.5, 100, 400, "gunbird") and len(known.players()) == 17
+    assert (known.HALF, known.GAMES, known.games_of("random"), known.GAME) == (0.5, 100, 400, "gunbird") and len(known.players()) == 25
     return n + 1
 
 
@@ -52,8 +52,12 @@ def luck():
     wide = lambda r: r["left"][1] - r["left"][0]  # noqa: E731
     assert many["left"][0] < 0.5 < many["left"][1] and wide(many) < wide(few) and many["resamples"] == 200, (few, many)
     assert known.ranges(rows(3.0, 100), 60, 100)["half"] == 1.0 and known.ranges(rows(5.0, 100), 60, 100)["half"] == 0.0
+    # The made-up networks that never played Gunbird lose 3, as the parents: all of the parents' skill, and the others are a third worse.
+    assert many["never_left"][0] < 1 < many["never_left"][1] and many["two_under_never"][0] < -1 / 3 < many["two_under_never"][1], many
+    b = known.beside(4.0, 3.0, 4.5, 5.0)
+    assert (b["never"], b["never_left"]) == (4.5, 0.25) and abs(b["two_under_never"] - 1 / 9) < 1e-12
     assert many == known.ranges(rows(4.0, 100), 60, 200)
-    return 4
+    return 6
 
 
 def plays():
@@ -75,7 +79,7 @@ def plays():
             assert "each above 0" in str(e), e
             got = None
         rows = progress.read_jsonl(os.path.join(folder, zero.LOG))
-        assert len(rows) == 2 * 16 + 2 * known.RANDOM_TIMES == len({(r["player"], r["game"]) for r in rows}) and cut(rows[0]) == cut(first), "a game was played twice, or a kept one again"
+        assert len(rows) == 2 * 24 + 2 * known.RANDOM_TIMES == len({(r["player"], r["game"]) for r in rows}) and cut(rows[0]) == cut(first), "a game was played twice, or a kept one again"
         rand = sorted((r for r in rows if r["player"] == "random"), key=lambda r: r["game"])
         assert [r["seed"] for r in rand] == [zero.SEED, zero.SEED + 1] * known.RANDOM_TIMES and len({json.dumps(r["actions"], sort_keys=True) for r in rand}) > 2, "random play's hundreds aren't on the others' starts, or all draw alike"
         assert said and (got is None or set(got["players"]) == {n for n, _, _ in known.players()})
@@ -83,7 +87,7 @@ def plays():
         loss = {"random": 5}
         put = [{**r, "ships": loss.get(r["player"], 4 if r["player"].startswith("two-") else 3), "frames": 3600} for r in rows]
         full = known.found(put, 2, 60, 20)
-        assert abs(full["reading"]["left"] - 0.5) < 1e-9 and math.isclose(full["players"]["random"]["number"], 5.0) and full["ranges"]["left"] is not None
+        assert abs(full["reading"]["left"] - 0.5) < 1e-9 and math.isclose(full["players"]["random"]["number"], 5.0) and full["ranges"]["left"] is not None and abs(full["beside"]["never_left"] - 1) < 1e-9
         for short in (put[:-1], put + put[:1]):
             try:
                 known.found(short, 2, 60, 20)
@@ -99,6 +103,8 @@ def files():
 
     came = {"four-seed%d" % pair.seeds[0]: pair.source for pair in settings.PAIRS.values()}  # 2026-12-31-family-psikyo's pairs
     assert sorted(known.TWO) == sorted(start.SOURCES) and {n.run: k for k, n in known.TWO.items()} == came and len({n.sha256 for n in known.TWO.values()}) == 8, "a network isn't beside the one it came from"
+    alone = {"four-seed%d" % pair.seeds[1] for pair in settings.PAIRS.values()}  # the runs from nothing
+    assert {n.run for n in known.NEVER.values()} == alone and {n.sort for n in known.NEVER.values()} == {known.ALONE} and len({n.sha256 for n in (*known.NEVER.values(), *known.TWO.values())}) == 16
     with tempfile.TemporaryDirectory() as tmp:
         made = {}
         for i, key in enumerate(("one", "other")):
