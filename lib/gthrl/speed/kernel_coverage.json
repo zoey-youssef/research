@@ -1,0 +1,49 @@
+{
+ "impala/update": {
+  "ms": 136.31,
+  "ours": 0.963,
+  "left": {
+   "sums and norms": 0.0111,
+   "matrix products": 0.0105,
+   "the optimizer": 0.0071,
+   "copies and fills": 0.004,
+   "sums and products by element": 0.0024,
+   "ReLU": 0.0018
+  },
+  "card": "RTX 3080",
+  "pictures": 512
+ },
+ "staged/update": {
+  "ms": 226.38,
+  "ours": 0.7315,
+  "left": {
+   "matrix products": 0.1422,
+   "layer norms": 0.0525,
+   "sums and norms": 0.0232,
+   "sums and products by element": 0.0219,
+   "GELU": 0.0141,
+   "the optimizer": 0.0082,
+   "copies and fills": 0.0042,
+   "ReLU": 0.0022
+  },
+  "card": "RTX 3080",
+  "pictures": 512
+ },
+ "squares/update": {
+  "ms": 768.02,
+  "ours": 0.0,
+  "left": {
+   "attention": 0.6197,
+   "matrix products": 0.1949,
+   "sums and products by element": 0.0611,
+   "copies and fills": 0.0373,
+   "GELU": 0.0338,
+   "sums and norms": 0.0291,
+   "layer norms": 0.023,
+   "the optimizer": 0.0006,
+   "other": 0.0004
+  },
+  "card": "RTX 3080",
+  "pictures": 512
+ }
+}

@@ -54,7 +54,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
 | `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention ("The attention block's kernels"); `nvrtc` compiles them at run time |
 | `strikers`, `samurai`, `psikyo`, `strikers_look` | Strikers 1945 and Samurai Aces for an experiment's training code: the boss and the scroll read from the game's scripts, each game's entry (`strikers.game`, `samurai.game`), what the two share (`psikyo`), and the checks on the real games ("Psikyo's games") |
-| `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `squares.py`: what `Squares` costs beside `impala`; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
+| `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `squares.py`: what `Squares` costs beside `impala`; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision"); `kernel_coverage.py`: how much of the card's time runs in our kernels ("How much is ours") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
 ## Design
@@ -534,6 +534,37 @@ What of a network has a kernel of ours, and what was tried. "Measured" is on an 
 | Acting (forward passes of a rollout) | PyTorch's kernels, recorded as CUDA graphs ("Acting") | none in use; recorded, ours gain nothing at 8 pictures a pass and up to 39% at 48 ("The attention block's kernels"; measured, not wired in) | PyTorch's, recorded |
 | The update's encoder as CUDA graphs | `make_graphed_callables` | works with our kernels (same bits) | measured: no gain, not used |
 | Heads, losses, optimizer | PyTorch's | none | PyTorch's |
+
+### How much is ours
+
+The share of the card's time that runs in our kernels, for the three network types as a trainer runs them, and what is
+still PyTorch's or its libraries'. `speed/kernel_coverage.py` writes both tables from traces:
+
+<!-- speed/kernel_coverage.py writes from here -->
+| Network | Pass | Ours | Still PyTorch's, largest first | Traced |
+|---|---|---|---|---|
+| `impala` | update | **96%** | sums and norms 1.1%, matrix products 1.1% | RTX 3080, 512 pictures |
+| `impala` | acting | not traced yet | | |
+| `Staged`: IMPALA's stages and two attention blocks | update | **73%** | matrix products 14%, layer norms 5.2%, sums and norms 2.3%, sums and products by element 2.2%, GELU 1.4% | RTX 3080, 512 pictures |
+| `Staged`: IMPALA's stages and two attention blocks | acting | not traced yet | | |
+| `Squares` | update | **0%** | attention 62%, matrix products 19%, sums and products by element 6.1%, copies and fills 3.7%, GELU 3.4%, sums and norms 2.9%, layer norms 2.3% | RTX 3080, 512 pictures |
+| `Squares` | acting | not traced yet | | |
+
+| Operation | Forward | Backward | Measured at | Speed against PyTorch | Largest error against fp64 (PyTorch's) |
+|---|---|---|---|---|---|
+| A stage's convolution, bias and max-pool | `entry` | `entry_weights`, `entry_input` | 160 x 112 x 12, 80 x 56 x 16, 40 x 28 x 32 | 2.0 times, all of IMPALA's stages together | features up to 7e-7 (PyTorch's alike); gradients up to 1.7e-6 (4.8e-6), ties decided alike |
+| A residual block's ReLU, convolution, bias and sum | `conv` | `conv`, `conv_weights` | 80 x 56 x 16, 40 x 28 x 32, 20 x 14 x 32 | in the row above | in the row above |
+| Attention: scores, softmax, weighted sum | `attend` | `attend_back` | 280 cells, 4 heads of 16 | 3.6 times | up to 6.8e-7 (6.7e-7), output and gradients |
+<!-- to here -->
+
+- **What is traced:** three passes on made-up frames of Gunbird's size: an update is a forward and backward pass of the encoder
+  and one layer behind it, the gradient's clip and Adam's step; acting is the forward pass alone. PPO's loss isn't in it.
+- **Only kernels count,** not copies to and from the card or the gaps between launches, and a share of the time isn't a share
+  of the work: our kernels are faster, so replacing one of PyTorch's lowers its share by more than it adds to ours.
+- **To bring it up to date** after a new kernel: a row in the tool's `OPERATIONS` (a test fails until every kind of kernel in
+  our .cu files has one), the network's entry in `NETWORKS` if it now trains with our kernels, then on the card
+  `python -I -B -u -X utf8 lib/gthrl/speed/kernel_coverage.py trace --out <folder>` and, in the checkout,
+  `python3 lib/gthrl/speed/kernel_coverage.py read <folder>/kernel_coverage.json`. `... left squares/update` lists all that is left.
 
 ## Precision
 
