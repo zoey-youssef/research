@@ -1,16 +1,17 @@
-"""What must hold of Strikers 1945 on the real game before anything trains on it, with an experiment's own training code (README.md, "Strikers 1945"):
+"""What must hold of Strikers 1945, or with ``--game samuraia`` of Samurai Aces, on the real game before anything trains on it, with an experiment's own training code (README.md, "Psikyo's games"):
 
-    python -I -B lib/gthrl/strikers_look.py --data-dir <the harness's data> --rom-dir <the ROMs> [--out found.json] [--parts pay alive ...]
+    python -I -B lib/gthrl/strikers_look.py --data-dir <the harness's data> --rom-dir <the ROMs> [--game s1945|samuraia] [--out found.json] [--parts pay alive ...]
 
 - ``pay``: what the training counts and pays in random games is what the harness's own reward counts of them (`gtharness.rewards.GameReward`), unit by unit.
-- ``alive``: the same in a game whose ship is kept alive through loop 1's stages: every stage clear, with its boss seen before it, and nothing paid for ground where the stage stands. Beside it, what
+- ``alive``: the same in a game whose ship is kept alive through 8 stages, in which every place where a script waits comes up: every stage clear, with its boss seen before it, and nothing paid for ground where the stage stands or, in
+  Samurai Aces, a layer of the background goes back (in Strikers 1945 that is only measured). Beside it, what
   Gunbird pays for ground between a fight and its clear.
 - ``picture``: the picture is upright and of Gunbird's size and scale: the ship is where the memory says, by the same rule in both games.
 - ``buttons``: the action table is Gunbird's, and each action presses what it says: the ship moves that way, a bomb goes, the tapped shot scores.
 - ``ends``: a lost ship doesn't end the game and the last one does, at the same counts as in Gunbird.
 - ``replay``: a stored game plays back to the same pictures and pay from its seed and decisions, and one changed decision is noticed.
 - ``speed``: a measurement: frames a second of one environment as training runs it, beside Gunbird's and Batsugun's.
-- ``train``: a short training by the real scheduler and trainer on the CPU, of one network on this game, Gunbird and Batsugun (the experiment's smallest scale on real games has three).
+- ``train``: a short training by the real scheduler and trainer on the CPU, of one network on the game, Gunbird and Batsugun (the experiment's smallest scale on real games has three).
 
 The training code is an experiment's ``src`` (``--src``, by default 2026-12-29-three-games'), which is never changed: a copy under ``runs/`` gets the game's entry (`with_entry`), as the experiment that
 trains on the game will have it. A process holds one emulator core, so every part runs in a process of its own, one at a time. A part that breaks has failed, and ``--out`` is written all the same.
@@ -36,20 +37,22 @@ if LIB not in sys.path:
 
 import numpy as np  # noqa: E402
 
-from gthrl import strikers  # noqa: E402
+from gthrl import psikyo, samurai, strikers  # noqa: E402
 
 REPO = os.path.dirname(LIB)
 SRC = os.path.join(REPO, "experiments", "2026-12-29-three-games", "src")
 GUNBIRD, BATSUGUN = "gunbird", "batsugunsp"
+OURS = {m.GAME: m for m in (strikers, samurai)}
+"""The games that this looks at, each by its module."""
 ARM = "four"
 ENTRY = '''
 
-# Added by gthrl.strikers_look.with_entry: Strikers 1945, as the experiment that trains on it has it.
+# Added by gthrl.strikers_look.with_entry: the game's entry, as the experiment that trains on it has it.
 import sys as _sys
 
-from gthrl import strikers as _strikers
+from gthrl import {module} as _{module}
 
-STRIKERS = _strikers.add(_sys.modules[__name__])
+{NAME} = _{module}.add(_sys.modules[__name__])
 '''
 PARTS = ("pay", "alive", "picture", "buttons", "ends", "replay", "speed", "train")
 UP, DOWN, LEFT, RIGHT = (1 << k for k in (4, 5, 6, 7))
@@ -60,14 +63,15 @@ SCREEN = (224, 320)
 """The upright screen of the Psikyo board, in the pixels that the ship's x and y are in."""
 
 
-def with_entry(src, to):
-    """A copy of the experiment's ``src`` at ``to`` whose `scoring.game` has the game's entry. ``to`` lies three folders under the repo, as an experiment's src does, so that its entry script finds lib/."""
+def with_entry(src, to, game=strikers.GAME):
+    """A copy of the experiment's ``src`` at ``to`` whose `scoring.game` has the entry of ``game``. ``to`` lies three folders under the repo, as an experiment's src does, so that its entry script finds lib/."""
     if os.path.normpath(os.path.join(to, "..", "..", "..", "lib")) != LIB:
         raise ValueError("%s isn't three folders under the repo" % to)
     shutil.rmtree(to, ignore_errors=True)
     shutil.copytree(src, to, ignore=shutil.ignore_patterns("__pycache__"))
     with open(os.path.join(to, "scoring", "game.py"), "a", encoding="utf-8") as f:
-        f.write(ENTRY)
+        module = OURS[game].__name__.rsplit(".", 1)[-1]
+        f.write(ENTRY.format(module=module, NAME=module.upper()))
     return to
 
 
@@ -191,14 +195,39 @@ def pay_part(src, where, game=strikers.GAME, seeds=6, most=20_000):
     return {"why": why, "game": game, "games": games}
 
 
-def alive_part(src, where, game=strikers.GAME, stages=8, most=40_000, seed=3):
-    """One game whose last ship is given two more whenever it flies, the shot tapped and a random direction every 20 decisions, until ``stages`` are cleared. The unit after ships were given is left out of
-    the comparison: the harness's reward still remembers the count before. With all 8 stages of loop 1 it comes to the three places where a script waits (`strikers.WAITS`). "after_fights": per clear, the
+JUMP = 300
+"""Pixels: a layer that goes back by more in one unit has been set anew."""
+
+
+def backwards(layers, stage, boss, ground, scroll):
+    """The units in which a layer of the background goes back or is set anew, none of which is progress: {"jumps": set anew in a fight, "before": going back before the stage's fight, "stages": set anew
+    between two fights, and the units in which the stage goes up, where the layers may still be the last one's: each {"units", "ground": the frames of ground paid in them, "begun": those of them paid in units
+    that began with a ``scroll`` of 0}}. The last are no fault: a new stage's script started within the unit, and its first ground is paid, not a layer's way back. One row per unit's end."""
+    back = np.concatenate([[0], np.diff(np.asarray(layers, dtype=np.uint16).view(np.int16).astype(np.int64), axis=0).min(axis=1)])
+    stage, boss, ground = np.asarray(stage), np.asarray(boss, dtype=bool), np.asarray(ground)
+    near = boss | np.concatenate([[False], boss[:-1]])
+    rose = np.concatenate([[False], np.diff(stage) > 0])
+    fought = np.array([boss[: k + 1][stage[: k + 1] == s].any() for k, s in enumerate(stage)])
+    found = {"jumps": (back < -JUMP) & near & ~rose, "before": (back < 0) & (back >= -JUMP) & ~fought & ~rose, "stages": rose | (back < -JUMP) & ~near}
+    begun = np.concatenate([[False], np.asarray(scroll)[:-1] == 0])
+    return {k: {"units": int(at.sum()), "ground": int(ground[at].sum()), "begun": int(ground[at & begun].sum())} for k, at in found.items()}
+
+
+def backwards_judged(found, least):
+    """What is wrong with `backwards`' ``found``: ground paid on from a place, or fewer units than ``least`` says the game has, so that nothing was tried."""
+    why = ["%d frames of ground paid in units where the background goes back (%s)" % (v["ground"] - v["begun"], k) for k, v in found.items() if v["ground"] > v["begun"]]
+    return why + ["the background went back in %d units (%s), fewer than %d" % (found[k]["units"], k, n) for k, n in least.items() if found[k]["units"] < n]
+
+
+def alive_part(src, where, game=strikers.GAME, stages=None, most=40_000, seed=3):
+    """One game whose last ship is given two more whenever it flies, the shot tapped and a random direction every 20 decisions, until ``stages`` are cleared, by default the module's ``LOOK``. The unit after ships were given is left out of
+    the comparison: the harness's reward still remembers the count before. With those it comes to every place where a script waits (the module's ``WAITS``). "after_fights": per clear, the
     frames of ground paid from the fight's last unit to the clear. Of Gunbird only that and the counts are looked at."""
     env, _, reward, settings, G = use(src)
     from boss import look as L
 
-    ours = game == strikers.GAME
+    ours = OURS.get(game)
+    stages = stages or ours.LOOK
     spec = spec_of(env, settings, game, where, max_episode_frames=None)
     e, rng = kept(src, spec), np.random.default_rng(seed)
     shot, bomb, way = env.holds(spec, settings.SHOT_SLOT), env.holds(spec, settings.BOMB_SLOT), env.directions(spec)
@@ -216,8 +245,8 @@ def alive_part(src, where, game=strikers.GAME, stages=8, most=40_000, seed=3):
             returned, n, over = returned + r, n + 1, terminated or truncated
         found = beside(e, reward.weights(), returned, skip)
         table = {c: np.array([r[i] for r in e.rows]) for i, c in enumerate(names)}
-        at_wait = np.array([ours and strikers.waits(m) for m in e.memories])
-        layers = np.array([[strikers.word(m, strikers.FRONT), strikers.word(m, strikers.BACK)] if ours else [0, 0] for m in e.memories])
+        at_wait = np.array([bool(ours and ours.waits(m)) for m in e.memories])
+        layers = np.array([[psikyo.word(m, ours.FRONT), psikyo.word(m, ours.BACK)] if ours else [0, 0] for m in e.memories])
         moved = np.concatenate([[False], (np.diff(layers, axis=0) != 0).any(axis=1)])
         ground = np.array([0] + [c["scroll"] for c in e.counts])
         fight = table["boss"] > 0
@@ -227,7 +256,7 @@ def alive_part(src, where, game=strikers.GAME, stages=8, most=40_000, seed=3):
         by_stage = [{"units": int((table["stage"] == s).sum()), "ground": int(ground[table["stage"] == s].sum()), "boss_units": int(((table["stage"] == s) & (table["boss"] > 0)).sum()), "wait_units": int(((table["stage"] == s) & at_wait).sum())} for s in range(stages)]
     finally:
         e.close()
-    found.update(game=game, after_fights=after, decisions=n, given=len(skip), stage=int(table["stage"][-1]), by_stage=by_stage, wait_units=int(at_wait.sum()), layers_moved_at_waits=int((moved & at_wait).sum()), layers_moved_in_fights=int((moved & fight).sum()), ground_in_fights=int(ground[fight].sum()), ground_at_waits=int(ground[at_wait & ~fight].sum()), waits=arrived)
+    found.update(game=game, after_fights=after, decisions=n, given=len(skip), stage=int(table["stage"][-1]), by_stage=by_stage, wait_units=int(at_wait.sum()), layers_moved_at_waits=int((moved & at_wait).sum()), backwards=backwards(layers, table["stage"], fight, ground, table["scroll"]) if ours else None, layers_moved_in_fights=int((moved & fight).sum()), ground_in_fights=int(ground[fight].sum()), ground_at_waits=int(ground[at_wait & ~fight].sum()), waits=arrived)
     why = []
     if found["different"] or found["ours"] != dict(zip(found["ours"], found["harness"].values())):
         why.append("the training counts otherwise than the harness: %s, %s against %s" % (found["first"], found["ours"], found["harness"]))
@@ -239,13 +268,15 @@ def alive_part(src, where, game=strikers.GAME, stages=8, most=40_000, seed=3):
         return {"why": why, **found}
     if any(not s["ground"] or not s["boss_units"] for s in by_stage):
         why.append("a stage without ground or without a fight: %s" % by_stage)
-    # The boss's fall holds the scroll, but not all of the time to the clear: 32 to 92 frames were paid in loop 1's stages, 4 in Gunbird's.
+    # The boss's fall holds the scroll, but not all of the time to the clear: 32 to 92 frames were paid in the stages of Strikers 1945's loop 1, 4 in Gunbird's.
     if any(a is None or a > AFTER_MOST for a in after):
         why.append("over %d frames of ground paid between a fight and its clear: %s" % (AFTER_MOST, after))
     # The unit in which the script comes to a wait still counts: the position goes to 0 on it, with no boss up.
     if found["ground_in_fights"] or found["ground_at_waits"] > settings.UNIT * found["waits"]:
         why.append("ground paid in a fight, or at a wait past the unit that came to it: %d and %d frames, %d waits" % (found["ground_in_fights"], found["ground_at_waits"], found["waits"]))
-    if not found["layers_moved_in_fights"] or (stages == 8 and not found["layers_moved_at_waits"]):
+    if ours.BACKWARDS is not None:
+        why += backwards_judged(found["backwards"], ours.BACKWARDS if stages == ours.LOOK else {})
+    if not found["layers_moved_in_fights"] or (stages == ours.LOOK and not found["layers_moved_at_waits"]):
         why.append("the background never moved in a fight or at a wait, so nothing was tried")
     if abs(found["paid"] - found["returned"]) > 1e-6:
         why.append("paid %s, returned %s" % (found["paid"], found["returned"]))
@@ -312,13 +343,31 @@ def picture_judged(ours, gunbird):
     return why
 
 
-def buttons_part(src, where, frames=24, after_bomb=160):
+DRIFT = 4
+"""Pixels."""
+
+
+def ways_judged(moved, bomb):
+    """What is wrong with the ways the ship went. ``moved``: [(action, the buttons it presses, x, y)], the last two by how much; ``bomb``: the bomb's button. Where a bomb carries the ship, it does so by a
+    pixel more or less with a direction held, so up to `DRIFT` beside the bomb alone is no way."""
+    carried = next((x, y) for _, pressed, x, y in moved if pressed == bomb)
+    why = []
+    for a, pressed, x, y in moved:
+        x0, y0 = carried if pressed & bomb else (0, 0)
+        want = (bool(pressed & RIGHT) - bool(pressed & LEFT), bool(pressed & UP) - bool(pressed & DOWN))
+        drift = DRIFT if (x0, y0) != (0, 0) else 0
+        if tuple(int(np.sign(d)) if abs(d) > drift else 0 for d in (x - x0, y - y0)) != want:
+            why.append("action %d (%#x) moved the ship by %d, %d, where no direction moves it by %d, %d" % (a, pressed, x, y, x0, y0))
+    return why
+
+
+def buttons_part(src, where, game=strikers.GAME, frames=24, after_bomb=160):
     """Every action that the policy may take, held from the game's first frame: what it presses by the harness's table, and what the game does. A ship that drops a bomb stands still at first, so its
-    way is read ``after_bomb`` frames on. Then the shot alone, tapped, held and not at all."""
+    way is read ``after_bomb`` frames on, and against the same bomb with no direction held: in Samurai Aces the bomb itself carries the ship about. Then the shot alone, tapped, held and not at all."""
     from gthrl import envs
 
     env, _, _, settings, G = use(src)
-    spec, other = (spec_of(env, settings, g, where, sticky_prob=0.0, noop_max=0) for g in (strikers.GAME, GUNBIRD))
+    spec, other = (spec_of(env, settings, g, where, sticky_prob=0.0, noop_max=0) for g in (game, GUNBIRD))
     why = []
     try:
         env.alike([spec, other])
@@ -349,13 +398,11 @@ def buttons_part(src, where, frames=24, after_bomb=160):
             for _ in range(after_bomb // settings.PIECE if pressed & bomb else 0):
                 _, _, _, _, info = e.step(a)
             dx, dy = info["ram"]["x"] - x0, info["ram"]["y"] - y0
-            want = (bool(pressed & RIGHT) - bool(pressed & LEFT), bool(pressed & UP) - bool(pressed & DOWN))
-            moved.append((a, dx, dy))
-            if (int(np.sign(dx)), int(np.sign(dy))) != want:
-                why.append("action %d (%#x) moved the ship by %d, %d" % (a, pressed, dx, dy))
+            moved.append((a, pressed, dx, dy))
             bombed.append(b0 - bombs)
             if bombed[-1] != int(bool(pressed & bomb)):
                 why.append("action %d (%#x) took %d bombs" % (a, pressed, bombed[-1]))
+        why += ways_judged(moved, bomb)
         scores = {}
         fire = env.shot_alone(spec)
         for name, buttons in (("tapped", (fire, 0)), ("held", (fire, fire)), ("none", (0, 0))):
@@ -368,7 +415,7 @@ def buttons_part(src, where, frames=24, after_bomb=160):
         e.close()
     if not scores["tapped"] > scores["held"] >= scores["none"] == 0:
         why.append("the shot button doesn't fire as a tapped shot does: %s" % scores)
-    return {"why": why, "actions": len(can), "moved": len([m for m in moved if m[1] or m[2]]), "bombs": sum(bombed), "scores": scores}
+    return {"why": why, "actions": len(can), "moved": len([m for m in moved if m[2] or m[3]]), "carried": next(m[2:] for m in moved if m[1] == bomb), "bombs": sum(bombed), "scores": scores}
 
 
 def ends_part(src, where, game=strikers.GAME, most=3000):
@@ -400,16 +447,16 @@ def ends_judged(ours, gunbird):
     return why
 
 
-def replay_part(src, where, seed=1000):
+def replay_part(src, where, game=strikers.GAME, seed=1000):
     """A whole random game, kept as the test games keep theirs, played again from its seed and decisions: the same pictures and pay; with one decision changed, others. Then the experiment's own check
     of the video of a test game, which plays the game again while the harness records it."""
     env, _, _, settings, _ = use(src)
     from boss import look, play, trace
 
-    spec = spec_of(env, settings, strikers.GAME, where)
+    spec = spec_of(env, settings, game, where)
     can = np.flatnonzero(env.allowed(spec))
 
-    def game(decisions=None):
+    def played(decisions=None):
         kept_, rng = trace.Trace(spec.about), np.random.default_rng(seed)
         e, h, n, over = play.watched(spec, ARM, trace=kept_, values=[0.0]), hashlib.sha256(), 0, False
         try:
@@ -423,12 +470,12 @@ def replay_part(src, where, seed=1000):
         finally:
             e.close()
 
-    first = game()
-    again = game(first["decisions"])
+    first = played()
+    again = played(first["decisions"])
     changed = list(first["decisions"])
     half = len(changed) // 2
     changed[half : half + 40] = [int(can[-1])] * 40
-    other = game(changed)
+    other = played(changed)
     same = {k: first[k] == again[k] for k in ("hash", "over", "score", "frames", "rows")}
     video = look.filmed(spec, seed)
     why = []
@@ -474,12 +521,12 @@ def speed_part(src, where, game=strikers.GAME, decisions=6000, rounds=3, seed=7)
     return {"game": game, "fps": round(float(np.median(found))), "all": [round(f) for f in found], "rss_mb": peak_mb()}
 
 
-def train_part(src, where, games=(strikers.GAME, GUNBIRD, BATSUGUN), scale="look-games"):
+def train_part(src, where, game=strikers.GAME, scale="look-games"):
     """The experiment's own short training of one network on the real games, on the CPU (`boss.look.together`): the real scheduler, trainer and environments, a few iterations."""
     env, _, _, settings, _ = use(src)
     from boss import look
 
-    groups = settings.SCALES[scale].env_groups
+    games, groups = (game, GUNBIRD, BATSUGUN), settings.SCALES[scale].env_groups
     specs = [spec_of(env, settings, g, where) for g in games]
     if groups % len(specs):
         raise ValueError("%d games don't fit %d groups of environments" % (len(specs), groups))
@@ -504,8 +551,8 @@ def call(part, src, where, **how):
         return pool.submit(_run, part, src, where, how).result()
 
 
-def look(src, where, parts=PARTS, log=print):
-    """{"passed", "why", part: what it found}. ``src``: an experiment's src with the game's entry (`with_entry`); ``where``: {"data_dir", "rom_dir"}."""
+def look(src, where, parts=PARTS, log=print, game=strikers.GAME):
+    """{"passed", "why", part: what it found} of ``game``, one of `OURS`. ``src``: an experiment's src with the game's entry (`with_entry`); ``where``: {"data_dir", "rom_dir"}."""
     found, why = {}, []
 
     def tell(part, got, more=()):
@@ -516,16 +563,16 @@ def look(src, where, parts=PARTS, log=print):
 
     def run(part):
         if part in ("pay", "buttons", "replay", "train"):
-            return call(part, src, where), ()
+            return call(part, src, where, game=game), ()
         if part == "alive":  # Gunbird's two stages beside it, for what the fall of a boss pays there
-            got = call(part, src, where)
+            got = call(part, src, where, game=game)
             beside_it = call(part, src, where, game=GUNBIRD, stages=2)
             return {**got, GUNBIRD: beside_it}, beside_it["why"]
-        got = {g: call(part, src, where, game=g) for g in ((strikers.GAME, GUNBIRD, BATSUGUN) if part == "speed" else (strikers.GAME, GUNBIRD))}
+        got = {g: call(part, src, where, game=g) for g in ((game, GUNBIRD, BATSUGUN) if part == "speed" else (game, GUNBIRD))}
         if part == "picture":
-            return got, picture_judged(got[strikers.GAME], got[GUNBIRD])
+            return got, picture_judged(got[game], got[GUNBIRD])
         if part == "ends":
-            return got, ends_judged(got[strikers.GAME], got[GUNBIRD])
+            return got, ends_judged(got[game], got[GUNBIRD])
         return got, ["%s: no frames" % g for g, x in got.items() if not x["fps"] > 0]
 
     for part in parts:
@@ -541,7 +588,8 @@ def look(src, where, parts=PARTS, log=print):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--data-dir", required=True, help="the harness's data folder (its cores/)")
-    p.add_argument("--rom-dir", required=True, help="the folder with s1945.zip, gunbird.zip and, for the speed, batsugun.zip")
+    p.add_argument("--rom-dir", required=True, help="the folder with the game's file, gunbird.zip and, for the speed, batsugun.zip")
+    p.add_argument("--game", default=strikers.GAME, choices=tuple(OURS))
     p.add_argument("--src", default=SRC, help="the experiment's src whose training code is used; it isn't changed")
     p.add_argument("--has-entry", action="store_true", help="--src has the game's entry itself: no copy is made")
     p.add_argument("--parts", nargs="+", default=list(PARTS), choices=PARTS)
@@ -549,8 +597,9 @@ def main(argv=None):
     a = p.parse_args(argv)
     src = os.path.abspath(a.src)
     if not a.has_entry:
-        src = with_entry(src, os.path.join(REPO, "runs", "strikers-look-" + os.path.basename(os.path.dirname(src)), "src"))
-    found = look(src, {"data_dir": os.path.abspath(a.data_dir), "rom_dir": os.path.abspath(a.rom_dir)}, a.parts)
+        name = "%s-look-%s" % (OURS[a.game].__name__.rsplit(".", 1)[-1], os.path.basename(os.path.dirname(src)))
+        src = with_entry(src, os.path.join(REPO, "runs", name, "src"), a.game)
+    found = look(src, {"data_dir": os.path.abspath(a.data_dir), "rom_dir": os.path.abspath(a.rom_dir)}, a.parts, game=a.game)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(found, f, indent=1)

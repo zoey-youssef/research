@@ -6,7 +6,7 @@ address here: no single byte says that a boss is on screen, and the background g
 in a fight and where the stage waits for large enemies. So `boss` reads the stage's script as
 that README does, and `scroll` is 0 wherever the stage stands, as the `scroll` of Batsugun's
 entry is in a fight. Memory is read for the reward and the measurements only, never by a policy.
-README.md, "Strikers 1945"; what Samurai Aces shares is in `psikyo`. Numpy only: environment processes
+README.md, "Psikyo's games"; what Samurai Aces shares is in `psikyo`. Numpy only: environment processes
 import it.
 """
 
@@ -37,6 +37,10 @@ WAITS = (0x4050A, 0x401DA, 0x3FFC2)
 the same rows, for 1,300 to 3,200 frames: no boss is up, and the stage doesn't move."""
 SCRIPT = 0x5C
 """Where an object's slot has the address of its script."""
+LOOK = 8
+"""The stages that `strikers_look`'s ``alive`` plays: a loop."""
+BACKWARDS = None
+"""`strikers_look.backwards` only measures here: the entry pays for a layer that goes back before a fight, mostly in one stage where the other layer goes on meanwhile."""
 LIVES, BOMBS, SCORE, STAGE, DOWN, MODE, STATE = 0x1154, 0x1158, 0x1134, 0x2220, 0x2222, 0x2226, 0x2228
 X, Y, FRONT, BACK = 0x1118, 0x111C, 0x69C8, 0x69A4
 """Offsets in the work RAM. The ship's x is from the left and its y from the bottom of the upright

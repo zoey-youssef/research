@@ -2,7 +2,7 @@
 
 In both the game's objects are 128 slots of 0x100 bytes, each with the address of the script it runs; one of them runs the stage's own script. The harness's READMEs of the two games, "The stage's
 script and the bosses", are the source. No byte says that a boss is on screen, and the two layers of the background go on moving where the stage doesn't, so both games work that out from the scripts.
-Memory is read for the reward and the measurements only, never by a policy. README.md, "Strikers 1945". Numpy only: environment processes import it."""
+Memory is read for the reward and the measurements only, never by a policy. README.md, "Psikyo's games". Numpy only: environment processes import it."""
 
 from __future__ import annotations
 

@@ -1,39 +1,28 @@
-"""Strikers 1945's readings on made-up memory, its entry in an experiment's training code, and the judging of `strikers_look`'s parts. With GTHRL_DATA_DIR and GTH_ROM_DIR (holding s1945.zip and
-gunbird.zip) set, also the quick parts of `strikers_look` on the real game; CI skips those."""
+"""Strikers 1945's readings on made-up memory, its entry in an experiment's training code, and the judging of `strikers_look`'s parts. With GTHRL_DATA_DIR and GTH_ROM_DIR (holding gunbird.zip and s1945.zip or
+samuraia.zip) set, also the quick parts of `strikers_look` on the real games, Samurai Aces' too; CI skips those."""
 
 import importlib.util
 import os
 import shutil
 import sys
 import types
-from pathlib import Path
 
 import pytest
 
-from gthrl import psikyo, strikers, strikers_look
+from gthrl import samurai, strikers, strikers_look
+from psikyo_support import SRC, blank, code_with, counted, put, put_long, total
 
-SRC = Path(strikers_look.SRC)
 WAY, BOSS_AT, LAST = strikers.SCRIPTS[0]
 
 
 def memory(*scripts, mode=1, state=1, down=0, lives=3, bombs=2, stage=0, score=0, front=0, back=0, x=64, y=64):
     """Made-up work RAM, by the harness's games/s1945/README.md. ``scripts``: the address that the object in each slot from 5 on runs."""
-    m = bytearray(0x20000)
-
-    def put(at, value, size=2, signed=False):
-        m[at : at + size] = value.to_bytes(size, "little", signed=signed)
-
-    def long(at, value):  # a 68k long: the high word first
-        put(at, value >> 16)
-        put(at + 2, value & 0xFFFF)
-
+    m = blank(strikers.SCRIPT, scripts)
     for at, value in ((strikers.MODE, mode), (strikers.STATE, state), (strikers.DOWN, down), (strikers.LIVES, lives), (strikers.BOMBS, bombs), (strikers.STAGE, stage), (strikers.FRONT, front), (strikers.BACK, back)):
-        put(at, value)
-    put(strikers.X, x, signed=True)
-    put(strikers.Y, y, signed=True)
-    long(strikers.SCORE, score)
-    for k, address in enumerate(scripts):
-        long(psikyo.OBJECTS + (5 + k) * psikyo.SIZE + strikers.SCRIPT, address)
+        put(m, at, value)
+    put(m, strikers.X, x, signed=True)
+    put(m, strikers.Y, y, signed=True)
+    put_long(m, strikers.SCORE, score)
     return bytes(m)
 
 
@@ -68,21 +57,8 @@ def test_the_scroll_is_0_where_the_stage_stands():
 
 @pytest.fixture(scope="module")
 def code():
-    """three-games' training code with the entry added to its games, in this process only: (scoring.game, boss.reward, boss.pay, boss.settings)."""
-    before = set(sys.modules)
-    sys.path.insert(0, str(SRC))
-    try:
-        from boss import pay, reward, settings
-
-        from scoring import game as G
-
-        strikers.add(G)
-        yield G, reward, pay, settings
-    finally:
-        sys.path.remove(str(SRC))
-        for name in set(sys.modules) - before:
-            if name.split(".")[0] in ("boss", "scoring", "hold", "powerups"):
-                del sys.modules[name]
+    with code_with(strikers) as found:
+        yield found
 
 
 def test_the_entry_reads_the_memory(code):
@@ -100,8 +76,6 @@ def test_the_entry_reads_the_memory(code):
 
 def test_the_training_pays_a_made_up_game_as_the_rules_say(code):
     """The way, a wait and a fight with the background running on in both, a ship lost in the fight, the boss's fall and the next stage; then the last ships."""
-    G, reward, pay, settings = code
-    g = G.GAMES[strikers.GAME]
     wait = strikers.WAITS[0]
     first, comes = next((first, comes) for first, comes, _ in strikers.SCRIPTS if first <= wait < comes)
     plan = (
@@ -113,26 +87,25 @@ def test_the_training_pays_a_made_up_game_as_the_rules_say(code):
         + [dict(scripts=(strikers.SCRIPTS[0][0],), score=51_000, lives=2, stage=1) for _ in range(5)]  # the next stage
         + [dict(scripts=(strikers.SCRIPTS[0][0],), score=51_000, lives=1, stage=1), dict(scripts=(strikers.SCRIPTS[0][0],), score=51_000, lives=0, stage=1)]
     )
-    c = reward.Counter(g, getattr(pay, settings.RULES))
-    c.begin(g.read(memory(first)), 0)
-    counts = [c.step(g.read(memory(*p.pop("scripts"), front=7 * k, back=3 * k, **p)), 0, 4) for k, p in enumerate(plan, 1)]
-    total = lambda name, a=0, b=None: sum(x[name] for x in counts[a:b])  # noqa: E731
-    assert total("scroll", 0, 10) == 40 and total("scored-steps", 0, 10) == 10, "the way pays its frames, and each step that scores"
-    assert total("scroll", 10, 20) == 4, "a wait pays the unit that came to it and nothing after"
-    assert total("scroll", 20, 25) == 20
-    assert total("scroll", 25, 38) == 0, "no ground in a fight or while the boss falls"
-    assert total("scroll", 38, 43) == 20 and total("stage") == total("clears") == 1
-    assert total("lost") == 3 and total("lost_at_boss") == 1 and total("over") == 1 and total("kills") == 0
+    counts = counted(code, strikers, memory(first), [memory(*p.pop("scripts"), front=7 * k, back=3 * k, **p) for k, p in enumerate(plan, 1)])
+    assert total(counts, "scroll", 0, 10) == 40 and total(counts, "scored-steps", 0, 10) == 10, "the way pays its frames, and each step that scores"
+    assert total(counts, "scroll", 10, 20) == 4, "a wait pays the unit that came to it and nothing after"
+    assert total(counts, "scroll", 20, 25) == 20
+    assert total(counts, "scroll", 25, 38) == 0, "no ground in a fight or while the boss falls"
+    assert total(counts, "scroll", 38, 43) == 20 and total(counts, "stage") == total(counts, "clears") == 1
+    assert total(counts, "lost") == 3 and total(counts, "lost_at_boss") == 1 and total(counts, "over") == 1 and total(counts, "kills") == 0
+    reward = code[1]
     weights = reward.weights()
-    assert sum(reward.pay(weights, x) for x in counts) == pytest.approx(sum(weights[k] * total(k) for k in weights))
+    assert sum(reward.pay(weights, x) for x in counts) == pytest.approx(sum(weights[k] * total(counts, k) for k in weights))
 
 
-def test_a_copy_of_the_code_gets_the_entry():
+@pytest.mark.parametrize(("module", "name"), [(strikers, "STRIKERS"), (samurai, "SAMURAI")])
+def test_a_copy_of_the_code_gets_the_entry(module, name):
     with pytest.raises(ValueError, match="three folders"):
-        strikers_look.with_entry(str(SRC), os.path.join(strikers_look.REPO, "runs", "a", "b", "src"))
+        strikers_look.with_entry(str(SRC), os.path.join(strikers_look.REPO, "runs", "a", "b", "src"), module.GAME)
     to = os.path.join(strikers_look.REPO, "runs", "strikers-look-test-%d" % os.getpid(), "src")
     try:
-        strikers_look.with_entry(str(SRC), to)
+        strikers_look.with_entry(str(SRC), to, module.GAME)
         spec = importlib.util.spec_from_file_location("copied_game_%d" % os.getpid(), os.path.join(to, "scoring", "game.py"))
         copied = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = copied  # dataclasses look the module up
@@ -140,9 +113,9 @@ def test_a_copy_of_the_code_gets_the_entry():
             spec.loader.exec_module(copied)
         finally:
             del sys.modules[spec.name]
-        assert copied.GAMES[strikers.GAME] is copied.STRIKERS and copied.STRIKERS.rom == "s1945.zip" and set(copied.GAMES) > {"gunbird", "gunhed", "batsugunsp"}
+        assert copied.GAMES[module.GAME] is getattr(copied, name) and getattr(copied, name).rom == module.GAME + ".zip" and set(copied.GAMES) > {"gunbird", "gunhed", "batsugunsp"}
         with open(SRC / "scoring" / "game.py", encoding="utf-8") as f:
-            assert strikers.GAME not in f.read(), "the experiment's own file isn't changed"
+            assert module.GAME not in f.read(), "the experiment's own file isn't changed"
     finally:
         shutil.rmtree(os.path.dirname(to), ignore_errors=True)
 
@@ -182,8 +155,43 @@ def test_the_parts_judgements_notice_planted_faults():
         assert strikers_look.ends_judged(ends("s1945", **fault), ends("gunbird")), fault
 
 
+def test_ground_paid_where_the_background_goes_back_is_noticed():
+    """A way, one layer going back before the boss, a fight in which it is set anew, its fall and the next stage, which begins with the last one's layers."""
+    front = [100, 110, 120, 116, 112, 1000, 4, 8, 9, 9, 0, 5]
+    stage = [0] * 9 + [1] * 3
+    boss = [0] * 5 + [1] * 3 + [0] * 4
+    front[9], front[8] = 2000, 2000
+    layers = [(f, 7) for f in front]
+    paid = [0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 4]
+    scroll = [0 if b or 8 <= k <= 9 else f for k, (f, b) in enumerate(zip(front, boss))]
+    found = strikers_look.backwards(layers, stage, boss, paid, scroll)
+    assert found == {"jumps": {"units": 1, "ground": 0, "begun": 0}, "before": {"units": 2, "ground": 0, "begun": 0}, "stages": {"units": 2, "ground": 0, "begun": 0}}
+    least = {"jumps": 1, "before": 2, "stages": 2}
+    assert not strikers_look.backwards_judged(found, least)
+    raw = front  # an entry with no guard: each place is paid on from the one before
+    for k in (3, 4, 6, 9, 10):
+        assert strikers_look.backwards_judged(strikers_look.backwards(layers, stage, boss, [4 if i == k else 0 for i in range(12)], raw), least), k
+    # The new stage's script may start within the unit in which the layers are set anew: its first ground is paid, from a scroll of 0.
+    first = strikers_look.backwards(layers, stage, boss, [*paid[:10], 4, 4], scroll)
+    assert first["stages"] == {"units": 2, "ground": 4, "begun": 4} and not strikers_look.backwards_judged(first, least)
+    for name in least:
+        assert strikers_look.backwards_judged(found, {**least, name: 3}), "a game without them tries nothing"
+    assert strikers_look.backwards([(2, 0xFFFE), (2, 1), (3, 0xFFFF)], [0] * 3, [0] * 3, [0, 4, 4], [5, 6, 7])["before"] == {"units": 1, "ground": 4, "begun": 0}, "the layers start below 0"
+
+
+def test_a_bomb_that_carries_the_ship_is_no_fault_of_the_buttons():
+    up, left, bomb = strikers_look.UP, strikers_look.LEFT, 1 << 8
+    moved = [(0, 0, 0, 0), (1, up, 0, 50), (2, bomb, 52, 74), (3, bomb | up, 53, 199), (4, bomb | left, -48, 74)]
+    assert not strikers_look.ways_judged(moved, bomb)
+    for k, wrong in ((0, (52, 74)), (1, (52, 50)), (3, (52, 74)), (4, (60, 74))):
+        assert strikers_look.ways_judged([(*m[:2], *wrong) if i == k else m for i, m in enumerate(moved)], bomb), k
+
+
 def test_a_part_that_breaks_has_failed_and_the_others_findings_stay(monkeypatch):
+    asked = []
+
     def call(part, src, where, **how):
+        asked.append(how.get("game"))
         if part == "buttons":
             raise ImportError("No module named 'resource'")
         return {"why": [], "part": part}
@@ -193,13 +201,19 @@ def test_a_part_that_breaks_has_failed_and_the_others_findings_stay(monkeypatch)
     assert not found["passed"] and found["pay"]["part"] == "pay" and found["replay"]["part"] == "replay"
     assert found["why"] == ["buttons: it broke: ImportError: No module named 'resource'"]
     assert strikers_look.look("src", {}, ("pay", "replay"), log=lambda _: None)["passed"]
+    assert set(asked) == {strikers.GAME}, "an experiment that names no game gets Strikers 1945"
+    asked.clear()
+    assert strikers_look.look("src", {}, ("pay", "replay"), log=lambda _: None, game=samurai.GAME)["passed"] and set(asked) == {samurai.GAME}
     assert strikers_look.peak_mb() > 1
 
 
 REAL = ("GTHRL_DATA_DIR", "GTH_ROM_DIR")
 
 
-@pytest.mark.skipif(not all(os.environ.get(k) for k in REAL) or not all(os.path.exists(os.path.join(os.environ["GTH_ROM_DIR"], f)) for f in ("s1945.zip", "gunbird.zip")), reason="needs %s with s1945.zip and gunbird.zip" % ", ".join(REAL))
-def test_on_the_real_game():
-    """The parts that take seconds; the others (alive, replay, speed, train) are run by hand: README.md, "Strikers 1945"."""
-    assert strikers_look.main(["--data-dir", os.environ["GTHRL_DATA_DIR"], "--rom-dir", os.environ["GTH_ROM_DIR"], "--parts", "pay", "picture", "buttons", "ends"]) == 0
+@pytest.mark.parametrize("module", [strikers, samurai])
+def test_on_the_real_game(module):
+    """The parts that take seconds; the others (alive, replay, speed, train) are run by hand: README.md, "Psikyo's games"."""
+    files = (module.GAME + ".zip", "gunbird.zip")
+    if not all(os.environ.get(k) for k in REAL) or not all(os.path.exists(os.path.join(os.environ["GTH_ROM_DIR"], f)) for f in files):
+        pytest.skip("needs %s with %s" % (", ".join(REAL), " and ".join(files)))
+    assert strikers_look.main(["--data-dir", os.environ["GTHRL_DATA_DIR"], "--rom-dir", os.environ["GTH_ROM_DIR"], "--game", module.GAME, "--parts", "pay", "picture", "buttons", "ends"]) == 0
