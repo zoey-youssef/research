@@ -44,7 +44,7 @@ def main(folder=os.path.join(HERE, "src", "stored"), out=HERE):
     low.axhline(0, color="#52606d", lw=0.8)
     for y in (-100 * marks.WITHIN, 100 * marks.WITHIN):
         low.axhline(y, color="#9aa5b1", lw=0.8, ls="--")
-    low.set_title("The gain over the frames, exploratory (dashed: the plan's 10% for a \"no\" at 8M to 10M)")
+    low.set_title("The gain over the frames, exploratory (dashed: the plan's 10% for a \"no\", read in the shaded stretches)")
     low.legend(frameon=False, fontsize=8, loc="lower left")
     low.set_xlabel("frames, millions (the middle of each stretch of 2M)")
     ax.set_title("Ships lost a minute in stage 1 of training's own games (read in the shaded stretches)")
