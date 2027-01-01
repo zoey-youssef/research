@@ -299,6 +299,18 @@ After the second chunk the chain stops and the first question is read. **Zoey de
 - How far each source's encoder moved from its file, on fixed Gunbird pictures, at 1M, 10M and 20M frames.
 - The spread of the fresh agents, with the row of the odds table it points to.
 
+### Three measures at 18M to 20M, added on 2027-01-01, before any number at 18M to 20M was read
+
+**Added after the approval, by the supervisor, on the review of the first question's page. They have no mark and can't change a yes or a no.** When this was written pairs 1 and 2 had reached 20M and pair 3 was training; nobody, supervisor or worker, had read a number of theirs past 10M. Each is read over the eight agents of a side, an agent as one number:
+
+1. **Stage 1 cleared, a game, by agent:** a rank test of the eight source agents against the eight from nothing, and how many sources lie above every agent from nothing.
+2. **Ships lost on the way to the first boss, a game** (every game gets there or ends on the way), with Welch's 95% range.
+3. **Frames at the first boss for each ship lost there,** with Welch's 95% range.
+
+- **Why these:** at 8M to 10M they are what the first question's page showed beside its "no", found after the numbers and so only a thing to test. Here they are named first.
+- **Why a game and not a minute:** a game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. Ships a minute at the boss mixes the two.
+- **The plan's own number beside them:** it reads how long a game lasts only while nearly every game ends in stage 1. A game that clears leaves stage 1 with ships unlost, which lowers the number of the side that clears more. The page gives the number as planned, and the mark reads that; beside it, marked as added, it says how much of the gain comes from cleared games.
+
 ### Tolerances
 
 Nothing is reproduced by a second training. What can be run again is exact.
