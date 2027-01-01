@@ -102,12 +102,17 @@ def run(smoke):
     g0, lo0, hi0, _ = marks.welch(a0, b0, 0.95)
     assert more.p_welch(a0, b0) < 0.05 and (hi0 < 0 or lo0 > 0)  # p under 0.05 where the 95% range excludes no difference
     lines = more.named_lines(nm, True) + more.named_lines(nm, False)
-    assert any("42 times in %d games" % (80 * k) in x for x in lines) and any("not three signs" in x for x in lines) and any("named these three before" in x for x in lines) and any("found after the numbers" in x for x in lines)
+    sp = nm["split"]
+    assert abs(sp["sources"]["frames_before"] - 100) < 1e-9 and abs(sp["fresh"]["ships_at"] - 1.0) < 1e-9 and abs(sp["sources"]["ships_before"] - marks.mean([1.0 * (1 + 0.01 * (x % 10)) for x in range(11, 19)])) < 1e-9, sp
+    assert nm["together"] is not None and -1 <= nm["together"] <= 1 and any("All of the three" in x and "stage 1 cleared and in ships lost on the way and in frames at the boss for each ship" in x for x in lines), nm["together"]
+    assert "5.0% of the games cleared" not in answer.reads(0.01, 0.01) and "1.0% of the games cleared stage 1" in answer.reads(0.01, 0.01) and "not nearly all" in answer.reads(0.0126, 0.075) and "nearly every game" in answer.reads(0.0011, None)
+    assert answer.clearing(agents, span) is None and abs(answer.clearing(rich, span) - 45 / (160 * k)) < 1e-12
+    assert any("42 times in %d games" % (80 * k) in x for x in lines) and any("one finding, not two" in x for x in lines) and any("named these three before" in x for x in lines) and any("found after the numbers" in x for x in lines)
     only = {name_: {**a, "feed": [{**row, "counted": {k_: v for k_, v in row["counted"].items() if not k_.endswith("stage2")}} for row in a["feed"]]} for name_, a in agents.items()}
     assert abs(answer.beyond(agents, span) - 0.25) < 1e-9 and answer.beyond(only, span) == 0 and "no agent clears" in answer.reads(0) and "0.11%" in answer.reads(0.0011)
     assert more.end_of(agents) % M == 0 and more.end_of(agents) >= max(a["feed"][-1]["frames"] for a in agents.values()) > more.end_of(agents) - M
     assert "no frames are saved" in answer.frames_words({"kind": "frames", "frames": 0, "side": "sources"}) and "2M frames ahead" in answer.frames_words({"kind": "frames", "frames": 2 * M, "side": "sources"})
-    n += 14
+    n += 18
     # The whole, and its page; and the section of the second question's stretch.
     found = more.found(rich, answer.answers(rich)["faster"], draws)
     title, lines = more.page(found)
@@ -122,5 +127,5 @@ def run(smoke):
     assert later[0].startswith("Named before its numbers") and any("named these three before" in x for x in later[1]) and any("ruled out" in x for x in later[1]), later[0]
     b = nm["bent"]
     assert abs((1 - b["gain"]) - (1 - b["ships"]) * (1 - b["rest"])) < 1e-12 and any("with as many lost a game on both sides" in x for x in later[1]), b
-    n += 4
+    n += 6
     return "%d cases of the looks added after the numbers" % n

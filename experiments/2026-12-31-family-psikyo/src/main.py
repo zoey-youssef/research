@@ -97,10 +97,12 @@ def deviations(lasts):
     return [
         "**The PC read a file wrongly three times, and each was caught before anything trained on it.** On 2027-01-01 the start of pair 2's second pass refused a stored Gunbird network, which ended the training's job; "
         "the file and every kept state were then read 451 times more, all right and all alike, and the same training was queued again at the same commit. It went on from the kept states and no pass was cut. "
-        "Twice more, on the way to 20M, a run refused its own kept state at the start of a pass and loaded the same file rightly about 15 seconds after (one source agent's pair, one agent from nothing): "
-        "no frame was lost: the start was repeated at a 5M mark, where every agent begins new games anyway. What such a fault might change inside a running process no check sees; it would hit both sides alike.",
-        "**The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. It waited there from 03:29 to 06:18 and went on to 20M on Zoey's decision, on 2027-01-01; every agent began new games at that mark as at every other. "
+        "Twice more, on the way to 20M, a run refused its own kept state at the start of a pass and loaded the same file rightly about 15 seconds after (both agents from nothing, in two pairs): "
+        "no frame was lost: the start was repeated at a 5M mark, where every agent begins new games anyway. What such a fault might change inside a running process no check sees. Nothing ties it to a side, though the two later ones both met agents from nothing.",
+        "**The training stopped at the break after 10M,** as the plan has it, and this page's first question was read and reviewed there. It waited there for 2.8 hours and went on to 20M on Zoey's decision, on 2027-01-01; every agent began new games at that mark as at every other. "
         + ("The second question is read from the same logs, by the same code." if lasts else "The second question, 18M to 20M, isn't read yet."),
+        "**What was spent:** the training took about 850 minutes on the PC's card (442 to 10M in two jobs, 408 from 10M to 20M) against 840 planned, and the whole of this run's share about 1,110 minutes against 1,030: "
+        "over the plan by a twelfth, mostly two full sets of checks on the PC after review fixes, and well under the twice at which the plan says to stop and ask. No downloads.",
         "**The section added after the numbers** is not in the plan: the supervisor asked for it once the first reading was known. It is marked as exploratory and no mark reads it.",
         "**Three measures were named for 18M to 20M after the approval** (plan.md, added on 2027-01-01), before any number past 10M was read. They have no mark.",
         "**The live test of the pause** on the PC was put off by Zoey on 2026-12-27 and hasn't run; the made-up one passed. No run was paused.",
@@ -110,7 +112,7 @@ def deviations(lasts):
 NOTES = [
     "**Read the gain with its range, not the word \"no\":** the section added after the numbers says which true gains the range leaves.",
     "**Stage 0's parked ships** steer only the first ship of a game: the left place and the middle are the same frames in every game. Their rows are a yardstick for a ship that doesn't dodge, no more.",
-    "**What held of the first page's later finds, and what didn't:** the three measures named for 18M to 20M are in their own section. Read there: whether the source agents still lose more ships on the way to the first boss, whether a ship of theirs still lasts longer at it, and whether they still clear stage 1 more often. A find of 8M to 10M that the named measure at 18M to 20M doesn't show again was most likely chance or a passing lead.",
+    "**What held of the first page's later finds, and what didn't:** the three measures named for 18M to 20M are in their own section, which also says how many of the three show a difference and that none is corrected for three. A named measure that shows a difference again is a lead worth its own test, not yet a finding; one that doesn't show again was chance or a passing lead, and the logs can't say which.",
     "**What this says about agents that know two games:** nothing directly. One earlier game of the same maker gave no help of a tenth or more at either length, so a test of two earlier games needs at least this size to see the smaller gains that are left open, and a level result here doesn't say which way it would go.",
     "**Dodging** needs played games with the bullets stored, which training's logs don't hold.",
     "**On the real game, a run in passes isn't shown to equal the run straight through;** both sides ran in the same passes.",

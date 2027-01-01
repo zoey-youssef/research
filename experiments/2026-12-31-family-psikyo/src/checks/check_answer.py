@@ -63,8 +63,8 @@ def run(smoke):
     assert "7.78M to 9.83M" in m["gain_from_logs"]["unit"] and "17.61M to 19.66M" in m["lasting_gain_from_logs"]["unit"] and len([k for k in m if k.startswith("ships_per_min[")]) == 32
     lead, sections = answer.page(whole, got, answer.look(whole))
     text = "\n".join(lead + [x for _, rows in sections for x in rows])
-    for words in ("8.19M to 9.83M", "18.02M to 19.66M", "four-seed11 at 1.80", "New games inside a piece", "four-seed12 1", "four-seed11 0", "The look after the first pass", "The game check", "By kind", "Parking", "how long a game lasts", "differ by", "the row at 4% is the nearer one",
-                  "The range in frames", "By the sources' seed in Gunbird", "Ships a minute, whole game", "First bosses reached a game", "Return a game", "Score a game", "on the real game that isn't shown", "Together: Knowing Gunbird helps"):
+    for words in ("8.19M to 9.83M", "18.02M to 19.66M", "four-seed11 at 1.80", "New games inside a piece", "four-seed12 1", "four-seed11 0", "The look after the first pass", "The game check", "By kind", "Parking", "how long a game lasts", "differ by", "the row at 4.0% is the nearest one",
+                  "The range in frames", "By the sources' seed in Gunbird", "Ships a minute, whole game", "First bosses reached a game", "Return a game", "Score a game", "on the real game that isn't shown", "Together: knowing Gunbird helps"):
         assert words in text, "the page lacks %r" % words
     assert "Zoey decides" not in text and "Zoey decides" in "\n".join(answer.page(*(lambda a: (a, answer.answers(a)))(made.agents(until=second + settings.PER)))[0]), "the advice belongs to the page between 10M and 20M"
     # The whole game beside the number: 1 ship a minute in stage 1's minute and 1 in stage 2's third of a minute; 2 bosses, 40 of return and 52,000 points over 4 games a row.

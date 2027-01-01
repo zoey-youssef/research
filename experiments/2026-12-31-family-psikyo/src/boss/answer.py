@@ -12,6 +12,8 @@ from . import marks, settings
 
 M = settings.M
 AT = {"faster": 9 * M, "lasts": 19 * M}
+ODDS_AT = {"faster": (0.083, 0.04, 0.12), "lasts": (0.065, 0.047, 0.082)}
+"""The spreads of agents trained alike at which the plan's two tables of odds were worked out (plan.md, "What it can see" and "What the second question can see")."""
 """The frame from which a question's frames saved are counted: the middle of its stretch."""
 WORDS = {
     "faster": {marks.YES: "The stored Gunbird networks learn Strikers 1945 faster at first", marks.HARM: "The stored Gunbird networks learn Strikers 1945 more slowly at first", marks.NO: "The stored Gunbird networks are level with agents from nothing at 10M frames: no big help at first", marks.UNCLEAR: "Whether the stored Gunbird networks learn Strikers 1945 faster at first is unclear"},
@@ -145,11 +147,21 @@ def beyond(agents, span):
     return total(lambda k: k != "frames_stage%d" % marks.STAGE) / total(lambda k: True)
 
 
-def reads(share):
-    """What ships lost a minute in stage 1 says of a game, by the ``share`` of the frames that were played past it."""
+def clearing(agents, span):
+    """The share of the games that ended over ``span``, of all the agents together, that cleared stage 1; None when a log doesn't hold the count."""
+    rows = [r for a in agents.values() for r in marks.rows(a["feed"], span)]
+    games = sum(r.get("games", {}).get("games", 0) for r in rows)
+    return sum(r["counted"]["clears"] for r in rows) / games if games and all("clears" in r["counted"] for r in rows) else None
+
+
+def reads(share, cleared=None):
+    """What ships lost a minute in stage 1 says of a game, by the ``share`` of the frames that were played past it and the share of games that ``cleared`` it."""
     if not share:
         return "while no agent clears stage 1, every game ends with all ships lost there, so ships lost a minute is how long a game lasts."
-    return "nearly every game ends with all ships lost in stage 1 (%.2f%% of the frames were played past it), so ships lost a minute is close to how long a game lasts." % (100 * share)
+    games = "" if cleared is None else "%.1f%% of the games cleared stage 1; " % (100 * cleared)
+    if cleared is not None and cleared >= 0.05:
+        return "most games end with all ships lost in stage 1, but not nearly all: %s%.2f%% of the frames were played past it. So ships lost a minute is how long a game lasts only roughly here, and a side that clears more has a lower number for that alone (the cleared-games line below gives the size)." % (games, 100 * share)
+    return "nearly every game ends with all ships lost in stage 1 (%s%.2f%% of the frames were played past it), so ships lost a minute is close to how long a game lasts." % (games, 100 * share)
 
 
 def sure(agents):
@@ -222,8 +234,8 @@ def page(agents, got, seen=None):
         rows += [line(n, "nothing", "%.2f" % g["numbers"][n], "", "%.2f" % g["still"][n], opt(w[n]["ships"]), opt(w[n]["bosses"]), opt(w[n]["return"], "%.1f"), opt(w[n]["score"], "%.0f")) for n in fresh]
         ends = g["range_frames"]
         mf = lambda f: "about %.1fM frames %s" % (abs(f) / M, "ahead" if f >= 0 else "behind")  # noqa: E731
-        rows += ["", "- **What the number reads:** %s The marks read stage 1 alone; the other columns are beside it, without a mark, and empty where a log doesn't hold the count." % reads(beyond(agents, marks.QUESTIONS[name])),
-                 "- **The agents from nothing differ by %.1f%% an agent** (the spread of their logarithms). The plan's odds were worked out at 8.3%% and at 4%%; the row at %s is the nearer one." % (100 * g["spread"], "8.3%" if abs(g["spread"] - 0.083) <= abs(g["spread"] - 0.04) else "4%"),
+        rows += ["", "- **What the number reads:** %s The marks read stage 1 alone; the other columns are beside it, without a mark, and empty where a log doesn't hold the count." % reads(beyond(agents, marks.QUESTIONS[name]), clearing(agents, marks.QUESTIONS[name])),
+                 "- **The agents from nothing differ by %.1f%% an agent** (the spread of their logarithms). The plan's odds for this question were worked out at %s; the row at %.1f%% is the nearest one." % (100 * g["spread"], " and ".join(", ".join("%.1f%%" % (100 * x) for x in ODDS_AT[name]).rsplit(", ", 1)), 100 * min(ODDS_AT[name], key=lambda x: abs(x - g["spread"]))),
                  "- **The range in frames,** by the slope of the fresh agents' own curve there: %s." % ("from %s to %s" % (mf(ends[0]), mf(ends[1])) if None not in ends else "not readable, their curve doesn't fall there"),
                  "- **By the sources' seed in Gunbird,** without a mark: the four of seed 1 %s, the four of seed 2 %s." % (lose(g["by_seed"]["1"]), lose(g["by_seed"]["2"]))]
         rows += ["", "- **The rows of the log that are read** end from %.2fM to %.2fM frames: they come every 409,600. It is the same for all sixteen agents." % ((lo + marks.ROW) / M, hi / M),
@@ -232,7 +244,7 @@ def page(agents, got, seen=None):
         sections.append((title, rows))
     rider = [n for n in marks.QUESTIONS if got[n] and got[n]["reading"] == marks.YES and (got[n]["parks"] or not got[n]["general"])]
     if got["pair"] and not rider:
-        lead.append("Together: %s" % got["pair"])
+        lead.append("Together: %s" % (got["pair"][0].lower() + got["pair"][1:]))
     elif got["pair"]:
         lead.append("Together: each question stands with its own words above. A yes that reads \"perhaps only by parking\" or \"for these eight networks\" leads only to the way back (plan.md), not to the pair's sentence.")
     if got["faster"] and not got["lasts"]:

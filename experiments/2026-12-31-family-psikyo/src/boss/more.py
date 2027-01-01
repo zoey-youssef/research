@@ -123,7 +123,8 @@ def named(agents, span):
     comes from cleared games. None when a log doesn't hold the counters. {"clears": {"sources", "fresh": each agent's clears a game, "counts": {side: [clears, games]}, "p": the rank test's, "above": how many
     sources lie above every agent from nothing, "follows": the rank correlation of the sixteen agents' clears with their plan's number}, "way", "boss": {"sources", "fresh": the sides' means of logarithms,
     "change": the sources' over the fresh agents', minus 1, "range": Welch's 95%, "p", "better": of the eight sources}, "bent": {"gain": the plan's, "ships": the part of it that is fewer ships lost in stage
-    1 a game, which only a cleared game gives, "rest": the gain with as many ships lost a game on both sides, which is the time a game spends in stage 1, "sources", "fresh": ships lost in stage 1 a game}}."""
+    1 a game, which only a cleared game gives, "rest": the gain with as many ships lost a game on both sides, which is the time a game spends in stage 1, "sources", "fresh": ships lost in stage 1 a game}, "split": {side: a game's "ships_before", "ships_at", "frames_before", "frames_at", as plain means over the side's agents}, "together": the rank
+    correlation of the way's and the boss's measure over the sixteen agents}."""
     by, fresh = answer.sides(agents)
     src = [by[k] for k in settings.SOURCES]
     got = {n: measures(a["feed"], span) for n, a in agents.items()}
@@ -145,6 +146,11 @@ def named(agents, span):
         gain, low, high, _ = marks.welch(la, lb, marks.LEVEL)
         m = marks.mean(lb)
         out[key] = {"sources": math.exp(marks.mean(la)), "fresh": math.exp(m), "change": -gain, "range": [-high, -low], "p": p_welch(la, lb), "better": sum((x > m) if more_is_better else (x < m) for x in la)}
+    count = lambda n, key: sum(r["counted"][key] for r in marks.rows(agents[n]["feed"], span)) / games(n)  # noqa: E731
+    out["split"] = {side: {key: marks.mean([count(n, key) for n in names]) for key in ("ships_before", "ships_at", "frames_before", "frames_at")} for side, names in (("sources", src), ("fresh", fresh))}
+    rw, rb = order(of("way", src + fresh)), order(of("boss", src + fresh))
+    mw, mo = marks.mean(rw), marks.mean(rb)
+    out["together"] = sum((x - mw) * (y - mo) for x, y in zip(rw, rb)) / (spread_of(rw, mw) * spread_of(rb, mo)) if spread_of(rw, mw) and spread_of(rb, mo) else None
     number = lambda names: [math.log(x) for x in of("number", names)]  # noqa: E731
     ships = lambda names: [math.log(x) for x in of("ships", names)]  # noqa: E731
     whole, part = marks.mean(number(src)) - marks.mean(number(fresh)), marks.mean(ships(src)) - marks.mean(ships(fresh))
@@ -158,14 +164,21 @@ def named_lines(n, before):
     pct = lambda x: "%+.1f%%" % (100 * x)  # noqa: E731
     p = lambda x: "p %.3f" % x if x >= 0.001 else "p under 0.001"  # noqa: E731
     share = lambda x: "%.2f%%" % (100 * x)  # noqa: E731
-    c, way, boss, bent = n["clears"], n["way"], n["boss"], n["bent"]
+    c, way, boss, bent, sp = n["clears"], n["way"], n["boss"], n["bent"], n["split"]
+    clear = [what for what, p_ in (("stage 1 cleared", c["p"]), ("ships lost on the way", way["p"]), ("frames at the boss for each ship", boss["p"])) if p_ < 0.05]
     side = lambda s: "%d times in %d games (each agent, of 100 games: %s)" % (*c["counts"][s], ", ".join("%.1f" % (100 * x) for x in c[s]))  # noqa: E731
     return [
         "- **Stage 1 cleared, a game, by agent:** the source agents %s; the agents from nothing %s. Rank test, eight against eight: %s; %d of the 8 sources lie above every agent from nothing.%s"
         % (side("sources"), side("fresh"), p(c["p"]), c["above"], "" if c["follows"] is None else " Clears go with the plan's number (rank correlation %.2f over the sixteen agents), so this isn't a second sign beside it." % c["follows"]),
         "- **Ships lost on the way to the first boss, a game:** sources %.2f, from nothing %.2f: %s (95%% range %s to %s; %s; %d of 8 sources better)." % (way["sources"], way["fresh"], pct(way["change"]), pct(way["range"][0]), pct(way["range"][1]), p(way["p"]), way["better"]),
         "- **Frames at the first boss for each ship lost there:** sources %.0f, from nothing %.0f: %s (95%% range %s to %s; %s; %d of 8 sources better)." % (boss["sources"], boss["fresh"], pct(boss["change"]), pct(boss["range"][0]), pct(boss["range"][1]), p(boss["p"]), boss["better"]),
-        "- **These are not three signs.** A game has three ships and the way to the boss is as long for both sides, so a ship lost on the way can't be lost at the boss. What is left is one thing on the way and one at the boss: how long a ship lasts there, which is also what clears a stage.",
+        "- **The way and the boss are one finding, not two.** A game, as plain means over a side's agents: the way to the boss takes %.0f frames for the sources and %.0f for the agents from nothing, and the time at the boss is %.0f against %.0f. Of a game's three ships the sources lose %.2f on the way and %.2f at the boss, and %.2f are left; the agents from nothing %.2f, %.2f and %.2f."
+        % (sp["sources"]["frames_before"], sp["fresh"]["frames_before"], sp["sources"]["frames_at"], sp["fresh"]["frames_at"], sp["sources"]["ships_before"], sp["sources"]["ships_at"], 3 - sp["sources"]["ships_before"] - sp["sources"]["ships_at"],
+           sp["fresh"]["ships_before"], sp["fresh"]["ships_at"], 3 - sp["fresh"]["ships_before"] - sp["fresh"]["ships_at"]),
+        "- **So:** a ship lost on the way can't be lost at the boss. Where the time at the boss a game is about level, as the frames above say, frames at the boss for each ship lost there is that time over the ships that are left to lose, and follows from the ships lost on the way%s. The two measures are one trade: they can't tell a ship that lasts longer at the boss from the same boss time shared by fewer ships."
+        % ("" if n["together"] is None else " (the two go together at a rank correlation of %.2f over the sixteen agents)" % n["together"]),
+        "- **%s of the three, uncorrected:** %s. No p here is corrected for three measures; the smallest, times three, is %.3f. The ranges and p of the way and the boss are of logarithms, as everywhere on this page."
+        % (("None", "One", "Two", "All")[len(clear)], "no measure shows a difference at 0.05" if not clear else "a difference at 0.05 shows in %s" % " and in ".join(clear), min(1.0, 3 * min(c["p"], way["p"], boss["p"]))),
         "- **The plan's number and cleared games:** a game that clears leaves stage 1 with ships unlost, so the number falls for the side that clears more. Ships lost in stage 1 a game: sources %.3f, from nothing %.3f. The gain is %s; fewer ships lost a game alone would give %s, and with as many lost a game on both sides it would be %s. The mark reads the number as planned."
         % (bent["sources"], bent["fresh"], share(bent["gain"]), share(bent["ships"]), share(bent["rest"])),
         "- **How to read them:** %s" % ("the plan named these three before any number of this stretch was read (added on 2027-01-01); they have no mark." if before else "found after the numbers, among about eight looks, so each is a thing to test, not a finding. The plan names them for 18M to 20M."),
