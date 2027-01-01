@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from gthrl import strikers, strikers_look
+from gthrl import psikyo, strikers, strikers_look
 
 SRC = Path(strikers_look.SRC)
 WAY, BOSS_AT, LAST = strikers.SCRIPTS[0]
@@ -33,7 +33,7 @@ def memory(*scripts, mode=1, state=1, down=0, lives=3, bombs=2, stage=0, score=0
     put(strikers.Y, y, signed=True)
     long(strikers.SCORE, score)
     for k, address in enumerate(scripts):
-        long(strikers.OBJECTS + (5 + k) * strikers.SIZE + strikers.SCRIPT, address)
+        long(psikyo.OBJECTS + (5 + k) * psikyo.SIZE + strikers.SCRIPT, address)
     return bytes(m)
 
 

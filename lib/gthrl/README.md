@@ -54,6 +54,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `turns` | `Turns`: runs that share a GPU update one at a time ("Taking turns") |
 | `fused`, `attention` | the encoder's update in CUDA kernels of our own: IMPALA's stages ("The encoder's kernels") and attention ("The attention block's kernels"); `nvrtc` compiles them at run time |
 | `strikers`, `strikers_look` | Strikers 1945 for an experiment's training code: its boss and its scroll read from the stage's script, the game's entry (`strikers.game`), and the checks on the real game ("Strikers 1945") |
+| `psikyo` | What `strikers` shares with other games of Psikyo's boards: the object slots and their scripts, the entry's common part |
 | `speed/` | `attention.py`: what an encoder with attention costs in an update and when acting, with PyTorch's kernels, ours and recordings; `squares.py`: what `Squares` costs beside `impala`; `profile_run.py`: where N runs' time and memory go; `share.py`: how many fit and each one's GPU memory cap ("Profiling a run"); `count_runs.py`: how many to start ("How many runs"); `precision.py`: the precision audit ("Precision") |
 | `ppo` | `PPOConfig` (every hyperparameter required; `CLEANRL_ATARI_PPO`), `Teacher`, `Trainer`, and the pieces it tests on their own: `gae`, `distill_kl`, `life_lost`, `FrameStack` |
 
