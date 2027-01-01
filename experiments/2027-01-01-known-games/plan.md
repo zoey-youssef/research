@@ -3,13 +3,13 @@ id: 2027-01-01-known-games
 title: known-games - does an agent that has learnt two games learn a third of the same maker faster?
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 1150
 budget_downloads_mb: 100
 ci_smoke: true
 uses_lib: [gthrl, gthrun]
-approved:
+approved: Zoey 2027-01-01
 ---
 
 # known-games - does an agent that has learnt two games learn a third of the same maker faster?
@@ -57,13 +57,13 @@ No paper's claim is under test: their learners, games and frames differ too much
 - P5: Training on tasks in turn lost a task as soon as training moved on, where training on all at once didn't [[rolnick2019experience#C1]] (prior: three tasks in 3D mazes there; whether our networks still play Gunbird is unknown and is measured first)
 - P6: PPO that goes on from old weights ended below fresh weights in some kinds of change of the task [[juliani2024plasticity#C1]] (prior: rounds of imposed shifts there; our networks would now go through their second change of game, so a risk named and not a forecast)
 - P7: Even two groups of 5 runs with one setting can differ significantly [[henderson2018matters#C6]] (prior: another algorithm and a simulated robot there; it is why this has eight a side and reads each question once)
-- P8: Eight networks are stored that learnt Gunbird for 20M frames and then Strikers 1945 for 20M, and eight that learnt Strikers 1945 alone for 20M, all with whole states to go on from (prior: the records of our run 2026-12-31-family-psikyo, seeds 11 to 18 and 21 to 28; that the files are still there and whole is an assumption until they are listed with their hashes on the PC, before the code is written)
+- P8: Eight networks are stored that learnt Gunbird for 20M frames and then Strikers 1945 for 20M, and eight that learnt Strikers 1945 alone for 20M, all with whole states to go on from (prior: the records of our run 2026-12-31-family-psikyo, seeds 11 to 18 and 21 to 28; the 16 files at 20M frames were listed on 2027-01-01 and have the same SHA-256 on the PC and on the Mac)
 - P9: Fresh agents' losses had fallen by 30% at 4M to 6M frames and 42% at 8M to 10M in Strikers 1945, by 10 and 19% in Batsugun, and by 5.5% at 3M to 5M and 13% at 8M to 10M in Gunbird (prior: our stored logs, against each game's first 0.4M frames)
 - P10: Over the first 6M frames in Strikers 1945 agents trained alike differed by 4.1% an agent and those that knew Gunbird by 6.0%, and at 8M to 10M by 4.5 and 6.2% (prior: the stored logs of 2026-12-31-family-psikyo; Samurai Aces' own spread is unknown)
-- P11: Samurai Aces runs at about 1,390 frames a second in one environment on the Mac, Strikers 1945 at about 2,490, Gunbird at about 2,520 and Gunbird 2 at about 605 (prior: one measurement of 2026-12-31 with training's settings on a busy Mac, best of nine stretches; the first two games' unseen frames are skipped and the others' aren't)
+- P11: Samurai Aces runs at about 2,240 frames a second in one environment on the Mac, and at about 2,510 with its unseen frames hidden, Strikers 1945 at about 2,490, Gunbird at about 2,520 and Gunbird 2 at about 605 (prior: Samurai Aces measured on 2027-01-01, where an earlier 1,390 came from a busy Mac; the others from one measurement of 2026-12-31 with training's settings, best of nine stretches, the first two games' unseen frames skipped)
 - P12: On the PC a Strikers 1945 pair made 6,491 frames a second, 51 minutes for 10M frames each, and eight pairs to 10M took 442 minutes with their starts (prior: the speed test and the run of 2026-12-31-family-psikyo)
 - P13: In a pair's iteration of 2.53 seconds on the PC each Strikers 1945 run updates for 1.17 and plays for 1.30 while the other updates (prior: the time logs of 2026-12-31-family-psikyo, read by the plan's reviewer)
-- P14: Samurai Aces has Gunbird's board, screen and two buttons, a shot that must be tapped, three ships and a lost ship that comes back in place, and its config has a reward table, the stage, ships, bombs, shot level, the ship's place and a sign from a boss's fall until the stage changes, but neither a sign that a boss is on screen nor the scroll (prior: the harness's games/samuraia on its main branch, read on 2027-01-01)
+- P14: Samurai Aces has Gunbird's board, screen and two buttons, a shot that must be tapped, three ships and a lost ship that comes back in place, and its config has a reward table, the stage, ships, bombs, shot level, the ship's place and a sign from a boss's fall until the stage changes, and since 2027-01-01 a sign that a boss is on screen and the scroll (prior: the harness's games/samuraia, and the work on its entry for our training code)
 - P15: Our training's reward pays ground gained from the scroll and needs to know when a boss is up, and every game is given both by an entry of its own (prior: the code of 2026-12-31-family-psikyo and lib/gthrl's README, section Strikers 1945)
 - P16: The PC read a stored file wrongly three times in our last experiment, each time found by its hash (prior: that experiment's records; the cause isn't known and a memory test is due)
 
@@ -231,7 +231,7 @@ The eight networks learnt Strikers 1945 last. On the Mac, without training, they
 | | **Samurai Aces** (chosen) | Gunbird 2 |
 |---|---|---|
 | Board | Gunbird's, 1993 | a later one, 1998 |
-| Speed of one environment on the Mac | 1,390 frames a second | 605 |
+| Speed of one environment on the Mac | 2,240 frames a second | 605 |
 | A pair to 6M on the PC, estimated | 36 to 42 minutes | about 60 |
 | Config and reward table on the harness's main branch | yes | yes |
 | Sign that a boss is on screen | **missing** | there, by the music |
@@ -347,7 +347,7 @@ flowchart LR
 
 - **The budget of 1,150 minutes** covers both shares and the longer way. Without that it is 747 minutes for the run, and 563 if it stops after the first step. I stop and ask at twice my share.
 - **PC hours of training:** 6.1 for the first step, 9.2 with the second, 15.2 on the longer way. These use 70 minutes a pair for 10M frames; at 60 they are 5.3, 8 and 13.2.
-- **Where 60 to 70 come from:** Samurai Aces needs 1.8 times as long a frame as Strikers 1945 (P11). If all of the playing half of an iteration (P13) grew with that, a pair would take 71 minutes in place of 51, so 70 is near the worst case by this reckoning. **The speed test on the PC replaces it.**
+- **Where 60 to 70 come from:** an earlier measurement, on a busy Mac, by which Samurai Aces needed 1.8 times as long a frame as Strikers 1945. If all of the playing half of an iteration (P13) grew with that, a pair would take 71 minutes in place of 51, so 70 is near the worst case by this reckoning. By the newer speed (P11) it would be about 54 minutes; the budget stays as approved. **The speed test on the PC replaces it.**
 - **Preparing Samurai Aces isn't in this budget:** it is a separate task, without PC time.
 - **The card is needed:** on the processor the training would take weeks.
 - **Downloads:** none expected; 100 MB is the limit, in case the PC lacks a part. The stored networks are copied between our own machines.
