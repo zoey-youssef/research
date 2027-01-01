@@ -334,7 +334,7 @@ flowchart LR
 
   Measure again when torch changes: `python -I -B -u -X utf8 lib/gthrl/speed/squares.py --device mps`.
 - **Memory grows with the pictures in one pass,** so learn in parts and add the gradients up: no layer looks across
-  pictures, so the gradient is the same but for rounding.
+  pictures, so the gradient is the same but for rounding. With reward the trainer does it ("Learning in parts").
 - **In a trace** (`torch.profiler`) the parts are `squares/cut`, `squares/block0` and on, and `squares/read`:
   21 us of the CPU's time a pass (`speed/squares.py` measures it), too little to see in an update.
 - **An empty batch** is refused, since MPS can't do attention over nothing. **A game out of range** raises on the CPU. On a GPU it isn't checked, since that would wait for the device in every pass.
@@ -344,6 +344,27 @@ flowchart LR
   update's first look at it against the network asked with each environment's own game and with a wrong one, with both
   trainers; a teacher; test games; a resume; and two games with the same pictures and one head, where shooting pays in
   one and costs in the other, which it learns. Acting's tests (`tests/test_acting.py`) include it.
+
+## Learning in parts
+
+`Trainer(..., pass_size=64)` sends at most 64 decisions through the network at once in the update and adds the parts'
+gradients up before the one step of the optimizer. Without it (None) a minibatch goes through whole, as before. It is for a
+network whose kept maps don't fit on the card: it saves memory and costs a little time.
+
+- **The same gradient as the whole minibatch's,** but for rounding: the advantages are normalised over the whole minibatch
+  beforehand, a part counts by its share of the decisions, so the last one may be smaller, and a teacher's term is
+  divided by the whole minibatch's count of the decisions that the teacher knows. The log's numbers add up the same way.
+- **With an LSTM** a part is whole environments, each over the whole rollout, so `pass_size` must be at least `num_steps`.
+- **Each iteration's log row and the header of `times.jsonl` have it.** It changes rounding only, so the checkpoint doesn't
+  hold it, and a run may go on with another size on another card.
+- **Only the update is in parts.** The rollout's passes are as large as its groups, and the value after it takes every
+  environment at once.
+- **Not in phase 1:** `kickstart.Imitation` still learns its minibatches whole.
+- **An experiment's own trainer** that replaces `_epochs` (the several-games learners do, with parts of their own) doesn't
+  get it unless it calls `_gradient`.
+- **Tested** (`tests/test_parts.py`): every weight's gradient and every logged number against the whole minibatch's, to
+  1e-4 of its size, for stacked frames, an LSTM and `Squares`, with uneven parts and two teachers that each know some
+  of the games; short trainings with both trainers; and a resume with another size.
 
 ## The encoder's kernels
 
@@ -1324,7 +1345,7 @@ and that each part's judgement notices planted faults; with `GTHRL_DATA_DIR` and
 `check.sh` (no flags) builds the venv (gthrun's pins), the harness at `HARNESS_COMMIT` and its
 test core under `runs/gthrl/`, then runs `tests/`: the encoders and the policy (masks, head
 routing, the LSTM's resets), GAE against its definition, the distillation KL, life loss, the
-frame stack, the transformer over squares ("Squares and a game token"), the overlapped rollout (the same buffers as the lockstep one's, with a policy that
+frame stack, the transformer over squares ("Squares and a game token"), a minibatch learned in parts ("Learning in parts"), the overlapped rollout (the same buffers as the lockstep one's, with a policy that
 draws nothing at random), a teacher's falling weight, the kickstart (what is dropped, the critic's targets, both
 networks learning a made-up set, the carried core state, resuming), and PPO end to end on the harness's test core through `ProcessVecEnv` (it learns
 to hold the scoring button; recurrent and multi-head runs; distillation pulls toward a

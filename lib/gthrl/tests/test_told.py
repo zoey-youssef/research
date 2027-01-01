@@ -33,7 +33,11 @@ def make(cls, testcore, policy, device, *, games=GAMES, factories=None, cfg=None
     vec = lambda f: ProcessVecEnv(f, autoreset_mode="SameStep", copy=False, spin_wait=0.0)  # noqa: E731
     half = len(games) // 2
     envs = vec(factories) if cls is Trainer else overlap.EnvGroups([vec(factories[:half]), vec(factories[half:])])
-    return cls(envs, policy.to(device), cfg, device=device, game_of_env=games, teachers=kw.pop("teachers", []), total_steps=updates * len(games) * cfg.num_steps, seed=3, log=log, **kw)
+    try:
+        return cls(envs, policy.to(device), cfg, device=device, game_of_env=games, teachers=kw.pop("teachers", []), total_steps=updates * len(games) * cfg.num_steps, seed=3, log=log, **kw)
+    except BaseException:
+        envs.close()
+        raise
 
 
 def close(a, b):

@@ -239,13 +239,17 @@ class Trainer:
             each iteration's log keep it, and `load` goes on with the checkpoint's.
         encoder_kernels: what computes the encoder in the update, "torch" or "fused" (README.md,
             "The encoder's kernels", "The attention block's kernels"); kept as ``conv_tf32`` is.
+        pass_size: the most decisions that go through the network at once in the update, or None: a minibatch whole.
+            A larger minibatch is learned in parts whose gradients add up to its own (`_gradient`; README.md,
+            "Learning in parts"). A recurrent policy's parts are whole environments. Each iteration's log has it;
+            a resumed run may have another.
         about: what the run is (its id, experiment, arm, core build, ...), a dict for the header of ``times.jsonl``
             and ``details.jsonl``, or None.
         measure: whether to measure where the time goes and what the update did (README.md, "Where the time
             goes"). False is for finding out what that costs; it changes nothing that is learned.
     """
 
-    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False, encoder_kernels="torch", about=None, measure=True):
+    def __init__(self, envs, policy, config, *, device, game_of_env, teachers, total_steps, seed, log, turns=None, conv_tf32=False, encoder_kernels="torch", pass_size=None, about=None, measure=True):
         self.envs = envs
         self.about, self.measure = dict(about or {}), bool(measure)
         self.conv_tf32 = bool(conv_tf32)
@@ -283,6 +287,10 @@ class Trainer:
         if policy.recurrent and self.n % config.num_minibatches:
             raise ValueError("a recurrent policy's minibatches are whole environments: num_envs (%d) must divide into %d" % (self.n, config.num_minibatches))
         self.minibatch_size = self.batch_size // config.num_minibatches
+        least = config.num_steps if policy.recurrent else 1
+        if pass_size is not None and pass_size < least:
+            raise ValueError("pass_size must be at least %d%s, not %r" % (least, ", one environment's steps" if policy.recurrent else "", pass_size))
+        self.pass_size = pass_size
         self.total_steps = int(total_steps)
         self.num_iterations = self.total_steps // self.batch_size
         if self.num_iterations < 1:
@@ -501,12 +509,50 @@ class Trainer:
             valid = b_tvalid[k][mb].float()
             # The recorded logits are already divided by the temperature.
             kl = distill_kl(b_tlogits[k][mb], logits, 1.0)
-            kl = (kl * valid).sum() / valid.sum().clamp(min=1.0)
+            # A part of a minibatch is given what its sum is divided by (`_gradient`).
+            kl = (kl * valid).sum() / (b["tcount"][k] if "tcount" in b else valid.sum().clamp(min=1.0))
             loss = loss + weight * kl
             parts["distill_kl_%d" % k] = kl.detach()
         for k, v in (("pg_loss", pg_loss), ("v_loss", v_loss), ("entropy", entropy_loss), ("approx_kl", approx_kl), ("old_approx_kl", old_approx_kl), ("clipfrac", clipfrac)):
             parts[k] = v.detach()
         return loss, parts, ratio.detach()
+
+    def _parts(self, mb, envs):
+        """The minibatch ``mb`` (with ``envs``, as `_minibatches` gives them) in parts of `pass_size` decisions at most."""
+        if self.pass_size is None or len(mb) <= self.pass_size:
+            return [(mb, envs)]
+        if envs is None:
+            return [(part, None) for part in mb.split(self.pass_size)]
+        per, steps = self.pass_size // self.cfg.num_steps, mb.reshape(self.cfg.num_steps, -1)
+        return [(at.reshape(-1), some) for at, some in zip(steps.split(per, 1), envs.split(per), strict=True)]
+
+    def _gradient(self, b, mb, envs):
+        """Adds the gradient of `_loss` on the minibatch ``mb`` to the weights' ``grad``; returns the loss's parts for the log.
+
+        In `_parts` it is the whole minibatch's gradient but for rounding: the advantages are normalised over all of it
+        beforehand, each part's means count by its share of the decisions, and a teacher's term is divided by the
+        whole's count of the decisions that it knows."""
+        pieces = self._parts(mb, envs)
+        if len(pieces) == 1:
+            loss, parts, _ = self._loss(b, mb, envs)
+            loss.backward()
+            return parts
+        cfg, sums = self.cfg, {}
+        if cfg.norm_adv:
+            of = b["adv"][mb]
+            b = {**b, "adv": (b["adv"] - of.mean()) / (of.std() + 1e-8)}
+        known = [v[mb].float().sum().clamp(min=1.0) for v in b["tvalid"]]
+        self.cfg = dataclasses.replace(cfg, norm_adv=False)
+        try:
+            for at, some in pieces:
+                share = len(at) / len(mb)
+                loss, parts, _ = self._loss({**b, "tcount": [n * share for n in known]}, at, some)
+                (loss * share).backward()
+                for k, v in parts.items():
+                    sums[k] = sums.get(k, 0) + v * share
+        finally:
+            self.cfg = cfg
+        return sums
 
     def _update(self, advantages, returns):
         with self.times.span("update"), self.times.gpu("update"):
@@ -541,12 +587,11 @@ class Trainer:
         for _ in range(cfg.update_epochs):
             epochs += 1
             for mb, envs in self._minibatches():
-                loss, parts, _ = self._loss(b, mb, envs)
+                self.optimizer.zero_grad()
+                parts = self._gradient(b, mb, envs)
                 approx_kl = parts["approx_kl"]
                 for k, v in parts.items():
                     sums[k] += v
-                self.optimizer.zero_grad()
-                loss.backward()
                 norm = nn.utils.clip_grad_norm_(p.parameters(), cfg.max_grad_norm)
                 self.optimizer.step()
                 if details is not None:
@@ -606,7 +651,7 @@ class Trainer:
             "settings": {
                 "num_envs": self.n, "groups": len(getattr(self.envs, "groups", (0,))), "obs": list(self.obs.shape[2:]), "ppo": dataclasses.asdict(self.cfg),
                 "parameters": sum(p.numel() for p in self.policy.parameters()), "recurrent": self.policy.recurrent, "teachers": len(self.teachers),
-                "conv_tf32": self.conv_tf32, "encoder_kernels": self.encoder_kernels, "take_turns": self.turns is not None, "threads": torch.get_num_threads(),
+                "conv_tf32": self.conv_tf32, "encoder_kernels": self.encoder_kernels, "pass_size": self.pass_size, "take_turns": self.turns is not None, "threads": torch.get_num_threads(),
             },
         }
 
@@ -669,6 +714,7 @@ class Trainer:
             lr=self.optimizer.param_groups[0]["lr"],
             conv_tf32=self.conv_tf32,
             encoder_kernels=self.encoder_kernels,
+            pass_size=self.pass_size,
             sps=(self.global_step - step0) / (now - t0),
             rollout_s=t_upd - t_roll,
             update_s=now - t_upd - self.turn_wait_s,
