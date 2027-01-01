@@ -1,14 +1,16 @@
 # far-rung - do stored two-game networks learn Batsugun faster than agents from nothing?: results
 
-**By the plan's marks: no.** A gain of 15% or more is ruled out for these sources on Batsugun by 10M frames, with this start.
+**By the plan's marks: no, which means no gain of 15% or more.** That much is ruled out for these sources on Batsugun by 10M frames, with this start. The sources lost 7% fewer ships a minute than agents from nothing (4% to 10%), and 4 of 4 were ahead.
 
-- **The gain is 7%** (4% to 10%, Welch's 95% range), from ships lost a minute in training's own games at 8M to 10M frames.
+- **The networks that had learned Gunbird and Gunhed lost 7% fewer ships a minute** than agents from nothing (4% to 10%, Welch's 95% range), in training's own games at 8M to 10M frames.
 - **4 of 4 sources are ahead** of the fresh agents' mean, 0 behind.
-- **The range doesn't include 0.** A gain is likely there, and it is under the 10% that a "yes" asks for. The marks have no name for that; with one seed a source it is a lead, not a finding.
+- **The range doesn't include 0.** A gain is likely there, and it is under the 10% that a "yes" asks for. The marks have no name for that; with one seed a source it is a lead, not a finding. This sentence was written after the numbers were seen; the plan gave it no reading.
+- **Over time, line by line:** 2% on average up to 1.6M frames, then between 5% and 9% from 3M frames to the end; the sources reach the fresh agents' final level 2.0M to 3.3M frames earlier. Not read.
 - **By kind,** without a reading: taught 7%, untaught 8%.
 - **Each source has one seed here,** so source and seed can't be told apart.
 - **The frames that are read run from 7.78M to 9.83M:** log lines come every 409,600 frames. It is the same for all eight agents.
 - **The new agents pass a mark at 5M frames** that the stored fresh agents didn't. A mark saves a network and the whole state; the run isn't started again.
+- **Four pairs were trained, not the plan's three,** as its rule provides when the stored fresh agents don't count.
 - **The stored fresh agents don't count, so two more agents were trained from nothing. The control's log rows at iterations 50 and 100 differ from theirs in 280 places.**
 - **Up to the stored run's stop the control repeats it in every field:** seed 1 for iterations 1 to 16 of 100 (the stored run was stopped at 16); seed 2 for iterations 1 to 15 of 100 (the stored run was stopped at 15). So this code trains as the stored code did; what parts them isn't isolated, and it begins where the stored run was stopped.
 
@@ -37,6 +39,22 @@ Experiment `2026-12-31-far-rung`, trained at research `1b6233ea`, exploratory. P
 
 ## Beside the marks
 
+- **Agents trained alike lie 2.2% apart** (the standard deviation of the logarithms of the 4 agents from nothing; 1.6% among the sources). The plan reckoned with 8.3% an agent, from other games' stored curves, and so expected "unclear": the range came out about a quarter as wide.
+- **It shows in the play,** over the same frames:
+
+| Agent | Game overs | Bosses reached | Beaten | Points a minute | Bombs a minute | Return of a game | Ships a minute before the boss | At the boss | Time at the boss |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| taught seed 5 | 518 | 171 | 6 | 35,153 | 7.8 | 57.0 | 2.60 | 3.98 | 8% |
+| taught seed 6 | 534 | 143 | 9 | 34,941 | 8.1 | 55.1 | 2.71 | 4.09 | 6% |
+| untaught seed 7 | 526 | 165 | 4 | 34,115 | 8.0 | 55.6 | 2.63 | 4.28 | 7% |
+| untaught seed 8 | 518 | 197 | 21 | 36,068 | 7.7 | 56.2 | 2.55 | 4.12 | 9% |
+| again seed 9 | 567 | 124 | 4 | 34,102 | 8.5 | 51.4 | 2.89 | 4.21 | 5% |
+| again seed 10 | 579 | 73 | 3 | 32,970 | 8.7 | 50.3 | 3.00 | 4.00 | 3% |
+| fresh seed 3 | 546 | 125 | 4 | 35,025 | 8.3 | 54.2 | 2.79 | 4.36 | 5% |
+| fresh seed 4 | 566 | 97 | 3 | 33,950 | 8.5 | 51.7 | 2.92 | 4.15 | 4% |
+
+- **Time at the boss costs every agent more ships a minute** than the way there, and an agent that reaches the boss more often spends more time there.
+
 - **How sure they start:** the entropy of the choices over the first 0.4M frames is 3.51 for the sources and 3.47 for the fresh agents.
 - **The encoder's drift,** 1 minus the cosine of its features on stored Gunbird and Gunhed pictures against where the run began:
 
@@ -51,18 +69,22 @@ Experiment `2026-12-31-far-rung`, trained at research `1b6233ea`, exploratory. P
 | fresh seed 3 | 0.395 | 0.571 | 0.590 | 0.557 | 0.558 |
 | fresh seed 4 | 0.330 | 0.488 | 0.442 | 0.495 | 0.475 |
 
+- **The carried encoders move more slowly at first and as far in the end.** At 1M frames the sources are 0.17 to 0.41 from their start and the agents from nothing 0.44 to 0.60; at 10M, 0.54 to 0.72 and 0.47 to 0.64. The plan's follow-up (a source as far by 1M as an agent from nothing) doesn't apply.
+
 ![The training](figures/training.png)
 
 ## Stopped and started again
 
 - **These agents were stopped and went on from their saved state: stored seed 1 at iteration 16 (pause); stored seed 2 at iteration 15 (pause).**
-- **A run that was stopped isn't the run it would have been.** Its saved state loads exactly, but its later course differs, as with another seed. That favours neither side.
+- **A run that was stopped seems not to be the run it would have been.** Its saved state loads exactly; in the two stored runs the later course differs from the control's from the stop on. The cause isn't shown: one agent with a forced stop beside its twin without one would show it. It favours neither side.
 
 ## What this can't say
 
 - **Whether a second seed of each source would agree.** That is the second half.
+- **Whether the four sources are four independent networks.** They are two seeds by two kinds: both source experiments trained their seeds 1 and 2, and the two taught ones share a teacher. The range counts four.
+- **Whether the gain lasts past 10M frames.** The states at 10M are kept.
 - **Anything about another way of starting:** only the encoder came along, with new action and value layers, and nothing was frozen.
-- **Anything past 10M frames,** or for another game.
+- **Anything for another game.**
 
 ## Verdicts
 
@@ -115,9 +137,12 @@ That writes this page, results.json and the figures again from the numbers kept 
 - tolerance control_differences: 0
 - tolerance changed_settings: 0
 
+The tolerances are for writing this page again from the kept numbers: `control_differences` must come out as 280 again. That number itself is the plan's test of the stored fresh agents failing, which is why two more agents were trained from nothing.
+
 ## Notes
 
 - **The last pair of agents from nothing started 45 minutes after the third pair ended.** Its first start was refused: one read of a stored network on the PC gave another SHA-256 than the plan's. The file was unchanged, three more reads gave the plan's, and the same job then trained the pair. Nothing that was trained before is touched by it.
 - **What a wrong read would do elsewhere:** the stored networks and their pictures are hashed before every start, a saved state must load as what was saved, and a kept network must give its stored answers, so a wrong read of any of those stops the run. The game's own files are hashed before a start but read again by the emulator, and the Python packages aren't hashed at all: a wrong read there could go unseen.
 - **Training:** 200 minutes of work, by pair: again 50, fresh 50, taught 50, untaught 50.
-- **results.json is marked exploratory,** since the training isn't repeated. `env` lists the Mac's packages.
+- **Budget:** about 480 minutes of the plan's 340 were spent, and 126 MB of downloads against 100; both under the limit at which a run stops and asks (twice the plan's). The time went to the check set on the PC, run three times, and the smoke on the Mac, run seven times.
+- **results.json is marked exploratory,** since the training isn't repeated. `env` lists the Mac's packages; `env.training` is what the PC recorded at the control's start in the same checkout: Windows-11-10.0.26200-SP0, PyTorch 2.10.0+cu128, driver 621.01. `invocations` are the four pairs' trainings.

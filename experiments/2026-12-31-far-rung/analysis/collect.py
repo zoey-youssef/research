@@ -34,7 +34,8 @@ def agent(folder, name, game=settings.GAME):
     return {
         "number": marks.number(feed), "early": marks.number(feed, marks.EARLY), "stretches": shared.stretches(progress.of_game(feed, game), shared.FPS[game]),
         "lines": [{"frames": r["frames"], **{k: r[k] for k in KEEP}, "ships": total(r, "ships"), "played": total(r, "frames"), "games": r["games"]["games"], "return": r["games"]["return"], "score": r["games"].get("score"),
-                   "reached": r["counted"].get("bosses_reached"), "kills": r["counted"].get("kills"), "bombs": r["counted"].get("bombs_used")} for r in feed if r["frames"] <= settings.FULL.ends_at + settings.PER],
+                   "reached": r["counted"].get("bosses_reached"), "kills": r["counted"].get("kills"), "bombs": r["counted"].get("bombs_used"), "points": r["counted"].get("points"),
+                   **{"%s_%s" % (k, p): r["counted"].get("%s_%s" % (k, p), 0) for k in ("ships", "frames") for p in ("before", "at")}} for r in feed if r["frames"] <= settings.FULL.ends_at + settings.PER],
         "drift": progress.read_jsonl(opt("drift.jsonl")) if os.path.exists(opt("drift.jsonl")) else [], "began": read(opt("started.json")) if os.path.exists(opt("started.json")) else None,
         "resumes": progress.read_jsonl(opt("resumes.jsonl")) if os.path.exists(opt("resumes.jsonl")) else [],
     }
@@ -67,6 +68,12 @@ def course(folder, stored):
     return out
 
 
+def machine(folder):
+    """What the control's first agent wrote about the PC at its start, in the checkout that trained all pairs: the system, PyTorch, the card and its driver, the harness."""
+    head = [r for r in progress.read_jsonl(os.path.join(folder, "new1", "times.jsonl")) if r.get("kind") == "header"][0]
+    return {k: head[k] for k in ("system", "device", "torch", "gpu", "harness")}
+
+
 def main(chain, stored, measured, smoke, courses=None):
     control = read(os.path.join(chain, "control", "control.json"))
     pairs = ["taught", "untaught", "fresh"] + ([] if control["counts"] else ["again"])
@@ -88,7 +95,7 @@ def main(chain, stored, measured, smoke, courses=None):
     assert results.provenance(os.path.dirname(SRC))[2] == ran["inputs"], "the smoke was of other code"
     facts = {
         "control": control, "status": status, "speed": {p: read(os.path.join(measured, "measured-%s.json" % p))["arms"]["four"] for p in ("taught", "fresh")},
-        "changed": check_longer.changed(settings, sys.modules["alone_settings"]), "inputs": ran["inputs"], "env": ran["env"], "commits": ran["commits"], "control_course": course(courses, stored) if courses else None,
+        "changed": check_longer.changed(settings, sys.modules["alone_settings"]), "inputs": ran["inputs"], "env": ran["env"], "commits": ran["commits"], "control_course": course(courses, stored) if courses else None, "pc": machine(courses) if courses else None,
     }
     for name, x in (("curves.json", curves), ("facts.json", facts)):
         with open(os.path.join(HERE, name), "w", encoding="utf-8") as f:

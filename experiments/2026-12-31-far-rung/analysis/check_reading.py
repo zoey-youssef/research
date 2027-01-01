@@ -20,7 +20,7 @@ def folder(at, ships, source=None, seed=1):
     """A run's copied folder whose agent loses ``ships`` a minute from 8M frames on, and twice that before."""
     fps = shared.FPS[settings.GAME]
     rows = [{"frames": k * 409_600, "of": 50, "entropy": 3.0 - k / 20, "entropy_move_shot": 2.0, "entropy_bomb": 0.5, "commonest_action": 0.1, "lr": 2.5e-4, "explained_variance": 0.5,
-             "counted": {"frames_before": 60 * fps, "ships_before": ships * (1 if k * 409_600 > 8_000_000 else 2), "bosses_reached": 1, "kills": 0, "bombs_used": 3}, "games": {"games": 4, "return": 40.0, "score": 1000}} for k in range(1, 25)]
+             "counted": {"frames_before": 54 * fps, "frames_at": 6 * fps, "ships_before": ships * (1 if k * 409_600 > 8_000_000 else 2), "ships_at": 0, "bosses_reached": 1, "kills": 0, "bombs_used": 3, "points": 30000}, "games": {"games": 4, "return": 40.0, "score": 1000}} for k in range(1, 25)]
     os.makedirs(at)
     progress.append(os.path.join(at, "feed.jsonl"), *rows)
     progress.append(os.path.join(at, "drift.jsonl"), *({"iteration": 1, "frames": m, "mark": m, "drift": 0.01 * i, "length": 1.0} for i, m in enumerate(settings.FULL.drift, 1)))
@@ -90,6 +90,21 @@ def main():
             raise AssertionError("a log that stops short gave a number")
         except ValueError:
             pass
+        # A "no" whose range leaves out 0, on either side, is said in words, with when the words were written; one whose range holds 0 isn't. The side numbers are each agent's own.
+        r, page, _ = case(tmp, "small gain", (2.80, 2.78, 2.82, 2.79), (3.0, 3.02), (2.98, 3.01), True)
+        assert r["reading"]["reading"] == "no" and r["reading"]["range_excludes_0"] is True and r["reading"]["ahead"] == 4 and "The range doesn't include 0.** A gain is likely there" in page and "written after the numbers were seen" in page, page[:900]
+        assert "no, which means no gain of 15% or more.** That much is ruled out" in page and "The sources lost 7% fewer ships a minute than agents from nothing" in page and "side of harm" not in page
+        assert abs(r["beside"]["side"]["taught seed 5"]["ships_per_min_before_boss"] - 2.80 / 0.9) < 1e-9 and r["beside"]["side"]["taught seed 5"]["game_overs"] == 20 and abs(r["beside"]["side"]["fresh seed 3"]["points_per_min"] - 30000) < 1e-6
+        assert abs(r["beside"]["spread"]["fresh"] - reading.spread([3.0, 3.02, 2.98, 3.01])) < 1e-12 and all(abs(x["gain"] - r["metrics"]["gain"]["value"]) < 1e-9 for x in r["beside"]["by_line"]) and len(r["beside"]["by_line"]) == 24
+        assert set(r["beside"]["head_start_frames"].values()) == {0}, "made-up agents halve their losses at 8M: the sources are under the fresh level only over the stretch that is read"
+        r, page, _ = case(tmp, "small harm", (3.0, 3.02, 2.98, 3.01), (2.80, 2.78), (2.82, 2.79), True)
+        assert r["reading"]["reading"] == "no" and r["reading"]["range_excludes_0"] is True and "on the side of harm.** The sources are likely behind" in page and "A gain is likely there" not in page and "lost 7% more ships" in page
+        assert set(r["beside"]["head_start_frames"].values()) == {None} and "0 of 4 sources reach the fresh agents' final level" in page
+        r, page, _ = case(tmp, "none at all", (3.0, 2.9, 3.1, 3.05), (3.0, 3.1, 2.9, 3.05), (2.9, 3.05), True)
+        assert r["reading"]["reading"] == "no" and r["reading"]["range_excludes_0"] is False and "The range doesn't include 0" not in page and "started 45 minutes after" not in page and "Four pairs were trained" not in page
+        # The late pair's notes and the pair count come with the pair "again" only.
+        _, page, _ = case(tmp, "again too", (2.80, 2.78, 2.82, 2.79), (3.0, 3.02, 2.98, 3.01), (1.0, 1.0), False)
+        assert "started 45 minutes after" in page and "Four pairs were trained, not the plan's three" in page and "failing, which is why two more agents were trained" in page
         # How far the control repeats the stored run: counted from the first iteration, and a later row that agrees again doesn't count.
         row = lambda i, x=0.0: {"iteration": i, "t": float(i), "sps": 1.0 + i, "sps_recent": 2.0, "entropy": 3.0 - i / 100 + x, "counted": {"kills": i}}  # noqa: E731
         old = [row(i) for i in range(1, 9)]

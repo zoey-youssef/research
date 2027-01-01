@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "experiment": "2026-12-31-far-rung",
- "date": "2027-01-01",
+ "date": "2026-12-31",
  "commits": [
   {
    "dirty": false,
@@ -141,10 +141,32 @@
  "wall_clock_s": 12030.0,
  "invocations": [
   {
-   "start": "2026-12-31T17:31:40Z",
-   "wall_s": 12030.0,
+   "start": "2026-12-31T20:02:10Z",
+   "wall_s": 3000.0,
    "sha": "1b6233ea726f20615be7f605f95f515a88286e4a",
-   "dirty": false
+   "dirty": false,
+   "pair": "taught"
+  },
+  {
+   "start": "2026-12-31T20:55:42Z",
+   "wall_s": 3006.0,
+   "sha": "1b6233ea726f20615be7f605f95f515a88286e4a",
+   "dirty": false,
+   "pair": "untaught"
+  },
+  {
+   "start": "2026-12-31T21:48:54Z",
+   "wall_s": 3024.0,
+   "sha": "1b6233ea726f20615be7f605f95f515a88286e4a",
+   "dirty": false,
+   "pair": "fresh"
+  },
+  {
+   "start": "2026-12-31T23:24:25Z",
+   "wall_s": 3000.0,
+   "sha": "1b6233ea726f20615be7f605f95f515a88286e4a",
+   "dirty": false,
+   "pair": "again"
   }
  ],
  "env": {
@@ -178,7 +200,22 @@
    "typing-extensions==4.16.0",
    "zstandard==0.25.0"
   ],
-  "python": "3.12.16"
+  "python": "3.12.16",
+  "training": {
+   "device": "cuda",
+   "gpu": {
+    "cuda": "12.8",
+    "driver": "621.01",
+    "memory_bytes": 10736762880,
+    "name": "NVIDIA GeForce RTX 3080"
+   },
+   "harness": {
+    "changed": false,
+    "commit": "664eaab20fede5c8d99cef400a34e89711f29ba7"
+   },
+   "system": "Windows-11-10.0.26200-SP0",
+   "torch": "2.10.0+cu128"
+  }
  },
  "reading": {
   "at": "8M to 10M frames",
@@ -203,6 +240,210 @@
    "fresh seed 3",
    "fresh seed 4"
   ],
-  "stored_fresh_agents_count": false
+  "stored_fresh_agents_count": false,
+  "range_excludes_0": true,
+  "means": "by the plan's marks; \"no\" is no gain of 15% or more, not no gain"
+ },
+ "beside": {
+  "spread": {
+   "fresh": 0.022490890673944497,
+   "sources": 0.01592556308498353,
+   "n": 4
+  },
+  "side": {
+   "taught seed 5": {
+    "game_overs": 518,
+    "bosses_reached": 171,
+    "bosses_beaten": 6,
+    "points_per_min": 35152.88077441406,
+    "bombs_per_min": 7.782763183593749,
+    "return_of_a_game": 56.981428571428424,
+    "ships_per_min_before_boss": 2.5999743269306257,
+    "ships_per_min_at_boss": 3.982492871079094,
+    "share_of_time_at_boss": 0.07808203125
+   },
+   "taught seed 6": {
+    "game_overs": 534,
+    "bosses_reached": 143,
+    "bosses_beaten": 9,
+    "points_per_min": 34940.501308593746,
+    "bombs_per_min": 8.078001562499999,
+    "return_of_a_game": 55.13153558052419,
+    "ships_per_min_before_boss": 2.708544325636741,
+    "ships_per_min_at_boss": 4.089133836524301,
+    "share_of_time_at_boss": 0.06365625
+   },
+   "untaught seed 7": {
+    "game_overs": 526,
+    "bosses_reached": 165,
+    "bosses_beaten": 4,
+    "points_per_min": 34115.266365234376,
+    "bombs_per_min": 7.969689257812499,
+    "return_of_a_game": 55.58300380228122,
+    "ships_per_min_before_boss": 2.6308626886223383,
+    "ships_per_min_at_boss": 4.276254980079681,
+    "share_of_time_at_boss": 0.071083984375
+   },
+   "untaught seed 8": {
+    "game_overs": 518,
+    "bosses_reached": 197,
+    "bosses_beaten": 21,
+    "points_per_min": 36067.630596679686,
+    "bombs_per_min": 7.72686005859375,
+    "return_of_a_game": 56.235714285714145,
+    "ships_per_min_before_boss": 2.546105633726769,
+    "ships_per_min_at_boss": 4.122599612319621,
+    "share_of_time_at_boss": 0.09068359375
+   },
+   "again seed 9": {
+    "game_overs": 567,
+    "bosses_reached": 124,
+    "bosses_beaten": 4,
+    "points_per_min": 34102.35623730469,
+    "bombs_per_min": 8.5077568359375,
+    "return_of_a_game": 51.444938271604734,
+    "ships_per_min_before_boss": 2.8886394273710674,
+    "ships_per_min_at_boss": 4.21439952523109,
+    "share_of_time_at_boss": 0.054302734375
+   },
+   "again seed 10": {
+    "game_overs": 579,
+    "bosses_reached": 73,
+    "bosses_beaten": 3,
+    "points_per_min": 32970.16072851562,
+    "bombs_per_min": 8.696429882812499,
+    "return_of_a_game": 50.3253540587217,
+    "ships_per_min_before_boss": 2.996954742489921,
+    "ships_per_min_at_boss": 3.996172633585512,
+    "share_of_time_at_boss": 0.032787109375
+   },
+   "fresh seed 3": {
+    "game_overs": 546,
+    "bosses_reached": 125,
+    "bosses_beaten": 4,
+    "points_per_min": 35025.089724609374,
+    "bombs_per_min": 8.2701685546875,
+    "return_of_a_game": 54.18161172161154,
+    "ships_per_min_before_boss": 2.787281304680271,
+    "ships_per_min_at_boss": 4.35520389531345,
+    "share_of_time_at_boss": 0.05134375
+   },
+   "fresh seed 4": {
+    "game_overs": 566,
+    "bosses_reached": 97,
+    "bosses_beaten": 3,
+    "points_per_min": 33949.828054687496,
+    "bombs_per_min": 8.5217326171875,
+    "return_of_a_game": 51.675406360423814,
+    "ships_per_min_before_boss": 2.9151719236911218,
+    "ships_per_min_at_boss": 4.15001364628821,
+    "share_of_time_at_boss": 0.0429375
+   }
+  },
+  "by_line": [
+   {
+    "frames": 409600,
+    "gain": 0.031838243001734656
+   },
+   {
+    "frames": 819200,
+    "gain": 0.026227257518200764
+   },
+   {
+    "frames": 1228800,
+    "gain": -0.018344272664326366
+   },
+   {
+    "frames": 1638400,
+    "gain": 0.021554193214296857
+   },
+   {
+    "frames": 2048000,
+    "gain": 0.05428347008651346
+   },
+   {
+    "frames": 2457600,
+    "gain": 0.048572656778804735
+   },
+   {
+    "frames": 2867200,
+    "gain": 0.07050047741330612
+   },
+   {
+    "frames": 3276800,
+    "gain": 0.05612271507528843
+   },
+   {
+    "frames": 3686400,
+    "gain": 0.0704632572656666
+   },
+   {
+    "frames": 4096000,
+    "gain": 0.06828411373568233
+   },
+   {
+    "frames": 4505600,
+    "gain": 0.049636367737028064
+   },
+   {
+    "frames": 4915200,
+    "gain": 0.07783749238768756
+   },
+   {
+    "frames": 5324800,
+    "gain": 0.06065888447353762
+   },
+   {
+    "frames": 5734400,
+    "gain": 0.0709177440531975
+   },
+   {
+    "frames": 6144000,
+    "gain": 0.07237186887488312
+   },
+   {
+    "frames": 6553600,
+    "gain": 0.0941980661818107
+   },
+   {
+    "frames": 6963200,
+    "gain": 0.060928971384260344
+   },
+   {
+    "frames": 7372800,
+    "gain": 0.07475371548983833
+   },
+   {
+    "frames": 7782400,
+    "gain": 0.07967429507486734
+   },
+   {
+    "frames": 8192000,
+    "gain": 0.05852262787537332
+   },
+   {
+    "frames": 8601600,
+    "gain": 0.06088064160629303
+   },
+   {
+    "frames": 9011200,
+    "gain": 0.09170416490345679
+   },
+   {
+    "frames": 9420800,
+    "gain": 0.07125689411403369
+   },
+   {
+    "frames": 9830400,
+    "gain": 0.08011593107023574
+   }
+  ],
+  "head_start_frames": {
+   "taught seed 5": 3276800,
+   "taught seed 6": 3276800,
+   "untaught seed 7": 2457600,
+   "untaught seed 8": 2048000
+  },
+  "fresh_level": 2.9596852621631426
  }
 }

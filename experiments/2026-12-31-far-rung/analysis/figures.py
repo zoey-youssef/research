@@ -45,7 +45,7 @@ def main(folder=os.path.join(HERE, "analysis"), out=HERE):
     groups = lambda a, k=3: [a["lines"][i : i + k] for i in range(0, len(a["lines"]) - k + 1, k)]  # noqa: E731
     lines(axes[0], lambda a: ([g[-1]["frames"] / M for g in groups(a)], [sum(q["entropy"] for q in g) / len(g) for g in groups(a)]), "Entropy of the choices")
     lines(axes[1], lambda a: ([g[-1]["frames"] / M for g in groups(a)], [sum(q["return"] for q in g) / max(1, sum(q["games"] for q in g)) for g in groups(a)]), "Return of a game")
-    lines(axes[2], lambda a: ([d["frames"] / M for d in a["drift"]], [d["drift"] for d in a["drift"]]), "The encoder's drift from its start (1 minus the cosine)")
+    lines(axes[2], lambda a: ([d["frames"] / M for d in a["drift"]], [d["drift"] for d in a["drift"]]), "The encoder's drift from its start")
     axes[2].set_xscale("log")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "figures", "training.png"), dpi=110)
