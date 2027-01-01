@@ -78,6 +78,8 @@ def page(curves, facts, sources, fresh, got, early, metrics):
         "# far-rung - do stored two-game networks learn Batsugun faster than agents from nothing?: results", "", SAYS[got["reading"]], "",
         "- **The gain is %s** (%s to %s, Welch's 95%% range), from ships lost a minute in training's own games at 8M to 10M frames." % (pct(got["gain"]), pct(got["range"][0]), pct(got["range"][1])),
         "- **%d of 4 sources are ahead** of the fresh agents' mean, %d behind." % (got["ahead"], got["behind"]),
+        *(["- **The range doesn't include 0.** A gain is likely there, and it is under the 10% that a \"yes\" asks for. The marks have no name for that; with one seed a source it is a lead, not a finding."] if got["reading"] == marks.NO and got["range"][0] > 0 else []),
+        *(["- **The range doesn't include 0, on the side of harm.** The sources are likely behind, by less than the 10% that \"harm\" asks for."] if got["reading"] == marks.NO and got["range"][1] < 0 else []),
         "- **By kind,** without a reading: taught %s, untaught %s.%s" % (pct(got["kinds"]["taught"]), pct(got["kinds"]["untaught"]), " **%s:** a lead about what to carry over, not a \"yes\"." % got["split"].capitalize() if got["split"] else ""),
         "- **Each source has one seed here,** so source and seed can't be told apart.",
         "- **The frames that are read run from 7.78M to 9.83M:** log lines come every 409,600 frames. It is the same for all eight agents.",
@@ -85,6 +87,7 @@ def page(curves, facts, sources, fresh, got, early, metrics):
         "- **The stored fresh agents %s.**" % ("count: the control repeated their log rows at iterations 50 and 100 in every field, on the same surroundings" if control["counts"] else "don't count, so two more agents were trained from nothing. The control's log rows at iterations 50 and 100 differ from theirs in %d places" % control["control_differences"]),
         *(["- **Up to the stored run's stop the control repeats it in every field:** " + "; ".join("seed %s for iterations 1 to %d of %d (the stored run was stopped at %s)" % (s, c["same_until"], c["of"], ", ".join(map(str, c["stored_stops"])) or "none") for s, c in sorted(course.items())) + ". So this code trains as the stored code did; what parts them isn't isolated, and it begins where the stored run was stopped."] if course else []), "",
         "![Ships lost a minute in training, sources beside fresh agents](figures/answer.png)", "",
+        "Dotted lines: the stored fresh agents, shown and not read. The grey band is the stretch that is read.", "",
         "Experiment `%s`, trained at research `%s`, exploratory. Plan: [plan.md](plan.md). Machine-readable results: [results.json](results.json). Written by [analysis/reading.py](analysis/reading.py)." % (os.path.basename(HERE), facts["commits"][0]["sha"][:8]), "",
         "## The number", "", line("Agent", "Began from", "Ships lost a minute, 8M to 10M", "Against the fresh mean", "At 4M to 6M"), line(*["---"] * 5),
     ]
@@ -118,6 +121,8 @@ def page(curves, facts, sources, fresh, got, early, metrics):
         "That writes this page, results.json and the figures again from the numbers kept beside them. The training isn't repeated. What can be run again is exact, with the plan's tolerances:", "",
         "- tolerance carried_differences: 0", "- tolerance control_differences: 0", "- tolerance changed_settings: 0", "",
         "## Notes", "",
+        *(["- **The last pair of agents from nothing started 45 minutes after the third pair ended.** Its first start was refused: one read of a stored network on the PC gave another SHA-256 than the plan's. The file was unchanged, three more reads gave the plan's, and the same job then trained the pair. Nothing that was trained before is touched by it.",
+           "- **What a wrong read would do elsewhere:** the stored networks and their pictures are hashed before every start, a saved state must load as what was saved, and a kept network must give its stored answers, so a wrong read of any of those stops the run. The game's own files are hashed before a start but read again by the emulator, and the Python packages aren't hashed at all: a wrong read there could go unseen."] if any(curves[k]["pair"] == "again" for k in curves) else []),
         "- **Training:** %s minutes of work, by pair: %s." % ("%.0f" % sum(s["worked_min"] for s in facts["status"].values()), ", ".join("%s %.0f" % (p, s["worked_min"]) for p, s in facts["status"].items())),
         "- **results.json is marked exploratory,** since the training isn't repeated. `env` lists the Mac's packages.", ""]
     return "\n".join(out)
