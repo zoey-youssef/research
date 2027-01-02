@@ -332,7 +332,7 @@ Questions: [How should a reward for a pixel shmup agent be built so that one pro
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
-Notes: 20 (0 skimmed, 20 read, 0 verified)
+Notes: 21 (0 skimmed, 21 read, 0 verified)
 
 Area page: [areas/generalization.md](areas/generalization.md)
 
@@ -356,6 +356,7 @@ Questions: [What keeps a pixel policy working when colours, backgrounds or art c
 - raileanu2021automatic (2021): Automatic Data Augmentation for Generalization in Reinforcement Learning
 - schwarzschild2021algorithm (2021): Can You Learn an Algorithm? Generalizing from Easy to Hard Problems with Recurrent Networks
 - taiga2023pretraining (2023): Investigating multi-task pretraining and generalization in reinforcement learning
+- weissenbacher2024symmetry (2024): SiT: Symmetry-Invariant Transformers for Generalisation in Reinforcement Learning
 - wortsman2022robust (2022): Robust fine-tuning of zero-shot models
 - yuan2022pretrained (2022): Pre-Trained Image Encoder for Generalizable Visual Reinforcement Learning
 
