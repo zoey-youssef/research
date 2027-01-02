@@ -55,7 +55,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 58 (0 skimmed, 58 read, 0 verified)
+Notes: 59 (0 skimmed, 59 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -90,6 +90,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - kornblith2019similarity (2019): Similarity of Neural Network Representations Revisited
 - krizhevsky2012imagenet (2012): ImageNet Classification with Deep Convolutional Neural Networks
 - kumar2022finetuning (2022): Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution
+- lee2026gaze (2026): Gaze on the Prize: Shaping Visual Attention with Return-Guided Contrastive Learning
 - levine2016visuomotor (2016): End-to-End Training of Deep Visuomotor Policies
 - lingsch2026ariadne (2026): Ariadne: Discrete Tokenization for the Physical Sciences on Arbitrary Domains
 - liu2022convnet (2022): A ConvNet for the 2020s
