@@ -18,6 +18,7 @@ import torch.nn.functional as F
 from torch import nn
 from torch.profiler import record_function
 
+from .centre import scaled
 from .encoders import NORM_EPS, Attention, Block
 
 
@@ -90,6 +91,7 @@ class Squares(nn.Module):
             raise ValueError("width %d doesn't divide into heads of %d" % (width, head_width))
         self.in_channels, self.obs_hw, self.square, self.games, self.own_vectors = in_channels, (h, w), square, games, own_vectors
         self.out_dim = width
+        self.centre = None
         cells = (h // square) * (w // square)
         self.cut = nn.Linear(in_channels * square * square, width)
         self.where = nn.Parameter(0.02 * torch.randn(cells, width))
@@ -121,8 +123,8 @@ class Squares(nn.Module):
         scale_row = row if scale_game is None else self._rows(scale_game, n, "scale_game")
         p = self.square
         with record_function("squares/cut"):
-            x = x.reshape(n, c, h // p, p, w // p, p).permute(0, 2, 4, 1, 3, 5).reshape(n, -1, c * p * p)
-            x = torch.cat([self.token[row].unsqueeze(1), self.cut(x.float() / 255.0) + self.where], 1)
+            x = scaled(x, self.centre).reshape(n, c, h // p, p, w // p, p).permute(0, 2, 4, 1, 3, 5).reshape(n, -1, c * p * p)
+            x = torch.cat([self.token[row].unsqueeze(1), self.cut(x) + self.where], 1)
             g = F.normalize(self.vector, dim=-1)[scale_row]
         for i, block in enumerate(self.blocks):
             with record_function("squares/block%d" % i):

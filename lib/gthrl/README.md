@@ -45,6 +45,7 @@ memory guard, a JSONL curve, a summary and `--resume`; `check.sh --mps` runs it 
 | `device` | `resolve` a named device (or `"auto"`: CUDA, MPS, CPU) and refuse one the machine lacks; `describe` it; the MPS generator's state, which `gthrun.resume.rng_state` leaves out |
 | `encoders` | `NatureCNN` (DQN's, CleanRL's), `ImpalaCNN` (Espeholt et al. 2018: three conv + max-pool + two residual block stages), `make_encoder(kind, in_channels=, obs_hw=)`; `Staged`: an encoder from a list of stages, IMPALA's and attention blocks ("Stages") |
 | `squares` | `Squares`: a transformer without convolutions over squares of the picture, told its game by a token ("Squares and a game token") |
+| `centre` | `Centre`: an encoder's pictures less a fixed mean picture, over one spread, for runs that ask for it ("Centred pictures") |
 | `policy` | `ActorCritic`: encoder, optional LSTM core (CleanRL's ppo_atari_lstm.py), one actor and critic per game (`Head`: a name and an action mask), or shared by games (`head_of_game`); hands the game on to an encoder that is told it |
 | `envs` | `retro_env` (a picklable `RetroEnv` factory, every protocol choice required; `record=` records each episode), `CLEANRL_ATARI`, `FireOnReset`, the masks `atari_minimal_mask` and `distinct_actions_mask`, `game_config` |
 | `readouts` | `readout` (one game's score, stage, cleared, lives lost, frames and each reward term's sum, from RAM and `info["reward_terms"]`), `VecReadouts` (the same per environment of a same-step-autoreset vector env, plus per-iteration term sums per game) |
@@ -324,7 +325,7 @@ flowchart LR
   33%, 5 to 8%). In Pong it stays blind: a small one (12-pixel squares, width 64, 2 blocks) didn't learn in 1.5M steps
   (mean score of the last 20 games -20.2, Nature +13.0). Less each pixel's mean over random play the same network reached +4.4, with
   `qkv`'s weights starting 4 times larger -0.5 (uneven), and at a learning rate of 0.001 -20.4. One seed each, on a Mac, 2027-01-01.
-  **Neither cure is built in**, and whether our games' pictures need one hasn't been tested.
+  The first is there to ask for ("Centred pictures"), the second isn't built, and whether our games' pictures need one hasn't been tested.
 - **The game's vector of 32 numbers hardly turned** in a small trial (120 updates): what a game's scales become is
   learned in the shared layer behind it, so don't read anything into how alike the games' vectors end up.
 - **Attention on MPS is written out** (two products and a softmax, `squares.written_out`), as it is faster there than
@@ -351,6 +352,34 @@ flowchart LR
   update's first look at it against the network asked with each environment's own game and with a wrong one, with both
   trainers; a teacher; test games; a resume; and two games with the same pictures and one head, where shooting pays in
   one and costs in the other, which it learns. Acting's tests (`tests/test_acting.py`) include it.
+
+## Centred pictures
+
+An encoder divides its pictures by 255. With a `centre.Centre` it also takes a fixed mean picture away and divides by one
+spread: `(x / 255 - mean) / spread`. What never changes is then 0, and what moves is all that the first layer sees.
+It is off unless a run asks for it, and every encoder here takes it (`nature`, `impala`, `Staged`, `Squares`):
+
+```python
+from gthrl.centre import Centre
+
+net.centre = Centre(12, (160, 112))      # before the policy goes to its device and the trainer is made
+net.centre.measure(pictures)             # uint8 [N, 12, 160, 112]: stacked as the policy sees them, of random play
+```
+
+- **Measured once, before training, and fixed.** The mean has a number for each pixel of each stacked channel; the spread is one
+  number, the root of the mean squared distance from the mean. Nothing updates them, since a change would move every feature
+  under the policy. A `Centre` that was never measured raises at the first pass.
+- **Which pictures is the experiment's choice**, and part of its method: how many, how far apart, from how many games. Random play sees the
+  first stage only, so later backgrounds are centred on the first one's mean. The Pong runs took 128 pictures, 25 decisions apart.
+- **One mean for all games** of a policy. Another game's pictures are centred on it too, so for several games measure on pictures of each.
+- **In the state:** both are buffers, so checkpoints, snapshots and copies carry them, and a policy made with a `Centre` loads them
+  without measuring. A state with a centre doesn't load into a policy without one, nor the other way round: it raises.
+- **Not with our kernels:** `encoder_kernels="fused"` raises, since the first kernel divides by 255 itself. On CUDA `impala` and `Staged`
+  therefore train centred on PyTorch's kernels, which are slower ("Our kernels and PyTorch's").
+- **Off, every encoder gives the bits it gave before.**
+- **Why it exists:** "Squares and a game token", on starting almost blind. Only `Squares` in Pong was trained with it, one seed.
+- **Tested** (`tests/test_centre.py`): against the formula, off against the plain division, what loads into what, a training saved and resumed,
+  acting against the update, and what is refused.
 
 ## Learning in parts
 

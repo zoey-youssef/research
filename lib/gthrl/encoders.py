@@ -10,6 +10,7 @@
   (`Attention`, with `Project` and `Norm`), in any order. ``impala`` is `Staged` with three `Conv` stages.
 
 All divide by 255 themselves, so rollouts keep uint8 frames (a quarter of float32's memory).
+Each has a `centre`, None as it is made, or a `gthrl.centre.Centre` that also takes a mean picture away.
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ from dataclasses import dataclass
 import torch
 import torch.nn.functional as F
 from torch import nn
+
+from .centre import scaled
 
 ENCODERS = ("nature", "impala")
 
@@ -39,6 +42,7 @@ def _flat_dim(trunk, in_channels, obs_hw):
 class NatureCNN(nn.Module):
     def __init__(self, in_channels, obs_hw, out_dim=512):
         super().__init__()
+        self.centre = None
         self.trunk = nn.Sequential(
             layer_init(nn.Conv2d(in_channels, 32, 8, stride=4)),
             nn.ReLU(),
@@ -52,7 +56,7 @@ class NatureCNN(nn.Module):
         self.out_dim = out_dim
 
     def forward(self, x):
-        return self.head(self.trunk(x.float() / 255.0))
+        return self.head(self.trunk(scaled(x, self.centre)))
 
 
 class _Residual(nn.Module):
@@ -256,12 +260,13 @@ class Staged(nn.Module):
         self.trunk = nn.Sequential(*modules, nn.Flatten(), nn.ReLU())
         self.head = nn.Sequential(layer_init(nn.Linear(_flat_dim(self.trunk, in_channels, obs_hw), out_dim)), nn.ReLU())
         self.out_dim = out_dim
+        self.centre = None
         self.in_update = None  # set by `gthrl.fused.Fused` around the update
 
     def forward(self, x):
         if self.in_update is not None and torch.is_grad_enabled():
             return self.in_update(x)
-        return self.head(self.trunk(x.float() / 255.0))
+        return self.head(self.trunk(scaled(x, self.centre)))
 
 
 class ImpalaCNN(Staged):

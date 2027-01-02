@@ -218,6 +218,7 @@ class Fused:
         if not isinstance(encoder, Staged):
             raise ValueError("the fused kernels are for the impala encoder and others of stages (encoders.Staged), not %s" % type(encoder).__name__)
         self.encoder, self.obs_chw = encoder, tuple(obs_chw)
+        self._uncentred()
         _, h, w = self.obs_chw
         modules = list(encoder.trunk)[:-2]
         stages = [m for m in modules if isinstance(m, encoders._Stage)]
@@ -230,8 +231,13 @@ class Fused:
         # The attention blocks after them, by their place in the trunk (attention.py); what else is there stays PyTorch's.
         self.blocks = {i: attention.Kernels(m, device) for i, m in enumerate(modules) if isinstance(m, Block) and attend}
 
+    def _uncentred(self):
+        if self.encoder.centre is not None:  # the first kernel divides by 255 itself and would leave the mean in
+            raise ValueError("the fused kernels don't take the mean picture away (encoder.centre): encoder_kernels=\"torch\" does")
+
     @contextlib.contextmanager
     def used(self):
+        self._uncentred()
         self.encoder.in_update = self._features
         try:
             yield
