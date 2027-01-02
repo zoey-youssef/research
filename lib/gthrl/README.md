@@ -318,6 +318,13 @@ flowchart LR
   knowledge base compares these starts: they are a choice, not a finding.
 - **The token starts faint** beside the squares, so another game changes an untrained network's features by only 5 to
   7%; if telling the game brings no gain, this start is one untested reason why.
+- **It starts almost blind to small changes in a picture.** The token averages over all squares, and what is the same in every
+  picture outweighs what moves. Untrained, on random play, the features' spread over one game's pictures is 0.5% of their size in Pong
+  (`impala` and Nature 4%), 5 to 9% in Gunbird (`impala` 21 to 26%, `Staged` 3 to 6%) and 11 to 14% in Strikers 1945 (27 to
+  33%, 5 to 8%). In Pong it stays blind: a small one (12-pixel squares, width 64, 2 blocks) didn't learn in 1.5M steps
+  (mean score of the last 20 games -20.2, Nature +13.0). Less each pixel's mean over random play the same network reached +4.4, with
+  `qkv`'s weights starting 4 times larger -0.5 (uneven), and at a learning rate of 0.001 -20.4. One seed each, on a Mac, 2027-01-01.
+  **Neither cure is built in**, and whether our games' pictures need one hasn't been tested.
 - **The game's vector of 32 numbers hardly turned** in a small trial (120 updates): what a game's scales become is
   learned in the shared layer behind it, so don't read anything into how alike the games' vectors end up.
 - **Attention on MPS is written out** (two products and a softmax, `squares.written_out`), as it is faster there than
