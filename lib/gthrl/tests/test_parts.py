@@ -7,7 +7,8 @@ import test_told
 import torch
 from rl_support import off
 
-from gthrl.encoders import make_encoder
+from gthrl import device as devices
+from gthrl.encoders import Attention, Conv, Norm, Project, Staged, make_encoder
 from gthrl.overlap import OverlapTrainer
 from gthrl.policy import ActorCritic, Head
 from gthrl.ppo import Teacher, Trainer
@@ -49,7 +50,7 @@ def test_the_parts_gradients_add_up_to_the_wholes(kind, sizes, norm_adv, testcor
             tr.pass_size, seen = size, []
             hook = tr.policy.encoder.register_forward_pre_hook(lambda _, args: seen.append(len(args[0])))
             tr.optimizer.zero_grad()
-            parts = tr._gradient(b, mb, envs)
+            parts = tr._gradient_in_parts(b, mb, envs)
             hook.remove()
             return [None if p.grad is None else p.grad.cpu().clone() for p in tr.policy.parameters()], {k: float(v) for k, v in parts.items()}, seen
 
@@ -90,6 +91,47 @@ def test_a_training_in_parts(kind, cls, testcore, device, tmp_path):
         assert off(x, y) < 1e-2
     _, rows = train(None, load=path)
     assert [(r["iteration"], r["pass_size"]) for r in rows] == [(2, None)]
+
+
+@pytest.mark.parametrize("kind", ["impala", "staged"])
+def test_parts_with_the_update_kernels(kind, testcore, device):
+    """`impala` and `Staged` in uneven parts against whole, on CUDA with our own kernels (``encoder_kernels="fused"``)."""
+    torch.manual_seed(0)
+    stages = [Conv(16), Conv(32), Conv(32), Project(64), Attention(64, 4, 128, "gelu", "layer", "learned"), Norm("layer")]
+    encoder = make_encoder("impala", in_channels=4, obs_hw=OBS) if kind == "impala" else Staged(4, OBS, stages=stages, out_dim=64)
+    policy = ActorCritic(encoder, recurrent_hidden=None, heads=[Head.of("x", np.ones(144, bool))])
+    cfg, kernels = test_told.config(frame_stack=4, num_minibatches=1), "fused" if device == "cuda" else "torch"
+    tr = test_told.make(OverlapTrainer, testcore, policy, device, games=[0] * 4, cfg=cfg, encoder_kernels=kernels)
+    try:
+        tr.game_np = tr.game.cpu().numpy()
+        tr._reset_envs()
+        b = tr._batch(*tr._rollout()[:2])
+        with torch.no_grad():
+            for p in tr.policy.parameters():
+                p.add_(0.02 * torch.randn_like(p))
+        (mb, envs), = tr._minibatches()
+        got = []
+        for size in (None, 40, 7):
+            tr.pass_size = size
+            tr.optimizer.zero_grad()
+            with devices.conv_tf32(False):
+                tr._gradient_in_parts(b, mb, envs)
+            got.append(torch.cat([p.grad.cpu().flatten() for p in tr.policy.parameters()]))
+        # As one vector: a pooling or ReLU near a tie may fall the other way in parts, which moved one layer's gradient by
+        # 2e-4 of its size in fp32 and none in fp64.
+        assert all(off(some, got[0]) < 1e-4 for some in got[1:])
+    finally:
+        tr.envs.close()
+
+
+def test_a_trainer_with_its_own_epochs_refuses_it(testcore):
+    class Own(Trainer):
+        def _epochs(self, advantages, returns):
+            return super()._epochs(advantages, returns)
+
+    with pytest.raises(ValueError, match="Own learns its minibatches itself"):
+        trainer(testcore, "cpu", "stack", Own, pass_size=16)
+    trainer(testcore, "cpu", "stack", Own).envs.close()
 
 
 def test_wrong_sizes_are_refused(testcore):

@@ -170,10 +170,11 @@ def test_dead_units_of_an_encoder_that_is_told_its_game(testcore):
 
         def __init__(self):
             super().__init__()
-            self.w, self.relu, self.seen = torch.nn.Parameter(torch.eye(3)), torch.nn.ReLU(), []
+            self.w, self.relu, self.seen, self.pictures = torch.nn.Parameter(torch.eye(3)), torch.nn.ReLU(), [], []
 
         def forward(self, x, game):
             self.seen.append(game)
+            self.pictures.append(x[:, 0, 0, 0])
             return self.relu(self.w[game] - 0.5 + 0 * x.float().mean((1, 2, 3))[:, None])
 
     encoder = Told()
@@ -184,5 +185,13 @@ def test_dead_units_of_an_encoder_that_is_told_its_game(testcore):
     try:
         tr.train()
         assert set(tr.details["dead_units"]) == {"relu"}
+        for env in range(tr.n):  # pictures that say which environment they are from
+            tr.obs[:, env] = env
+        encoder.seen, encoder.pictures = [], []
+        look = details.Details(tr, tr.before)
+        look.minibatches = [torch.zeros(3)]
+        look.tensors(torch.zeros(1), torch.zeros(1))
+        envs = torch.cat(encoder.pictures).tolist()
+        assert set(envs) == set(range(tr.n)) and torch.cat(encoder.seen).tolist() == [GAMES[e] for e in envs]
     finally:
         tr.envs.close()

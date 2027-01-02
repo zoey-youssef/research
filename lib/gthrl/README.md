@@ -410,11 +410,11 @@ network whose kept maps don't fit on the card: it saves memory and costs a littl
 - **Only the update is in parts.** The rollout's passes are as large as its groups, and the value after it takes every
   environment at once.
 - **Not in phase 1:** `kickstart.Imitation` still learns its minibatches whole.
-- **An experiment's own trainer** that replaces `_epochs` (the several-games learners do, with parts of their own) doesn't
-  get it unless it calls `_gradient`.
+- **An experiment's own trainer** that replaces `_epochs` (the several-games learners do, with parts of their own, `at_once`)
+  doesn't get it: `pass_size` raises there, as it would be logged and do nothing.
 - **Tested** (`tests/test_parts.py`): every weight's gradient and every logged number against the whole minibatch's, to
   1e-4 of its size, for stacked frames, an LSTM and `Squares`, with uneven parts and two teachers that each know some
-  of the games; short trainings with both trainers; and a resume with another size.
+  of the games; short trainings with both trainers; a resume with another size; and `impala` and `Staged`, on CUDA with our own kernels.
 
 ## The encoder's kernels
 

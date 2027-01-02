@@ -240,7 +240,7 @@ class Trainer:
         encoder_kernels: what computes the encoder in the update, "torch" or "fused" (README.md,
             "The encoder's kernels", "The attention block's kernels"); kept as ``conv_tf32`` is.
         pass_size: the most decisions that go through the network at once in the update, or None: a minibatch whole.
-            A larger minibatch is learned in parts whose gradients add up to its own (`_gradient`; README.md,
+            A larger minibatch is learned in parts whose gradients add up to its own (`_gradient_in_parts`; README.md,
             "Learning in parts"). A recurrent policy's parts are whole environments. Each iteration's log has it;
             a resumed run may have another.
         about: what the run is (its id, experiment, arm, core build, ...), a dict for the header of ``times.jsonl``
@@ -290,6 +290,8 @@ class Trainer:
         least = config.num_steps if policy.recurrent else 1
         if pass_size is not None and pass_size < least:
             raise ValueError("pass_size must be at least %d%s, not %r" % (least, ", one environment's steps" if policy.recurrent else "", pass_size))
+        if pass_size is not None and type(self)._epochs is not Trainer._epochs:
+            raise ValueError("%s learns its minibatches itself (`_epochs`), so pass_size would be logged and do nothing" % type(self).__name__)
         self.pass_size = pass_size
         self.total_steps = int(total_steps)
         self.num_iterations = self.total_steps // self.batch_size
@@ -509,7 +511,7 @@ class Trainer:
             valid = b_tvalid[k][mb].float()
             # The recorded logits are already divided by the temperature.
             kl = distill_kl(b_tlogits[k][mb], logits, 1.0)
-            # A part of a minibatch is given what its sum is divided by (`_gradient`).
+            # A part of a minibatch is given what its sum is divided by (`_gradient_in_parts`).
             kl = (kl * valid).sum() / (b["tcount"][k] if "tcount" in b else valid.sum().clamp(min=1.0))
             loss = loss + weight * kl
             parts["distill_kl_%d" % k] = kl.detach()
@@ -526,7 +528,7 @@ class Trainer:
         per, steps = self.pass_size // self.cfg.num_steps, mb.reshape(self.cfg.num_steps, -1)
         return [(at.reshape(-1), some) for at, some in zip(steps.split(per, 1), envs.split(per), strict=True)]
 
-    def _gradient(self, b, mb, envs):
+    def _gradient_in_parts(self, b, mb, envs):
         """Adds the gradient of `_loss` on the minibatch ``mb`` to the weights' ``grad``; returns the loss's parts for the log.
 
         In `_parts` it is the whole minibatch's gradient but for rounding: the advantages are normalised over all of it
@@ -588,7 +590,7 @@ class Trainer:
             epochs += 1
             for mb, envs in self._minibatches():
                 self.optimizer.zero_grad()
-                parts = self._gradient(b, mb, envs)
+                parts = self._gradient_in_parts(b, mb, envs)
                 approx_kl = parts["approx_kl"]
                 for k, v in parts.items():
                     sums[k] += v
