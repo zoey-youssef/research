@@ -8,6 +8,7 @@ first, then terms of art.
 ## Terms
 
 <!-- Abbreviations. -->
+- AE: autoencoder: a network trained to rebuild its input from a smaller code
 - CR [notes: huang2026harness]: Conflict Resolution: a MemoryAgentBench task asking for the newest of contradicting facts
 - DARTS: Differentiable Architecture Search: a neural architecture search method that relaxes the choice of operations so gradients can pick them
 - DIAYN: Diversity Is All You Need: a skill-discovery method that rewards each latent-conditioned skill for visiting states from which a learned discriminator can tell which skill is running
