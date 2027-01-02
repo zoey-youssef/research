@@ -7,7 +7,7 @@ import random
 import tempfile
 
 KIND = "hand-worked, planted fault"
-WHAT = "what is left of the old skill is a hand-worked number, and the page's words change at half; a stored network played twice with one seed gives the same games; a test that was cut off goes on without a game twice; a player short of a game gives no reading; a changed file or another network's is refused; parents that don't beat random play give no reading"
+WHAT = "what is left of the old skill is a hand-worked number, and the page's words change at half; the first sentence hangs on the comparison with networks that never played it, on both sides of its range; a stored network played twice with one seed gives the same games; a test that was cut off goes on without a game twice; a player short of a game gives no reading; a changed file or another network's is refused; parents that don't beat random play give no reading"
 
 
 def rule():
@@ -56,7 +56,25 @@ def luck():
     assert many["never_left"][0] < 1 < many["never_left"][1] and many["two_under_never"][0] < -1 / 3 < many["two_under_never"][1], many
     b = known.beside(4.0, 3.0, 4.5, 5.0)
     assert (b["never"], b["never_left"]) == (4.5, 0.25) and abs(b["two_under_never"] - 1 / 9) < 1e-12
+    assert abs(b["beyond"] - 1 / 3) < 1e-12 and known.beside(4.5, 3.0, 4.5, 5.0)["beyond"] == 0 and known.beside(3.0, 3.0, 4.5, 5.0)["beyond"] == 1 and known.beside(4.0, 3.0, 3.0, 5.0)["beyond"] is None
     assert many == known.ranges(rows(4.0, 100), 60, 200)
+    return 7 + words()
+
+
+def words():
+    """The page's first sentence on both sides of its range, and where its games ended."""
+    from boss import known
+
+    say = lambda share, ends: known.headline({"beside": {"beyond": share}, "ranges": {"beyond": ends}})  # noqa: E731
+    for share, ends, start, number in ((0.0, [-0.12, 0.1], "No Gunbird skill can be seen", "about 10%"), (0.3, [0.01, 0.6], "Some Gunbird skill is left", "30%"), (-0.2, [-0.3, -0.1], "No Gunbird skill can be seen", "worse"),
+                                       (None, None, "Whether any Gunbird skill", "can't be read")):
+        said = say(share, ends)
+        assert said.startswith(start) and number in said and said.endswith("wasn't tested."), said
+    rows = known.made_up()
+    far = [{**r, "reached": int(i == 0)} for i, r in enumerate(rows)]
+    for games, sentence in ((rows, "All 112 games ended in stage 1"), (far, "Of 112 games 1 got past stage 1")):
+        got = known.found(games, 4, 60, 50)
+        assert dict(known.page(got)[1])["What the measure sees"][0].startswith(sentence) and got["groups"]["random"] == {"seconds": 60.0, "score": 1000.0}, got["groups"]
     return 6
 
 
@@ -94,6 +112,9 @@ def plays():
                 raise AssertionError("a player with a game too few or twice gave a reading")
             except ValueError:
                 pass
+    back = known.unpack(known.pack(rows))
+    key = lambda r: (r["player"], r["game"])  # noqa: E731
+    assert sorted(({c: r[c] for c in (*known.COLUMNS, "kind")} for r in rows), key=key) == sorted(back, key=key) and known.found(known.unpack(known.pack(put)), 2, 60, 20) == full, "the stored games aren't the played ones"
     return len(rows)
 
 

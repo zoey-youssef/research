@@ -7,7 +7,8 @@
 #   run.sh --resume        continues an interrupted run (with --smoke, an interrupted smoke).
 #   run.sh --exploratory   a full run on a dirty tree; every verdict recorded as inconclusive.
 # Other arguments go to src/main.py, which lists the folders they need; none is in the repo.
-#   (no --stage)           the checks, and the readings from the stored logs in src/stored/: this is what is reproduced. Nothing is trained.
+#   (no --stage)           the checks, and the reading of the Gunbird test from the stored games in src/stored/: this is what is reproduced. Nothing is trained.
+#   Of the stages only "known" belongs to this experiment; the others are 2026-12-31-family-psikyo's (src/main.py).
 #   --stage known --data-dir <folder> --rom-dir <folder> --sources <folder>    the Gunbird test on the Mac's processor (plan.md, "Before the training"): the networks that learnt Strikers 1945 last, the
 #                          ones they came from and random play play Gunbird untrained, into runs/<id>/known; it goes on where it was cut off. The folder (src/boss/known.py) is only read.
 #   --stage zero --data-dir <folder> --rom-dir <folder> --sources <folder>    stage 0 on the Mac's processor: the stored networks, their blind twins, random play and parked ships play

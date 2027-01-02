@@ -101,19 +101,20 @@ def reading(theirs, parents, rand):
 
 def beside(theirs, parents, strangers, rand):
     """What the plan's reading doesn't have, of four means (random play's number last): {"never": the networks' mean that never played Gunbird, "never_left": where they stand on the same scale, 0 random play and
-    1 the parents, "two_under_never": 1 minus the two-game networks' mean over theirs}."""
-    return {"never": strangers, "never_left": left(strangers, parents, rand), "two_under_never": 1 - theirs / strangers}
+    1 the parents, "two_under_never": 1 minus the two-game networks' mean over theirs, "beyond": how much of what the parents have over such networks is left, 0 none of it and 1 all, None when the parents don't
+    beat them}."""
+    return {"never": strangers, "never_left": left(strangers, parents, rand), "two_under_never": 1 - theirs / strangers, "beyond": left(theirs, parents, strangers)}
 
 
 def ranges(by, fps, resamples=RESAMPLES, seed=0):
-    """{"left": [low, high] at `RANGE`, "half": in how many of the resamples it is `HALF` or more, "resamples", and [low, high] of `beside`'s "never_left" and "two_under_never"}, by drawing again with replacement: the eight pairs of a network and its parent, each one's
+    """{"left": [low, high] at `RANGE`, "half": in how many of the resamples it is `HALF` or more, "resamples", and [low, high] of `beside`'s "never_left", "two_under_never" and "beyond"}, by drawing again with replacement: the eight pairs of a network and its parent, each one's
     games, random play's games, and the networks that never played Gunbird with theirs."""
     rng, keys = random.Random(seed), list(TWO)
 
     def again(name):
         return zero.number(rng.choices(by[name], k=len(by[name])), fps)
 
-    got, more = [], {"never_left": [], "two_under_never": []}
+    got, more = [], {"never_left": [], "two_under_never": [], "beyond": []}
     for _ in range(resamples):
         drawn = rng.choices(keys, k=len(keys))
         theirs, parents, rand = [again(two(k)) for k in drawn], [again(k) for k in drawn], again("random")
@@ -124,13 +125,13 @@ def ranges(by, fps, resamples=RESAMPLES, seed=0):
         if share is not None:
             got.append(share)
             for k, x in beside(mean(theirs), mean(parents), mean(strangers), rand).items():
-                if k in more:
+                if k in more and x is not None:
                     more[k].append(x)
     n = len(got)
 
     def ends(xs):
-        xs = sorted(xs)
-        return [xs[int((1 - RANGE) / 2 * (n - 1))], xs[int((1 + RANGE) / 2 * (n - 1))]] if n else None
+        xs, last = sorted(xs), len(xs) - 1
+        return [xs[int((1 - RANGE) / 2 * last)], xs[int((1 + RANGE) / 2 * last)]] if xs else None
 
     return {"resamples": n, "left": ends(got), "half": sum(1 for x in got if x >= HALF) / n if n else None, **{k: ends(xs) for k, xs in more.items()}}
 
@@ -138,7 +139,7 @@ def ranges(by, fps, resamples=RESAMPLES, seed=0):
 def found(rows, games=GAMES, fps=None, resamples=RESAMPLES):
     """What the test found, of all its games' rows. Raises unless every player has all its games, once."""
     fps, by = fps or G.GAMES[GAME].fps, {}
-    for r in rows:
+    for r in sorted(rows, key=lambda r: (r["player"], r["game"])):  # the ranges' draws mustn't hang on the order in which the games ended
         by.setdefault(r["player"], []).append(r)
     for name, kind, _ in players():
         if sorted(r["game"] for r in by.get(name, [])) != list(range(games_of(kind, games))):
@@ -150,7 +151,9 @@ def found(rows, games=GAMES, fps=None, resamples=RESAMPLES):
     if any(not x for x in strangers):
         raise ValueError("a network that never played Gunbird has no number")
     return {"games": games, "random_games": games_of("random", games), "players": table, "reading": read, "beside": beside(read["two"], read["parents"], mean(strangers), read["random"]),
-            "ranges": ranges(by, fps, resamples), "play_s": sum(r["seconds"] for r in rows)}
+            "ranges": ranges(by, fps, resamples), "past_stage_1": sum(1 for r in rows if r["reached"] > 0), "cut_off": sum(1 for r in rows if r["truncated"]),
+            "groups": {word: {"seconds": sum(r["all_frames"] for r in of) / fps / len(of), "score": sum(r["score"] for r in of) / len(of)}
+                       for word, names in GROUPS.items() for of in [[r for name in names() for r in by[name]]]}, "play_s": round(sum(r["seconds"] for r in rows), 1)}
 
 
 def run(folder, spec, stored, *, games=GAMES, processes=2, resamples=RESAMPLES, log=print):
@@ -171,3 +174,89 @@ def run(folder, spec, stored, *, games=GAMES, processes=2, resamples=RESAMPLES, 
             if k % 50 == 0 or k == len(jobs):
                 log("the Gunbird test: %d of %d games, %.0f s so far" % (k, len(jobs), time.time() - t0))
     return found(rows, games, spec.about.fps, resamples)
+
+
+GROUPS = {"parents": lambda: list(TWO), "two": lambda: [two(k) for k in TWO], "never": lambda: [never(s) for s in NEVER], "random": lambda: ["random"]}
+"""{a group: its players' names}, for what a game lasts and scores."""
+COLUMNS = ("player", "game", "seed", "ships", "frames", "all_frames", "decisions", "undirected", "shot_anew", "score", "reached", "truncated", "seconds")
+"""What is stored of a game: all of its row but how often each action came, and the player's kind, which `players` has."""
+STORED = "games.csv"
+
+
+def pack(rows):
+    """The games as text, a line each, by player and game: what lies in src/stored/."""
+    order = {name: i for i, (name, _, _) in enumerate(players())}
+    lines = [",".join(COLUMNS)] + [",".join(str(int(r[c]) if c == "truncated" else r[c]) for c in COLUMNS) for r in sorted(rows, key=lambda r: (order[r["player"]], r["game"]))]
+    return "\n".join(lines) + "\n"
+
+
+def unpack(text):
+    head, *lines = text.splitlines()
+    if tuple(head.split(",")) != COLUMNS:
+        raise ValueError("these aren't the test's games: %s" % head)
+    kinds = {name: kind for name, kind, _ in players()}
+    as_it_was = {"player": str, "seconds": float, "truncated": lambda x: bool(int(x))}
+    rows = [{c: as_it_was.get(c, int)(x) for c, x in zip(COLUMNS, line.split(","), strict=True)} for line in lines]
+    return [{**r, "kind": kinds[r["player"]]} for r in rows]
+
+
+def made_up(games=4):
+    """Games for the smoke, of every player: the two-game networks and those that never played Gunbird lose about 4 ships a minute, the others 3 and random play 5."""
+    rng, rows = random.Random(0), []
+    for name, kind, _ in players():
+        for g in range(games_of(kind, games)):
+            ships = {"random": 5}.get(name, 4 if name.startswith(("two-", "never-")) else 3) + rng.choice((-1, 0, 1))
+            rows.append({"player": name, "kind": kind, "game": g, "seed": g, "ships": ships, "frames": 3600, "all_frames": 3600, "decisions": 900, "undirected": 90, "shot_anew": 200, "score": 1000, "reached": 0,
+                         "truncated": False, "seconds": 1.0})
+    return rows
+
+
+def headline(got):
+    """What the test found, in one paragraph: the two-game networks beside those that never played Gunbird, which is what tells old skill from what Strikers 1945 gives by itself."""
+    low_high, share = got["ranges"]["beyond"], got["beside"]["beyond"]
+    untested = "How fast they would learn it again wasn't tested."
+    if share is None or low_high is None:
+        return "Whether any Gunbird skill is left can't be read: the networks that learnt Gunbird don't play it better than networks that never did. " + untested
+    low, high = low_high
+    if low > 0:
+        return "Some Gunbird skill is left in how they play: %.0f%% of what networks that learnt Gunbird have over networks that never played it (95%% range %.0f to %.0f%%). %s" % (100 * share, 100 * low, 100 * high, untested)
+    if high <= 0:
+        return "No Gunbird skill can be seen in how they play: they play it worse than networks that never played it. " + untested
+    return "No Gunbird skill can be seen in how they play, as little as in networks that never played it. Up to about %.0f%% of the old skill could be missed. %s" % (100 * high, untested)
+
+
+def page(got):
+    """(the page's first paragraphs, [(heading, lines)]) of `found`'s."""
+    r, b, u, t, g = got["reading"], got["beside"], got["ranges"], got["players"], got["groups"]
+    if r["left"] is None:
+        return ["The networks they came from don't beat random play, so nothing can be read."], []
+    pct = lambda x: "%.0f%%" % (100 * x)  # noqa: E731
+    ship = lambda name: "%.2f" % t[name]["number"]  # noqa: E731
+    line = lambda *c: "| " + " | ".join(str(x) for x in c) + " |"  # noqa: E731
+    total = sum(p["games"] for p in t.values())
+    first = [
+        "The test: do networks that learnt Gunbird and then Strikers 1945 still know Gunbird? " + headline(got),
+        "They lose %.2f ships a minute in Gunbird, networks that never played it %.2f, the networks they came from %.2f and random play %.2f. Against the networks that never played it that is %.1f%% fewer, 95%% range %.1f to %.1f%% (below 0 is more)."
+        % (r["two"], b["never"], r["parents"], r["random"], round(100 * b["two_under_never"], 1) + 0.0, 100 * u["two_under_never"][0], 100 * u["two_under_never"][1]),
+        "The plan's own number is %s (95%% range %s to %s), on a scale from random play at 0 to the networks they came from at 100%%; its rule says: %s. Networks that never played Gunbird stand at %s (%s to %s) on that scale, so the %s isn't shown to be Gunbird skill."
+        % (pct(r["left"]), pct(u["left"][0]), pct(u["left"][1]), r["said"], pct(b["never_left"]), pct(u["never_left"][0]), pct(u["never_left"][1]), pct(r["left"])),
+        "The experiment ended after this test, so the question in the title has no answer here.",
+    ]
+    rows = ["Ships lost a minute in stage 1 of Gunbird; lower is better. %d games a network and %d of random play, untrained, under training's rules." % (got["games"], got["random_games"]), "",
+            line("Network", "After Gunbird", "The same, after 20M frames of Strikers 1945", "Between random play (0) and before (100%)"), line(*["---"] * 4)]
+    rows += [line("%s (%s)" % (k, start.KINDS[start.kind(k)]), ship(k), ship(two(k)), pct(r["each"][k])) for k in sorted(TWO)]
+    alone = {s: left(t[never(s)]["number"], r["parents"], r["random"]) for s in NEVER}
+    rows += [line("**Mean**", "**%.2f**" % r["parents"], "**%.2f**" % r["two"], "**%s**" % pct(r["left"])), line("Random play", ship("random"), "", ""), "",
+             "- **The last column isn't skill kept.** It is random play's number minus the network's, over random play's minus that of the network it came from. Networks that never played Gunbird stand at %s to %s on it, each against the mean of the eight before."
+             % (pct(min(alone.values())), pct(max(alone.values()))),
+             "- **The means** are of logarithms; each network counts once.",
+             "- **The ranges** draw the networks, every network's games and random play's again, %d times. The plan's number was half or more in %s of them." % (u["resamples"], pct(u["half"]))]
+    never_rows = ["Eight networks that learnt Strikers 1945 alone for 20M frames, %d games each." % got["games"], "",
+                  line("Network's seed", *NEVER, "**Mean**"), line(*["---"] * (len(NEVER) + 2)), line("Ships lost a minute", *(ship(never(s)) for s in NEVER), "**%.2f**" % b["never"])]
+    words = {"parents": "After Gunbird", "two": "The same, after Strikers 1945", "never": "Never played Gunbird", "random": "Random play"}
+    ends = ("All %s games ended in stage 1, with the last ship lost." % format(total, ",") if not got["past_stage_1"] and not got["cut_off"] else
+            "Of %s games %d got past stage 1 and %d were cut off at the time limit." % (format(total, ","), got["past_stage_1"], got["cut_off"]))
+    narrow = [ends + " No game shows what a network would still know of later stages." * (not got["past_stage_1"]), "",
+              "So the number says how long the ships last in stage 1, and no more. The score, which no rule here uses, stands beside it:", "",
+              line("Networks", "Seconds a game", "Points a game"), line(*["---"] * 3), *(line(words[k], "%.0f" % g[k]["seconds"], format(round(g[k]["score"]), ",")) for k in words)]
+    return first, [("Before and after Strikers 1945", rows), ("Networks that never played Gunbird", never_rows), ("What the measure sees", narrow)]

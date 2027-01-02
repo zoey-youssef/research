@@ -3,7 +3,7 @@ id: 2027-01-01-known-games
 title: known-games - does an agent that has learnt two games learn a third of the same maker faster?
 claims: []
 assumptions: []
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 1150
 budget_downloads_mb: 100
@@ -13,6 +13,8 @@ approved: Zoey 2027-01-01
 ---
 
 # known-games - does an agent that has learnt two games learn a third of the same maker faster?
+
+**Only the Gunbird test below was run** ("Before the training", added on 2027-01-01). The training that this summary describes was put off; see "What was run" under Method.
 
 **In short**
 
@@ -191,6 +193,12 @@ Nothing is reproduced by a second training. What can be run again is exact.
 
 ## Method
 
+### What was run (added on 2027-01-01)
+
+**Only the Gunbird test** ("Before the training: do they still know Gunbird?"), with eight more networks that never played Gunbird, added before any number was read. Its result is in [results.md](results.md).
+
+**The training on Samurai Aces was not run,** neither step of it. Zoey put it off on 2027-01-01, before any code of its own was written: the next experiment trains the known games along with the new one. Everything else in this plan stands as it was approved, and its marks were never read.
+
 ### The sides
 
 | Side | Starts from | Agents | Seeds |
@@ -234,15 +242,15 @@ The eight networks learnt Strikers 1945 last. On the Mac, without training, they
 | Speed of one environment on the Mac | 2,240 frames a second | 605 |
 | A pair to 6M on the PC, estimated | 36 to 42 minutes | about 60 |
 | Config and reward table on the harness's main branch | yes | yes |
-| Sign that a boss is on screen | **missing** | there, by the music |
-| Scroll | **missing** | **missing** |
+| Sign that a boss is on screen | missing when this was written, there since 2027-01-01 (P14) | there, by the music |
+| Scroll | missing when this was written, there since 2027-01-01 (P14) | **missing** |
 | Buttons | the same two | a third, a close attack, which our 36 actions would leave out |
 
 - **For Samurai Aces:** the cheapest, and the closest to the two known games. If two known games help anywhere, it should be here.
 - **Against it:** it is so close that a "yes" says little about games further apart.
 - **For Gunbird 2:** a successor to a game they know, and its boss sign is there. It would need about 13 hours where this needs 8 to 9.
 
-**What is missing, and what it costs:**
+**What was missing when this was written, and what it costs** (the first row is there since 2027-01-01, P14):
 
 | Missing | Why it is needed | Cost |
 |---|---|---|

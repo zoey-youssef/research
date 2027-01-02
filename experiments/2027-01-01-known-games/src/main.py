@@ -1,6 +1,7 @@
-"""The entry point behind run.sh for the experiment in plan.md. By default the readings from the stored logs (`boss.answer`, src/stored/), which is what is reproduced; `--stage zero` (stage 0, on the
-Mac) and `look` (the checks on the real game, on the Mac); `pause`, `card`, `measure`, `train` and `decide` on TheaterPC (`boss.stage`), a pair and a pass at a time (`--pair`, `--end`). The smoke trains on a
-made-up game and reads made-up logs. From 2026-12-24-long-run, by way of 2026-12-31-far-rung."""
+"""The entry point behind run.sh for the experiment in plan.md, of which only the Gunbird test was run (plan.md, "What was run"). By default the reading from the stored games (src/stored/games.csv), which is what is
+reproduced; `--stage known` plays them, on the Mac. The other stages, and the code behind them, are 2026-12-31-family-psikyo's, copied for the training that was then put off: they still learn Strikers 1945, and no
+number here comes from them. They would write that experiment's results under this one's name, so don't run them here. What their comments call analysis/, chain/, stage 0 or a P number is in that
+experiment."""
 
 # lib/gthrun bootstrap: before importing torch, gthrun or anything from src/
 import argparse
@@ -29,7 +30,7 @@ REPO = os.path.dirname(_LIB)
 RUNS = os.path.join(REPO, "runs", os.path.basename(os.path.dirname(_SRC)))
 SEEDS = [11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28]  # the sixteen agents' (boss.settings.PAIRS); stage 0's games have boss.zero.SEED
 DEVICE = "cpu"
-EXPECTED_WALL_S = 5 * 60  # of the default stage, which is what is reproduced: the checks and the readings
+EXPECTED_WALL_S = 15 * 60  # of the default stage, which is what is reproduced: the checks and the readings
 NO_CHECKS_WHY = "src/checks/ has some"
 STORED = os.path.join(_SRC, "stored")
 """What the readings are of, once it is there: the agents' logs (`boss.answer.STORED`) and stage 0's numbers (`boss.zero.FOUND`), which analysis/collect.py writes from the copied folders."""
@@ -180,6 +181,57 @@ def write_read(run, checks, agents, played, seen=None):
     print("%s: %s results in %s (%.1f s)" % (run.id, " ".join(lead)[:600], run.out_dir, res["wall_clock_s"]))
 
 
+KNOWN_DEVIATIONS = [
+    "**The training wasn't run.** The approved plan had two known games against none, and then two against one, on Samurai Aces. Zoey put it off on 2027-01-01, before any code of its own was written: the next experiment trains the "
+    "known games along with the new one. So the question in this page's title and the plan's marks have no answer here, and the tolerances below are of numbers that were never measured.",
+    "**Eight networks that never played Gunbird were added** to the test, 800 games, while the plan's games were played and before any number was read. The plan's rule doesn't use them.",
+    "**Time:** 68 minutes for the plan's 2,000 games at 4 processes, 80 planned, and 26 for the added ones. No downloads, no graphics card.",
+    "**The code for the training is still here,** as it was copied from 2026-12-31-family-psikyo. Nothing on this page comes from it.",
+]
+KNOWN_NOTES = [
+    "**What they have above random play** is no more than what Strikers 1945 gives by itself: networks that never played Gunbird have as much.",
+    "**Relearning wasn't tested.** Whether they would learn Gunbird again faster than a new agent is open.",
+    "**The test agrees with the training's own logs:** the eight Gunbird networks' numbers lie within 7% of what each lost at 18M to 20M frames of its training (2026-12-31-family-psikyo's plan, \"The sources\").",
+    "**One case:** 20M frames of each game, in this order, with nothing done to keep the first. Whether playing the old game along with the new one keeps it is the next experiment's question.",
+    "**The games were played** on 2027-01-01 at research 1ba93dcb (the plan's 2,000) and 5688dbbd (the added 800), harness 664eaab2, on the Mac's processor.",
+]
+
+
+RANGES_SEED = 0  # `boss.known.ranges`'s
+
+
+def known_metrics(got):
+    """The Gunbird test's numbers, as results.json has them."""
+    r, b, u = got["reading"], got["beside"], got["ranges"]
+    share, ships = "from random play (0) to the networks they came from (1); not by itself Gunbird skill, see never_played_left", "ships lost a minute in stage 1 of Gunbird, the networks' mean by logarithms"
+    at = lambda key: (*u[key], 0.95)  # noqa: E731
+    beyond = {} if b["beyond"] is None or u["beyond"] is None else {"old_skill_beyond_strikers": RES.metric(
+        b["beyond"], "of what the Gunbird networks have over networks that never played it: 0 none of it is left, 1 all; the range's upper end is what could be missed", 24, at("beyond"))}
+    return {
+        **beyond,
+        "gunbird_left": RES.metric(r["left"], share, 8, at("left")), "never_played_left": RES.metric(b["never_left"], share, 8, at("never_left")),
+        "two_under_never_played": RES.metric(b["two_under_never"], "1 minus the two-game networks' ships lost a minute over those of networks that never played Gunbird", 16, at("two_under_never")),
+        "ships_two_games": RES.metric(r["two"], ships, 8), "ships_gunbird_only": RES.metric(r["parents"], ships, 8), "ships_never_played": RES.metric(b["never"], ships, 8),
+        "ships_random": RES.metric(r["random"], "ships lost a minute in stage 1 of Gunbird", got["random_games"]),
+    }
+
+
+def write_known(run, checks, got):
+    """The results of the default stage: the Gunbird test, of ``got`` (`boss.known.found`'s)."""
+    from boss import known, zero
+
+    lead, sections = known.page(got)
+    metrics = known_metrics(got)
+    must = ("**What a rerun must match:** the plan's tolerances are of numbers that were never measured, so they decide nothing here. Read from `src/stored/games.csv`, these %d metrics of results.json must come out "
+            "exactly equal, with their ranges: %s." % (len(metrics), ", ".join("`%s`" % m for m in metrics)))
+    res = run.write(verdicts={}, metrics=metrics, seeds=[RANGES_SEED, *range(zero.SEED, zero.SEED + got["games"])], device=DEVICE, checks=checks, expected_wall_s=EXPECTED_WALL_S, other_commits=[harness_commit()], sections=sections, deviations=KNOWN_DEVIATIONS,
+                    notes=KNOWN_NOTES, reproduce_extra=[must, "", "`./run.sh` runs the checks and reads the stored games again. `--stage known`, with the folders that run.sh's header names, plays them anew (about 95 minutes at 4 processes); "
+                                                        "the stored networks aren't in the repository. The games have the seeds 7000 to 7099, random play each of them four times; the ranges' draws have seed 0."])
+    put_first(os.path.join(run.out_dir, "results.md"), lead)
+    tell_paths(run, ("results.json", "results.md"))
+    print("%s: %s results in %s (%.1f s)" % (run.id, " ".join(lead), run.out_dir, res["wall_clock_s"]))
+
+
 def played_zero(args):
     """`--stage zero`, on the Mac: stage 0's games, into the runs folder; they go on where they were cut off."""
     from boss import env, progress, settings, zero
@@ -293,8 +345,8 @@ def frames(text):
 
 def main():
     began = time.time()
-    p = entry.parser("Eight stored Gunbird networks and eight agents from nothing learn Strikers 1945, a pair and a pass at a time; by default the readings from the stored logs (run.sh's header lists the modes).")
-    p.add_argument("--stage", choices=["read", "known", "zero", "look", "pause", "card", "measure", "train", "decide"], default="read", help="read: the checks and the readings from the stored logs, which is what is reproduced; zero: stage 0, the stored networks play the game untrained (the Mac); look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); card: the checks on the card and on the real stored networks, without a game (TheaterPC); measure: the speed test (TheaterPC); train: a pair's pass (TheaterPC); decide: what the job does at a pass's end (TheaterPC)")
+    p = entry.parser("Do networks that learnt Gunbird and then Strikers 1945 still know Gunbird? By default the reading from the stored games (run.sh's header lists the modes).")
+    p.add_argument("--stage", choices=["read", "known", "zero", "look", "pause", "card", "measure", "train", "decide"], default="read", help="read: the checks and the reading from the stored games, which is what is reproduced; known: plays those games anew (the Mac). The others are 2026-12-31-family-psikyo's, copied with its code: they write that experiment's results and aren't for use here. zero: stage 0, the stored networks play the game untrained (the Mac); look: the checks on the real game (the Mac); pause: whether the runs leave the card while the PC is used, before anything else there (TheaterPC); card: the checks on the card and on the real stored networks, without a game (TheaterPC); measure: the speed test (TheaterPC); train: a pair's pass (TheaterPC); decide: what the job does at a pass's end (TheaterPC)")
     p.add_argument("--every", type=int, choices=(4,), default=4, help="frames per decision")
     p.add_argument("--slow-agreed", action="store_true", help="the supervisor has said that it may train although the speed test was under 70%% of the stored Batsugun pair's speed (train)")
     p.add_argument("--pair", choices=tuple(settings_pairs()), help="which two runs: each pair is one run that begins from a stored Gunbird network and one from nothing (measure, train)")
@@ -357,16 +409,17 @@ def main():
     run = entry.Run(__file__, args)
     checks = run_checks(run)
     entry.seed_all(SEEDS[0])
+    from boss import known
+
     if run.smoke:
         from boss import smoke as boss_smoke
 
         boss_smoke.run(run)
-        agents, played, seen = boss_smoke.agents(), boss_smoke.played(), None
+        got = known.found(known.unpack(known.pack(known.made_up())), 4)
     else:
-        agents, played, seen = stored("agents.json"), stored("zero.json"), None
-        if agents is None and played is None:
-            sys.exit("there is nothing to read yet: src/stored/ holds neither the agents' logs nor stage 0's numbers (analysis/collect.py writes them)")
-    write_read(run, checks, agents, played, seen)
+        with open(os.path.join(STORED, known.STORED), encoding="utf-8") as f:
+            got = known.found(known.unpack(f.read()))
+    write_known(run, checks, got)
 
 
 if __name__ == "__main__":

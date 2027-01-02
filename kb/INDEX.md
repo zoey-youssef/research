@@ -859,4 +859,4 @@ Area page: [areas/maths-foundations.md](areas/maths-foundations.md)
 | 2026-12-31-family-psikyo | done |  |  |
 | 2026-12-31-far-rung | done |  |  |
 | 2026-12-31-shared-units | done |  |  |
-| 2027-01-01-known-games | approved |  |  |
+| 2027-01-01-known-games | done |  |  |
