@@ -55,7 +55,7 @@ Area page: [areas/segmentation.md](areas/segmentation.md)
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
-Notes: 59 (0 skimmed, 59 read, 0 verified)
+Notes: 60 (0 skimmed, 60 read, 0 verified)
 
 Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
@@ -119,6 +119,7 @@ Questions: [What do token reduction, recurrent or attention layers and encoder s
 - yu2024tokenizer (2024): Language Model Beats Diffusion — Tokenizer is Key to Visual Generation
 - zhang2018language (2018): Language Modeling Teaches You More Syntax than Translation Does: Lessons Learned Through Auxiliary Task Analysis
 - zhang2021invariant (2021): Learning Invariant Representations for Reinforcement Learning without Reconstruction
+- zhang2024probing (2024): Light-weight probing of unsupervised representations for Reinforcement Learning
 - zhang2026gaze (2026): Human Gaze Reveals Task-Dependent Alignment Between Vision Model Depth and Human Visual Cortex
 
 ### World models (`world-models`)
