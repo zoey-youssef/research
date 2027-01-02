@@ -272,6 +272,8 @@ first, then terms of art.
 - DDPG: Deep Deterministic Policy Gradient: an actor-critic method for continuous actions
 - DDPM: Denoising Diffusion Probabilistic Model: a generative model that learns to remove noise step
   by step
+- DETR: DEtection TRansformer: a detector that predicts a fixed set of boxes with a transformer,
+  without anchors or non-maximum suppression
 - DDQN: Double Q-learning based DQN (DDQN, van Hasselt et al.): DQN with reduced over-estimation of
   action values
 - DEPS: Describe, Explain, Plan and Select: an LLM planning method for Minecraft agents
@@ -624,6 +626,7 @@ first, then terms of art.
 - NLD-AA | NLD-AA-L: A dataset of NetHack trajectories played by the rule-based AutoAscend bot (-L is a larger extension)
 - NLL: Negative Log-Likelihood: a loss that is low when the model gives the true data high
   probability
+- NMS: Non-Maximum Suppression: drops a detected box that overlaps a higher-scoring one
 - NLP: Natural Language Processing: computer handling of human language
 - NQ: Natural Questions: an open-domain question-answering dataset of real search queries
 - NM: Number of runs times tasks (N x M): the total run count behind the interquartile mean
