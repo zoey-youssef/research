@@ -259,7 +259,8 @@ encoder = Staged(12, (160, 112), out_dim=256, stages=[
 ## Squares and a game token
 
 `squares.Squares` is a transformer without convolutions that is told which game it sees, to be compared with
-`impala`. It can copy teachers and learn from reward (`ppo`), and acting records it as it does the others. Our kernels
+`impala`. It can copy teachers, and `ppo` trains it from reward, though as it is
+it has learned only a made-up task so far, and no real game ("almost blind" below). Acting records it as it does the others. Our kernels
 don't take it yet: `encoder_kernels="fused"` raises.
 
 ```python
@@ -319,13 +320,25 @@ flowchart LR
   knowledge base compares these starts: they are a choice, not a finding.
 - **The token starts faint** beside the squares, so another game changes an untrained network's features by only 5 to
   7%; if telling the game brings no gain, this start is one untested reason why.
-- **It starts almost blind to small changes in a picture.** The token averages over all squares, and what is the same in every
-  picture outweighs what moves. Untrained, on random play, the features' spread over one game's pictures is 0.5% of their size in Pong
-  (`impala` and Nature 4%), 5 to 9% in Gunbird (`impala` 21 to 26%, `Staged` 3 to 6%) and 11 to 14% in Strikers 1945 (27 to
-  33%, 5 to 8%). In Pong it stays blind: a small one (12-pixel squares, width 64, 2 blocks) didn't learn in 1.5M steps
-  (mean score of the last 20 games -20.2, Nature +13.0). Less each pixel's mean over random play the same network reached +4.4, with
-  `qkv`'s weights starting 4 times larger -0.5 (uneven), and at a learning rate of 0.001 -20.4. One seed each, on a Mac, 2027-01-01.
-  The first is there to ask for ("Centred pictures"), the second isn't built, and whether our games' pictures need one hasn't been tested.
+- **It starts almost blind to small changes in a picture.** Untrained, on random play, the spread of the features over one game's pictures, as a share of their size:
+
+  | Game, and the network's size | `Squares` | `impala` | Nature | `Staged` |
+  |---|---|---|---|---|
+  | Pong, small (84 x 84, 12-pixel squares, width 64, 2 blocks) | 0.5% | 4% | 4% | |
+  | Demon Attack, small | 21 to 31% | 16 to 25% | 84 to 89% | |
+  | Gunbird, full (160 x 112, 8-pixel squares, width 128, 4 blocks) | 6 to 9% | 21 to 26% | 31 to 45% | 3 to 6% |
+  | Strikers 1945, full | 11 to 14% | 27 to 33% | 51 to 57% | 5 to 8% |
+
+  The likely reason, which wasn't measured: the token averages over all squares, and what is the same in every picture outweighs what moves.
+- **In Pong the small one stayed blind and didn't learn** in 1.5M steps (one seed each, on a Mac, 2027-01-01; mean score of the last 20 games):
+
+  | Nature | `Squares` | its pictures centred | `qkv`'s weights start 4 times larger | learning rate 0.001 |
+  |---|---|---|---|---|
+  | +13.0 | -20.2 | **+4.4** | -0.5, uneven | -20.4 |
+
+  Centred means two things at once: less each pixel's mean over random play, **and divided by one spread for all pixels**, which made Pong's
+  pictures 55 times larger. Untrained, the mean alone takes the features' spread from 0.5% to 4%, both together to 11 to 17%. Whether the mean alone
+  is enough to learn wasn't tried. Centring is there to ask for ("Centred pictures"); larger starting weights aren't built. Whether our own games' pictures need either hasn't been tested.
 - **The game's vector of 32 numbers hardly turned** in a small trial (120 updates): what a game's scales become is
   learned in the shared layer behind it, so don't read anything into how alike the games' vectors end up.
 - **Attention on MPS is written out** (two products and a softmax, `squares.written_out`), as it is faster there than
@@ -356,7 +369,8 @@ flowchart LR
 ## Centred pictures
 
 An encoder divides its pictures by 255. With a `centre.Centre` it also takes a fixed mean picture away and divides by one
-spread: `(x / 255 - mean) / spread`. What never changes is then 0, and what moves is all that the first layer sees.
+spread: `(x / 255 - mean) / spread`. What never changes is then 0, what moves is all that the first layer sees, and where little moves it also
+becomes much larger (55 times in Pong). The Pong run that learned had both parts.
 It is off unless a run asks for it, and every encoder here takes it (`nature`, `impala`, `Staged`, `Squares`):
 
 ```python
