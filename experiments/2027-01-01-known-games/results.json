@@ -1,0 +1,236 @@
+{
+ "schema": 1,
+ "experiment": "2027-01-01-known-games",
+ "date": "2027-01-01",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "30667e6c6ba91adbebec9126293aecc108a9adb4",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "664eaab20fede5c8d99cef400a34e89711f29ba7",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "5cda3cffb6722773d230d8a6089e6b5f1706fe1e",
+  "run.sh": "d38df37506d5d920a82d42c5c47d7ae703831cde",
+  "requirements.txt": "ed5a7e5bd3254d6be685f86939a5127760598180",
+  "lib": {
+   "gthrl": "60e9b6440a4119252e1ffd91d39e60ba8b60fdc2",
+   "gthrun": "1d140c5e04f20e9736225e2daaaf94e8bd3ad1b1"
+  }
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "old_skill_beyond_strikers": {
+   "value": -0.0006204997463016068,
+   "unit": "of what the Gunbird networks have over networks that never played it: 0 none of it is left, 1 all; the range's upper end is what could be missed",
+   "n": 24,
+   "ci": {
+    "low": -0.11710237409289405,
+    "high": 0.10697154430073982,
+    "level": 0.95
+   }
+  },
+  "gunbird_left": {
+   "value": 0.15343674947724723,
+   "unit": "from random play (0) to the networks they came from (1); not by itself Gunbird skill, see never_played_left",
+   "n": 8,
+   "ci": {
+    "low": 0.06776418222198588,
+    "high": 0.24747989108822804,
+    "level": 0.95
+   }
+  },
+  "never_played_left": {
+   "value": 0.1539617160178196,
+   "unit": "from random play (0) to the networks they came from (1); not by itself Gunbird skill, see never_played_left",
+   "n": 8,
+   "ci": {
+    "low": 0.0638640515684555,
+    "high": 0.2542940546477504,
+    "level": 0.95
+   }
+  },
+  "two_under_never_played": {
+   "value": -0.00015450131208427642,
+   "unit": "1 minus the two-game networks' ships lost a minute over those of networks that never played Gunbird",
+   "n": 16,
+   "ci": {
+    "low": -0.027666815436272252,
+    "high": 0.02556296465177188,
+    "level": 0.95
+   }
+  },
+  "ships_two_games": {
+   "value": 2.8860168993428648,
+   "unit": "ships lost a minute in stage 1 of Gunbird, the networks' mean by logarithms",
+   "n": 8
+  },
+  "ships_gunbird_only": {
+   "value": 2.1670784085022956,
+   "unit": "ships lost a minute in stage 1 of Gunbird, the networks' mean by logarithms",
+   "n": 8
+  },
+  "ships_never_played": {
+   "value": 2.8855710748256915,
+   "unit": "ships lost a minute in stage 1 of Gunbird, the networks' mean by logarithms",
+   "n": 8
+  },
+  "ships_random": {
+   "value": 3.016322089227421,
+   "unit": "ships lost a minute in stage 1 of Gunbird",
+   "n": 400
+  }
+ },
+ "seeds": [
+  0,
+  7000,
+  7001,
+  7002,
+  7003,
+  7004,
+  7005,
+  7006,
+  7007,
+  7008,
+  7009,
+  7010,
+  7011,
+  7012,
+  7013,
+  7014,
+  7015,
+  7016,
+  7017,
+  7018,
+  7019,
+  7020,
+  7021,
+  7022,
+  7023,
+  7024,
+  7025,
+  7026,
+  7027,
+  7028,
+  7029,
+  7030,
+  7031,
+  7032,
+  7033,
+  7034,
+  7035,
+  7036,
+  7037,
+  7038,
+  7039,
+  7040,
+  7041,
+  7042,
+  7043,
+  7044,
+  7045,
+  7046,
+  7047,
+  7048,
+  7049,
+  7050,
+  7051,
+  7052,
+  7053,
+  7054,
+  7055,
+  7056,
+  7057,
+  7058,
+  7059,
+  7060,
+  7061,
+  7062,
+  7063,
+  7064,
+  7065,
+  7066,
+  7067,
+  7068,
+  7069,
+  7070,
+  7071,
+  7072,
+  7073,
+  7074,
+  7075,
+  7076,
+  7077,
+  7078,
+  7079,
+  7080,
+  7081,
+  7082,
+  7083,
+  7084,
+  7085,
+  7086,
+  7087,
+  7088,
+  7089,
+  7090,
+  7091,
+  7092,
+  7093,
+  7094,
+  7095,
+  7096,
+  7097,
+  7098,
+  7099
+ ],
+ "wall_clock_s": 145.4,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "cloudpickle==3.1.3",
+   "farama-notifications==0.0.6",
+   "filelock==4.3.2",
+   "fsspec==2026.9.0",
+   "gymnasium==1.4.0",
+   "hypothesis==6.170.36",
+   "imageio-ffmpeg==0.6.0",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.4.1",
+   "packaging==26.4",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pytest==9.2.0",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "sympy==1.14.0",
+   "torch==2.10.0",
+   "typing-extensions==4.16.0",
+   "zstandard==0.25.0"
+  ],
+  "gpu": null,
+  "memory": null
+ },
+ "invocations": [
+  {
+   "start": "2027-01-02T01:00:56Z",
+   "wall_s": 145.4,
+   "sha": "30667e6c6ba91adbebec9126293aecc108a9adb4",
+   "dirty": false
+  }
+ ]
+}
