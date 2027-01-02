@@ -30,13 +30,12 @@ class Centre(nn.Module):
         ``pictures`` [N, C, H, W], worked out on the CPU in fp64, so every device gets the same numbers."""
         if pictures.dtype != torch.uint8 or pictures.dim() != 4 or pictures.shape[1:] != self.mean.shape or len(pictures) < 2:
             raise ValueError("pictures must be uint8 [N, %d, %d, %d] with N at least 2, not %s %s" % (*self.mean.shape, pictures.dtype, list(pictures.shape)))
+        if bool((pictures == pictures[0]).all()):  # by the spread it wouldn't show: rounding in the mean leaves about 1e-16
+            raise ValueError("the %d pictures are all the same: they have no spread to divide by" % len(pictures))
         x = pictures.to("cpu").double() / 255.0
         mean = x.mean(0)
-        spread = (x - mean).square().mean().sqrt()
-        if not spread > 0:
-            raise ValueError("the %d pictures are all the same: they have no spread to divide by" % len(pictures))
         self.mean.copy_(mean)
-        self.spread.copy_(spread)
+        self.spread.copy_((x - mean).square().mean().sqrt())
         self.ready = True
 
     def _load_from_state_dict(self, *args, **kw):

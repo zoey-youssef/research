@@ -143,8 +143,9 @@ def test_wrong_pictures_are_refused():
     for wrong in (pictures(1), pictures(4).float(), pictures(4)[:, :1], pictures(4)[0]):
         with pytest.raises(ValueError, match="must be uint8"):
             c.measure(wrong)
-    with pytest.raises(ValueError, match="all the same"):
-        c.measure(pictures(1).repeat(4, 1, 1, 1))
+    for n in (2, 3, 4, 128):  # at 3 and 128 the mean is off by a rounding error
+        with pytest.raises(ValueError, match="all the same"):
+            c.measure(pictures(1).repeat(n, 1, 1, 1))
     assert not c.ready
 
 

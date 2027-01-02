@@ -393,7 +393,7 @@ net.centre.measure(pictures)             # uint8 [N, 12, 160, 112]: stacked as t
 - **Off, every encoder gives the bits it gave before.**
 - **Why it exists:** "Squares and a game token", on starting almost blind. Only `Squares` in Pong was trained with it, one seed.
 - **Tested** (`tests/test_centre.py`): against the formula, off against the plain division, what loads into what, a training saved and resumed,
-  acting against the update, and what is refused.
+  acting against the update, and what is refused. On the CPU and MPS; it hasn't run on CUDA yet.
 
 ## Learning in parts
 
@@ -414,7 +414,9 @@ network whose kept maps don't fit on the card: it saves memory and costs a littl
   doesn't get it: `pass_size` raises there, as it would be logged and do nothing.
 - **Tested** (`tests/test_parts.py`): every weight's gradient and every logged number against the whole minibatch's, to
   1e-4 of its size, for stacked frames, an LSTM and `Squares`, with uneven parts and two teachers that each know some
-  of the games; short trainings with both trainers; a resume with another size; and `impala` and `Staged`, on CUDA with our own kernels.
+  of the games; short trainings with both trainers; and a resume with another size. `impala` and `Staged` are compared by the whole gradient
+  as one vector, as rounding moved one layer's by 2e-4 of its size. All of it ran on the CPU and MPS. **None of it has run on CUDA yet**, where
+  that last comparison takes our own kernels.
 
 ## The encoder's kernels
 
